@@ -32,7 +32,8 @@ public final class Storms {
 		}
 		boolean deepWinter = SeasonClock.cooling(data.year()) > 0.7F;
 		if (data.blizzard() > 0) {
-			data.setBlizzard(deepWinter && level.isRaining() ? data.blizzard() - 1 : 0);
+			// The level data knows about the snowfall at once, isRaining() only after it has built up.
+			data.setBlizzard(deepWinter && level.getLevelData().isRaining() ? data.blizzard() - 1 : 0);
 		} else if (time % CHECK_INTERVAL == 0L && deepWinter && SeasonConfig.get().blizzards
 				&& level.isRaining() && random.nextInt(BLIZZARD_ODDS) == 0) {
 			data.setBlizzard(SHORTEST + random.nextInt(EXTRA));
