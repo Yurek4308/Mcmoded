@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "livingseasons",
+  "version": "${version}",
+  "name": "Living Seasons",
+  "description": "Seasons that change the world: leaves turn from the mountain tops down, snow piles up layer by layer, rivers freeze and thaw.",
+  "authors": ["Yurek4308"],
+  "contact": {
+    "sources": "https://github.com/Yurek4308/Mcmoded",
+    "issues": "https://github.com/Yurek4308/Mcmoded/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/livingseasons/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.yurek4308.livingseasons.LivingSeasons"],
+    "client": ["io.github.yurek4308.livingseasons.client.LivingSeasonsClient"]
+  },
+  "mixins": ["livingseasons.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

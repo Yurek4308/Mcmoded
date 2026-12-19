@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "io.github.yurek4308.livingseasons.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BiomeMixin",
+    "BlockStateBaseMixin",
+    "ServerLevelMixin",
+    "SpreadingSnowyDirtBlockMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

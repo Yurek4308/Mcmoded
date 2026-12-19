@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "livingseasons_gametest",
+  "version": "1.0.0",
+  "name": "Living Seasons tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["io.github.yurek4308.livingseasons.test.SeasonTests"]
+  },
+  "depends": { "livingseasons": "*" }
+}

@@ -1,0 +1,95 @@
+package io.github.yurek4308.livingseasons.client;
+
+import io.github.yurek4308.livingseasons.SeasonBlocks;
+import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonPayload;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+public final class LivingSeasonsClient implements ClientModInitializer {
+	/** Colour steps per season. */
+	private static final float STEPS = 40.0F;
+	/** Chunk columns redrawn per tick after a colour step. */
+	private static final int COLUMNS_PER_TICK = 4;
+
+	private static final ArrayDeque<ChunkPos> REDRAW = new ArrayDeque<>();
+
+	@Override
+	public void onInitializeClient() {
+		SeasonColors.register();
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.RIVER_ICE, RenderType.translucent());
+		for (Block snowy : SeasonBlocks.snowyPlants().values()) {
+			BlockRenderLayerMap.INSTANCE.putBlock(snowy, RenderType.cutout());
+		}
+
+		ClientPlayNetworking.registerGlobalReceiver(SeasonPayload.TYPE,
+				(payload, context) -> context.client().execute(() -> SeasonClock.setYear(payload.year())));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			SeasonClock.setYear(SeasonClock.OFF);
+			SeasonColors.show(SeasonClock.OFF);
+			REDRAW.clear();
+		}));
+		ClientTickEvents.END_CLIENT_TICK.register(LivingSeasonsClient::tick);
+	}
+
+	private static void tick(Minecraft client) {
+		ClientLevel level = client.level;
+		if (level == null || client.player == null) {
+			return;
+		}
+		float shown = SeasonColors.shownYear();
+		float year = SeasonClock.year() < 0.0F ? SeasonClock.OFF : (float) Math.floor(SeasonClock.year() * STEPS) / STEPS;
+		if (year != shown) {
+			SeasonColors.show(year);
+			if (shown < 0.0F || year < 0.0F || Math.abs(year - shown) > 0.1F) {
+				// A jump, such as joining a world or using the command: redraw everything at once.
+				REDRAW.clear();
+				client.levelRenderer.allChanged();
+			} else {
+				queueRedraw(client);
+			}
+		}
+		for (int i = 0; i < COLUMNS_PER_TICK && !REDRAW.isEmpty(); i++) {
+			redraw(client, level, REDRAW.poll());
+		}
+	}
+
+	private static void queueRedraw(Minecraft client) {
+		ChunkPos center = client.player.chunkPosition();
+		int distance = client.options.getEffectiveRenderDistance();
+		List<ChunkPos> columns = new ArrayList<>();
+		for (int x = -distance; x <= distance; x++) {
+			for (int z = -distance; z <= distance; z++) {
+				columns.add(new ChunkPos(center.x + x, center.z + z));
+			}
+		}
+		columns.sort(Comparator.comparingInt(pos -> pos.distanceSquared(center)));
+		REDRAW.clear();
+		REDRAW.addAll(columns);
+	}
+
+	private static void redraw(Minecraft client, ClientLevel level, ChunkPos pos) {
+		LevelChunk chunk = level.getChunk(pos.x, pos.z);
+		LevelChunkSection[] sections = chunk.getSections();
+		for (int i = 0; i < sections.length; i++) {
+			if (!sections[i].hasOnlyAir()) {
+				client.levelRenderer.setSectionDirty(pos.x, level.getSectionYFromSectionIndex(i), pos.z);
+			}
+		}
+	}
+}

@@ -1,0 +1,136 @@
+package io.github.yurek4308.livingseasons.client;
+
+import io.github.yurek4308.livingseasons.SeasonBlocks;
+import io.github.yurek4308.livingseasons.SeasonClock;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.FoliageColor;
+import net.minecraft.world.level.GrassColor;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+
+/** Recolours grass and leaves through the year. */
+final class SeasonColors {
+	private static final int YELLOW = 0xD0A62B;
+	private static final int ORANGE = 0xCF6E1E;
+	private static final int RED = 0xB2361C;
+	private static final int BARE = 0x7B6448;
+	private static final int FRESH = 0x86C24A;
+
+	/** Grass through the year: position, colour, and how strongly it replaces the biome colour. */
+	private static final float[] GRASS_YEAR = {0.0F, 0.35F, 1.3F, 1.8F, 2.2F, 2.7F, 3.2F, 4.0F};
+	private static final int[] GRASS_COLOR = {0x8F8A55, 0x7CC24A, 0x7CC24A, 0xC2A845, 0xA9A04A, 0x99904A, 0x8F8A55, 0x8F8A55};
+	private static final float[] GRASS_STRENGTH = {0.8F, 0.15F, 0.0F, 0.75F, 0.6F, 0.75F, 0.8F, 0.8F};
+
+	/** The year as currently drawn. It moves in steps, so that chunks are not redrawn all the time. */
+	private static volatile float shownYear = SeasonClock.OFF;
+
+	private SeasonColors() {
+	}
+
+	static float shownYear() {
+		return shownYear;
+	}
+
+	static void show(float year) {
+		shownYear = year;
+	}
+
+	static void register() {
+		ColorProviderRegistry.BLOCK.register(SeasonColors::grass,
+				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN,
+				SeasonBlocks.snowyPlants().get(Blocks.SHORT_GRASS), SeasonBlocks.snowyPlants().get(Blocks.FERN));
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, false),
+				Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.VINE);
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, true),
+				Blocks.BIRCH_LEAVES);
+	}
+
+	private static int grass(BlockState state, BlockAndTintGetter view, BlockPos pos, int tint) {
+		if (view == null || pos == null) {
+			return GrassColor.getDefaultColor();
+		}
+		// Both halves of a tall plant share the colour of the lower one.
+		boolean upper = state.hasProperty(DoublePlantBlock.HALF)
+				&& state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER;
+		int biomeColor = BiomeColors.getAverageGrassColor(view, upper ? pos.below() : pos);
+		float year = shownYear;
+		if (year < 0.0F || !hasSeasons(pos)) {
+			return biomeColor;
+		}
+		int i = 0;
+		while (i < GRASS_YEAR.length - 2 && year >= GRASS_YEAR[i + 1]) {
+			i++;
+		}
+		float t = Mth.clamp((year - GRASS_YEAR[i]) / (GRASS_YEAR[i + 1] - GRASS_YEAR[i]), 0.0F, 1.0F);
+		int color = mix(GRASS_COLOR[i], GRASS_COLOR[i + 1], t);
+		return mix(biomeColor, color, Mth.lerp(t, GRASS_STRENGTH[i], GRASS_STRENGTH[i + 1]));
+	}
+
+	private static int leaves(BlockAndTintGetter view, BlockPos pos, boolean birch) {
+		if (view == null || pos == null) {
+			return birch ? FoliageColor.getBirchColor() : FoliageColor.getDefaultColor();
+		}
+		int summer = birch ? FoliageColor.getBirchColor() : BiomeColors.getAverageFoliageColor(view, pos);
+		float year = shownYear;
+		if (year < 0.0F || !hasSeasons(pos)) {
+			return summer;
+		}
+		if (year < 1.0F) {
+			// New leaves: from bare winter tones through fresh green to the summer colour.
+			float noise = noise(pos.getX(), pos.getY(), pos.getZ()) * 0.1F;
+			float green = smooth((year - 0.1F - noise) / 0.25F);
+			return mix(mix(BARE, FRESH, green), summer, smooth((year - 0.5F) / 0.4F));
+		}
+		if (year < 2.0F) {
+			return summer;
+		}
+
+		// Autumn rolls down from the mountain tops, block by block.
+		float height = Mth.clamp((pos.getY() - 64) / 96.0F, 0.0F, 1.0F);
+		float block = noise(pos.getX(), pos.getY(), pos.getZ());
+		float turns = 2.05F + 0.35F * (1.0F - height) + 0.2F * block;
+		// Neighbouring blocks lean towards the same shade, so each tree gets its own look.
+		float shade = 0.65F * noise(pos.getX() >> 3, 0, pos.getZ() >> 3) + 0.35F * block;
+		if (birch) {
+			shade *= 0.45F;
+		}
+		int autumn = shade < 0.5F ? mix(YELLOW, ORANGE, shade * 2.0F) : mix(ORANGE, RED, shade * 2.0F - 1.0F);
+		int color = mix(summer, autumn, smooth((year - turns) / 0.08F));
+		return mix(color, BARE, smooth((year - 2.95F - 0.2F * block) / 0.25F));
+	}
+
+	private static boolean hasSeasons(BlockPos pos) {
+		ClientLevel level = Minecraft.getInstance().level;
+		return level != null && level.dimension() == Level.OVERWORLD
+				&& SeasonClock.hasSeasons(level.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).value());
+	}
+
+	private static float smooth(float t) {
+		float c = Mth.clamp(t, 0.0F, 1.0F);
+		return c * c * (3.0F - 2.0F * c);
+	}
+
+	private static int mix(int from, int to, float t) {
+		int r = (int) Mth.lerp(t, from >> 16 & 255, to >> 16 & 255);
+		int g = (int) Mth.lerp(t, from >> 8 & 255, to >> 8 & 255);
+		int b = (int) Mth.lerp(t, from & 255, to & 255);
+		return r << 16 | g << 8 | b;
+	}
+
+	/** A steady pseudo-random value from 0 to 1 for a position. */
+	private static float noise(int x, int y, int z) {
+		long h = x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L;
+		h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;
+		h ^= h >>> 32;
+		return (h & 0xFFFF) / 65535.0F;
+	}
+}

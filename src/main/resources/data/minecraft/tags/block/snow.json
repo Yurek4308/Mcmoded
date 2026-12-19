@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "livingseasons:snowy_short_grass",
+    "livingseasons:snowy_fern",
+    "livingseasons:snowy_dandelion",
+    "livingseasons:snowy_poppy",
+    "livingseasons:snowy_blue_orchid",
+    "livingseasons:snowy_allium",
+    "livingseasons:snowy_azure_bluet",
+    "livingseasons:snowy_red_tulip",
+    "livingseasons:snowy_orange_tulip",
+    "livingseasons:snowy_white_tulip",
+    "livingseasons:snowy_pink_tulip",
+    "livingseasons:snowy_oxeye_daisy",
+    "livingseasons:snowy_cornflower",
+    "livingseasons:snowy_lily_of_the_valley"
+  ]
+}

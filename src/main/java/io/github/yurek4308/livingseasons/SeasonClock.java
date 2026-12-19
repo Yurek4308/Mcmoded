@@ -1,0 +1,77 @@
+package io.github.yurek4308.livingseasons;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.biome.Biome;
+
+/**
+ * The current position in the year, shared by game logic and rendering.
+ * The server moves it forward, clients receive it over the network.
+ *
+ * <p>0..1 is spring, 1..2 summer, 2..3 autumn, 3..4 winter.
+ */
+public final class SeasonClock {
+	/** Used when no seasons are running, for example on a server without the mod. */
+	public static final float OFF = -1.0F;
+
+	/** Below this temperature water freezes and rain turns to snow. Same as vanilla. */
+	private static final float FREEZING = 0.15F;
+	/** Biomes at least this warm (deserts, jungles, savannas) have no winter. */
+	private static final float TROPICAL = 0.95F;
+	/** How much winter cools every other biome. */
+	private static final float WINTER_COOLING = 0.95F;
+
+	private static volatile float year = OFF;
+
+	private SeasonClock() {
+	}
+
+	public static float year() {
+		return year;
+	}
+
+	public static void setYear(float value) {
+		year = value;
+	}
+
+	public static boolean isRunning() {
+		return year >= 0.0F;
+	}
+
+	public static Season season() {
+		return Season.at(Math.max(year, 0.0F));
+	}
+
+	public static boolean hasSeasons(Biome biome) {
+		return biome.getBaseTemperature() < TROPICAL;
+	}
+
+	/** Cooling ramps up through late autumn and fades in early spring. */
+	static float cooling(float year) {
+		if (year < 0.0F) {
+			return 0.0F;
+		}
+		if (year < 1.0F) {
+			return WINTER_COOLING * (1.0F - Mth.clamp(year / 0.3F, 0.0F, 1.0F));
+		}
+		return WINTER_COOLING * Mth.clamp((year - 2.6F) / 0.5F, 0.0F, 1.0F);
+	}
+
+	/** True where the season alone makes it cold enough for snow. Higher ground gets there first. */
+	public static boolean isCold(Biome biome, int y) {
+		float now = year;
+		if (now < 0.0F || !hasSeasons(biome)) {
+			return false;
+		}
+		float cooling = cooling(now);
+		if (cooling <= 0.0F) {
+			return false;
+		}
+		float altitude = Math.max(0, y - 64) * 0.004F;
+		return biome.getBaseTemperature() - cooling - altitude < FREEZING;
+	}
+
+	public static boolean isCold(Biome biome, BlockPos pos) {
+		return isCold(biome, pos.getY());
+	}
+}
