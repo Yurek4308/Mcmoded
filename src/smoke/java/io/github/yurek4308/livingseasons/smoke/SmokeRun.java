@@ -74,7 +74,7 @@ public final class SmokeRun implements ClientModInitializer {
 
 	private static final boolean SHADERS = Boolean.getBoolean("livingseasons.shaders");
 	/** Pictures taken with a shader pack. The others would only take time. */
-	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "02-autumn-trees", "03-leaf-fall", "04-winter", "06-snowy-house",
+	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "02-autumn", "02-autumn-trees", "03-leaf-fall", "04-winter", "06-snowy-house",
 			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
@@ -327,6 +327,7 @@ public final class SmokeRun implements ClientModInitializer {
 		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
 		server.execute(() -> {
 			player(server.overworld()).stopRiding();
+			player(server.overworld()).setGameMode(GameType.SPECTATOR);
 			try {
 				next.start().accept(server.overworld());
 			} catch (RuntimeException e) {
@@ -388,6 +389,7 @@ public final class SmokeRun implements ClientModInitializer {
 					}
 				}
 				LivingSeasons.LOGGER.info("SMOKE snow on the roof: {} layers on average, {} at most", total / count, deepest);
+				check(total / count >= 8, "A big avalanche should bury the house up to the roof");
 			}
 			case "12-flood" -> check(flood > 0, "Rivers should rise in spring");
 			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");
