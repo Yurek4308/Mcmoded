@@ -84,6 +84,8 @@ dependencies {
 	if (project.hasProperty('withIris')) {
 		modClientRuntimeOnly "maven.modrinth:iris:${project.iris_version}"
 		modClientRuntimeOnly "maven.modrinth:sodium:${project.sodium_version}"
+		// Libraries that Iris carries inside its own jar
+		clientRuntimeOnly fileTree(dir: "${layout.buildDirectory.get()}/iris-libs", include: '*.jar')
 	}
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()

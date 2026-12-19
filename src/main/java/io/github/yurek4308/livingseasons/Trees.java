@@ -20,7 +20,8 @@ public final class Trees {
 
 	/** Whether a block of leaves at this position is bare. The same answer for the same day, every year. */
 	static boolean isBare(float year, int x, int y, int z) {
-		float noise = Noise.at(x, y, z);
+		// Leaves come off in handfuls and not one by one all over the tree.
+		float noise = 0.7F * Noise.smooth(x, y, z, 4) + 0.3F * Noise.at(x, y, z);
 		return year >= 2.62F + 0.3F * noise || year < 0.12F + 0.28F * noise;
 	}
 
@@ -134,7 +135,7 @@ public final class Trees {
 			pz = nz;
 			height = next;
 		}
-		return pile(level, new BlockPos(px, height, pz), kind, wall ? LeafPileBlock.MAX_LAYERS : 1 + random.nextInt(3)) ? 1 : 0;
+		return pile(level, new BlockPos(px, height, pz), kind, wall ? LeafPileBlock.MAX_LAYERS : random.nextInt(4) == 0 ? 2 : 1) ? 1 : 0;
 	}
 
 	static boolean pile(ServerLevel level, BlockPos pos, LeafKind kind, int deepest) {

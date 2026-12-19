@@ -45,6 +45,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.RIVER_ICE, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.GRASS_FIRE, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.HAILSTONES, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.LEAF_PILE, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.MUD_PUDDLE, RenderType.cutout());
 		for (Block snowy : SeasonModels.snowyBlocks()) {
 			BlockRenderLayerMap.INSTANCE.putBlock(snowy, RenderType.cutout());

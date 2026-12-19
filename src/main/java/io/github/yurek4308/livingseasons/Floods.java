@@ -27,11 +27,11 @@ public final class Floods {
 	}
 
 	static boolean isHigh(float year, BlockPos pos, boolean overRiver) {
-		float noise = Noise.at(pos.getX(), 1, pos.getZ());
+		float noise = 0.75F * Noise.smooth(pos.getX(), pos.getZ(), 7, 1) + 0.25F * Noise.at(pos.getX(), 1, pos.getZ());
 		if (year < 0.15F + 0.15F * noise || year >= 2.0F) {
 			return false;
 		}
-		boolean pond = !overRiver && Noise.at(pos.getX() >> 2, 2, pos.getZ() >> 2) > 0.8F;
+		boolean pond = !overRiver && Noise.smooth(pos.getX(), pos.getZ(), 6, 2) > 0.8F;
 		return year < (pond ? 1.15F + 0.25F * noise : 0.62F + 0.12F * noise);
 	}
 

@@ -63,6 +63,9 @@ jobs:
           url=$(jq -r '.[0].files[0].url' versions.json)
           name=$(jq -r '.[0].files[0].filename' versions.json)
           curl -fsSL "$url" -o "build/smoke-iris/shaderpacks/$name"
+          iris=$(sed -n 's/^iris_version=//p' gradle.properties)
+          curl -fsSL "https://api.modrinth.com/maven/maven/modrinth/iris/$iris/iris-$iris.jar" -o iris.jar
+          mkdir -p build/iris-libs && unzip -qoj iris.jar 'META-INF/jars/*.jar' -d build/iris-libs && ls build/iris-libs
           printf 'enableShaders=true\nshaderPack=%s\n' "$name" > build/smoke-iris/config/iris.properties
           export ALSOFT_DRIVERS=null
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris 2>&1 | tee iris.log || true

@@ -28,17 +28,27 @@ import java.util.Map;
 
 /** Recolours grass and leaves through the year. */
 final class SeasonColors {
-	private static final int YELLOW = 0xD0A62B;
-	private static final int ORANGE = 0xCF6E1E;
-	private static final int RED = 0xB2361C;
-	private static final int BROWN = 0x8A5526;
+	/**
+	 * How leaves turn: green, yellow-green, gold and then the colour of the tree. Grey leaf textures swallow almost half
+	 * of the light, so these are bright. One row for each {@link LeafKind}, without the summer green at the start.
+	 */
+	private static final int[][] TURNING = {
+			{0xB9BE4C, 0xEFC546, 0xF2A844, 0xE8923E},
+			{0xC6CC52, 0xF2D650, 0xF7DA54, 0xEFCB4C},
+			{0xCBB24A, 0xEFA048, 0xE86E42, 0xDA563C},
+			{0xB6B04C, 0xDCAC50, 0xCF914A, 0xBE8044}
+	};
+	private static final float[] TURNING_AT = {0.0F, 0.3F, 0.6F, 0.82F, 1.0F};
+	/** Painted textures are lighter than grey ones and would glow in the same colours. */
+	private static final float PAINTED_SHADE = 0.78F;
+	private static final int DRY = 0xAE8B60;
 	private static final int BARE = 0x7B6448;
 	private static final int WHITE = 0xFFFFFF;
 	private static final int FRESH = 0x86C24A;
 
 	/** Grass through the year: position, colour, and how strongly it replaces the biome colour. */
 	private static final float[] GRASS_YEAR = {0.0F, 0.35F, 1.3F, 1.8F, 2.2F, 2.7F, 3.2F, 4.0F};
-	private static final int[] GRASS_COLOR = {0x8F8A55, 0x7CC24A, 0x7CC24A, 0xC2A845, 0xA9A04A, 0x99904A, 0x8F8A55, 0x8F8A55};
+	private static final int[] GRASS_COLOR = {0x9A9460, 0x7CC24A, 0x7CC24A, 0xC8B04E, 0xB4AE56, 0xA89C58, 0x9A9460, 0x9A9460};
 	private static final float[] GRASS_STRENGTH = {0.8F, 0.15F, 0.0F, 0.75F, 0.6F, 0.75F, 0.8F, 0.8F};
 
 	/** The year as currently drawn. It moves in steps, so that chunks are not redrawn all the time. */
@@ -95,8 +105,19 @@ final class SeasonColors {
 
 	/** The colour that turns a texture of this mean colour into leaves of the present season. */
 	private static int paint(BlockPos pos, int texture, LeafKind kind) {
-		int wanted = leaves(pos, texture, kind);
-		return wanted == texture ? WHITE : share(wanted, texture, 16) << 16 | share(wanted, texture, 8) << 8 | share(wanted, texture, 0);
+		// The calculation expects the tone of a tint, which is brighter than what the eye gets to see.
+		int bright = brighten(texture);
+		int wanted = leaves(pos, bright, kind);
+		if (wanted == bright) {
+			return WHITE;
+		}
+		wanted = shade(wanted, PAINTED_SHADE);
+		return share(wanted, texture, 16) << 16 | share(wanted, texture, 8) << 8 | share(wanted, texture, 0);
+	}
+
+	private static int brighten(int color) {
+		return (int) Math.min(255.0F, (color >> 16 & 255) / PAINTED_SHADE) << 16 | (int) Math.min(255.0F, (color >> 8 & 255) / PAINTED_SHADE) << 8
+				| (int) Math.min(255.0F, (color & 255) / PAINTED_SHADE);
 	}
 
 	private static int share(int wanted, int texture, int shift) {
@@ -139,23 +160,37 @@ final class SeasonColors {
 			return summer;
 		}
 
-		// Autumn rolls down from the mountain tops, block by block.
-		float height = Mth.clamp((pos.getY() - 64) / 96.0F, 0.0F, 1.0F);
-		float block = Noise.at(pos.getX(), pos.getY(), pos.getZ());
-		float turns = 2.05F + 0.35F * (1.0F - height) + 0.2F * block;
-		// Neighbouring blocks lean towards the same shade, so each tree gets its own look.
-		float shade = 0.65F * Noise.at(pos.getX() >> 3, 0, pos.getZ() >> 3) + 0.35F * block;
-		shade = switch (kind) {
-			case YELLOW -> shade * 0.45F;
-			case RED -> 0.5F + 0.5F * shade;
-			default -> shade;
-		};
-		int autumn = shade < 0.5F ? mix(YELLOW, ORANGE, shade * 2.0F) : mix(ORANGE, RED, shade * 2.0F - 1.0F);
-		if (kind == LeafKind.BROWN) {
-			autumn = mix(autumn, BROWN, 0.55F);
+		return autumn(pos, summer, kind, year);
+	}
+
+	/** Autumn rolls down from the mountain tops, tree by tree. Inside one crown the colours flow into each other. */
+	private static int autumn(BlockPos pos, int summer, LeafKind kind, float year) {
+		int x = pos.getX();
+		int y = pos.getY();
+		int z = pos.getZ();
+		float height = Mth.clamp((y - 64) / 96.0F, 0.0F, 1.0F);
+		float tree = Noise.smooth(x, z, 13, 21);
+		float begins = 2.0F + 0.3F * (1.0F - height) + 0.18F * tree;
+		float turned = (year - begins) / 0.42F + 0.22F * (Noise.smooth(x, y, z, 5) - 0.5F);
+		// Not every tree goes all the way. Some stop at gold.
+		float end = 0.66F + 0.34F * Noise.smooth(x, z, 15, 22);
+		turned = Mth.clamp(turned, 0.0F, 1.0F) * end;
+		int[] colors = TURNING[kind.ordinal()];
+		int i = 0;
+		while (i < TURNING_AT.length - 2 && turned >= TURNING_AT[i + 1]) {
+			i++;
 		}
-		int color = mix(summer, autumn, smooth((year - turns) / 0.08F));
-		return mix(color, BARE, smooth((year - 2.95F - 0.2F * block) / 0.25F));
+		float t = (turned - TURNING_AT[i]) / (TURNING_AT[i + 1] - TURNING_AT[i]);
+		int color = mix(i == 0 ? summer : colors[i - 1], colors[i], Mth.clamp(t, 0.0F, 1.0F));
+		color = mix(color, DRY, 0.8F * smooth((year - 2.75F - 0.12F * tree) / 0.2F));
+		color = mix(color, BARE, smooth((year - 3.0F) / 0.2F));
+		// A breath of light and shade, so that a crown does not look flat.
+		float light = turned <= 0.0F ? 1.0F : 0.94F + 0.06F * Noise.smooth(x, y, z, 3);
+		return shade(color, light);
+	}
+
+	private static int shade(int color, float light) {
+		return (int) ((color >> 16 & 255) * light) << 16 | (int) ((color >> 8 & 255) * light) << 8 | (int) ((color & 255) * light);
 	}
 
 	private static boolean hasSeasons(BlockPos pos) {

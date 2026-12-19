@@ -7,7 +7,11 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
@@ -110,15 +114,26 @@ public final class Climate {
 	}
 
 	private static float outdoorTemperature(Level level, Biome biome, BlockPos pos) {
+		return outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
+				SeasonClock.weather(), SeasonClock.severity());
+	}
+
+	/** The temperature under the open sky at this place when so many ticks have passed. */
+	public static float temperatureIn(Level level, BlockPos pos, int ticks) {
+		Forecast then = Outlook.in(ticks);
+		float year = (SeasonClock.year() + ticks / (24000.0F * SeasonClock.daysPerSeason())) % 4.0F;
+		float sun = level.dimensionType().timeOfDay(level.getDayTime() + ticks) * Mth.TWO_PI;
+		return outdoorTemperature(level.getBiome(pos).value(), pos, year, sun, then.weather(), then.severity());
+	}
+
+	private static float outdoorTemperature(Biome biome, BlockPos pos, float year, float sun, Weather weather, float severity) {
 		float base = biome.getBaseTemperature();
 		float mean = 8.0F + (base - 0.75F) * 15.0F;
-		float year = SeasonClock.isRunning() ? SeasonClock.year() : 1.0F;
 		boolean seasonal = SeasonClock.hasSeasons(biome);
 		float temperature = mean + (seasonal ? 14.0F : 3.0F) * Mth.cos(Mth.PI * 2.0F * (year - 1.5F) / 4.0F);
-		temperature += 4.5F * Mth.cos(level.getSunAngle(1.0F) - 0.35F);
+		temperature += 4.5F * Mth.cos(sun - 0.35F);
 		temperature -= Math.max(0, pos.getY() - 64) * 0.05F;
-		float severity = SeasonClock.severity();
-		temperature += switch (SeasonClock.weather()) {
+		temperature += switch (weather) {
 			case HEATWAVE -> 5.0F + 8.0F * severity;
 			case BLIZZARD -> -6.0F - 8.0F * severity;
 			case SNOWFALL -> -1.0F - 2.0F * severity;
@@ -127,7 +142,7 @@ public final class Climate {
 			default -> 0.0F;
 		};
 		// Never above zero where water freezes, and never below where it does not.
-		boolean freezing = biome.coldEnoughToSnow(pos) || SeasonClock.isCold(biome, pos);
+		boolean freezing = SeasonClock.isCold(biome, pos.getY(), year) || biome.getBaseTemperature() < 0.15F;
 		return freezing ? Math.min(temperature, -0.5F) : Math.max(temperature, 1.0F);
 	}
 
@@ -186,6 +201,17 @@ public final class Climate {
 		return biome.coldEnoughToSnow(pos) || SeasonClock.isCold(biome, pos);
 	}
 
+	/** A torch or a lantern in the hand warms a little, a campfire or a bucket of lava a little more. */
+	public static int carriedWarmth(LivingEntity holder) {
+		int warmth = 0;
+		for (ItemStack stack : holder.getHandSlots()) {
+			float heat = stack.is(Items.LAVA_BUCKET) ? 14.0F
+					: stack.getItem() instanceof BlockItem item ? heatOf(item.getBlock().defaultBlockState()) : 0.0F;
+			warmth = Math.max(warmth, heat >= 14.0F ? 2 : heat > 0.0F ? 1 : 0);
+		}
+		return warmth;
+	}
+
 	/**
 	 * How fast a player loses warmth, 0 for not at all. A calm winter day is harmless. Blizzards, icy water
 	 * and wet snowy nights are not.
@@ -211,7 +237,7 @@ public final class Climate {
 		}
 		BlockState floor = level.getBlockState(player.getOnPos());
 		chill += isChilled(floor) || floor.is(BlockTags.ICE) ? 1 : 0;
-		return chill >= 4 && warmth(level, pos) < MELTING ? chill - 3 : 0;
+		return chill >= 4 && warmth(level, pos) < MELTING ? Math.max(0, chill - 3 - carriedWarmth(player)) : 0;
 	}
 
 	static void tick(ServerLevel level) {

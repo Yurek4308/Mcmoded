@@ -1,0 +1,104 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "livingseasons:item/season_clock_6"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "livingseasons:year": 0
+      },
+      "model": "livingseasons:item/season_clock_0"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.03125
+      },
+      "model": "livingseasons:item/season_clock_1"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.09375
+      },
+      "model": "livingseasons:item/season_clock_2"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.15625
+      },
+      "model": "livingseasons:item/season_clock_3"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.21875
+      },
+      "model": "livingseasons:item/season_clock_4"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.28125
+      },
+      "model": "livingseasons:item/season_clock_5"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.34375
+      },
+      "model": "livingseasons:item/season_clock_6"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.40625
+      },
+      "model": "livingseasons:item/season_clock_7"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.46875
+      },
+      "model": "livingseasons:item/season_clock_8"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.53125
+      },
+      "model": "livingseasons:item/season_clock_9"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.59375
+      },
+      "model": "livingseasons:item/season_clock_10"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.65625
+      },
+      "model": "livingseasons:item/season_clock_11"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.71875
+      },
+      "model": "livingseasons:item/season_clock_12"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.78125
+      },
+      "model": "livingseasons:item/season_clock_13"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.84375
+      },
+      "model": "livingseasons:item/season_clock_14"
+    },
+    {
+      "predicate": {
+        "livingseasons:year": 0.90625
+      },
+      "model": "livingseasons:item/season_clock_15"
+    }
+  ]
+}

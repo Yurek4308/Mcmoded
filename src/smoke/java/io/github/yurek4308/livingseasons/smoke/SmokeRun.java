@@ -64,6 +64,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
 	private static final View LAWN = new View(-9, 1, -6, -35.0F, 24.0F);
 	private static final View TREES = new View(3, 7, 4, -38.0F, 4.0F);
+	private static final View LITTER = new View(-12, 3, 7, -14.0F, 30.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 	private static final View BURIED = new View(286, 10, 26, -152.0F, 18.0F);
 	private static final View LAKE = new View(-300, 42, 27, 180.0F, 26.0F);
@@ -73,7 +74,7 @@ public final class SmokeRun implements ClientModInitializer {
 
 	private static final boolean SHADERS = Boolean.getBoolean("livingseasons.shaders");
 	/** Pictures taken with a shader pack. The others would only take time. */
-	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "03-leaf-fall", "04-winter", "06-snowy-house",
+	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "02-autumn-trees", "03-leaf-fall", "04-winter", "06-snowy-house",
 			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
@@ -88,9 +89,12 @@ public final class SmokeRun implements ClientModInitializer {
 				year(level, 1.2F);
 			}),
 			new Scene("01-summer", 120, VALLEY, true, level -> { }),
-			new Scene("02-autumn", 260, VALLEY, true, level -> year(level, 2.5F)),
+			new Scene("02-autumn-begins", 200, TREES, true, level -> year(level, 2.3F)),
+			new Scene("02-autumn", 260, VALLEY, true, level -> year(level, 2.52F)),
 			new Scene("02-autumn-trees", 60, TREES, true, level -> { }),
-			new Scene("03-leaf-fall", 700, HOUSE, true, level -> year(level, 2.78F)),
+			new Scene("03-leaves-begin-to-fall", 400, TREES, true, level -> year(level, 2.72F)),
+			new Scene("03-leaf-fall", 600, HOUSE, true, level -> year(level, 2.8F)),
+			new Scene("03-leaves-on-the-ground", 40, LITTER, true, level -> { }),
 			new Scene("winter-at-normal-speed", 200, VALLEY, false, level -> {
 				SeasonConfig.get().changeSpeed = 1.0;
 				year(level, 3.2F);
@@ -166,10 +170,10 @@ public final class SmokeRun implements ClientModInitializer {
 				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.CALENDAR));
 				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SeasonItems.BAROMETER));
 			}),
-			new Scene("23-thermometer", 40, DOORSTEP, true, level -> {
+			new Scene("23-season-clock-and-thermometer", 40, DOORSTEP, true, level -> {
 				ServerPlayer player = player(level);
-				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.THERMOMETER));
-				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SeasonItems.SLED));
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.SEASON_CLOCK));
+				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SeasonItems.THERMOMETER));
 			}),
 			new Scene("summer-sun", 900, VALLEY, false, level -> {
 				player(level).setGameMode(GameType.SPECTATOR);
@@ -188,12 +192,12 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("14-grass-fire", 130, VALLEY, true, level ->
 					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }),
-			new Scene("24-tornado", 330, STORM, true, level -> {
+			new Scene("24-tornado", 200, STORM, true, level -> {
 				year(level, 1.5F);
 				command(level, "season wind east 80");
 				command(level, "season weather tornado extreme 5");
 				for (TornadoEntity tornado : level.getEntities(SeasonEntities.TORNADO, entity -> true)) {
-					tornado.moveTo(valley.getX() - 44, Site.GROUND + 1, valley.getZ() - 14);
+					tornado.moveTo(valley.getX() - 26, Site.GROUND + 1, valley.getZ() - 14);
 				}
 			}),
 			new Scene("24-after-the-tornado", 420, VALLEY, true, level -> { })).stream()

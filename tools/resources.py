@@ -71,10 +71,18 @@ for kind in KINDS:
     for n in range(1,9):
         v[f"kind={kind},layers={n}"]=[{"model":B+f"leaf_pile_{kind}_{n}_{k}","y":y} if y else {"model":B+f"leaf_pile_{kind}_{n}_{k}"} for k in(0,1) for y in(0,90,180,270)]
         for k in(0,1):
-            tx=B+f"leaf_pile_{kind}_{k}"
-            w(M+f'block/leaf_pile_{kind}_{n}_{k}.json',{"parent":"minecraft:block/cube_all","textures":{"all":tx}} if n==8 else {"parent":f"minecraft:block/snow_height{n*2}","textures":{"texture":tx,"particle":tx}})
+            tx={"pile":B+f"leaf_pile_{kind}_{k}","thin":B+f"leaf_litter_{kind}_{k}","thick":B+f"leaf_litter_{kind}_{k+2}","particle":B+f"leaf_pile_{kind}_{k}"}
+            flat=lambda y,t,uv=(0,0,16,16),box=(0,0,16,16):{"from":[box[0],y,box[1]],"to":[box[2],y,box[3]],"shade":False,"faces":{"up":face(t,uv=list(uv))}}
+            if n==1: el=[flat(.25,"#thin")]
+            elif n==2: el=[flat(.3,"#thick"),flat(1.1,"#thin",(16,16,0,0))]
+            else:
+                h=2*n-1 if n<8 else 16; s=[0,16-h,16,16]
+                el=[{"from":[0,0,0],"to":[16,h,16],"faces":dict({"up":face("#pile",uv=[0,0,16,16])},**{f:face("#pile",uv=s,cullface=f) for f in("north","south","west","east")})}]
+                if n<8:   # loose leaves on top and around the foot, so that it does not look like a box
+                    el+=[flat(h+.7,"#thin"),flat(.5,"#thick",(0,0,16,5),(0,-5,16,0)),flat(.5,"#thick",(0,11,16,16),(0,16,16,21)),flat(.5,"#thick",(0,0,5,16),(-5,0,0,16)),flat(.5,"#thick",(11,0,16,16),(16,0,21,16))]
+            w(M+f'block/leaf_pile_{kind}_{n}_{k}.json',{"parent":"minecraft:block/block","textures":tx,"elements":el})
 w(A+'blockstates/leaf_pile.json',{"variants":v})
-w(M+'item/leaf_pile.json',{"parent":B+"leaf_pile_orange_2_0"})
+w(M+'item/leaf_pile.json',{"parent":B+"leaf_pile_orange_4_0"})
 for k in range(3):
     w(M+f'block/branches_{k}.json',{"parent":"minecraft:block/leaves","textures":{"all":B+f"branches_{k}"}})
 w(A+'blockstates/flood_water.json',{"variants":{"":{"model":"minecraft:block/water"}}})
@@ -152,8 +160,8 @@ def item(name,**k): w(M+f'item/{name}.json',dict({"parent":"minecraft:item/gener
 def dial(name,key,steps):
     item(name,overrides=[{"predicate":{"livingseasons:"+key:at},"model":f"livingseasons:item/{name}_{i}"} for i,at in enumerate(steps)])
     for i in range(len(steps)): w(M+f'item/{name}_{i}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"livingseasons:item/{name}_{i}"}})
-dial("calendar","season",(0,.25,.5,.75)); dial("thermometer","temperature",(0,.2,.4,.6,.8)); dial("barometer","pressure",(0,.2,.4,.6,.8))
-for name,face0 in(("calendar",1),("thermometer",2),("barometer",2)):
+dial("season_clock","year",[0]+[(i-.5)/16 for i in range(1,16)]); dial("calendar","season",(0,.25,.5,.75)); dial("thermometer","temperature",(0,.2,.4,.6,.8)); dial("barometer","pressure",(0,.2,.4,.6,.8))
+for name,face0 in(("calendar",1),("season_clock",6),("thermometer",2),("barometer",2)):
     p=R+M+f'item/{name}.json'; o=json.load(open(p)); o["textures"]["layer0"]=f"livingseasons:item/{name}_{face0}"; open(p,'w').write(json.dumps(o,indent=2)+'\n')
 item("sled")
 def recipe(name,pattern,key,hint):
@@ -161,6 +169,7 @@ def recipe(name,pattern,key,hint):
     w(D+f'advancement/recipes/tools/{name}.json',{"parent":"minecraft:recipes/root","criteria":{"has_ingredient":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":hint}]}},
       "has_the_recipe":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"livingseasons:"+name}}},"requirements":[["has_the_recipe","has_ingredient"]],"rewards":{"recipes":["livingseasons:"+name]}})
 recipe("calendar",[" S ","PIP","PPP"],{"S":"minecraft:string","P":"minecraft:paper","I":"minecraft:ink_sac"},"minecraft:paper")
+recipe("season_clock",[" L ","DKF"," S "],{"K":"minecraft:clock","D":"#minecraft:small_flowers","F":"minecraft:wheat","L":"#minecraft:leaves","S":"minecraft:snowball"},"minecraft:clock")
 recipe("thermometer",["G","R","N"],{"G":"minecraft:glass_pane","R":"minecraft:redstone","N":"minecraft:iron_nugget"},"minecraft:redstone")
 recipe("barometer",[" C ","CKC"," C "],{"C":"minecraft:copper_ingot","K":"minecraft:compass"},"minecraft:compass")
 recipe("sled",["S S","PPP","RRR"],{"S":"minecraft:string","P":"#minecraft:planks","R":"minecraft:stick"},"minecraft:snowball")
@@ -169,14 +178,14 @@ SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzar
  "weather.avalanche":("weather/avalanche",2,128),"ambient.cicadas":("ambient/cicadas",1,16),"ambient.aurora":("ambient/aurora",1,16),"entity.sled.glide":("entity/sled_glide",1,24),
  "block.roof_snow.slide":("block/roof_slide",2,32),"block.river_ice.crack":("block/ice_crack",3,24),"block.river_ice.break":("block/ice_break",2,24),"block.leaf_pile.rustle":("block/leaves",3,16)}
 w(A+'sounds.json',{k:{"subtitle":"livingseasons.subtitle."+k,"sounds":[dict({"name":"livingseasons:"+f+(f"_{i}" if n>1 else "")},**({"attenuation_distance":r} if r!=16 else {})) for i in range(n)]} for k,(f,n,r) in SOUND.items()})
-EN.update({"block.livingseasons.mud_puddle":"Mud","item.livingseasons.calendar":"Season Calendar","item.livingseasons.thermometer":"Thermometer","item.livingseasons.barometer":"Weather Station","item.livingseasons.sled":"Sled",
+EN.update({"block.livingseasons.mud_puddle":"Mud","item.livingseasons.calendar":"Season Calendar","item.livingseasons.season_clock":"Season Clock","livingseasons.clock.time":"Time: %s","livingseasons.outlook.tomorrow":"Tomorrow: %s to %s °C","livingseasons.outlook.morning":"morning","livingseasons.outlook.noon":"noon","livingseasons.outlook.evening":"evening","livingseasons.command.tomorrow.morning":"Tomorrow morning: %s, %s °C","livingseasons.command.tomorrow.noon":"Tomorrow at noon: %s, %s °C","livingseasons.command.tomorrow.evening":"Tomorrow evening: %s, %s °C","livingseasons.command.length":"A season now lasts %s days. That is %s h %s min of play.","item.livingseasons.thermometer":"Thermometer","item.livingseasons.barometer":"Weather Station","item.livingseasons.sled":"Sled",
 "entity.livingseasons.sled":"Sled","entity.livingseasons.tornado":"Tornado","livingseasons.weather.tornado":"tornado (%s)",
 "livingseasons.sky.none":"empty sky","livingseasons.sky.rainbow":"rainbow","livingseasons.sky.aurora":"northern lights","livingseasons.command.sky":"In the sky: %s","livingseasons.command.no_rainbow":"A rainbow needs daylight and no rain. Try /time set 2000 and /season weather clear first.","livingseasons.command.no_aurora":"Northern lights need a clear night. Try /time set midnight and /season weather clear first.","livingseasons.command.no_tornado":"There are no tornadoes in winter. Try /season set summer first.",
 "livingseasons.command.forecast":"In about %s min: %s","livingseasons.command.temperature":"It is %s °C here.","livingseasons.command.wetness":"The ground is now %s%% wet.",
 "livingseasons.calendar.day":"Day %s of %s","livingseasons.calendar.next.spring":"Spring in %s d","livingseasons.calendar.next.summer":"Summer in %s d","livingseasons.calendar.next.autumn":"Autumn in %s d","livingseasons.calendar.next.winter":"Winter in %s d",
 "livingseasons.thermometer.degrees":"%s °C","livingseasons.thermometer.feels":"Feels like %s °C","livingseasons.thermometer.bitter":"Bitter frost","livingseasons.thermometer.frost":"Frost","livingseasons.thermometer.cool":"Cool","livingseasons.thermometer.pleasant":"Pleasant","livingseasons.thermometer.hot":"Hot","livingseasons.thermometer.scorching":"Scorching heat",
 "livingseasons.barometer.pressure":"%s hPa, %s","livingseasons.barometer.falling":"falling ↓","livingseasons.barometer.rising":"rising ↑","livingseasons.barometer.steady":"steady","livingseasons.barometer.wind":"Wind to the %s, %s%%","livingseasons.barometer.ground.dry":"Dry ground","livingseasons.barometer.ground.damp":"Damp ground","livingseasons.barometer.ground.muddy":"Muddy ground","livingseasons.barometer.now":"now: %s","livingseasons.barometer.in":"%s min: %s","livingseasons.instrument.nothing":"It shows nothing here."})
-UK.update({"block.livingseasons.mud_puddle":"Болото","item.livingseasons.calendar":"Календар пір року","item.livingseasons.thermometer":"Термометр","item.livingseasons.barometer":"Метеостанція","item.livingseasons.sled":"Санки",
+UK.update({"block.livingseasons.mud_puddle":"Болото","item.livingseasons.calendar":"Календар пір року","item.livingseasons.season_clock":"Годинник пір року","livingseasons.clock.time":"Час: %s","livingseasons.outlook.tomorrow":"Завтра: від %s до %s °C","livingseasons.outlook.morning":"ранок","livingseasons.outlook.noon":"день","livingseasons.outlook.evening":"вечір","livingseasons.command.tomorrow.morning":"Завтра вранці: %s, %s °C","livingseasons.command.tomorrow.noon":"Завтра вдень: %s, %s °C","livingseasons.command.tomorrow.evening":"Завтра ввечері: %s, %s °C","livingseasons.command.length":"Пора року тепер триває %s дн. Це %s год %s хв гри.","item.livingseasons.thermometer":"Термометр","item.livingseasons.barometer":"Метеостанція","item.livingseasons.sled":"Санки",
 "entity.livingseasons.sled":"Санки","entity.livingseasons.tornado":"Смерч","livingseasons.weather.tornado":"смерч (%s)",
 "livingseasons.sky.none":"порожнє небо","livingseasons.sky.rainbow":"веселка","livingseasons.sky.aurora":"північне сяйво","livingseasons.command.sky":"У небі: %s","livingseasons.command.no_rainbow":"Веселка буває вдень і без дощу. Спершу напиши /time set 2000 і /season weather clear","livingseasons.command.no_aurora":"Північне сяйво буває ясної ночі. Спершу напиши /time set midnight і /season weather clear","livingseasons.command.no_tornado":"Узимку смерчів не буває. Спершу напиши /season set summer",
 "livingseasons.command.forecast":"Приблизно через %s хв: %s","livingseasons.command.temperature":"Тут %s °C.","livingseasons.command.wetness":"Земля тепер мокра на %s%%.",
@@ -189,20 +198,30 @@ for k,(a,b) in SUB.items(): EN["livingseasons.subtitle."+k]=a; UK["livingseasons
 w(A+'lang/en_us.json',EN); w(A+'lang/uk_ua.json',UK)
 TX=R+A+'textures/'; os.makedirs(TX+'block',exist_ok=True); os.makedirs(TX+'particle',exist_ok=True)
 hx=lambda c:(c>>16&255,c>>8&255,c&255,255)
-LEAVES={"orange":[[0x9A4A18,0xB8601E,0xC87828,0x7E3A14,0xB08A30],[0xA65A1C,0xC46F22,0x8A4818,0xD08A34,0x6E3A14]],
- "yellow":[[0xB08A24,0xC8A030,0xDAB43C,0x8E6E1E,0xA88A2C],[0x9A7A24,0xC09A2C,0xD8B84C,0x7C621C,0xB0662A]],
- "red":[[0x8E2416,0xA6321C,0xB94422,0x6E1C12,0xC4601F],[0x7C1E14,0x9A2C1A,0xAE3E28,0x5C1810,0xB0521C]],
- "brown":[[0x6A4420,0x7C522A,0x8E6236,0x523318,0x9A6E34],[0x5E3C1E,0x744A26,0x86582E,0x482C16,0x8C5A22]]}
-for kind,pals in LEAVES.items():
-  for k,pal in enumerate(pals):
-    random.seed(11+k+len(kind)*7)
-    im=Image.new('RGBA',(16,16))
-    for y in range(16):
-        for x in range(16): im.putpixel((x,y),hx(random.choice(pal[:3]+pal)))
-    for _ in range(26):   # little leaf clumps
-        x,y=random.randrange(16),random.randrange(16); c=hx(random.choice(pal))
-        for dx,dy in((0,0),(1,0),(0,1)): im.putpixel(((x+dx)%16,(y+dy)%16),c)
-    im.save(TX+f'block/leaf_pile_{kind}_{k}.png')
+# each kind of tree: dark edge, two middle tones, light tone, and a guest from another tree
+LEAVES={"orange":(0xA8662C,(0xC98238,0xD69446),0xE6B05C,0xD8BC58),"yellow":(0xAE8C34,(0xCDAA42,0xDABB50),0xEBD170,0xC9BE5E),
+ "red":(0x8E3C2C,(0xB25240,0xC0634A),0xD68460,0xD09A4E),"brown":(0x6E5034,(0x8C6844,0x9B7750),0xB4916A,0xB08A4C)}
+LEAF=((".XX.","XXXX",".XX.","..X."),("..X.",".XXX","XXX.",".X.."),(".X..","XXX.","XXXX","..X."),("X.X.","XXX.",".XXX","..X."),(".XX","XXX","XX."),("XX.","XXX",".XX"))
+def scatter_leaves(colors,count,base):
+    """Leaves drawn one over the other, each with a lit side and a dark edge."""
+    edge,mid,light,guest=colors; im=Image.new('RGBA',(16,16),hx(edge) if base else (0,0,0,0))
+    if base:
+        for y in range(16):
+            for x in range(16): im.putpixel((x,y),hx(random.choice((edge,mid[0]))))
+    for _ in range(count):
+        shape=random.choice(LEAF); ox,oy=random.randrange(16),random.randrange(16); body=guest if random.random()<.1 else random.choice(mid); lit=light if random.random()<.45 else None
+        cells=[(x,y) for y,row in enumerate(shape) for x,c in enumerate(row) if c=='X']
+        for x,y in cells:
+            c=body
+            if lit and (x,y-1) not in cells: c=lit
+            elif (x,y+1) not in cells and random.random()<.7: c=edge
+            im.putpixel(((ox+x)%16,(oy+y)%16),hx(c))
+    return im
+for kind,colors in LEAVES.items():
+    for k in(0,1):
+        random.seed(11+k+len(kind)*7); scatter_leaves(colors,62,True).save(TX+f'block/leaf_pile_{kind}_{k}.png')
+        random.seed(31+k+len(kind)*7); scatter_leaves(colors,10,False).save(TX+f'block/leaf_litter_{kind}_{k}.png')
+        random.seed(51+k+len(kind)*7); scatter_leaves(colors,30,False).save(TX+f'block/leaf_litter_{kind}_{k+2}.png')
 def branches(name,dark,mid,light,seed):
     random.seed(seed)
     im=Image.new('RGBA',(16,16),(0,0,0,0))
@@ -327,6 +346,28 @@ for i in range(5):
     im.save(TX+f'item/barometer_{i}.png')
 pixels(["................","................","................","............rr..","...........r.kk.","..........r...k.","bbbbbbbbbbbb..kk","BbBBbBBBbBBBb..k","bbbbbbbbbbbbb..k",".k..k....k..k..k",".k..k....k..k.kk",".k..k....k..k.k.","kkkkkkkkkkkkkkk.",".KKKKKKKKKKKKK..","................","................"],
  dict(b=0xC29A62,B=0xA67E48,k=0x6B4A2B,K=0x4E3520,r=0xB03A2A)).save(TX+'item/sled.png')
+# the season clock: spring, summer, autumn and winter, clockwise from the top
+QUARTERS=((0x8CC65A,0x6FAE42),(0xF0CC58,0xDDB23C),(0xE08A44,0xC97234),(0xA8CDEE,0x86B2DC))
+def dial_face(size,rim):
+    im=Image.new('RGBA',(size,size),(0,0,0,0)); c=(size-1)/2
+    for y in range(size):
+        for x in range(size):
+            dx,dy=x-c,y-c; r=math.hypot(dx,dy); a=(math.degrees(math.atan2(dx,-dy)))%360
+            if r>size/2: continue
+            if r>size/2-rim: col=0x5A4127 if r>size/2-1.1 else 0xD8A23E if dy<dx*.4 else 0xA87828
+            else:
+                light,dark=QUARTERS[int(a//90)]; col=light if r<(size/2-rim)*.62 else dark
+                if size>20 and min(a%90,90-a%90)*r<40: col=0x5A4127
+            im.putpixel((x,y),hx(col))
+    return im
+face48=dial_face(48,4)
+for i in range(16):
+    a=math.radians(i*22.5-90); face48.putpixel((round(23.5+18.5*math.cos(a)),round(23.5+18.5*math.sin(a))),hx(0x3A2A1A))
+face48.save(TX+'gui/season_dial.png')
+for i in range(16):
+    im=dial_face(16,2); a=math.radians(i*22.5-90)
+    for s in range(11): im.putpixel((round(7.5+s*.45*math.cos(a)),round(7.5+s*.45*math.sin(a))),hx(0x3A2A1A))
+    im.save(TX+f'item/season_clock_{i}.png')
 # the sled: wood with the grain along the boards
 random.seed(9); im=Image.new('RGBA',(128,64),(0,0,0,0))
 for x in range(52):
@@ -397,9 +438,9 @@ for y in range(1,15):
         if abs(x-mid)<=width: put(11,x,y,0x5A5650 if (y+x//3)%3 else 0x8A847A)
 icons.save(TX+'gui/weather.png')
 # everything at a glance
-names=['block/'+n for n in('leaf_pile_orange_0','leaf_pile_yellow_0','leaf_pile_red_0','leaf_pile_brown_0','hailstones','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(5)]+[f'barometer_{i}' for i in range(5)]+['sled']]
-sheet=Image.new('RGBA',(12*20+4,20*5+30),(120,160,110,255))
+names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
+sheet=Image.new('RGBA',(12*20+4,20*5+54),(106,134,66,255))
 for i,n in enumerate(names):
     im=Image.open(TX+n+'.png').crop((0,0,24 if n=='block/hailstones' else 16,16)); sheet.paste(im,(4+i%12*20,4+i//12*20),im)
-sheet.paste(icons,(4,66),icons); im=Image.open(TX+'entity/tornado.png').crop((0,0,64,40)); sheet.paste(im,(4,86),im); im=Image.open(TX+'entity/sled.png').crop((0,0,128,40)); sheet.paste(im,(76,86),im)
+sheet.paste(face48,(192,62),face48); sheet.paste(icons,(4,84),icons); im=Image.open(TX+'entity/tornado.png').crop((0,0,64,40)); sheet.paste(im,(4,106),im); im=Image.open(TX+'entity/sled.png').crop((0,0,128,40)); sheet.paste(im,(76,112),im)
 sheet.resize((sheet.width*6,sheet.height*6),0).convert('RGB').save('/tmp/tex.png')

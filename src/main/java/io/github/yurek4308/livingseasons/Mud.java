@@ -3,7 +3,6 @@ package io.github.yurek4308.livingseasons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,20 +49,9 @@ public final class Mud {
 		if (wetness < DAMP) {
 			return 0;
 		}
-		float spot = 0.82F * patch(x, z) + 0.18F * Noise.at(x, 7, z);
+		float spot = 0.82F * Noise.smooth(x, z, PATCH, 3) + 0.18F * Noise.at(x, 7, z);
 		float depth = spot - (1.0F - 0.5F * wetness);
 		return depth <= 0.0F ? 0 : depth < 0.07F ? 1 : depth < 0.15F ? 2 : 3;
-	}
-
-	/** Soft noise, so that the mud lies in patches and not in single spots. */
-	private static float patch(int x, int z) {
-		int cx = Math.floorDiv(x, PATCH);
-		int cz = Math.floorDiv(z, PATCH);
-		float tx = (float) Mth.smoothstep(Math.floorMod(x, PATCH) / (double) PATCH);
-		float tz = (float) Mth.smoothstep(Math.floorMod(z, PATCH) / (double) PATCH);
-		float near = Mth.lerp(tx, Noise.at(cx, 3, cz), Noise.at(cx + 1, 3, cz));
-		float far = Mth.lerp(tx, Noise.at(cx, 3, cz + 1), Noise.at(cx + 1, 3, cz + 1));
-		return Mth.lerp(tz, near, far);
 	}
 
 	static int tickColumn(ServerLevel level, BlockPos pos, BlockState state, BlockState below, RandomSource random) {

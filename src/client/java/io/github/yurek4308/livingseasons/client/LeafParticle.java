@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Block;
 /** A leaf that sways down and drifts with the wind, in the colour of the tree it came from. */
 final class LeafParticle extends TextureSheetParticle {
 	private static final int[][] COLORS = {
-			{0xCF6E1E, 0xD0862B, 0xB2561C}, {0xD0A62B, 0xDDBB3C, 0xB99226}, {0xB2361C, 0xC4502A, 0x8E2A1A}, {0x8A5526, 0x9A6A2A, 0x6E4420}
+			{0xE08C36, 0xEAAE48, 0xC8742E}, {0xE6C648, 0xF0D662, 0xCFAA36}, {0xCE5438, 0xDC7046, 0xAE3E2E}, {0xA9733E, 0xBA8A4C, 0x8E6236}
 	};
 
 	private final float sway;

@@ -29,7 +29,9 @@ public final class WeatherSystem {
 	private static final int GROUND_RADIUS = 28;
 	/** Vanilla keeps its own timer. It gets extra time, so that this one always decides first. */
 	private static final int VANILLA_MARGIN = 2400;
-	private static final int PLANNED_AHEAD = 3;
+	/** The forecast reaches to the end of the next day. */
+	private static final int PLANNED_TICKS = 50000;
+	private static final int MOST_PLANNED = 40;
 
 	private WeatherSystem() {
 	}
@@ -76,7 +78,11 @@ public final class WeatherSystem {
 			data.setWetness(data.wetness()
 					+ Mud.change(data.weather(), data.severity(), data.year(), data.windStrength(), level.isDay()));
 		}
-		plan(data, random);
+		if (SeasonConfig.get().weather) {
+			plan(data, random);
+		} else {
+			data.forecast().clear();
+		}
 		SkyShow.tick(level, data, before);
 	}
 
@@ -111,12 +117,10 @@ public final class WeatherSystem {
 	/** Keeps the next few changes of the weather ready, so that a barometer can tell them. */
 	private static void plan(SeasonData data, RandomSource random) {
 		List<Forecast> forecast = data.forecast();
-		if (forecast.size() >= PLANNED_AHEAD && forecast.getFirst().weather().fits(data.year())) {
-			return;
-		}
 		double ticksPerYear = 4.0 * 24000.0 * SeasonConfig.get().daysPerSeason;
 		double start = Math.max(0, data.weatherTicks());
-		for (int i = 0; i < PLANNED_AHEAD; i++) {
+		int before = forecast.size();
+		for (int i = 0; i < before || start < PLANNED_TICKS && i < MOST_PLANNED; i++) {
 			float year = (float) ((data.year() + 4.0 * start / ticksPerYear) % 4.0);
 			if (i >= forecast.size()) {
 				forecast.add(invent(year, random));
@@ -125,7 +129,26 @@ public final class WeatherSystem {
 			}
 			start += forecast.get(i).ticks();
 		}
-		data.setDirty();
+		if (forecast.size() != before) {
+			data.setDirty();
+		}
+	}
+
+	/** Lets the weather go on during a slept-through night, so that the forecast for tomorrow stays true. */
+	static void fastForward(ServerLevel level, SeasonData data, int ticks) {
+		if (!SeasonConfig.get().weather || !level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) {
+			return;
+		}
+		data.setWetness(data.wetness() + ticks / 20.0F
+				* Mud.change(data.weather(), data.severity(), data.year(), data.windStrength(), false));
+		Forecast now = new Forecast(data.weather(), data.severity(), data.weatherTicks());
+		int left = data.weatherTicks() - ticks;
+		while (left <= 0) {
+			plan(data, level.getRandom());
+			now = data.forecast().removeFirst();
+			left += now.ticks();
+		}
+		start(level, data, now.weather(), now.severity(), left);
 	}
 
 	private static Forecast invent(float year, RandomSource random) {

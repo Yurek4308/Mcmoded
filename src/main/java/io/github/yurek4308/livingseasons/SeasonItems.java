@@ -10,6 +10,7 @@ import net.minecraft.world.item.Items;
 /** Instruments that tell the season and the weather while they are held, and the sled. */
 public final class SeasonItems {
 	public static final Item CALENDAR = register("calendar", new Item(new Item.Properties()));
+	public static final Item SEASON_CLOCK = register("season_clock", new Item(new Item.Properties()));
 	public static final Item THERMOMETER = register("thermometer", new Item(new Item.Properties()));
 	public static final Item BAROMETER = register("barometer", new Item(new Item.Properties()));
 	public static final Item SLED = register("sled", new SledItem(new Item.Properties().stacksTo(1)));
@@ -23,7 +24,7 @@ public final class SeasonItems {
 
 	static void init() {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
-			entries.addAfter(Items.CLOCK, CALENDAR, THERMOMETER, BAROMETER);
+			entries.addAfter(Items.CLOCK, SEASON_CLOCK, CALENDAR, THERMOMETER, BAROMETER);
 			entries.accept(SLED);
 		});
 	}

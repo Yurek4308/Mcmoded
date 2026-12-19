@@ -64,8 +64,21 @@ public final class SeasonConfig {
 		return instance;
 	}
 
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve(LivingSeasons.MOD_ID + ".json");
+	}
+
+	static void save() {
+		try {
+			Files.createDirectories(file().getParent());
+			Files.writeString(file(), GSON.toJson(instance));
+		} catch (IOException e) {
+			LivingSeasons.LOGGER.error("Could not write {}", file(), e);
+		}
+	}
+
 	static void load() {
-		Path file = FabricLoader.getInstance().getConfigDir().resolve(LivingSeasons.MOD_ID + ".json");
+		Path file = file();
 		try {
 			if (Files.exists(file)) {
 				SeasonConfig loaded = GSON.fromJson(Files.readString(file), SeasonConfig.class);
@@ -74,8 +87,7 @@ public final class SeasonConfig {
 				}
 			}
 			// Written back every time, so that settings added by an update show up too.
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, GSON.toJson(instance));
+			save();
 		} catch (IOException | JsonParseException e) {
 			LivingSeasons.LOGGER.error("Could not read {}, using default settings", file, e);
 		}

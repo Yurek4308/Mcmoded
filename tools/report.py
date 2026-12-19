@@ -6,7 +6,7 @@ title, level, logs = sys.argv[1], sys.argv[2], sys.argv[3:]
 GOOD = re.compile(r'SMOKE|error: |^\s+symbol:|^\s+location:|went wrong|Caused by|Exception|AssertionError|GameTestAssert|failed!|should |expected .* but|'
                   r'yurek4308.*\.java:\d+|(WARN|ERROR)|Description:|Could not|translated|shader|GLSL|taught')
 BAD = re.compile(r'flite|narrator|text2speech|No data fixer|yggdrasil|Failed to (retrieve|fetch) (profile|user)|RealmsClient|'
-                 r'^\s+(fabric-|- )|Force-disabling|mods.toml|rule .mixin|Can.t keep up|SSLHandshake', re.I)
+                 r'Ignoring chunk|othermod:|event: minecraft:|RTKit|server.properties|eula.txt|GraphicsAdapterProbe|XDG_SESSION|^\s+(fabric-|- )|Force-disabling|mods.toml|rule .mixin|Can.t keep up|SSLHandshake', re.I)
 lines, seen = [], set()
 for log in logs:
     try:

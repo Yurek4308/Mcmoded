@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class Snow {
 	public static final int LAYERS_PER_BLOCK = 8;
 	/** No pile grows deeper than this. */
-	public static final int DEEPEST = 64;
+	public static final int DEEPEST = 96;
 	/** Loose snow rests on slopes up to this many layers per block. */
 	private static final int STEEPEST = 9;
 	private static final int ROLLING_DISTANCE = 10;

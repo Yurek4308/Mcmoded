@@ -68,8 +68,11 @@ public final class LivingSeasons implements ModInitializer {
 		ServerLevel overworld = server.overworld();
 		SeasonData data = SeasonData.get(overworld);
 		Season before = Season.at(data.year());
-		data.advance(overworld.getDayTime(), SeasonConfig.get().daysPerSeason);
+		long passed = data.advance(overworld.getDayTime(), SeasonConfig.get().daysPerSeason);
 		Weather weatherBefore = data.weather();
+		if (passed > 100L) {
+			WeatherSystem.fastForward(overworld, data, (int) passed);
+		}
 		SkyShow skyBefore = data.sky();
 		if (overworld.tickRateManager().runsNormally()) {
 			WeatherSystem.tick(overworld, data);
@@ -102,7 +105,7 @@ public final class LivingSeasons implements ModInitializer {
 		}
 	}
 
-	private static void publish(SeasonData data) {
+	static void publish(SeasonData data) {
 		SeasonClock.setYear(data.year());
 		SeasonClock.setWeather(data.weather(), data.severity(), data.wind(), data.windStrength());
 		SeasonClock.setWetness(data.wetness());

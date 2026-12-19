@@ -149,7 +149,10 @@ public final class SeasonClock {
 
 	/** True where the season alone makes it cold enough for snow. Higher ground gets there first. */
 	public static boolean isCold(Biome biome, int y) {
-		float now = year;
+		return isCold(biome, y, year);
+	}
+
+	static boolean isCold(Biome biome, int y, float now) {
 		if (now < 0.0F || !hasSeasons(biome)) {
 			return false;
 		}

@@ -84,18 +84,23 @@ public final class SeasonData extends SavedData {
 	/**
 	 * Follows the day counter, so a slept-through night counts too.
 	 * Jumping back ("/time set day") leaves the season as it is.
+	 *
+	 * @return how many ticks have passed since the last call
 	 */
-	public void advance(long dayTime, double daysPerSeason) {
+	public long advance(long dayTime, double daysPerSeason) {
+		long counted = 0L;
 		if (lastDayTime >= 0L) {
 			long passed = dayTime - lastDayTime;
 			if (passed > 0L && passed <= TICKS_PER_DAY) {
 				year = wrap(year + passed / (TICKS_PER_DAY * daysPerSeason));
+				counted = passed;
 			}
 		}
 		if (lastDayTime != dayTime) {
 			lastDayTime = dayTime;
 			setDirty();
 		}
+		return counted;
 	}
 
 	public float year() {

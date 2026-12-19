@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons;
 
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,15 +37,21 @@ public final class Avalanche {
 	private static final int CRACKS_PER_STEP = 70;
 	private static final int MAX_STEPS = 400;
 	private static final int REACH = 80;
-	private static final int TOP_SPEED = 26;
+	private static final int TOP_SPEED = 34;
 	/** Slower than this, the snow begins to settle. */
 	private static final int SETTLING_SPEED = 10;
-	private static final int HEAVIEST = 400;
+	private static final int HEAVIEST = 800;
 	/** Settled debris is heavy and wet. It stands steeper than fresh snow. */
 	private static final int STEEPEST = 12;
 	private static final int ROLLING_DISTANCE = 14;
 	/** Snow swells up when it is torn apart. */
-	private static final int SWELLING = 2;
+	private static final int SWELLING = 3;
+	/** In the end the piles slump until no side is steeper than this. */
+	private static final int REST_ANGLE = 4;
+	private static final int SLUMPING_TICKS = 15;
+	private static final int SLUMPS_PER_TICK = 4;
+	/** Columns written to the world per tick. The rest waits, so that a big avalanche does not freeze the game. */
+	private static final int MAX_UPDATES = 600;
 
 	private static final List<Avalanche> RUNNING = new ArrayList<>();
 
@@ -53,9 +60,10 @@ public final class Avalanche {
 	private final ArrayDeque<Long> cracks = new ArrayDeque<>();
 	private final LongOpenHashSet cracked = new LongOpenHashSet();
 	private final Map<Long, Column> columns = new HashMap<>();
-	private final LongOpenHashSet changed = new LongOpenHashSet();
+	private final LongLinkedOpenHashSet changed = new LongLinkedOpenHashSet();
 	private Map<Long, Flow> flows = new HashMap<>();
 	private int steps;
+	private int slumping;
 
 	/** Ground height and snow depth of one column, in layers. */
 	private static final class Column {
@@ -116,7 +124,7 @@ public final class Avalanche {
 
 	/** For tests: lets everything that is sliding come to rest at once. */
 	public static void finishAll() {
-		for (int i = 0; i <= MAX_STEPS && !RUNNING.isEmpty(); i++) {
+		for (int i = 0; i <= MAX_STEPS * 2 && !RUNNING.isEmpty(); i++) {
 			RUNNING.removeIf(avalanche -> !avalanche.step());
 		}
 	}
@@ -167,6 +175,26 @@ public final class Avalanche {
 
 	private boolean step() {
 		RandomSource random = level.getRandom();
+		if (slumping == 0) {
+			slide(random);
+			if (++steps >= MAX_STEPS || flows.isEmpty() && cracks.isEmpty()) {
+				flows = new HashMap<>();
+				cracks.clear();
+				slumping = 1;
+			}
+		} else if (slumping <= SLUMPING_TICKS) {
+			slumping++;
+			for (int i = 0; i < SLUMPS_PER_TICK; i++) {
+				slump();
+			}
+		}
+		applyChanges();
+		sweepAway();
+		showClouds(random);
+		return slumping <= SLUMPING_TICKS || !changed.isEmpty();
+	}
+
+	private void slide(RandomSource random) {
 		Map<Long, Flow> next = new HashMap<>();
 		for (int i = 0; i < CRACKS_PER_STEP && !cracks.isEmpty(); i++) {
 			long key = cracks.poll();
@@ -187,14 +215,6 @@ public final class Avalanche {
 			move(next, ChunkPos.getX(entry.getKey()), ChunkPos.getZ(entry.getKey()), entry.getValue(), random);
 		}
 		flows = next;
-		boolean goesOn = ++steps < MAX_STEPS && !(flows.isEmpty() && cracks.isEmpty());
-		if (!goesOn) {
-			smooth();
-		}
-		applyChanges();
-		sweepAway();
-		showClouds(random);
-		return goesOn;
 	}
 
 	private void move(Map<Long, Flow> next, int x, int z, Flow flow, RandomSource random) {
@@ -303,34 +323,40 @@ public final class Avalanche {
 		return placed;
 	}
 
-	/** Rounds off the debris, so that it looks like a pile and not like rubble. */
-	private void smooth() {
+	/** Piles that are too steep settle sideways. This carries the snow over and around houses, and smooths the debris. */
+	private void slump() {
 		long[] debris = columns.keySet().stream().mapToLong(Long::longValue).toArray();
-		for (int round = 0; round < 3; round++) {
-			for (long key : debris) {
-				int x = ChunkPos.getX(key);
-				int z = ChunkPos.getZ(key);
-				Column here = columns.get(key);
-				if (here.depth <= 8) {
-					continue;
+		for (long key : debris) {
+			Column here = columns.get(key);
+			if (here.depth <= REST_ANGLE) {
+				continue;
+			}
+			int x = ChunkPos.getX(key);
+			int z = ChunkPos.getZ(key);
+			int lowest = here.surface() - REST_ANGLE;
+			Direction down = null;
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				Column there = column(x + side.getStepX(), z + side.getStepZ());
+				if (there != null && there.holdsSnow && there.surface() < lowest && there.depth < Snow.DEEPEST) {
+					lowest = there.surface();
+					down = side;
 				}
-				for (Direction side : Direction.Plane.HORIZONTAL) {
-					int nx = x + side.getStepX();
-					int nz = z + side.getStepZ();
-					Column there = columns.get(ChunkPos.asLong(nx, nz));
-					int difference = there == null || !there.holdsSnow ? 0 : here.surface() - there.surface();
-					if (difference > 5 && here.depth > 8) {
-						int shift = Math.min(difference / 3, here.depth - 8);
-						setDepth(x, z, here, here.depth - shift);
-						setDepth(nx, nz, there, Math.min(Snow.DEEPEST, there.depth + shift));
-					}
-				}
+			}
+			if (down != null) {
+				int nx = x + down.getStepX();
+				int nz = z + down.getStepZ();
+				Column there = column(nx, nz);
+				int shift = Math.min((here.surface() - lowest - REST_ANGLE) / 2 + 1, here.depth - REST_ANGLE);
+				shift = Math.min(shift, Snow.DEEPEST - there.depth);
+				setDepth(x, z, here, here.depth - shift);
+				setDepth(nx, nz, there, there.depth + shift);
 			}
 		}
 	}
 
 	private void applyChanges() {
-		for (long key : changed) {
+		for (int i = 0; i < MAX_UPDATES && !changed.isEmpty(); i++) {
+			long key = changed.removeFirstLong();
 			int x = ChunkPos.getX(key);
 			int z = ChunkPos.getZ(key);
 			Column column = columns.get(key);
@@ -341,7 +367,6 @@ public final class Avalanche {
 				Snow.remove(level, x, z, -difference);
 			}
 		}
-		changed.clear();
 	}
 
 	private void sweepAway() {

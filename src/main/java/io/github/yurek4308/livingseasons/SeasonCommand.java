@@ -28,6 +28,9 @@ final class SeasonCommand {
 		dispatcher.register(Commands.literal("season")
 				.executes(context -> show(context.getSource()))
 				.then(set)
+				.then(Commands.literal("length").requires(source -> source.hasPermission(2))
+						.then(Commands.argument("days", IntegerArgumentType.integer(1, 365))
+								.executes(context -> setLength(context.getSource(), IntegerArgumentType.getInteger(context, "days")))))
 				.then(weather())
 				.then(wind())
 				.then(sky())
@@ -43,6 +46,15 @@ final class SeasonCommand {
 	private static int show(CommandSourceStack source) {
 		float year = SeasonData.get(source.getServer().overworld()).year();
 		source.sendSuccess(() -> describe(year), false);
+		return 1;
+	}
+
+	/** /season length &lt;days&gt; */
+	private static int setLength(CommandSourceStack source, int days) {
+		SeasonConfig.get().daysPerSeason = days;
+		SeasonConfig.save();
+		// One day of the game lasts 20 minutes.
+		source.sendSuccess(() -> Component.translatable("livingseasons.command.length", days, days / 3, days * 20 % 60), true);
 		return 1;
 	}
 
@@ -131,6 +143,18 @@ final class SeasonCommand {
 			source.sendSuccess(() -> Component.translatable("livingseasons.command.forecast", minutes,
 					next.weather().describe(next.severity())), false);
 			ticks += next.ticks();
+			if (ticks > 24000) {
+				break;
+			}
+		}
+		ServerLevel level = source.getServer().overworld();
+		BlockPos pos = BlockPos.containing(source.getPosition());
+		for (Outlook.Part part : Outlook.Part.values()) {
+			int ahead = part.ticksUntilTomorrow(level);
+			Forecast then = Outlook.in(ahead);
+			int degrees = Math.round(Climate.temperatureIn(level, pos, ahead));
+			source.sendSuccess(() -> Component.translatable("livingseasons.command.tomorrow." + part.id,
+					then.weather().describe(then.severity()), degrees), false);
 		}
 		return 1;
 	}
@@ -165,6 +189,7 @@ final class SeasonCommand {
 			return 0;
 		}
 		WeatherSystem.start(level, data, weather, severity.value, minutes * 1200);
+		LivingSeasons.publish(data);
 		if (weather == Weather.TORNADO) {
 			TornadoEntity.spawnNear(level, BlockPos.containing(source.getPosition()), severity.value);
 		}

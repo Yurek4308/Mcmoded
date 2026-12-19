@@ -136,7 +136,7 @@ public class TornadoEntity extends Entity {
 		boolean over = entityData.get(ENDING);
 		power = over ? Math.max(0.0F, power - 1.0F / ENDING_TICKS) : Math.min(1.0F, power + 1.0F / GROWING_TICKS);
 		if (level() instanceof ServerLevel server) {
-			if (tickCount > lifetime || SeasonClock.weather() != Weather.TORNADO) {
+			if (tickCount > lifetime || tickCount > 40 && SeasonClock.weather() != Weather.TORNADO) {
 				end();
 			}
 			if (over && ++ending > ENDING_TICKS) {
@@ -264,7 +264,7 @@ public class TornadoEntity extends Entity {
 			if (random.nextInt(3) == 0) {
 				level.removeBlock(ground, false);
 			}
-		} else if (core && plant.isAir() && level.getBlockState(ground.below()).is(Blocks.GRASS_BLOCK) && random.nextInt(4) == 0) {
+		} else if (core && plant.isAir() && level.getBlockState(ground.below()).is(Blocks.GRASS_BLOCK) && random.nextInt(16) == 0) {
 			// The scar it leaves turns green again by itself.
 			level.setBlockAndUpdate(ground.below(), Blocks.DIRT.defaultBlockState());
 		}
