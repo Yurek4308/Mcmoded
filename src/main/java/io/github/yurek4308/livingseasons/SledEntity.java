@@ -1,9 +1,13 @@
 package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -15,9 +19,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.VehicleEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +31,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A wooden sled for two. It runs by itself down snowy slopes, and the rider steers, pushes off and brakes.
  * The player in front moves it on their own computer, as with a boat, so steering answers at once.
  */
-public class SledEntity extends VehicleEntity {
+public class SledEntity extends Entity {
+	private static final EntityDataAccessor<Integer> HURT_TIME = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> HURT_SIDE = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.FLOAT);
+	private static final float TOUGHNESS = 40.0F;
 	private static final double TOP_SPEED = 1.5;
 	private static final double SLOPE_PULL = 0.06;
 	private static final int SEATS = 2;
@@ -50,8 +57,47 @@ public class SledEntity extends VehicleEntity {
 	}
 
 	@Override
-	protected Item getDropItem() {
-		return SeasonItems.SLED;
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		builder.define(HURT_TIME, 0);
+		builder.define(HURT_SIDE, 1);
+		builder.define(DAMAGE, 0.0F);
+	}
+
+	/** Ticks left of the wobble after a hit. */
+	public int hurtTime() {
+		return entityData.get(HURT_TIME);
+	}
+
+	public int hurtSide() {
+		return entityData.get(HURT_SIDE);
+	}
+
+	public float damage() {
+		return entityData.get(DAMAGE);
+	}
+
+	/** A few quick hits take it apart, as with a boat. */
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		if (level().isClientSide || isRemoved()) {
+			return true;
+		}
+		if (isInvulnerableTo(source)) {
+			return false;
+		}
+		entityData.set(HURT_SIDE, -hurtSide());
+		entityData.set(HURT_TIME, 10);
+		entityData.set(DAMAGE, damage() + amount * 10.0F);
+		markHurt();
+		boolean creative = source.getEntity() instanceof Player player && player.getAbilities().instabuild;
+		if (creative || damage() > TOUGHNESS) {
+			ejectPassengers();
+			if (!creative && level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+				spawnAtLocation(SeasonItems.SLED);
+			}
+			discard();
+		}
+		return true;
 	}
 
 	@Override
@@ -190,11 +236,11 @@ public class SledEntity extends VehicleEntity {
 
 	@Override
 	public void tick() {
-		if (getHurtTime() > 0) {
-			setHurtTime(getHurtTime() - 1);
+		if (hurtTime() > 0) {
+			entityData.set(HURT_TIME, hurtTime() - 1);
 		}
-		if (getDamage() > 0.0F) {
-			setDamage(getDamage() - 1.0F);
+		if (damage() > 0.0F) {
+			entityData.set(DAMAGE, damage() - 1.0F);
 		}
 		Vec3 before = position();
 		super.tick();
@@ -293,7 +339,7 @@ public class SledEntity extends VehicleEntity {
 		for (int i = 0; i < 5; i++) {
 			VoxelShape shape = level().getBlockState(pos).getCollisionShape(level(), pos);
 			if (!shape.isEmpty()) {
-				return pos.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+				return pos.getY() + shape.max(Direction.Axis.Y);
 			}
 			pos.move(0, -1, 0);
 		}

@@ -70,9 +70,9 @@ final class SledRenderer extends EntityRenderer<SledEntity> {
 		poses.pushPose();
 		poses.mulPose(Axis.YP.rotationDegrees(-yaw));
 		poses.mulPose(Axis.XP.rotationDegrees(sled.tilt(partialTick)));
-		float hurt = sled.getHurtTime() - partialTick;
+		float hurt = sled.hurtTime() - partialTick;
 		if (hurt > 0.0F) {
-			poses.mulPose(Axis.ZP.rotationDegrees(Mth.sin(hurt) * hurt * Math.max(0.0F, sled.getDamage() - partialTick) / 10.0F * sled.getHurtDir()));
+			poses.mulPose(Axis.ZP.rotationDegrees(Mth.sin(hurt) * hurt * Math.max(0.0F, sled.damage() - partialTick) / 10.0F * sled.hurtSide()));
 		}
 		VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
 		model.render(poses, buffer, light, OverlayTexture.NO_OVERLAY);
