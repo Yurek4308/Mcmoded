@@ -171,7 +171,7 @@ final class SeasonColors {
 		float height = Mth.clamp((y - 64) / 96.0F, 0.0F, 1.0F);
 		float tree = Noise.smooth(x, z, 13, 21);
 		float begins = 2.0F + 0.3F * (1.0F - height) + 0.18F * tree;
-		float turned = (year - begins) / 0.42F + 0.22F * (Noise.smooth(x, y, z, 5) - 0.5F);
+		float turned = (year - begins) / 0.42F + 0.22F * (Noise.cloud(x, y, z, 5) - 0.5F);
 		// Not every tree goes all the way. Some stop at gold.
 		float end = 0.66F + 0.34F * Noise.smooth(x, z, 15, 22);
 		turned = Mth.clamp(turned, 0.0F, 1.0F) * end;
@@ -185,7 +185,7 @@ final class SeasonColors {
 		color = mix(color, DRY, 0.8F * smooth((year - 2.75F - 0.12F * tree) / 0.2F));
 		color = mix(color, BARE, smooth((year - 3.0F) / 0.2F));
 		// A breath of light and shade, so that a crown does not look flat.
-		float light = turned <= 0.0F ? 1.0F : 0.94F + 0.06F * Noise.smooth(x, y, z, 3);
+		float light = turned <= 0.0F ? 1.0F : 0.94F + 0.06F * Noise.cloud(x, y, z, 3);
 		return shade(color, light);
 	}
 

@@ -21,7 +21,7 @@ public final class Trees {
 	/** Whether a block of leaves at this position is bare. The same answer for the same day, every year. */
 	static boolean isBare(float year, int x, int y, int z) {
 		// Leaves come off in handfuls and not one by one all over the tree.
-		float noise = 0.7F * Noise.smooth(x, y, z, 4) + 0.3F * Noise.at(x, y, z);
+		float noise = 0.7F * Noise.cloud(x, y, z, 4) + 0.3F * Noise.at(x, y, z);
 		return year >= 2.62F + 0.3F * noise || year < 0.12F + 0.28F * noise;
 	}
 

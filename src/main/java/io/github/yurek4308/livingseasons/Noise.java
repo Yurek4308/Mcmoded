@@ -24,7 +24,7 @@ public final class Noise {
 	}
 
 	/** Soft clouds about {@code size} blocks wide in every direction. */
-	public static float smooth(int x, int y, int z, int size) {
+	public static float cloud(int x, int y, int z, int size) {
 		int cy = Math.floorDiv(y, size);
 		float ty = ease((Math.floorMod(y, size) + 0.5F) / size);
 		int cx = Math.floorDiv(x, size);
