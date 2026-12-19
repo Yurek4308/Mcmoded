@@ -88,6 +88,7 @@ public final class LivingSeasons implements ModInitializer {
 		Season before = Season.at(data.year());
 		data.setYear(year);
 		SeasonChunks.catchUpAll();
+		WeatherSystem.endWinterWeather(server.overworld(), data);
 		publish(data);
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));

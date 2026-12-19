@@ -43,10 +43,11 @@ public final class WeatherSystem {
 		} else if (level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) {
 			int left = data.weatherTicks() - 1;
 			data.setWeatherTicks(left);
-			if (left <= 0 || data.weather().needsWinter() && !isWinter(data)) {
+			if (left <= 0) {
 				change(level, data);
 			}
 		}
+		endWinterWeather(level, data);
 		RandomSource random = level.getRandom();
 		if (level.getGameTime() % 6000L == 0L && random.nextInt(2) == 0) {
 			data.setWind(Direction.Plane.HORIZONTAL.getRandomDirection(random));
@@ -55,6 +56,13 @@ public final class WeatherSystem {
 			hail(level, data.severity());
 		} else if (data.weather() == Weather.THUNDERSTORM) {
 			flash(level, data.severity());
+		}
+	}
+
+	/** Snowstorms end with the winter, also when a command skips it. */
+	static void endWinterWeather(ServerLevel level, SeasonData data) {
+		if (data.weather().needsWinter() && !isWinter(data)) {
+			start(level, data, Weather.CLEAR, 0.0F, Weather.CLEAR.shortest);
 		}
 	}
 
