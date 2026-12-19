@@ -4,14 +4,27 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseTorchBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,14 +49,16 @@ public final class LivingSeasons implements ModInitializer {
 		CommandRegistrationCallback.EVENT.register(
 				(dispatcher, registryAccess, environment) -> SeasonCommand.register(dispatcher));
 		ServerLifecycleEvents.SERVER_STARTED.register(
-				server -> SeasonClock.setYear(SeasonData.get(server.overworld()).year()));
+				server -> publish(SeasonData.get(server.overworld())));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-			SeasonClock.setYear(SeasonClock.OFF);
+			SeasonClock.stop();
 			SeasonChunks.clear();
+			Avalanche.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(LivingSeasons::tick);
 		ServerPlayConnectionEvents.JOIN.register(
-				(handler, sender, server) -> sync(handler.player, SeasonData.get(server.overworld()).year()));
+				(handler, sender, server) -> sync(handler.player));
+		UseBlockCallback.EVENT.register(LivingSeasons::placeTorchInSnow);
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -51,11 +66,17 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonData data = SeasonData.get(overworld);
 		Season before = Season.at(data.year());
 		data.advance(overworld.getDayTime(), SeasonConfig.get().daysPerSeason);
-		SeasonClock.setYear(data.year());
+		boolean wasBlizzard = data.blizzard() > 0;
+		if (overworld.tickRateManager().runsNormally()) {
+			Storms.tick(overworld, data);
+			Wildfires.tick(overworld);
+			Avalanche.tickAll(overworld);
+		}
+		publish(data);
 
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));
-		} else if (server.getTickCount() % SYNC_INTERVAL == 0) {
+		} else if (wasBlizzard != data.blizzard() > 0 || server.getTickCount() % SYNC_INTERVAL == 0) {
 			syncAll(server);
 		}
 	}
@@ -66,12 +87,30 @@ public final class LivingSeasons implements ModInitializer {
 		Season before = Season.at(data.year());
 		data.setYear(year);
 		SeasonChunks.catchUpAll();
-		SeasonClock.setYear(data.year());
+		publish(data);
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));
 		} else {
 			syncAll(server);
 		}
+	}
+
+	private static void publish(SeasonData data) {
+		SeasonClock.setYear(data.year());
+		SeasonClock.setWeather(data.blizzard() > 0, data.wind());
+	}
+
+	/** A torch, lantern or campfire melts its own place into the snow. */
+	private static InteractionResult placeTorchInSnow(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+		BlockPos pos = hit.getBlockPos();
+		if (!player.isSpectator() && player.mayBuild()
+				&& player.getItemInHand(hand).getItem() instanceof BlockItem item
+				&& (item.getBlock() instanceof BaseTorchBlock || item.getBlock() instanceof LanternBlock
+						|| item.getBlock() instanceof CampfireBlock)
+				&& level.getBlockState(pos).getBlock() instanceof SnowLayerBlock) {
+			level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+		}
+		return InteractionResult.PASS;
 	}
 
 	private static void startSeason(MinecraftServer server, Season season) {
@@ -88,13 +127,14 @@ public final class LivingSeasons implements ModInitializer {
 
 	private static void syncAll(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			sync(player, SeasonClock.year());
+			sync(player);
 		}
 	}
 
-	private static void sync(ServerPlayer player, float year) {
+	private static void sync(ServerPlayer player) {
 		if (ServerPlayNetworking.canSend(player, SeasonPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new SeasonPayload(year));
+			ServerPlayNetworking.send(player, new SeasonPayload(SeasonClock.year(), SeasonClock.isBlizzard(),
+					SeasonClock.wind().get2DDataValue()));
 		}
 	}
 }

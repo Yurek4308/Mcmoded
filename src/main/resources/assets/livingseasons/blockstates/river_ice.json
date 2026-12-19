@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "cracks=0": {
       "model": "minecraft:block/ice"
+    },
+    "cracks=1": {
+      "model": "livingseasons:block/river_ice_cracks_1"
+    },
+    "cracks=2": {
+      "model": "livingseasons:block/river_ice_cracks_2"
+    },
+    "cracks=3": {
+      "model": "livingseasons:block/river_ice_cracks_3"
     }
   }
 }

@@ -22,5 +22,18 @@
   "block.livingseasons.snowy_pink_tulip": "Рожевий тюльпан у снігу",
   "block.livingseasons.snowy_oxeye_daisy": "Ромашка у снігу",
   "block.livingseasons.snowy_cornflower": "Волошка у снігу",
-  "block.livingseasons.snowy_lily_of_the_valley": "Конвалія у снігу"
+  "block.livingseasons.snowy_lily_of_the_valley": "Конвалія у снігу",
+  "block.livingseasons.leaf_pile": "Купа листя",
+  "block.livingseasons.roof_snow": "Сніг на даху",
+  "block.livingseasons.flood_water": "Тала вода",
+  "block.livingseasons.grass_fire": "Пожежа в траві",
+  "block.livingseasons.scorched_earth": "Згарище",
+  "block.livingseasons.bare_oak_branches": "Голі дубові гілки",
+  "block.livingseasons.bare_dark_oak_branches": "Голі гілки темного дуба",
+  "block.livingseasons.bare_birch_branches": "Голі березові гілки",
+  "livingseasons.command.blizzard": "Насувається хуртовина. Тримайся біля вогню!",
+  "livingseasons.command.not_winter": "Хуртовини бувають лише взимку. Спершу напиши /season set winter",
+  "livingseasons.command.wildfire": "Блискавка влучила в суху траву!",
+  "livingseasons.command.not_dry": "Трава горить лише наприкінці літа й без дощу. Спершу напиши /season set summer 80",
+  "livingseasons.command.no_grass": "Поруч немає відкритої трави."
 }

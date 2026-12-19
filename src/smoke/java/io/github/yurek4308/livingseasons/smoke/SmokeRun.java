@@ -1,8 +1,11 @@
 package io.github.yurek4308.livingseasons.smoke;
 
-import com.mojang.datafixers.util.Pair;
+import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.Snow;
+import io.github.yurek4308.livingseasons.Wildfires;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -12,7 +15,6 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,37 +24,84 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import java.lang.management.ManagementFactory;
-import java.util.function.Predicate;
+import java.util.List;
+import java.util.function.Consumer;
 
-/** Starts a world by itself, photographs every season and quits. Used only by the automatic build. */
+/** Starts a world by itself, plays through the year, photographs it and quits. Used only by the automatic build. */
 public final class SmokeRun implements ClientModInitializer {
-	private static final String[] NAMES = {"summer", "autumn-early", "autumn", "winter", "spring"};
-	private static final float[] YEARS = {1.2F, 2.3F, 2.8F, 3.5F, 0.25F};
-	private static final int LOADING_TICKS = 600;
-	private static final int SEASON_TICKS = 900;
-	private static final int NORMAL_SPEED_TICKS = 200;
+	private record View(int x, int y, int z, float yaw, float pitch) {
+	}
 
+	private record Scene(String name, int ticks, View view, boolean photo, Consumer<ServerLevel> start) {
+	}
+
+	private static final View VALLEY = new View(-4, 22, -34, 0.0F, 30.0F);
+	private static final View HOUSE = new View(-13, 8, -9, -42.0F, 22.0F);
+	private static final View BEHIND = new View(19, 9, -4, 62.0F, 24.0F);
+	private static final View FARM = new View(6, 8, -19, -35.0F, 32.0F);
+	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
+	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
+
+	private final List<Scene> scenes = List.of(
+			new Scene("loading", 500, VALLEY, false, level -> {
+				Site.buildValley(level, valley);
+				Site.buildMountain(level, valley.offset(300, 0, 0));
+				year(level, 1.2F);
+			}),
+			new Scene("01-summer", 120, VALLEY, true, level -> { }),
+			new Scene("02-autumn", 260, VALLEY, true, level -> year(level, 2.5F)),
+			new Scene("03-leaf-fall", 700, HOUSE, true, level -> year(level, 2.78F)),
+			new Scene("winter-at-normal-speed", 200, VALLEY, false, level -> {
+				SeasonConfig.get().changeSpeed = 1.0;
+				year(level, 3.2F);
+			}),
+			new Scene("04-winter", 1500, VALLEY, true, level -> SeasonConfig.get().changeSpeed = 10.0),
+			new Scene("05-drifts", 60, BEHIND, true, level -> { }),
+			new Scene("06-snowy-house", 60, HOUSE, true, level -> { }),
+			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
+				player(level).setGameMode(GameType.SURVIVAL);
+				Site.command(level.getServer(), "season blizzard");
+			}),
+			new Scene("08-slope", 400, SLOPE, true, level -> {
+				player(level).setGameMode(GameType.SPECTATOR);
+				Site.command(level.getServer(), "weather clear");
+				BlockPos foot = valley.offset(300, 0, 0);
+				for (int x = -32; x <= 32; x++) {
+					for (int z = -56; z < 0; z++) {
+						int missing = 7 - Snow.depth(level, foot.getX() + x, foot.getZ() + z);
+						Snow.add(level, foot.getX() + x, foot.getZ() + z, missing, 8, false);
+					}
+				}
+			}),
+			new Scene("09-avalanche", 70, SLOPE, true, level -> {
+				BlockPos high = Snow.top(level, valley.getX() + 300, valley.getZ() - 40);
+				check(Avalanche.trigger(level, high), "The avalanche did not start");
+			}),
+			new Scene("10-buried", 420, SLOPE, true, level -> { }),
+			new Scene("11-melting", 260, VALLEY, true, level -> year(level, 0.12F)),
+			new Scene("12-flood", 900, FARM, true, level -> year(level, 0.5F)),
+			new Scene("13-dry-summer", 500, VALLEY, true, level -> year(level, 1.85F)),
+			new Scene("14-grass-fire", 130, VALLEY, true, level ->
+					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
+			new Scene("15-burnt", 500, VALLEY, true, level -> { }));
+
+	private BlockPos valley = BlockPos.ZERO;
 	private boolean started;
-	private int ticks;
+	private int scene = -1;
+	private int step;
 	private int lastServerTick = -1;
 	private long worstTickMillis;
 	private long seasonStart;
 	private volatile long seasonMicros;
 	private volatile long seasonWorstMicros;
 	private volatile int seasonSamples;
-	private int summerLeaves;
-	private volatile BlockPos wide = BlockPos.ZERO;
-	private volatile BlockPos close = BlockPos.ZERO;
-	private volatile float yaw;
+	private volatile RuntimeException failure;
 
 	@Override
 	public void onInitializeClient() {
@@ -78,10 +127,13 @@ public final class SmokeRun implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft client) {
+		if (failure != null) {
+			throw failure;
+		}
 		if (!started) {
 			if (client.screen instanceof TitleScreen) {
 				started = true;
-				SeasonConfig.get().changeSpeed = 4.0;
+				SeasonConfig.get().changeSpeed = 10.0;
 				client.createWorldOpenFlows().createFreshLevel("smoke",
 						new LevelSettings("smoke", GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
 								new GameRules(), WorldDataConfiguration.DEFAULT),
@@ -100,144 +152,104 @@ public final class SmokeRun implements ClientModInitializer {
 			return;
 		}
 		lastServerTick = serverTick;
-		int now = ticks++;
-		if (now >= LOADING_TICKS) {
-			worstTickMillis = Math.max(worstTickMillis, server.getAverageTickTimeNanos() / 1_000_000L);
-		}
-		if (now == 20) {
+		worstTickMillis = Math.max(worstTickMillis, server.getAverageTickTimeNanos() / 1_000_000L);
+
+		if (scene < 0) {
 			client.options.hideGui = true;
-			server.execute(() -> goToRiver(server));
-		}
-		if (now < LOADING_TICKS) {
+			BlockPos spawn = client.player.blockPosition();
+			valley = new BlockPos(spawn.getX(), Site.GROUND, spawn.getZ());
+			server.execute(() -> {
+				ServerLevel level = server.overworld();
+				level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+				level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+				level.setDayTime(4000L);
+				player(level).setGameMode(GameType.SPECTATOR);
+			});
+			begin(client, server, 0);
 			return;
 		}
-		int season = (now - LOADING_TICKS) / SEASON_TICKS;
-		int step = (now - LOADING_TICKS) % SEASON_TICKS;
-		if (season >= NAMES.length) {
+		Scene current = scenes.get(scene);
+		step++;
+		if (step < current.ticks()) {
+			if (step == current.ticks() - 30 && scene == 5) {
+				// A clear sky for the winter photographs.
+				server.execute(() -> Site.command(server, "weather clear"));
+			}
+			return;
+		}
+		report(client, current);
+		if (scene + 1 == scenes.size()) {
 			LivingSeasons.LOGGER.info("SMOKE OK");
 			client.stop();
-			return;
-		}
-		if (step == 0) {
-			server.execute(() -> {
-				look(server, wide, 28.0F);
-				LivingSeasons.changeYear(server, YEARS[season]);
-			});
-			// Start every season at normal speed, to see what it costs a player's computer.
-			SeasonConfig.get().changeSpeed = 1.0;
-			worstTickMillis = 0;
-			seasonMicros = 0;
-			seasonWorstMicros = 0;
-			seasonSamples = 0;
-		} else if (step == NORMAL_SPEED_TICKS) {
-			LivingSeasons.LOGGER.info("SMOKE {} leaves at normal speed: seasons use {} us per tick, worst {} us, whole tick {} ms", NAMES[season],
-					seasonMicros / Math.max(1, seasonSamples), seasonWorstMicros, worstTickMillis);
-			SeasonConfig.get().changeSpeed = 4.0;
-		} else if (step == SEASON_TICKS - 200) {
-			server.execute(() -> server.overworld().setWeatherParameters(12000, 0, false, false));
-		} else if (step == SEASON_TICKS - 60) {
-			checkSeason(client, NAMES[season]);
-			photograph(client, (season + 1) + "-" + NAMES[season]);
-			server.execute(() -> look(server, close, 15.0F));
-		} else if (step == SEASON_TICKS - 5) {
-			photograph(client, (season + 1) + "-" + NAMES[season] + "-close");
+		} else {
+			begin(client, server, scene + 1);
 		}
 	}
 
-	private static void photograph(Minecraft client, String name) {
-		Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(),
-				message -> LivingSeasons.LOGGER.info(message.getString()));
-	}
-
-	private void goToRiver(IntegratedServer server) {
-		ServerLevel level = server.overworld();
-		GameRules rules = level.getGameRules();
-		rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);
-		level.setDayTime(3500L);
-		ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-		player.setGameMode(GameType.SPECTATOR);
-		BlockPos forest = find(level, player.blockPosition(), biome -> biome.is(Biomes.FOREST));
-		BlockPos river = find(level, forest, biome -> biome.is(Biomes.RIVER));
-		BlockPos bank = find(level, river, biome -> biome.is(Biomes.FOREST));
-		yaw = (float) Math.toDegrees(Math.atan2(-(bank.getX() - river.getX()), bank.getZ() - river.getZ()));
-		wide = above(level, river, 24);
-		close = above(level, clearing(level, bank), 3);
-		look(server, wide, 28.0F);
-	}
-
-	/** A spot near the given one without trees overhead or right in front of the camera. */
-	private static BlockPos clearing(ServerLevel level, BlockPos around) {
-		for (int radius = 0; radius <= 40; radius++) {
-			for (int x = -radius; x <= radius; x++) {
-				for (int z = -radius; z <= radius; z++) {
-					if (Math.max(Math.abs(x), Math.abs(z)) == radius && isClear(level, around.offset(x, 0, z))) {
-						return around.offset(x, 0, z);
-					}
-				}
-			}
-		}
-		return around;
-	}
-
-	private static boolean isClear(ServerLevel level, BlockPos pos) {
-		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
-		if (!level.getBlockState(new BlockPos(pos.getX(), ground - 1, pos.getZ())).is(Blocks.GRASS_BLOCK)) {
-			return false;
-		}
-		for (int x = -4; x <= 4; x++) {
-			for (int z = -4; z <= 4; z++) {
-				if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX() + x, pos.getZ() + z) > ground + 1) {
-					return false;
-				}
-			}
-		}
-		return true;
-	}
-
-	private static BlockPos above(ServerLevel level, BlockPos pos, int height) {
-		level.getChunk(pos);
-		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
-		return new BlockPos(pos.getX(), Math.max(63, ground) + height, pos.getZ());
-	}
-
-	private void look(IntegratedServer server, BlockPos from, float pitch) {
-		server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(),
-				from.getX() + 0.5, from.getY(), from.getZ() + 0.5, yaw, pitch);
-	}
-
-	private static BlockPos find(ServerLevel level, BlockPos from, Predicate<Holder<Biome>> wanted) {
-		Pair<BlockPos, Holder<Biome>> found = level.findClosestBiome3d(wanted, from, 6400, 32, 64);
-		return found == null ? from : found.getFirst();
-	}
-
-	/** Counts snow-covered columns around the player. */
-	private static int countSnow(Minecraft client) {
-		int snow = 0;
-		BlockPos center = client.player.blockPosition();
-		for (int x = -48; x < 48; x++) {
-			for (int z = -48; z < 48; z++) {
-				BlockPos top = client.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, center.offset(x, 0, z));
-				if (client.level.getBlockState(top).getBlock() instanceof SnowLayerBlock) {
-					snow++;
-				}
-			}
-		}
-		return snow;
-	}
-
-	private void checkSeason(Minecraft client, String season) {
-		int snow = countSnow(client);
-		int color = client.getBlockColors().getColor(Blocks.OAK_LEAVES.defaultBlockState(), client.level,
-				client.player.blockPosition(), 0);
-		LivingSeasons.LOGGER.info("SMOKE {} leaves {} snow {} tick {} ms", season, Integer.toHexString(color), snow, worstTickMillis);
+	private void begin(Minecraft client, IntegratedServer server, int number) {
+		scene = number;
+		step = 0;
 		worstTickMillis = 0;
-		if (season.equals("winter") && snow < 2000 || season.equals("summer") && snow > 0) {
-			throw new IllegalStateException("Unexpected snow cover in " + season + ": " + snow);
+		seasonMicros = 0;
+		seasonWorstMicros = 0;
+		seasonSamples = 0;
+		Scene next = scenes.get(number);
+		client.options.hideGui = !next.name().contains("blizzard");
+		server.execute(() -> {
+			try {
+				next.start().accept(server.overworld());
+			} catch (RuntimeException e) {
+				failure = e;
+			}
+			View view = next.view();
+			player(server.overworld()).teleportTo(server.overworld(), valley.getX() + view.x() + 0.5, Site.GROUND + view.y(),
+					valley.getZ() + view.z() + 0.5, view.yaw(), view.pitch());
+		});
+	}
+
+	private void report(Minecraft client, Scene current) {
+		int snow = 0;
+		int piles = 0;
+		int bare = 0;
+		int flood = 0;
+		int burnt = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(valley.offset(-40, 0, -40), valley.offset(40, 16, 40))) {
+			BlockState state = client.level.getBlockState(pos);
+			snow += state.getBlock() instanceof SnowLayerBlock ? 1 : 0;
+			piles += state.is(SeasonBlocks.LEAF_PILE) ? 1 : 0;
+			bare += SeasonBlocks.bareBranches().containsValue(state.getBlock()) ? 1 : 0;
+			flood += state.is(SeasonBlocks.FLOOD_WATER) ? 1 : 0;
+			burnt += state.is(SeasonBlocks.SCORCHED_EARTH) ? 1 : 0;
 		}
-		if (season.equals("summer")) {
-			summerLeaves = color;
-		} else if (season.equals("autumn") && color == summerLeaves) {
-			throw new IllegalStateException("Leaves did not change colour in autumn");
+		LivingSeasons.LOGGER.info("SMOKE {}: snow {} piles {} bare {} flood {} burnt {} frozen {} | mod {} us, worst {} us, tick {} ms",
+				current.name(), snow, piles, bare, flood, burnt, client.player.getTicksFrozen(),
+				seasonMicros / Math.max(1, seasonSamples), seasonWorstMicros, worstTickMillis);
+		if (current.photo()) {
+			Screenshot.grab(client.gameDirectory, current.name() + ".png", client.getMainRenderTarget(),
+					message -> LivingSeasons.LOGGER.info(message.getString()));
 		}
+		switch (current.name()) {
+			case "01-summer" -> check(snow == 0 && bare == 0, "Summer should be green");
+			case "03-leaf-fall" -> check(piles > 0 && bare > 0, "Leaves should fall in autumn");
+			case "04-winter" -> check(snow > 4000 && bare > 0, "Winter should be white");
+			case "07-blizzard" -> check(client.player.getTicksFrozen() > 0, "A blizzard should freeze players");
+			case "12-flood" -> check(flood > 0, "Rivers should rise in spring");
+			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");
+			default -> { }
+		}
+	}
+
+	private static void check(boolean condition, String message) {
+		if (!condition) {
+			throw new IllegalStateException(message);
+		}
+	}
+
+	private static void year(ServerLevel level, float year) {
+		LivingSeasons.changeYear(level.getServer(), year);
+	}
+
+	private static ServerPlayer player(ServerLevel level) {
+		return level.getServer().getPlayerList().getPlayers().get(0);
 	}
 }

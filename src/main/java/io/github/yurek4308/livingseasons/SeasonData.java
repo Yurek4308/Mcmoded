@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +14,9 @@ public final class SeasonData extends SavedData {
 	/** Position in the year, 0..4. A new world starts in the middle of summer. */
 	private double year = 1.5;
 	private long lastDayTime = -1L;
+	/** Ticks until the blizzard is over, 0 in calm weather. */
+	private int blizzard;
+	private Direction wind = Direction.EAST;
 
 	public static SeasonData get(ServerLevel overworld) {
 		return overworld.getDataStorage().computeIfAbsent(FACTORY, LivingSeasons.MOD_ID);
@@ -22,6 +26,8 @@ public final class SeasonData extends SavedData {
 		SeasonData data = new SeasonData();
 		data.year = wrap(tag.getDouble("Year"));
 		data.lastDayTime = tag.getLong("LastDayTime");
+		data.blizzard = tag.getInt("Blizzard");
+		data.wind = Direction.from2DDataValue(tag.getInt("Wind"));
 		return data;
 	}
 
@@ -29,6 +35,8 @@ public final class SeasonData extends SavedData {
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		tag.putDouble("Year", year);
 		tag.putLong("LastDayTime", lastDayTime);
+		tag.putInt("Blizzard", blizzard);
+		tag.putInt("Wind", wind.get2DDataValue());
 		return tag;
 	}
 
@@ -56,6 +64,24 @@ public final class SeasonData extends SavedData {
 
 	public void setYear(double value) {
 		year = wrap(value);
+		setDirty();
+	}
+
+	public int blizzard() {
+		return blizzard;
+	}
+
+	public void setBlizzard(int ticks) {
+		blizzard = ticks;
+		setDirty();
+	}
+
+	public Direction wind() {
+		return wind;
+	}
+
+	public void setWind(Direction direction) {
+		wind = direction;
 		setDirty();
 	}
 

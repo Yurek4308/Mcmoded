@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "livingseasons:block/scorched_earth"
+      },
+      {
+        "model": "livingseasons:block/scorched_earth",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/scorched_earth",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/scorched_earth",
+        "y": 270
+      }
+    ]
+  }
+}

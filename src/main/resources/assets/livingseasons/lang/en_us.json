@@ -22,5 +22,18 @@
   "block.livingseasons.snowy_pink_tulip": "Pink Tulip in Snow",
   "block.livingseasons.snowy_oxeye_daisy": "Oxeye Daisy in Snow",
   "block.livingseasons.snowy_cornflower": "Cornflower in Snow",
-  "block.livingseasons.snowy_lily_of_the_valley": "Lily of the Valley in Snow"
+  "block.livingseasons.snowy_lily_of_the_valley": "Lily of the Valley in Snow",
+  "block.livingseasons.leaf_pile": "Leaf Pile",
+  "block.livingseasons.roof_snow": "Snow on a Roof",
+  "block.livingseasons.flood_water": "Meltwater",
+  "block.livingseasons.grass_fire": "Grass Fire",
+  "block.livingseasons.scorched_earth": "Scorched Earth",
+  "block.livingseasons.bare_oak_branches": "Bare Oak Branches",
+  "block.livingseasons.bare_dark_oak_branches": "Bare Dark Oak Branches",
+  "block.livingseasons.bare_birch_branches": "Bare Birch Branches",
+  "livingseasons.command.blizzard": "A blizzard is coming. Stay by a fire!",
+  "livingseasons.command.not_winter": "Blizzards only come in winter. Try /season set winter first.",
+  "livingseasons.command.wildfire": "Lightning has struck the dry grass!",
+  "livingseasons.command.not_dry": "The grass only burns in late summer without rain. Try /season set summer 80 first.",
+  "livingseasons.command.no_grass": "There is no open grass nearby."
 }

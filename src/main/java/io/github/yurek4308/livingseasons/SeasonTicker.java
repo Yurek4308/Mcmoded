@@ -2,20 +2,19 @@ package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Builds up and melts snow and ice, one random column at a time. */
+/** Brings one column of the world in line with the season, a small step at a time. */
 public final class SeasonTicker {
 	/** Snow that settles in winter even without snowfall. */
 	private static final int CLEAR_WEATHER_LAYERS = 2;
@@ -24,98 +23,131 @@ public final class SeasonTicker {
 	private SeasonTicker() {
 	}
 
-	/** @return whether a block changed */
-	public static boolean tickColumn(ServerLevel level, int x, int z, RandomSource random) {
-		// First block above the ground or water. Snow layers do not count as ground.
-		BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
-		Holder<Biome> holder = level.getBiome(top);
+	/**
+	 * @param settled false while a chunk is still catching up with the season; the wind waits for that
+	 * @return how many blocks changed
+	 */
+	public static int tickColumn(ServerLevel level, int x, int z, RandomSource random, boolean settled) {
+		BlockPos ground = Snow.ground(level, x, z);
+		Holder<Biome> holder = level.getBiome(ground);
 		Biome biome = holder.value();
 		// Places that vanilla keeps snowy all year are left alone.
-		if (!SeasonClock.hasSeasons(biome) || biome.coldEnoughToSnow(top)) {
-			return false;
+		if (!SeasonClock.hasSeasons(biome) || biome.coldEnoughToSnow(ground)) {
+			return 0;
 		}
-		if (SeasonClock.isCold(biome, top)) {
-			return freeze(level, top, holder, random);
+		if (level.getBlockState(ground.below()).is(SeasonBlocks.FLOOD_WATER)) {
+			return Floods.tickColumn(level, ground, holder, random);
 		}
-		return thaw(level, top, random);
+		int changes = 0;
+		if (SeasonConfig.get().fallingLeaves) {
+			changes += Trees.tickColumn(level, x, z, random);
+			if (changes > 0) {
+				// The crown changed, so the ground may be somewhere else now.
+				ground = Snow.ground(level, x, z);
+			}
+		}
+		BlockState state = level.getBlockState(ground);
+		if (state.is(SeasonBlocks.LEAF_PILE) && Trees.rots(SeasonClock.year(), ground)) {
+			level.removeBlock(ground, false);
+			changes++;
+		}
+		return changes + (SeasonClock.isCold(biome, ground)
+				? freeze(level, ground, holder, random, settled)
+				: thaw(level, ground, holder, random));
 	}
 
-	private static boolean freeze(ServerLevel level, BlockPos top, Holder<Biome> biome, RandomSource random) {
-		BlockPos ground = top.below();
-		BlockState groundState = level.getBlockState(ground);
-		if (level.getBrightness(LightLayer.BLOCK, top) > 9) {
-			return false;
-		}
-		if (groundState.is(Blocks.WATER)) {
-			if (SeasonConfig.get().freezeWater && groundState.getFluidState().isSource()
-					&& level.getBlockState(top).isAir()
-					&& !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_DEEP_OCEAN)
-					&& touchesShore(level, ground)) {
-				level.setBlockAndUpdate(ground, SeasonBlocks.RIVER_ICE.defaultBlockState());
-				return true;
+	private static int freeze(ServerLevel level, BlockPos pos, Holder<Biome> biome, RandomSource random, boolean settled) {
+		int x = pos.getX();
+		int z = pos.getZ();
+		BlockState below = level.getBlockState(pos.below());
+		if (below.is(SeasonBlocks.RIVER_ICE)) {
+			int cracks = below.getValue(RiverIceBlock.CRACKS);
+			if (cracks > 0) {
+				level.setBlockAndUpdate(pos.below(), below.setValue(RiverIceBlock.CRACKS, cracks - 1));
+				return 1;
 			}
-			return false;
+			return 0;
+		}
+		if (level.getBrightness(LightLayer.BLOCK, Snow.top(level, x, z)) >= Storms.WARM_LIGHT) {
+			return Snow.remove(level, x, z, 1);
+		}
+		if (below.is(Blocks.WATER)) {
+			if (SeasonConfig.get().freezeWater && below.getFluidState().isSource()
+					&& level.getBlockState(pos).isAir()
+					&& !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_DEEP_OCEAN)
+					&& touchesShore(level, pos.below())) {
+				level.setBlockAndUpdate(pos.below(), SeasonBlocks.RIVER_ICE.defaultBlockState());
+				return 1;
+			}
+			return 0;
 		}
 		if (!biome.value().hasPrecipitation()) {
-			return false;
+			return 0;
 		}
-
-		BlockState state = level.getBlockState(top);
-		if (state.getBlock() instanceof SnowLayerBlock) {
-			int layers = state.getValue(SnowLayerBlock.LAYERS);
-			int max = SeasonConfig.get().maxSnowLayers;
-			int limit = level.isRaining() ? max : Math.min(CLEAR_WEATHER_LAYERS, max);
-			if (layers < limit && random.nextInt(4) == 0 && !towersOverNeighbours(level, top, layers + 1)) {
-				BlockState deeper = state.setValue(SnowLayerBlock.LAYERS, layers + 1);
-				Block.pushEntitiesUp(state, deeper, level, top);
-				level.setBlockAndUpdate(top, deeper);
-				return true;
-			}
-			return false;
+		boolean snowing = level.isRaining();
+		if (Roofs.isSteep(below)) {
+			return snowing && random.nextInt(2) == 0 ? Roofs.addLayer(level, pos) : 0;
 		}
-
-		BlockState snow = null;
-		if (state.isAir()) {
-			snow = Blocks.SNOW.defaultBlockState();
-		} else {
-			SnowyPlantBlock snowy = SeasonBlocks.snowyPlants().get(state.getBlock());
-			if (snowy != null) {
-				snow = snowy.defaultBlockState();
+		if (settled && snowing && SeasonConfig.get().wind && random.nextInt(SeasonClock.isBlizzard() ? 2 : 5) == 0) {
+			int moved = Wind.drift(level, x, z);
+			if (moved > 0) {
+				return moved;
 			}
 		}
-		if (snow != null && snow.canSurvive(level, top)) {
-			level.setBlockAndUpdate(top, snow);
-			return true;
+		int depth = Snow.depth(level, x, z);
+		if (depth == 0) {
+			return Snow.add(level, x, z, 1, 1, false);
 		}
-		return false;
+		int max = SeasonConfig.get().maxSnowLayers;
+		if (depth < (snowing ? max : Math.min(CLEAR_WEATHER_LAYERS, max)) && random.nextInt(4) == 0) {
+			BlockPos target = Snow.settle(level, x, z);
+			return Snow.add(level, target.getX(), target.getZ(), 1, max, false);
+		}
+		return 0;
 	}
 
-	private static boolean thaw(ServerLevel level, BlockPos top, RandomSource random) {
-		BlockState state = level.getBlockState(top);
-		if (state.is(Blocks.SNOW) || state.getBlock() instanceof SnowyPlantBlock) {
-			if (random.nextFloat() < meltChance(level, top)) {
-				melt(level, top, state);
-				return true;
+	private static int thaw(ServerLevel level, BlockPos pos, Holder<Biome> biome, RandomSource random) {
+		int x = pos.getX();
+		int z = pos.getZ();
+		if (Snow.depth(level, x, z) > 0) {
+			return random.nextFloat() < meltChance(level, Snow.top(level, x, z)) ? Snow.remove(level, x, z, 1) : 0;
+		}
+		BlockState state = level.getBlockState(pos);
+		if (state.is(SeasonBlocks.ROOF_SNOW)) {
+			int layers = state.getValue(RoofSnowBlock.LAYERS);
+			if (layers > 1) {
+				level.setBlockAndUpdate(pos, state.setValue(RoofSnowBlock.LAYERS, layers - 1));
+			} else {
+				level.removeBlock(pos, false);
 			}
-			return false;
+			return 1;
 		}
-		BlockPos ground = top.below();
-		if (level.getBlockState(ground).is(SeasonBlocks.RIVER_ICE)) {
-			level.setBlockAndUpdate(ground, Blocks.WATER.defaultBlockState());
-			return true;
+		BlockState below = level.getBlockState(pos.below());
+		if (below.is(SeasonBlocks.RIVER_ICE)) {
+			level.setBlockAndUpdate(pos.below(), Blocks.WATER.defaultBlockState());
+			return 1;
 		}
-		return false;
+		if (below.is(SeasonBlocks.SCORCHED_EARTH)) {
+			return regrow(level, pos, state, random);
+		}
+		return Floods.tickColumn(level, pos, biome, random);
 	}
 
-	private static void melt(ServerLevel level, BlockPos pos, BlockState state) {
-		int layers = state.getValue(SnowLayerBlock.LAYERS);
-		if (layers > 1) {
-			level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, layers - 1));
-		} else if (state.getBlock() instanceof SnowyPlantBlock snowy) {
-			level.setBlockAndUpdate(pos, snowy.plant().defaultBlockState());
-		} else {
-			level.removeBlock(pos, false);
+	/** Burnt ground turns green again in spring, and now and then a tree takes root in the ashes. */
+	private static int regrow(ServerLevel level, BlockPos pos, BlockState above, RandomSource random) {
+		if (SeasonClock.season() != Season.SPRING && SeasonClock.season() != Season.SUMMER
+				|| Wildfires.isDrySeason() || above.getBlock() instanceof SaplingBlock) {
+			return 0;
 		}
+		if (above.isAir() && random.nextInt(60) == 0) {
+			level.setBlockAndUpdate(pos, (random.nextInt(3) == 0 ? Blocks.BIRCH_SAPLING : Blocks.OAK_SAPLING).defaultBlockState());
+			return 1;
+		}
+		if (random.nextInt(3) == 0) {
+			level.setBlockAndUpdate(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+			return 1;
+		}
+		return 0;
 	}
 
 	/** Sunlit snow goes first. In spring, snow in the shade lasts much longer. */
@@ -140,7 +172,7 @@ public final class SeasonTicker {
 			if (cursor.equals(pos)) {
 				continue;
 			}
-			if (!level.hasChunkAt(cursor)) {
+			if (!Snow.isLoaded(level, cursor.getX(), cursor.getZ())) {
 				return true;
 			}
 			if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, cursor.getX(), cursor.getZ()) > cursor.getY()
@@ -155,18 +187,6 @@ public final class SeasonTicker {
 	private static boolean touchesShore(ServerLevel level, BlockPos water) {
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			if (!level.getBlockState(water.relative(side)).is(Blocks.WATER)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Keeps the snow cover smooth: no pile grows more than two layers above the snow beside it. */
-	private static boolean towersOverNeighbours(ServerLevel level, BlockPos pos, int layers) {
-		for (Direction side : Direction.Plane.HORIZONTAL) {
-			BlockState neighbour = level.getBlockState(pos.relative(side));
-			if (neighbour.getBlock() instanceof SnowLayerBlock
-					&& layers - neighbour.getValue(SnowLayerBlock.LAYERS) > 2) {
 				return true;
 			}
 		}

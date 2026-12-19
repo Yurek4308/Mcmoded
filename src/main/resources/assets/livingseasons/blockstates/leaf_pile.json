@@ -1,0 +1,260 @@
+{
+  "variants": {
+    "layers=1": [
+      {
+        "model": "livingseasons:block/leaf_pile_1_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_1_1",
+        "y": 270
+      }
+    ],
+    "layers=2": [
+      {
+        "model": "livingseasons:block/leaf_pile_2_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_2_1",
+        "y": 270
+      }
+    ],
+    "layers=3": [
+      {
+        "model": "livingseasons:block/leaf_pile_3_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_3_1",
+        "y": 270
+      }
+    ],
+    "layers=4": [
+      {
+        "model": "livingseasons:block/leaf_pile_4_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_4_1",
+        "y": 270
+      }
+    ],
+    "layers=5": [
+      {
+        "model": "livingseasons:block/leaf_pile_5_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_5_1",
+        "y": 270
+      }
+    ],
+    "layers=6": [
+      {
+        "model": "livingseasons:block/leaf_pile_6_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_6_1",
+        "y": 270
+      }
+    ],
+    "layers=7": [
+      {
+        "model": "livingseasons:block/leaf_pile_7_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_7_1",
+        "y": 270
+      }
+    ],
+    "layers=8": [
+      {
+        "model": "livingseasons:block/leaf_pile_8_0"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_1"
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/leaf_pile_8_1",
+        "y": 270
+      }
+    ]
+  }
+}

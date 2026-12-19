@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.mixin;
 
+import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonTicker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Nothing grows in winter: plants under the open sky skip their growth ticks. */
+/** Nothing grows in winter: plants under the open sky skip their growth ticks. Saplings on burnt ground grow fast. */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 abstract class BlockStateBaseMixin {
 	@Shadow
@@ -29,6 +30,11 @@ abstract class BlockStateBaseMixin {
 		if ((block instanceof CropBlock || block instanceof SaplingBlock || block instanceof StemBlock
 				|| block instanceof SugarCaneBlock || block instanceof SweetBerryBushBlock)
 				&& SeasonTicker.stopsGrowth(level, pos)) {
+			ci.cancel();
+		} else if (block instanceof SaplingBlock sapling
+				&& level.getBlockState(pos.below()).is(SeasonBlocks.SCORCHED_EARTH)) {
+			// Ash feeds young trees: they skip the usual waiting.
+			sapling.advanceTree(level, pos, level.getBlockState(pos), random);
 			ci.cancel();
 		}
 	}

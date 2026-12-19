@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -34,7 +34,7 @@ jobs:
           echo "::notice title=Tests::In-game tests passed: $count"
           test "$count" -gt 0
       - name: Photograph every season in the game
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           set -o pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
@@ -44,7 +44,8 @@ jobs:
           cat smoke.log >> build.log
           grep -q 'SMOKE OK' smoke.log
           ! grep -E '(WARN|ERROR).*livingseasons:' smoke.log
-          echo "::notice title=Colours::$(grep -o 'SMOKE .* leaves .*' smoke.log | paste -sd ';')"
+          grep -o 'SMOKE .*' smoke.log | split -l 8 - notes_
+          for part in notes_*; do echo "::notice title=Scenes::$(awk '{printf "%s%%0A", $0}' "$part")"; done
       - name: Show errors on the run page
         if: failure()
         run: |

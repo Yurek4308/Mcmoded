@@ -5,6 +5,10 @@
   "mixins": [
     "BiomeMixin",
     "BlockStateBaseMixin",
+    "ExplosionMixin",
+    "PlayerMixin",
+    "SnowLayerBlockMixin",
+    "SnowballMixin",
     "SpreadingSnowyDirtBlockMixin"
   ],
   "injectors": { "defaultRequire": 1 }

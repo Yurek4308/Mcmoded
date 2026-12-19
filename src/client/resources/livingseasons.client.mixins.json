@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.yurek4308.livingseasons.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FogRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

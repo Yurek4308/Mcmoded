@@ -93,11 +93,9 @@ final class SeasonChunks {
 				count++;
 			}
 			for (int i = 0; i < count; i++) {
-				if (SeasonTicker.tickColumn(level,
+				changesLeft -= SeasonTicker.tickColumn(level,
 						entry.chunk.getPos().getMinBlockX() + random.nextInt(16),
-						entry.chunk.getPos().getMinBlockZ() + random.nextInt(16), random)) {
-					changesLeft--;
-				}
+						entry.chunk.getPos().getMinBlockZ() + random.nextInt(16), random, entry.catchUp <= 0);
 			}
 		}
 	}

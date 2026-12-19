@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.Noise;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
@@ -86,7 +87,7 @@ final class SeasonColors {
 		}
 		if (year < 1.0F) {
 			// New leaves: from bare winter tones through fresh green to the summer colour.
-			float noise = noise(pos.getX(), pos.getY(), pos.getZ()) * 0.1F;
+			float noise = Noise.at(pos.getX(), pos.getY(), pos.getZ()) * 0.1F;
 			float green = smooth((year - 0.1F - noise) / 0.25F);
 			return mix(mix(BARE, FRESH, green), summer, smooth((year - 0.5F) / 0.4F));
 		}
@@ -96,10 +97,10 @@ final class SeasonColors {
 
 		// Autumn rolls down from the mountain tops, block by block.
 		float height = Mth.clamp((pos.getY() - 64) / 96.0F, 0.0F, 1.0F);
-		float block = noise(pos.getX(), pos.getY(), pos.getZ());
+		float block = Noise.at(pos.getX(), pos.getY(), pos.getZ());
 		float turns = 2.05F + 0.35F * (1.0F - height) + 0.2F * block;
 		// Neighbouring blocks lean towards the same shade, so each tree gets its own look.
-		float shade = 0.65F * noise(pos.getX() >> 3, 0, pos.getZ() >> 3) + 0.35F * block;
+		float shade = 0.65F * Noise.at(pos.getX() >> 3, 0, pos.getZ() >> 3) + 0.35F * block;
 		if (birch) {
 			shade *= 0.45F;
 		}
@@ -124,13 +125,5 @@ final class SeasonColors {
 		int g = (int) Mth.lerp(t, from >> 8 & 255, to >> 8 & 255);
 		int b = (int) Mth.lerp(t, from & 255, to & 255);
 		return r << 16 | g << 8 | b;
-	}
-
-	/** A steady pseudo-random value from 0 to 1 for a position. */
-	private static float noise(int x, int y, int z) {
-		long h = x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L;
-		h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;
-		h ^= h >>> 32;
-		return (h & 0xFFFF) / 65535.0F;
 	}
 }

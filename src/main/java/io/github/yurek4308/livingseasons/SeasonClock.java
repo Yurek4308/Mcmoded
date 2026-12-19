@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 
@@ -22,6 +23,8 @@ public final class SeasonClock {
 	private static final float WINTER_COOLING = 0.95F;
 
 	private static volatile float year = OFF;
+	private static volatile boolean blizzard;
+	private static volatile Direction wind = Direction.EAST;
 
 	private SeasonClock() {
 	}
@@ -32,6 +35,26 @@ public final class SeasonClock {
 
 	public static void setYear(float value) {
 		year = value;
+	}
+
+	public static boolean isBlizzard() {
+		return blizzard;
+	}
+
+	/** Where the wind blows to. */
+	public static Direction wind() {
+		return wind;
+	}
+
+	public static void setWeather(boolean blizzardNow, Direction windNow) {
+		blizzard = blizzardNow;
+		wind = windNow;
+	}
+
+	/** Back to a world without seasons. */
+	public static void stop() {
+		year = OFF;
+		blizzard = false;
 	}
 
 	public static boolean isRunning() {

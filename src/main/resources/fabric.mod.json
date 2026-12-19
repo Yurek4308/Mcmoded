@@ -3,7 +3,7 @@
   "id": "livingseasons",
   "version": "${version}",
   "name": "Living Seasons",
-  "description": "Seasons that change the world: leaves turn from the mountain tops down, snow piles up layer by layer, rivers freeze and thaw.",
+  "description": "Seasons that change the world: leaves turn from the mountain tops down, snow drifts and avalanches, rivers freeze, flood and dry up, and dry grass burns.",
   "authors": ["Yurek4308"],
   "contact": {
     "sources": "https://github.com/Yurek4308/Mcmoded",
@@ -16,7 +16,10 @@
     "main": ["io.github.yurek4308.livingseasons.LivingSeasons"],
     "client": ["io.github.yurek4308.livingseasons.client.LivingSeasonsClient"]
   },
-  "mixins": ["livingseasons.mixins.json"],
+  "mixins": [
+    "livingseasons.mixins.json",
+    { "config": "livingseasons.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",

@@ -8,9 +8,11 @@ import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -33,14 +35,23 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		SeasonColors.register();
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.RIVER_ICE, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.GRASS_FIRE, RenderType.cutout());
 		for (Block snowy : SeasonBlocks.snowyPlants().values()) {
 			BlockRenderLayerMap.INSTANCE.putBlock(snowy, RenderType.cutout());
 		}
+		for (Block branches : SeasonBlocks.bareBranches().values()) {
+			BlockRenderLayerMap.INSTANCE.putBlock(branches, RenderType.cutoutMipped());
+		}
+		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.LEAF_PARTICLE, LeafParticle.Provider::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(SeasonPayload.TYPE,
-				(payload, context) -> context.client().execute(() -> SeasonClock.setYear(payload.year())));
+				(payload, context) -> context.client().execute(() -> {
+					SeasonClock.setYear(payload.year());
+					SeasonClock.setWeather(payload.blizzard(), Direction.from2DDataValue(payload.wind()));
+				}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-			SeasonClock.setYear(SeasonClock.OFF);
+			SeasonClock.stop();
+			ClientWeather.reset();
 			SeasonColors.show(SeasonClock.OFF);
 			REDRAW.clear();
 		}));
@@ -66,6 +77,9 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		}
 		for (int i = 0; i < COLUMNS_PER_TICK && !REDRAW.isEmpty(); i++) {
 			redraw(client, level, REDRAW.poll());
+		}
+		if (!client.isPaused()) {
+			ClientWeather.tick(client, level);
 		}
 	}
 
