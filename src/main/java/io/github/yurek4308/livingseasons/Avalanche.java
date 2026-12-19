@@ -48,6 +48,8 @@ public final class Avalanche {
 	private static final int SWELLING = 3;
 	/** In the end the piles slump until no side is steeper than this. */
 	private static final int REST_ANGLE = 4;
+	/** So much stays behind on a slope. It is too little to slide again. */
+	private static final int THIN_COVER = 2;
 	private static final int SLUMPING_TICKS = 15;
 	private static final int SLUMPS_PER_TICK = 4;
 	/** Columns written to the world per tick. The rest waits, so that a big avalanche does not freeze the game. */
@@ -328,7 +330,7 @@ public final class Avalanche {
 		long[] debris = columns.keySet().stream().mapToLong(Long::longValue).toArray();
 		for (long key : debris) {
 			Column here = columns.get(key);
-			if (here.depth <= REST_ANGLE) {
+			if (here.depth <= THIN_COVER) {
 				continue;
 			}
 			int x = ChunkPos.getX(key);
@@ -346,7 +348,7 @@ public final class Avalanche {
 				int nx = x + down.getStepX();
 				int nz = z + down.getStepZ();
 				Column there = column(nx, nz);
-				int shift = Math.min((here.surface() - lowest - REST_ANGLE) / 2 + 1, here.depth - REST_ANGLE);
+				int shift = Math.min((here.surface() - lowest - REST_ANGLE) / 2 + 1, here.depth - THIN_COVER);
 				shift = Math.min(shift, Snow.DEEPEST - there.depth);
 				setDepth(x, z, here, here.depth - shift);
 				setDepth(nx, nz, there, there.depth + shift);
