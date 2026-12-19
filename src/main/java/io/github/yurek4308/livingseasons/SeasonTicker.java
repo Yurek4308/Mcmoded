@@ -13,35 +13,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Builds up and melts snow and ice, one random column at a time. */
 public final class SeasonTicker {
-	/** Columns tried per chunk per tick at normal speed. */
-	private static final double COLUMNS_PER_TICK = 0.25;
 	/** Snow that settles in winter even without snowfall. */
 	private static final int CLEAR_WEATHER_LAYERS = 2;
 	private static final int SHADOW_DISTANCE = 32;
 
 	private SeasonTicker() {
-	}
-
-	public static void tickChunk(ServerLevel level, LevelChunk chunk) {
-		if (level.dimension() != Level.OVERWORLD || !SeasonClock.isRunning()) {
-			return;
-		}
-		RandomSource random = level.getRandom();
-		double columns = COLUMNS_PER_TICK * SeasonConfig.get().changeSpeed;
-		int count = (int) columns;
-		if (random.nextDouble() < columns - count) {
-			count++;
-		}
-		for (int i = 0; i < count; i++) {
-			int x = chunk.getPos().getMinBlockX() + random.nextInt(16);
-			int z = chunk.getPos().getMinBlockZ() + random.nextInt(16);
-			tickColumn(level, x, z, random);
-		}
 	}
 
 	public static void tickColumn(ServerLevel level, int x, int z, RandomSource random) {

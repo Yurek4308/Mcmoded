@@ -46,7 +46,7 @@ final class SeasonColors {
 
 	static void register() {
 		ColorProviderRegistry.BLOCK.register(SeasonColors::grass,
-				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN,
+				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.SUGAR_CANE,
 				SeasonBlocks.snowyPlants().get(Blocks.SHORT_GRASS), SeasonBlocks.snowyPlants().get(Blocks.FERN));
 		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, false),
 				Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.VINE);

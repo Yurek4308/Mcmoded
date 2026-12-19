@@ -30,13 +30,17 @@ public final class LivingSeasons implements ModInitializer {
 	public void onInitialize() {
 		SeasonConfig.load();
 		SeasonBlocks.init();
+		SeasonChunks.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
 
 		CommandRegistrationCallback.EVENT.register(
 				(dispatcher, registryAccess, environment) -> SeasonCommand.register(dispatcher));
 		ServerLifecycleEvents.SERVER_STARTED.register(
 				server -> SeasonClock.setYear(SeasonData.get(server.overworld()).year()));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SeasonClock.setYear(SeasonClock.OFF));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			SeasonClock.setYear(SeasonClock.OFF);
+			SeasonChunks.clear();
+		});
 		ServerTickEvents.END_SERVER_TICK.register(LivingSeasons::tick);
 		ServerPlayConnectionEvents.JOIN.register(
 				(handler, sender, server) -> sync(handler.player, SeasonData.get(server.overworld()).year()));
@@ -61,6 +65,7 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonData data = SeasonData.get(server.overworld());
 		Season before = Season.at(data.year());
 		data.setYear(year);
+		SeasonChunks.catchUpAll();
 		SeasonClock.setYear(data.year());
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));
