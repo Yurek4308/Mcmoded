@@ -24,27 +24,27 @@ public final class SeasonTicker {
 	private SeasonTicker() {
 	}
 
-	public static void tickColumn(ServerLevel level, int x, int z, RandomSource random) {
+	/** @return whether a block changed */
+	public static boolean tickColumn(ServerLevel level, int x, int z, RandomSource random) {
 		// First block above the ground or water. Snow layers do not count as ground.
 		BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
 		Holder<Biome> holder = level.getBiome(top);
 		Biome biome = holder.value();
 		// Places that vanilla keeps snowy all year are left alone.
 		if (!SeasonClock.hasSeasons(biome) || biome.coldEnoughToSnow(top)) {
-			return;
+			return false;
 		}
 		if (SeasonClock.isCold(biome, top)) {
-			freeze(level, top, holder, random);
-		} else {
-			thaw(level, top, random);
+			return freeze(level, top, holder, random);
 		}
+		return thaw(level, top, random);
 	}
 
-	private static void freeze(ServerLevel level, BlockPos top, Holder<Biome> biome, RandomSource random) {
+	private static boolean freeze(ServerLevel level, BlockPos top, Holder<Biome> biome, RandomSource random) {
 		BlockPos ground = top.below();
 		BlockState groundState = level.getBlockState(ground);
 		if (level.getBrightness(LightLayer.BLOCK, top) > 9) {
-			return;
+			return false;
 		}
 		if (groundState.is(Blocks.WATER)) {
 			if (SeasonConfig.get().freezeWater && groundState.getFluidState().isSource()
@@ -52,11 +52,12 @@ public final class SeasonTicker {
 					&& !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_DEEP_OCEAN)
 					&& touchesShore(level, ground)) {
 				level.setBlockAndUpdate(ground, SeasonBlocks.RIVER_ICE.defaultBlockState());
+				return true;
 			}
-			return;
+			return false;
 		}
 		if (!biome.value().hasPrecipitation()) {
-			return;
+			return false;
 		}
 
 		BlockState state = level.getBlockState(top);
@@ -68,8 +69,9 @@ public final class SeasonTicker {
 				BlockState deeper = state.setValue(SnowLayerBlock.LAYERS, layers + 1);
 				Block.pushEntitiesUp(state, deeper, level, top);
 				level.setBlockAndUpdate(top, deeper);
+				return true;
 			}
-			return;
+			return false;
 		}
 
 		BlockState snow = null;
@@ -83,21 +85,26 @@ public final class SeasonTicker {
 		}
 		if (snow != null && snow.canSurvive(level, top)) {
 			level.setBlockAndUpdate(top, snow);
+			return true;
 		}
+		return false;
 	}
 
-	private static void thaw(ServerLevel level, BlockPos top, RandomSource random) {
+	private static boolean thaw(ServerLevel level, BlockPos top, RandomSource random) {
 		BlockState state = level.getBlockState(top);
 		if (state.is(Blocks.SNOW) || state.getBlock() instanceof SnowyPlantBlock) {
 			if (random.nextFloat() < meltChance(level, top)) {
 				melt(level, top, state);
+				return true;
 			}
-			return;
+			return false;
 		}
 		BlockPos ground = top.below();
 		if (level.getBlockState(ground).is(SeasonBlocks.RIVER_ICE)) {
 			level.setBlockAndUpdate(ground, Blocks.WATER.defaultBlockState());
+			return true;
 		}
+		return false;
 	}
 
 	private static void melt(ServerLevel level, BlockPos pos, BlockState state) {

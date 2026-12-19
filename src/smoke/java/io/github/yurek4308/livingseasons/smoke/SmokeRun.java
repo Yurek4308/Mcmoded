@@ -33,10 +33,12 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final String[] NAMES = {"summer", "autumn-early", "autumn", "winter", "spring"};
 	private static final float[] YEARS = {1.2F, 2.3F, 2.8F, 3.5F, 0.25F};
 	private static final int LOADING_TICKS = 600;
-	private static final int SEASON_TICKS = 500;
+	private static final int SEASON_TICKS = 700;
 
 	private boolean started;
 	private int ticks;
+	private int lastServerTick = -1;
+	private long worstTickMillis;
 	private int summerLeaves;
 	private volatile BlockPos wide = BlockPos.ZERO;
 	private volatile BlockPos close = BlockPos.ZERO;
@@ -64,7 +66,16 @@ public final class SmokeRun implements ClientModInitializer {
 		if (client.level == null || client.player == null || server == null) {
 			return;
 		}
+		// Follow the server, which may be slower than the client on a build machine.
+		int serverTick = server.getTickCount();
+		if (serverTick == lastServerTick) {
+			return;
+		}
+		lastServerTick = serverTick;
 		int now = ticks++;
+		if (now >= LOADING_TICKS) {
+			worstTickMillis = Math.max(worstTickMillis, server.getAverageTickTimeNanos() / 1_000_000L);
+		}
 		if (now == 20) {
 			client.options.hideGui = true;
 			server.execute(() -> goToRiver(server));
@@ -112,8 +123,37 @@ public final class SmokeRun implements ClientModInitializer {
 		BlockPos bank = find(level, river, biome -> biome.is(Biomes.FOREST));
 		yaw = (float) Math.toDegrees(Math.atan2(-(bank.getX() - river.getX()), bank.getZ() - river.getZ()));
 		wide = above(level, river, 24);
-		close = above(level, bank, 3);
+		close = above(level, clearing(level, bank), 3);
 		look(server, wide, 28.0F);
+	}
+
+	/** A spot near the given one without trees overhead or right in front of the camera. */
+	private static BlockPos clearing(ServerLevel level, BlockPos around) {
+		for (int radius = 0; radius <= 40; radius++) {
+			for (int x = -radius; x <= radius; x++) {
+				for (int z = -radius; z <= radius; z++) {
+					if (Math.max(Math.abs(x), Math.abs(z)) == radius && isClear(level, around.offset(x, 0, z))) {
+						return around.offset(x, 0, z);
+					}
+				}
+			}
+		}
+		return around;
+	}
+
+	private static boolean isClear(ServerLevel level, BlockPos pos) {
+		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+		if (!level.getBlockState(new BlockPos(pos.getX(), ground - 1, pos.getZ())).is(Blocks.GRASS_BLOCK)) {
+			return false;
+		}
+		for (int x = -4; x <= 4; x++) {
+			for (int z = -4; z <= 4; z++) {
+				if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX() + x, pos.getZ() + z) > ground + 1) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private static BlockPos above(ServerLevel level, BlockPos pos, int height) {
@@ -151,7 +191,8 @@ public final class SmokeRun implements ClientModInitializer {
 		int snow = countSnow(client);
 		int color = client.getBlockColors().getColor(Blocks.OAK_LEAVES.defaultBlockState(), client.level,
 				client.player.blockPosition(), 0);
-		LivingSeasons.LOGGER.info("SMOKE {} leaves {} snow {}", season, Integer.toHexString(color), snow);
+		LivingSeasons.LOGGER.info("SMOKE {} leaves {} snow {} tick {} ms", season, Integer.toHexString(color), snow, worstTickMillis);
+		worstTickMillis = 0;
 		if (season.equals("winter") && snow < 2000 || season.equals("summer") && snow > 0) {
 			throw new IllegalStateException("Unexpected snow cover in " + season + ": " + snow);
 		}

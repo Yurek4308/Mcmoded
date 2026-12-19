@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -19,9 +20,12 @@ import java.util.Map;
 final class SeasonChunks {
 	/** Columns tried per chunk per tick at normal speed. */
 	private static final double COLUMNS_PER_TICK = 0.25;
-	/** Chunks that just loaded catch up with the season in about ten seconds. */
+	/** Chunks that just loaded catch up with the season within a minute. */
 	private static final int CATCH_UP_TICKS = 200;
 	private static final double CATCH_UP_COLUMNS_PER_TICK = 4.0;
+
+	/** Most blocks changed in one tick, so that a sudden winter does not freeze the game too. */
+	private static final int MAX_CHANGES_PER_TICK = 250;
 
 	private static final Map<Long, Entry> CHUNKS = new HashMap<>();
 
@@ -70,7 +74,12 @@ final class SeasonChunks {
 			return;
 		}
 		RandomSource random = level.getRandom();
-		for (Entry entry : new ArrayList<>(CHUNKS.values())) {
+		int changesLeft = (int) Math.max(1.0, MAX_CHANGES_PER_TICK * Math.max(1.0, speed));
+		List<Entry> entries = new ArrayList<>(CHUNKS.values());
+		// Start somewhere else every tick, so that the limit treats all chunks alike.
+		int start = entries.isEmpty() ? 0 : random.nextInt(entries.size());
+		for (int n = 0; n < entries.size() && changesLeft > 0; n++) {
+			Entry entry = entries.get((start + n) % entries.size());
 			if (!level.shouldTickBlocksAt(entry.chunk.getPos().toLong())) {
 				continue;
 			}
@@ -84,9 +93,11 @@ final class SeasonChunks {
 				count++;
 			}
 			for (int i = 0; i < count; i++) {
-				SeasonTicker.tickColumn(level,
+				if (SeasonTicker.tickColumn(level,
 						entry.chunk.getPos().getMinBlockX() + random.nextInt(16),
-						entry.chunk.getPos().getMinBlockZ() + random.nextInt(16), random);
+						entry.chunk.getPos().getMinBlockZ() + random.nextInt(16), random)) {
+					changesLeft--;
+				}
 			}
 		}
 	}
