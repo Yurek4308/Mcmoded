@@ -17,16 +17,18 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Leaves with a painted texture, such as cherry blossom, that the game never tints.
- * This model makes them take a colour, so that they can turn in autumn like all the others.
+ * Leaves with a painted texture that the game never tints. This model makes them take a colour,
+ * so that they can turn in autumn like all the others.
  */
 final class PaintedLeavesModel extends WrappedModel {
 	private static final int GREY = 0x808080;
-	/** The texture of every painted kind of leaves. */
-	private static final Map<Block, TextureAtlasSprite> PAINTED = new ConcurrentHashMap<>();
+	private static final Map<Block, TextureAtlasSprite> TEXTURES = new ConcurrentHashMap<>();
+	/** Leaves whose models ignore every colour. */
+	private static final Set<Block> UNTINTED = ConcurrentHashMap.newKeySet();
 	private static final Map<Block, Integer> AVERAGE = new ConcurrentHashMap<>();
 
 	private final Map<BakedQuad, BakedQuad> tinted = new ConcurrentHashMap<>();
@@ -35,37 +37,39 @@ final class PaintedLeavesModel extends WrappedModel {
 		super(inner);
 	}
 
-	/** Wraps the model if nothing in it takes a colour yet. */
+	/** Remembers the texture, and wraps the model if nothing in it takes a colour yet. */
 	static BakedModel wrap(BakedModel model, Block leaves) {
 		BlockState state = leaves.defaultBlockState();
-		BakedQuad first = null;
 		RandomSource random = RandomSource.create(0L);
+		boolean tinted = false;
+		TextureAtlasSprite texture = null;
 		for (int i = 0; i <= Direction.values().length; i++) {
-			Direction side = i == 0 ? null : Direction.values()[i - 1];
-			for (BakedQuad quad : model.getQuads(state, side, random)) {
-				if (quad.isTinted()) {
-					PAINTED.remove(leaves);
-					return model;
-				}
-				first = quad;
+			for (BakedQuad quad : model.getQuads(state, i == 0 ? null : Direction.values()[i - 1], random)) {
+				tinted |= quad.isTinted();
+				texture = quad.getSprite();
 			}
 		}
-		if (first == null) {
+		if (texture == null) {
 			return model;
 		}
-		PAINTED.put(leaves, first.getSprite());
+		TEXTURES.put(leaves, texture);
 		AVERAGE.remove(leaves);
+		if (tinted) {
+			UNTINTED.remove(leaves);
+			return model;
+		}
+		UNTINTED.add(leaves);
 		return new PaintedLeavesModel(model);
 	}
 
-	static boolean isPainted(Block leaves) {
-		return PAINTED.containsKey(leaves);
+	static boolean isUntinted(Block leaves) {
+		return UNTINTED.contains(leaves);
 	}
 
 	/** The mean colour of the texture. */
 	static int colorOf(Block leaves) {
 		return AVERAGE.computeIfAbsent(leaves, block -> {
-			TextureAtlasSprite sprite = PAINTED.get(block);
+			TextureAtlasSprite sprite = TEXTURES.get(block);
 			return sprite == null ? GREY : average(sprite.contents().name());
 		});
 	}

@@ -82,11 +82,12 @@ final class SeasonColors {
 			boolean vanilla = BuiltInRegistries.BLOCK.getKey(leaves).getNamespace().equals("minecraft");
 			LeafKind kind = LeafKind.of(leaves);
 			ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> {
-				if (PaintedLeavesModel.isPainted(leaves)) {
+				// Cherry blossom and the like get their colour from the texture alone.
+				if (original == null || PaintedLeavesModel.isUntinted(leaves)) {
 					return view == null || pos == null || !BareTrees.sheds(leaves) ? WHITE : paint(pos, PaintedLeavesModel.colorOf(leaves), kind);
 				}
-				int summer = original == null ? WHITE : original.getColor(state, view, pos, tint);
-				return vanilla || original == null || view == null || pos == null || !BareTrees.sheds(leaves) ? summer
+				int summer = original.getColor(state, view, pos, tint);
+				return vanilla || view == null || pos == null || !BareTrees.sheds(leaves) ? summer
 						: leaves(pos, summer, kind);
 			}, leaves);
 		}

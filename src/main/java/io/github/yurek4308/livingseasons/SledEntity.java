@@ -274,7 +274,9 @@ public class SledEntity extends Entity {
 		double along = motion.x * forward.x + motion.z * forward.z;
 		double ground = groundBelow(getX(), getZ());
 		boolean grounded = onGround() || getY() - ground < 0.15;
-		float ease = isInWater() ? 0.85F : grounded ? easeOf(groundState()) : 0.998F;
+		// On a steep slope of blocks the sled skims over the edges, and the slope still pulls.
+		boolean skimming = grounded || getY() - ground < 1.6 && motion.y < 0.1;
+		float ease = isInWater() ? 0.85F : grounded ? easeOf(groundState(ground)) : 0.998F;
 
 		double push = 0.0;
 		if (rider != null) {
@@ -290,7 +292,7 @@ public class SledEntity extends Entity {
 			} else if (grounded && rider.zza < 0.0F) {
 				push = along > 0.05 ? -Math.min(along, 0.035) : along > -0.1 ? -0.015 : 0.0;
 			}
-			if (grounded && ease > 0.95F) {
+			if (skimming && easeOf(groundState(ground)) > 0.95F) {
 				push += SLOPE_PULL * slope(forward);
 			}
 		} else {
@@ -326,11 +328,12 @@ public class SledEntity extends Entity {
 		return state.is(SeasonBlocks.MUD_PUDDLE) ? 0.7F : state.is(BlockTags.DIRT) ? 0.86F : 0.78F;
 	}
 
-	private BlockState groundState() {
-		BlockPos here = BlockPos.containing(getX(), getY() + 0.1, getZ());
-		BlockState state = level().getBlockState(here);
+	/** What the runners stand on, where the ground is this high. */
+	private BlockState groundState(double ground) {
+		// Snow lies a little deeper than it carries, so look just above the ground first.
+		BlockState state = level().getBlockState(BlockPos.containing(getX(), ground + 0.1, getZ()));
 		return Snow.isSnow(state) || state.is(SeasonBlocks.MUD_PUDDLE) ? state
-				: level().getBlockState(BlockPos.containing(getX(), getY() - 0.1, getZ()));
+				: level().getBlockState(BlockPos.containing(getX(), ground - 0.1, getZ()));
 	}
 
 	/** Height of the ground at a place a little ahead or behind. */
@@ -370,7 +373,7 @@ public class SledEntity extends Entity {
 	}
 
 	public boolean isGliding() {
-		return speed() > 0.06 && (onGround() || getY() - groundBelow(getX(), getZ()) < 0.3) && easeOf(groundState()) > 0.95F;
+		return speed() > 0.06 && (onGround() || getY() - groundBelow(getX(), getZ()) < 1.2) && easeOf(groundState(groundBelow(getX(), getZ()))) > 0.95F;
 	}
 
 	private void spray(Vec3 moved) {

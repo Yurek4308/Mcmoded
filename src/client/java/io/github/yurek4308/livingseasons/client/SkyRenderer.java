@@ -126,9 +126,9 @@ final class SkyRenderer {
 		for (int curtain = 0; curtain < CURTAINS; curtain++) {
 			float spread = 1.05F + 0.12F * curtain;
 			float far = distance * (0.98F - 0.13F * curtain);
-			float low = distance * (0.34F + 0.16F * curtain);
+			float low = distance * (0.28F + 0.16F * curtain);
 			float tall = distance * (0.46F - 0.04F * curtain);
-			float dim = strength * (0.62F - 0.1F * curtain) * (0.75F + 0.25F * Mth.sin(time * 0.11F + curtain * 2.1F));
+			float dim = strength * (0.8F - 0.12F * curtain) * (0.75F + 0.25F * Mth.sin(time * 0.11F + curtain * 2.1F));
 			for (int fold = 0; fold < FOLDS; fold++) {
 				float a = fold / (float) FOLDS;
 				float b = (fold + 1) / (float) FOLDS;

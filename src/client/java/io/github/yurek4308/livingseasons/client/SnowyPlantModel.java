@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Draws a layer of snow with the plant's own model standing in it, whatever mod or resource pack that comes from. */
 final class SnowyPlantModel extends WrappedModel {
+	/** A full block keeps its place, because the light on its top only fits there. */
 	private static final float FIELD_GAP = -1.0F / 16.0F;
 
 	private final SnowyPlantBlock block;
@@ -36,7 +37,7 @@ final class SnowyPlantModel extends WrappedModel {
 		}
 		List<BakedQuad> quads = new ArrayList<>(snow.size() + 4);
 		boolean full = state.getValue(SnowLayerBlock.LAYERS) == 8;
-		if (block.isLow()) {
+		if (block.isLow() && !full) {
 			for (BakedQuad quad : snow) {
 				quads.add(move(quad, FIELD_GAP));
 			}

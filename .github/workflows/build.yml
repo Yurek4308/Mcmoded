@@ -46,8 +46,11 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
           ! grep -E '(WARN|ERROR).*livingseasons:' smoke.log
-          grep -o 'SMOKE .*' smoke.log | split -l 8 - notes_
-          for part in notes_*; do echo "::notice title=Scenes::$(awk '{printf "%s%%0A", $0}' "$part")"; done
+      - name: Report what happened in the game
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 tools/report.py Scenes notice smoke.log
+          python3 tools/report.py Tests notice test.log
       - name: Photograph the seasons with a shader pack
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
@@ -63,21 +66,15 @@ jobs:
           printf 'enableShaders=true\nshaderPack=%s\n' "$name" > build/smoke-iris/config/iris.properties
           export ALSOFT_DRIVERS=null
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris 2>&1 | tee iris.log || true
-          { echo "pack $name"; grep -E 'SMOKE|iris|Iris|ERROR|Exception|went wrong|Could not' iris.log | grep -vE '^\s+at |flite|narrator' | cut -c1-230 | tail -n 60; } | split -l 15 - irisnote_
-          for part in irisnote_*; do echo "::notice title=Shaders::$(sed 's/%/%25/g' "$part" | awk '{printf "%s%%0A", $0}')"; done
+          echo "::notice title=Shader pack::$name"
+          python3 tools/report.py Shaders notice iris.log
           mkdir -p build/smoke/screenshots
           for f in build/smoke-iris/screenshots/*.png; do cp "$f" "build/smoke/screenshots/shaders-$(basename "$f")"; done
           grep -q 'SMOKE OK' iris.log
       - name: Show errors on the run page
         if: failure()
         run: |
-          if [ -f test.log ]; then cat test.log > build.log; fi
-          if [ -f smoke.log ] && ! grep -q 'SMOKE OK' smoke.log; then cat smoke.log >> build.log; fi
-          { grep -E -A8 'error: |Caused by|went wrong|SMOKE|Crash|failed!|Exception: |expected .* but found' build.log | grep -vE '^\s+at org.gradle|^--' || tail -n 40 build.log; } \
-            | grep -viE 'flite|narrator|text2speech|mods.toml' | cut -c1-220 | tail -n 90 | split -l 18 - part_
-          for part in part_*; do
-            echo "::error title=Build log::$(sed 's/%/%25/g' "$part" | awk '{printf "%s%%0A", $0}')"
-          done
+          python3 tools/report.py 'Build log' error build.log
       - uses: actions/upload-artifact@v4
         with:
           name: living-seasons
