@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -86,6 +87,72 @@ public final class Climate {
 
 	public static boolean isOutside(Level level, BlockPos pos) {
 		return level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 1;
+	}
+
+	/** The temperature in degrees Celsius, as a thermometer held here would show it. */
+	public static float temperature(Level level, BlockPos pos) {
+		float heat = Math.max(0.0F, warmth(level, pos) - 2.0F) * 2.5F;
+		if (level.dimension() == Level.NETHER) {
+			return 48.0F + heat;
+		}
+		if (level.dimension() == Level.END) {
+			return -18.0F + heat;
+		}
+		Biome biome = level.getBiome(pos).value();
+		int sky = level.getBrightness(LightLayer.SKY, pos);
+		if (sky == 0) {
+			// Deep below the ground it is always the same.
+			return 9.0F + heat + Math.max(0, 20 - pos.getY()) * 0.12F;
+		}
+		float outside = outdoorTemperature(level, biome, pos);
+		// Walls keep out half of the cold and of the heat.
+		return heat + (isOutside(level, pos) ? outside : Mth.lerp(0.45F, outside, 15.0F));
+	}
+
+	private static float outdoorTemperature(Level level, Biome biome, BlockPos pos) {
+		float base = biome.getBaseTemperature();
+		float mean = 8.0F + (base - 0.75F) * 15.0F;
+		float year = SeasonClock.isRunning() ? SeasonClock.year() : 1.0F;
+		boolean seasonal = SeasonClock.hasSeasons(biome);
+		float temperature = mean + (seasonal ? 14.0F : 3.0F) * Mth.cos(Mth.PI * 2.0F * (year - 1.5F) / 4.0F);
+		temperature += 4.5F * Mth.cos(level.getSunAngle(1.0F) - 0.35F);
+		temperature -= Math.max(0, pos.getY() - 64) * 0.05F;
+		float severity = SeasonClock.severity();
+		temperature += switch (SeasonClock.weather()) {
+			case HEATWAVE -> 5.0F + 8.0F * severity;
+			case BLIZZARD -> -6.0F - 8.0F * severity;
+			case SNOWFALL -> -1.0F - 2.0F * severity;
+			case DRIZZLE, FOG -> -1.5F;
+			case RAIN, DOWNPOUR, HAIL, THUNDERSTORM, TORNADO -> -3.0F - 2.0F * severity;
+			default -> 0.0F;
+		};
+		// Never above zero where water freezes, and never below where it does not.
+		boolean freezing = biome.coldEnoughToSnow(pos) || SeasonClock.isCold(biome, pos);
+		return freezing ? Math.min(temperature, -0.5F) : Math.max(temperature, 1.0F);
+	}
+
+	/** How cold the wind makes it feel out in the open. */
+	public static float feltTemperature(Level level, BlockPos pos) {
+		float temperature = temperature(level, pos);
+		if (level.dimension() != Level.OVERWORLD || !isOutside(level, pos) || temperature > 12.0F) {
+			return temperature;
+		}
+		return temperature - SeasonClock.windStrength() * 9.0F;
+	}
+
+	public static float pressureOf(Forecast forecast) {
+		return forecast.weather().pressure(forecast.severity());
+	}
+
+	/** Air pressure in hectopascal. It starts to change before the weather does. */
+	public static float pressure() {
+		float now = SeasonClock.weather().pressure(SeasonClock.severity());
+		if (SeasonClock.forecast().isEmpty()) {
+			return now;
+		}
+		Forecast next = SeasonClock.forecast().getFirst();
+		float coming = 1.0F - Mth.clamp(SeasonClock.weatherTicks() / 4800.0F, 0.0F, 1.0F);
+		return Mth.lerp(coming * 0.85F, now, next.weather().pressure(next.severity()));
 	}
 
 	/** Out in the open during a blizzard, with no fire close by. */

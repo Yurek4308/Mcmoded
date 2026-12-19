@@ -42,7 +42,10 @@ public final class LivingSeasons implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		SeasonConfig.load();
+		SeasonSounds.init();
 		SeasonBlocks.init();
+		SeasonItems.init();
+		SeasonEntities.init();
 		SeasonChunks.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
 
@@ -67,6 +70,7 @@ public final class LivingSeasons implements ModInitializer {
 		Season before = Season.at(data.year());
 		data.advance(overworld.getDayTime(), SeasonConfig.get().daysPerSeason);
 		Weather weatherBefore = data.weather();
+		SkyShow skyBefore = data.sky();
 		if (overworld.tickRateManager().runsNormally()) {
 			WeatherSystem.tick(overworld, data);
 			Climate.tick(overworld);
@@ -77,7 +81,7 @@ public final class LivingSeasons implements ModInitializer {
 
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));
-		} else if (weatherBefore != data.weather() || server.getTickCount() % SYNC_INTERVAL == 0) {
+		} else if (weatherBefore != data.weather() || skyBefore != data.sky() || server.getTickCount() % SYNC_INTERVAL == 0) {
 			syncAll(server);
 		}
 	}
@@ -87,6 +91,7 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonData data = SeasonData.get(server.overworld());
 		Season before = Season.at(data.year());
 		data.setYear(year);
+		data.forecast().clear();
 		SeasonChunks.catchUpAll();
 		WeatherSystem.endWinterWeather(server.overworld(), data);
 		publish(data);
@@ -100,6 +105,8 @@ public final class LivingSeasons implements ModInitializer {
 	private static void publish(SeasonData data) {
 		SeasonClock.setYear(data.year());
 		SeasonClock.setWeather(data.weather(), data.severity(), data.wind(), data.windStrength());
+		SeasonClock.setWetness(data.wetness());
+		SeasonClock.setOutlook(data.sky(), data.weatherTicks(), (float) SeasonConfig.get().daysPerSeason, data.forecast());
 	}
 
 	/** A torch, lantern or campfire melts its own place into the snow. */
@@ -132,7 +139,7 @@ public final class LivingSeasons implements ModInitializer {
 		}
 	}
 
-	private static void syncAll(MinecraftServer server) {
+	static void syncAll(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			sync(player);
 		}
@@ -140,8 +147,10 @@ public final class LivingSeasons implements ModInitializer {
 
 	private static void sync(ServerPlayer player) {
 		if (ServerPlayNetworking.canSend(player, SeasonPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new SeasonPayload(SeasonClock.year(), SeasonClock.weather().ordinal(),
-					SeasonClock.severity(), SeasonClock.wind().get2DDataValue(), SeasonClock.windStrength()));
+			ServerPlayNetworking.send(player, new SeasonPayload(SeasonClock.year(), SeasonClock.daysPerSeason(),
+					SeasonClock.weather(), SeasonClock.severity(), SeasonClock.weatherTicks(),
+					SeasonClock.wind().get2DDataValue(), SeasonClock.windStrength(), SeasonClock.wetness(),
+					SeasonClock.sky(), SeasonClock.forecast()));
 		}
 	}
 }

@@ -1,0 +1,82 @@
+package io.github.yurek4308.livingseasons.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.SledEntity;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+/** A wooden sled: four boards on two runners that curl up at the front. */
+final class SledRenderer extends EntityRenderer<SledEntity> {
+	static final ModelLayerLocation LAYER = new ModelLayerLocation(LivingSeasons.id("sled"), "main");
+	private static final ResourceLocation TEXTURE = LivingSeasons.id("textures/entity/sled.png");
+
+	private final ModelPart model;
+
+	SledRenderer(EntityRendererProvider.Context context) {
+		super(context);
+		model = context.bakeLayer(LAYER);
+		shadowRadius = 0.55F;
+	}
+
+	/** Up is up here and the front points to positive z. */
+	static LayerDefinition createLayer() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		CubeListBuilder boards = CubeListBuilder.create();
+		for (int i = 0; i < 4; i++) {
+			boards.texOffs(0, 0).addBox(-7.0F + i * 3.67F, 4.0F, -11.0F, 3.0F, 1.0F, 22.0F);
+		}
+		root.addOrReplaceChild("boards", boards, PartPose.ZERO);
+		CubeListBuilder frame = CubeListBuilder.create();
+		for (float x : new float[] {-6.5F, 5.5F}) {
+			frame.texOffs(0, 24).addBox(x, 0.0F, -12.0F, 1.0F, 1.0F, 24.0F);
+			frame.texOffs(52, 0).addBox(x, 0.6F, 11.6F, 1.0F, 1.0F, 2.0F);
+			frame.texOffs(52, 0).addBox(x, 1.4F, 13.0F, 1.0F, 2.0F, 1.0F);
+			frame.texOffs(52, 0).addBox(x, 3.2F, 13.4F, 1.0F, 2.0F, 1.0F);
+			for (float z : new float[] {-9.0F, -0.5F, 8.0F}) {
+				frame.texOffs(52, 0).addBox(x, 1.0F, z, 1.0F, 3.0F, 1.0F);
+			}
+		}
+		for (float z : new float[] {-9.0F, 8.0F}) {
+			frame.texOffs(52, 8).addBox(-6.5F, 3.2F, z, 13.0F, 0.8F, 1.0F);
+		}
+		frame.texOffs(52, 8).addBox(-6.5F, 5.0F, 13.4F, 13.0F, 1.0F, 1.0F);
+		root.addOrReplaceChild("frame", frame, PartPose.ZERO);
+		return LayerDefinition.create(mesh, 128, 64);
+	}
+
+	@Override
+	public ResourceLocation getTextureLocation(SledEntity sled) {
+		return TEXTURE;
+	}
+
+	@Override
+	public void render(SledEntity sled, float yaw, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {
+		poses.pushPose();
+		poses.mulPose(Axis.YP.rotationDegrees(-yaw));
+		poses.mulPose(Axis.XP.rotationDegrees(sled.tilt(partialTick)));
+		float hurt = sled.getHurtTime() - partialTick;
+		if (hurt > 0.0F) {
+			poses.mulPose(Axis.ZP.rotationDegrees(Mth.sin(hurt) * hurt * Math.max(0.0F, sled.getDamage() - partialTick) / 10.0F * sled.getHurtDir()));
+		}
+		VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+		model.render(poses, buffer, light, OverlayTexture.NO_OVERLAY);
+		poses.popPose();
+		super.render(sled, yaw, partialTick, poses, buffers, light);
+	}
+}

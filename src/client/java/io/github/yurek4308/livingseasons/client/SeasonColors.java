@@ -2,9 +2,10 @@ package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareBranchesBlock;
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.LeafKind;
 import io.github.yurek4308.livingseasons.Noise;
-import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SnowyPlantBlock;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColor;
@@ -24,14 +25,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import java.util.Map;
-import java.util.function.ToIntBiFunction;
 
 /** Recolours grass and leaves through the year. */
 final class SeasonColors {
 	private static final int YELLOW = 0xD0A62B;
 	private static final int ORANGE = 0xCF6E1E;
 	private static final int RED = 0xB2361C;
+	private static final int BROWN = 0x8A5526;
 	private static final int BARE = 0x7B6448;
+	private static final int WHITE = 0xFFFFFF;
 	private static final int FRESH = 0x86C24A;
 
 	/** Grass through the year: position, colour, and how strongly it replaces the biome colour. */
@@ -55,12 +57,18 @@ final class SeasonColors {
 
 	static void register() {
 		ColorProviderRegistry.BLOCK.register(SeasonColors::grass,
-				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.SUGAR_CANE,
-				SeasonBlocks.snowyPlants().get(Blocks.SHORT_GRASS), SeasonBlocks.snowyPlants().get(Blocks.FERN));
-		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, BiomeColors::getAverageFoliageColor, false),
-				Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.VINE);
-		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, (v, p) -> FoliageColor.getBirchColor(), true),
-				Blocks.BIRCH_LEAVES);
+				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.SUGAR_CANE);
+		for (Block leaves : new Block[] {Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.ACACIA_LEAVES, Blocks.VINE}) {
+			LeafKind kind = leaves == Blocks.VINE ? LeafKind.ORANGE : LeafKind.of(leaves);
+			ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> view == null || pos == null ? FoliageColor.getDefaultColor()
+					: leaves(pos, BiomeColors.getAverageFoliageColor(view, pos), kind), leaves);
+		}
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> view == null || pos == null ? FoliageColor.getBirchColor()
+				: leaves(pos, FoliageColor.getBirchColor(), LeafKind.YELLOW), Blocks.BIRCH_LEAVES);
+		// A plant in snow keeps the colour it has without snow.
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> Minecraft.getInstance().getBlockColors()
+				.getColor(((SnowyPlantBlock) state.getBlock()).plantIn(state), view, pos, tint),
+				SeasonModels.snowyBlocks().toArray(new Block[0]));
 		for (Map.Entry<Block, BareBranchesBlock> tree : BareTrees.all().entrySet()) {
 			int bark = BareTrees.barkColor(tree.getKey());
 			ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> bark, tree.getValue());
@@ -71,14 +79,27 @@ final class SeasonColors {
 	static void adoptOtherMods() {
 		for (Block leaves : BareTrees.all().keySet()) {
 			BlockColor original = ColorProviderRegistry.BLOCK.get(leaves);
-			if (original != null && !BuiltInRegistries.BLOCK.getKey(leaves).getNamespace().equals("minecraft")) {
-				ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> {
-					int summer = original.getColor(state, view, pos, tint);
-					return view == null || pos == null || !BareTrees.sheds(leaves) ? summer
-							: leaves(view, pos, (v, p) -> summer, false);
-				}, leaves);
-			}
+			boolean vanilla = BuiltInRegistries.BLOCK.getKey(leaves).getNamespace().equals("minecraft");
+			LeafKind kind = LeafKind.of(leaves);
+			ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> {
+				if (PaintedLeavesModel.isPainted(leaves)) {
+					return view == null || pos == null || !BareTrees.sheds(leaves) ? WHITE : paint(pos, PaintedLeavesModel.colorOf(leaves), kind);
+				}
+				int summer = original == null ? WHITE : original.getColor(state, view, pos, tint);
+				return vanilla || original == null || view == null || pos == null || !BareTrees.sheds(leaves) ? summer
+						: leaves(pos, summer, kind);
+			}, leaves);
 		}
+	}
+
+	/** The colour that turns a texture of this mean colour into leaves of the present season. */
+	private static int paint(BlockPos pos, int texture, LeafKind kind) {
+		int wanted = leaves(pos, texture, kind);
+		return wanted == texture ? WHITE : share(wanted, texture, 16) << 16 | share(wanted, texture, 8) << 8 | share(wanted, texture, 0);
+	}
+
+	private static int share(int wanted, int texture, int shift) {
+		return Math.min(255, 255 * (wanted >> shift & 255) / Math.max(1, texture >> shift & 255));
 	}
 
 	private static int grass(BlockState state, BlockAndTintGetter view, BlockPos pos, int tint) {
@@ -102,12 +123,7 @@ final class SeasonColors {
 		return mix(biomeColor, color, Mth.lerp(t, GRASS_STRENGTH[i], GRASS_STRENGTH[i + 1]));
 	}
 
-	private static int leaves(BlockAndTintGetter view, BlockPos pos,
-			ToIntBiFunction<BlockAndTintGetter, BlockPos> summerColor, boolean birch) {
-		if (view == null || pos == null) {
-			return birch ? FoliageColor.getBirchColor() : FoliageColor.getDefaultColor();
-		}
-		int summer = summerColor.applyAsInt(view, pos);
+	private static int leaves(BlockPos pos, int summer, LeafKind kind) {
 		float year = shownYear;
 		if (year < 0.0F || !hasSeasons(pos)) {
 			return summer;
@@ -128,10 +144,15 @@ final class SeasonColors {
 		float turns = 2.05F + 0.35F * (1.0F - height) + 0.2F * block;
 		// Neighbouring blocks lean towards the same shade, so each tree gets its own look.
 		float shade = 0.65F * Noise.at(pos.getX() >> 3, 0, pos.getZ() >> 3) + 0.35F * block;
-		if (birch) {
-			shade *= 0.45F;
-		}
+		shade = switch (kind) {
+			case YELLOW -> shade * 0.45F;
+			case RED -> 0.5F + 0.5F * shade;
+			default -> shade;
+		};
 		int autumn = shade < 0.5F ? mix(YELLOW, ORANGE, shade * 2.0F) : mix(ORANGE, RED, shade * 2.0F - 1.0F);
+		if (kind == LeafKind.BROWN) {
+			autumn = mix(autumn, BROWN, 0.55F);
+		}
 		int color = mix(summer, autumn, smooth((year - turns) / 0.08F));
 		return mix(color, BARE, smooth((year - 2.95F - 0.2F * block) / 0.25F));
 	}

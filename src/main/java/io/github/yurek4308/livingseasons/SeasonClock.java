@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 
+import java.util.List;
+
 /**
  * The current position in the year, shared by game logic and rendering.
  * The server moves it forward, clients receive it over the network.
@@ -27,6 +29,11 @@ public final class SeasonClock {
 	private static volatile float severity;
 	private static volatile float windStrength;
 	private static volatile Direction wind = Direction.EAST;
+	private static volatile float wetness;
+	private static volatile SkyShow sky = SkyShow.NONE;
+	private static volatile int weatherTicks;
+	private static volatile float daysPerSeason = 8.0F;
+	private static volatile List<Forecast> forecast = List.of();
 
 	private SeasonClock() {
 	}
@@ -65,11 +72,56 @@ public final class SeasonClock {
 		windStrength = strength;
 	}
 
+	/** How soaked the ground is, 0 to 1. */
+	public static float wetness() {
+		return wetness;
+	}
+
+	public static void setWetness(float value) {
+		wetness = value;
+	}
+
+	public static SkyShow sky() {
+		return sky;
+	}
+
+	/** Ticks until the weather changes. */
+	public static int weatherTicks() {
+		return weatherTicks;
+	}
+
+	/** What comes after the present weather, soonest first. */
+	public static List<Forecast> forecast() {
+		return forecast;
+	}
+
+	public static float daysPerSeason() {
+		return daysPerSeason;
+	}
+
+	static void setOutlook(SkyShow skyNow, int ticksLeft, float seasonLength, List<Forecast> next) {
+		sky = skyNow;
+		weatherTicks = ticksLeft;
+		daysPerSeason = seasonLength;
+		forecast = List.copyOf(next);
+	}
+
+	/** Takes over everything the server has sent. */
+	public static void receive(SeasonPayload news) {
+		setYear(news.year());
+		setWeather(news.weather(), news.severity(), Direction.from2DDataValue(news.wind()), news.windStrength());
+		setWetness(news.wetness());
+		setOutlook(news.sky(), news.weatherTicks(), news.daysPerSeason(), news.forecast());
+	}
+
 	/** Back to a world without seasons. */
 	public static void stop() {
 		year = OFF;
 		weather = Weather.CLEAR;
 		windStrength = 0.0F;
+		wetness = 0.0F;
+		sky = SkyShow.NONE;
+		forecast = List.of();
 	}
 
 	public static boolean isRunning() {

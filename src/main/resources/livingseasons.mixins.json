@@ -9,6 +9,7 @@
     "PlayerMixin",
     "SnowLayerBlockMixin",
     "SnowballMixin",
+    "SnowyDirtBlockMixin",
     "SpreadingSnowyDirtBlockMixin"
   ],
   "injectors": { "defaultRequire": 1 }

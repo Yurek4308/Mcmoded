@@ -1,7 +1,6 @@
 package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -58,7 +57,7 @@ public class RiverIceBlock extends IceBlock {
 		int cracks = state.getValue(CRACKS);
 		if (cracks < MAX_CRACKS) {
 			level.setBlockAndUpdate(pos, state.setValue(CRACKS, cracks + 1));
-			level.playSound(null, pos, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.8F, 0.6F + cracks * 0.15F);
+			level.playSound(null, pos, SeasonSounds.ICE_CRACK, SoundSource.BLOCKS, 1.0F, 1.1F - cracks * 0.12F);
 		} else if (mayBreak) {
 			shatter(level, pos);
 		}
@@ -67,6 +66,7 @@ public class RiverIceBlock extends IceBlock {
 	private static void shatter(Level level, BlockPos pos) {
 		// Event 2001 shows the block breaking, with its sound.
 		level.levelEvent(2001, pos, Block.getId(level.getBlockState(pos)));
+		level.playSound(null, pos, SeasonSounds.ICE_BREAK, SoundSource.BLOCKS, 1.0F, 0.9F + level.getRandom().nextFloat() * 0.2F);
 		level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
 	}
 

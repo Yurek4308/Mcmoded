@@ -51,6 +51,14 @@ public final class SeasonConfig {
 	public boolean wildfires = true;
 	/** How many blocks of grass one fire can burn. */
 	public int wildfireSize = 4000;
+	/** Rain and melting snow leave patches of mud that slow everybody down. */
+	public boolean mud = true;
+	/** Rainbows after rain and northern lights on cold clear nights. */
+	public boolean skyShows = true;
+	/** Tornadoes, the rarest and worst weather. */
+	public boolean tornadoes = true;
+	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
+	public boolean tornadoBreaksBlocks = false;
 
 	public static SeasonConfig get() {
 		return instance;

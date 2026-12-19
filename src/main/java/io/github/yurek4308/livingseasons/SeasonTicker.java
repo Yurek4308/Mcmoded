@@ -42,7 +42,7 @@ public final class SeasonTicker {
 		}
 		int changes = 0;
 		if (SeasonConfig.get().fallingLeaves) {
-			changes += Trees.tickColumn(level, x, z, random);
+			changes += Trees.tickColumn(level, x, z, random, settled);
 			if (changes > 0) {
 				// The crown changed, so the ground may be somewhere else now.
 				ground = Snow.ground(level, x, z);
@@ -130,15 +130,6 @@ public final class SeasonTicker {
 			return random.nextFloat() < meltChance(level, Snow.top(level, x, z)) ? Snow.remove(level, x, z, 1) : 0;
 		}
 		BlockState state = level.getBlockState(pos);
-		if (state.is(SeasonBlocks.ROOF_SNOW)) {
-			int layers = state.getValue(RoofSnowBlock.LAYERS);
-			if (layers > 1) {
-				level.setBlockAndUpdate(pos, state.setValue(RoofSnowBlock.LAYERS, layers - 1));
-			} else {
-				level.removeBlock(pos, false);
-			}
-			return 1;
-		}
 		if (state.is(SeasonBlocks.HAILSTONES) && SeasonClock.weather() != Weather.HAIL) {
 			int amount = state.getValue(HailstonesBlock.AMOUNT);
 			if (amount > 1) {
@@ -162,7 +153,8 @@ public final class SeasonTicker {
 				return broken;
 			}
 		}
-		return Floods.tickColumn(level, pos, biome, random);
+		int mud = Mud.tickColumn(level, pos, state, below, random);
+		return mud > 0 ? mud : Floods.tickColumn(level, pos, biome, random);
 	}
 
 	/** Heavy hail beats down crops, and glass where the settings allow it. */

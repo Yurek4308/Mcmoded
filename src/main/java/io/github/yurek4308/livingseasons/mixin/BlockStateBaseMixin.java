@@ -7,7 +7,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
@@ -18,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Nothing grows in winter: plants under the open sky skip their growth ticks. Saplings on burnt ground grow fast. */
+/** Nothing grows in winter: plants and fields under the open sky skip their growth ticks. Saplings on burnt ground grow fast. */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 abstract class BlockStateBaseMixin {
 	@Shadow
@@ -30,6 +32,10 @@ abstract class BlockStateBaseMixin {
 		if ((block instanceof CropBlock || block instanceof SaplingBlock || block instanceof StemBlock
 				|| block instanceof SugarCaneBlock || block instanceof SweetBerryBushBlock)
 				&& SeasonTicker.stopsGrowth(level, pos)) {
+			ci.cancel();
+		} else if (block instanceof FarmBlock && (level.getBlockState(pos.above()).getBlock() instanceof SnowLayerBlock
+				|| SeasonTicker.stopsGrowth(level, pos.above()))) {
+			// Frozen ground does not dry out, so fields are still there in spring.
 			ci.cancel();
 		} else if (block instanceof SaplingBlock sapling
 				&& level.getBlockState(pos.below()).is(SeasonBlocks.SCORCHED_EARTH)) {

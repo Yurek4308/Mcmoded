@@ -24,7 +24,7 @@ public final class Trees {
 		return year >= 2.62F + 0.3F * noise || year < 0.12F + 0.28F * noise;
 	}
 
-	static int tickColumn(ServerLevel level, int x, int z, RandomSource random) {
+	static int tickColumn(ServerLevel level, int x, int z, RandomSource random, boolean settled) {
 		int crown = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
 		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
 		if (crown < ground) {
@@ -33,6 +33,7 @@ public final class Trees {
 		float year = SeasonClock.year();
 		int changes = 0;
 		int fallen = 0;
+		LeafKind kind = LeafKind.ORANGE;
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int y = crown; y >= Math.max(ground, crown - TALLEST_CROWN); y--) {
 			pos.set(x, y, z);
@@ -48,7 +49,9 @@ public final class Trees {
 			Block target = null;
 			if (bare && BareTrees.sheds(state.getBlock())) {
 				target = BareTrees.all().get(state.getBlock());
-			} else if (!bare && state.getBlock() instanceof BareBranchesBlock bareBlock) {
+			} else if (!bare && state.getBlock() instanceof BareBranchesBlock bareBlock
+					// Trees stripped by a tornado in summer need some time.
+					&& (year < 1.0F || !settled || random.nextInt(12) == 0)) {
 				target = bareBlock.leaves();
 			}
 			if (target == null) {
@@ -62,14 +65,26 @@ public final class Trees {
 			changes++;
 			if (bare && random.nextInt(3) != 0) {
 				fallen++;
+				kind = LeafKind.of(state.getBlock());
 			}
 		}
 		if (year >= 2.0F && year < 3.0F) {
 			for (int i = 0; i < fallen; i++) {
-				changes += drop(level, x, z, random);
+				changes += drop(level, x, z, kind, random);
 			}
 		}
 		return changes;
+	}
+
+	/** A tornado pulls the leaves off. Trees that shed stand bare afterwards, evergreen ones only lose a few needles. */
+	static void tearOff(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
+		if (BareTrees.sheds(state.getBlock())) {
+			if (random.nextInt(2) == 0) {
+				replace(level, pos, state, BareTrees.all().get(state.getBlock()));
+			}
+		} else if (random.nextInt(12) == 0) {
+			level.removeBlock(pos, false);
+		}
 	}
 
 	/** Swaps leaves and branches. Some mods measure the distance to the trunk their own way, so care is needed. */
@@ -93,7 +108,7 @@ public final class Trees {
 	}
 
 	/** Carries a handful of leaves with the wind until a wall stops them or the wind lets go. */
-	static int drop(ServerLevel level, int x, int z, RandomSource random) {
+	static int drop(ServerLevel level, int x, int z, LeafKind kind, RandomSource random) {
 		Direction wind = SeasonClock.wind();
 		Direction side = random.nextBoolean() ? wind.getClockWise() : wind.getCounterClockWise();
 		int sideways = random.nextInt(3);
@@ -119,21 +134,22 @@ public final class Trees {
 			pz = nz;
 			height = next;
 		}
-		return pile(level, new BlockPos(px, height, pz), wall ? LeafPileBlock.MAX_LAYERS : 1 + random.nextInt(3)) ? 1 : 0;
+		return pile(level, new BlockPos(px, height, pz), kind, wall ? LeafPileBlock.MAX_LAYERS : 1 + random.nextInt(3)) ? 1 : 0;
 	}
 
-	static boolean pile(ServerLevel level, BlockPos pos, int deepest) {
+	static boolean pile(ServerLevel level, BlockPos pos, LeafKind kind, int deepest) {
 		BlockState state = level.getBlockState(pos);
 		if (state.is(SeasonBlocks.LEAF_PILE)) {
 			int layers = state.getValue(LeafPileBlock.LAYERS);
 			if (layers >= deepest) {
 				return false;
 			}
-			level.setBlockAndUpdate(pos, state.setValue(LeafPileBlock.LAYERS, layers + 1));
+			BlockState deeper = state.setValue(LeafPileBlock.LAYERS, layers + 1);
+			level.setBlockAndUpdate(pos, layers % 3 == 0 ? deeper.setValue(LeafPileBlock.KIND, kind) : deeper);
 			return true;
 		}
-		BlockState pile = SeasonBlocks.LEAF_PILE.defaultBlockState();
-		if (!state.isAir() || !pile.canSurvive(level, pos)) {
+		BlockState pile = SeasonBlocks.LEAF_PILE.defaultBlockState().setValue(LeafPileBlock.KIND, kind);
+		if (!state.isAir() && !state.is(SeasonBlocks.MUD_PUDDLE) || !pile.canSurvive(level, pos)) {
 			return false;
 		}
 		level.setBlockAndUpdate(pos, pile);

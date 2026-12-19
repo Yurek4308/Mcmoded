@@ -5,13 +5,12 @@ import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.Weather;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -21,7 +20,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class ClientWeather {
 	private static final int LEAF_TRIES = 90;
 	private static final int LEAF_RADIUS = 20;
-	private static final int HOWL_INTERVAL = 160;
 
 	private static float fog;
 	private static float previousFog;
@@ -33,6 +31,8 @@ public final class ClientWeather {
 	static void reset() {
 		fog = 0.0F;
 		previousFog = 0.0F;
+		AmbientSounds.reset();
+		SkyRenderer.reset();
 	}
 
 	/** How far the weather has closed in on the view, 0 to 1. */
@@ -43,6 +43,16 @@ public final class ClientWeather {
 	/** How far one can see through it, in blocks. */
 	public static float fogDistance() {
 		return fogDistance;
+	}
+
+	/** A pale veil over the picture, for shader packs that leave out the fog of the game. */
+	static void renderVeil(GuiGraphics graphics, float partialTick) {
+		float strength = fog(partialTick);
+		if (strength > 0.0F && ShaderSupport.isActive()) {
+			float density = Mth.clamp(1.0F - fogDistance / 110.0F, 0.0F, 1.0F) * strength;
+			int color = SeasonClock.weather() == Weather.BLIZZARD || SeasonClock.weather() == Weather.SNOWFALL ? 0xE8EEF4 : 0xB4BAC0;
+			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), Math.round(density * 130.0F) << 24 | color);
+		}
 	}
 
 	static void tick(Minecraft client, ClientLevel level) {
@@ -58,7 +68,7 @@ public final class ClientWeather {
 
 		float wanted = switch (weather) {
 			case BLIZZARD, FOG -> outside ? 1.0F : 0.35F;
-			case DOWNPOUR, THUNDERSTORM, HAIL, SNOWFALL -> outside ? 0.5F * severity : 0.15F * severity;
+			case DOWNPOUR, THUNDERSTORM, HAIL, SNOWFALL, TORNADO -> outside ? 0.5F * severity : 0.15F * severity;
 			default -> 0.0F;
 		};
 		float distance = switch (weather) {
@@ -74,15 +84,14 @@ public final class ClientWeather {
 
 		float wind = here ? SeasonClock.windStrength() : 0.0F;
 		if (weather == Weather.BLIZZARD && outside) {
-			blow(level, eye, random, ParticleTypes.SNOWFLAKE, 8 + Math.round(14.0F * severity), 0.4 + 0.5 * wind);
+			// Shader packs often draw their own fog, so the snow itself has to close in.
+			int flakes = Math.round((8.0F + 14.0F * severity) * (ShaderSupport.isActive() ? 2.5F : 1.0F));
+			blow(level, eye, random, ParticleTypes.SNOWFLAKE, flakes, 0.4 + 0.5 * wind);
 		}
 		if (weather == Weather.HAIL && level.isRaining()) {
 			hail(level, eye, random, 10 + Math.round(50.0F * severity));
 		}
-		if (wind > 0.4F && level.getGameTime() % HOWL_INTERVAL == 0L) {
-			level.playLocalSound(eye, SoundEvents.ELYTRA_FLYING, SoundSource.WEATHER,
-					(outside ? 0.4F : 0.1F) * wind, 0.5F + 0.3F * wind, false);
-		}
+		AmbientSounds.tick(client, level, eye, outside);
 		if (outside && wind > 0.85F && client.player != null && !client.player.isCrouching() && !client.player.isPassenger()
 				&& !client.player.getAbilities().flying && !client.player.isInWater()) {
 			// A full storm leans on you.

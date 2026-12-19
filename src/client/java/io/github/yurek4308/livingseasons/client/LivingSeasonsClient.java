@@ -3,20 +3,24 @@ package io.github.yurek4308.livingseasons.client;
 import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonEntities;
 import io.github.yurek4308.livingseasons.SeasonPayload;
-import io.github.yurek4308.livingseasons.Weather;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -40,7 +44,9 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		SeasonColors.register();
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.RIVER_ICE, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.GRASS_FIRE, RenderType.cutout());
-		for (Block snowy : SeasonBlocks.snowyPlants().values()) {
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.HAILSTONES, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.MUD_PUDDLE, RenderType.cutout());
+		for (Block snowy : SeasonModels.snowyBlocks()) {
 			BlockRenderLayerMap.INSTANCE.putBlock(snowy, RenderType.cutout());
 		}
 		for (Block branches : BareTrees.all().values()) {
@@ -48,15 +54,22 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		}
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.LEAF_PARTICLE, LeafParticle.Provider::new);
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.HAIL_PARTICLE, HailParticle.Provider::new);
-		ModelLoadingPlugin.register(BranchModels::load);
+		ModelLoadingPlugin.register(SeasonModels::load);
+		EntityModelLayerRegistry.registerModelLayer(SledRenderer.LAYER, SledRenderer::createLayer);
+		EntityRendererRegistry.register(SeasonEntities.SLED, SledRenderer::new);
+		EntityRendererRegistry.register(SeasonEntities.TORNADO, TornadoRenderer::new);
+		InstrumentHud.register();
+		HudRenderCallback.EVENT.register((graphics, tickCounter) -> {
+			ClientWeather.renderVeil(graphics, tickCounter.getGameTimeDeltaPartialTick(false));
+			InstrumentHud.render(Minecraft.getInstance(), graphics);
+		});
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> SkyRenderer.render(Minecraft.getInstance(), context.world(),
+				context.tickCounter().getGameTimeDeltaPartialTick(false)));
+		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> AmbientSounds.follow(entity));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeasonColors.adoptOtherMods());
 
 		ClientPlayNetworking.registerGlobalReceiver(SeasonPayload.TYPE,
-				(payload, context) -> context.client().execute(() -> {
-					SeasonClock.setYear(payload.year());
-					SeasonClock.setWeather(Weather.values()[Math.floorMod(payload.weather(), Weather.values().length)],
-							payload.severity(), Direction.from2DDataValue(payload.wind()), payload.windStrength());
-				}));
+				(payload, context) -> context.client().execute(() -> SeasonClock.receive(payload)));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			SeasonClock.stop();
 			ClientWeather.reset();
@@ -83,11 +96,14 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 				queueRedraw(client);
 			}
 		}
+		ShaderSupport.tick(client);
 		for (int i = 0; i < COLUMNS_PER_TICK && !REDRAW.isEmpty(); i++) {
 			redraw(client, level, REDRAW.poll());
 		}
 		if (!client.isPaused()) {
 			ClientWeather.tick(client, level);
+			SkyRenderer.tick(level);
+			InstrumentHud.tick(client.player);
 		}
 	}
 

@@ -19,6 +19,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Picks weather that fits the season, changes it as time goes by and lets it act on the world. */
@@ -28,11 +29,13 @@ public final class WeatherSystem {
 	private static final int GROUND_RADIUS = 28;
 	/** Vanilla keeps its own timer. It gets extra time, so that this one always decides first. */
 	private static final int VANILLA_MARGIN = 2400;
+	private static final int PLANNED_AHEAD = 3;
 
 	private WeatherSystem() {
 	}
 
 	static void tick(ServerLevel level, SeasonData data) {
+		Weather before = data.weather();
 		boolean vanillaRain = level.getLevelData().isRaining();
 		boolean vanillaThunder = level.getLevelData().isThundering();
 		if (!SeasonConfig.get().weather) {
@@ -63,9 +66,18 @@ public final class WeatherSystem {
 				// The worst hail falls out of thunderclouds.
 				flash(level, data.severity() * 0.7F);
 			}
-		} else if (data.weather() == Weather.THUNDERSTORM) {
+		} else if (data.weather().thunders()) {
 			flash(level, data.severity());
 		}
+		if (data.weather() == Weather.TORNADO) {
+			TornadoEntity.keepOneNear(level, data);
+		}
+		if (level.getGameTime() % 20L == 0L) {
+			data.setWetness(data.wetness()
+					+ Mud.change(data.weather(), data.severity(), data.year(), data.windStrength(), level.isDay()));
+		}
+		plan(data, random);
+		SkyShow.tick(level, data, before);
 	}
 
 	/** Snowstorms end with the winter, also when a command skips it. */
@@ -91,20 +103,49 @@ public final class WeatherSystem {
 
 	/** Moves on to the next weather of the season. */
 	static void change(ServerLevel level, SeasonData data) {
-		RandomSource random = level.getRandom();
-		Weather next = pick(data, random);
+		plan(data, level.getRandom());
+		Forecast next = data.forecast().removeFirst();
+		start(level, data, next.weather(), next.severity(), next.ticks());
+	}
+
+	/** Keeps the next few changes of the weather ready, so that a barometer can tell them. */
+	private static void plan(SeasonData data, RandomSource random) {
+		List<Forecast> forecast = data.forecast();
+		if (forecast.size() >= PLANNED_AHEAD && forecast.getFirst().weather().fits(data.year())) {
+			return;
+		}
+		double ticksPerYear = 4.0 * 24000.0 * SeasonConfig.get().daysPerSeason;
+		double start = Math.max(0, data.weatherTicks());
+		for (int i = 0; i < PLANNED_AHEAD; i++) {
+			float year = (float) ((data.year() + 4.0 * start / ticksPerYear) % 4.0);
+			if (i >= forecast.size()) {
+				forecast.add(invent(year, random));
+			} else if (!forecast.get(i).weather().fits(year)) {
+				forecast.set(i, invent(year, random));
+			}
+			start += forecast.get(i).ticks();
+		}
+		data.setDirty();
+	}
+
+	private static Forecast invent(float year, RandomSource random) {
+		Weather weather = pick(year, random);
 		// Mild weather is common and dreadful weather is rare.
 		float severity = random.nextFloat() * random.nextFloat();
 		if (random.nextInt(8) == 0) {
 			severity = 0.6F + 0.4F * random.nextFloat();
 		}
-		start(level, data, next, severity, next.shortest + random.nextInt(next.longest - next.shortest));
+		return new Forecast(weather, severity, weather.shortest + random.nextInt(weather.longest - weather.shortest));
 	}
 
-	private static Weather pick(SeasonData data, RandomSource random) {
-		Object[] odds = isWinter(data)
+	private static Weather pick(float year, RandomSource random) {
+		if (SeasonConfig.get().tornadoes && Weather.TORNADO.fits(year)
+				&& random.nextInt(Season.at(year) == Season.SUMMER ? 70 : 140) == 0) {
+			return Weather.TORNADO;
+		}
+		Object[] odds = SeasonClock.cooling(year) > 0.6F
 				? new Object[] {Weather.CLEAR, 36, Weather.WINDY, 10, Weather.FOG, 8, Weather.SNOWFALL, 36, Weather.BLIZZARD, 10}
-				: switch (Season.at(data.year())) {
+				: switch (Season.at(year)) {
 					case SPRING, WINTER -> new Object[] {Weather.CLEAR, 40, Weather.WINDY, 12, Weather.FOG, 8, Weather.DRIZZLE, 14,
 							Weather.RAIN, 14, Weather.DOWNPOUR, 4, Weather.THUNDERSTORM, 5, Weather.HAIL, 3};
 					case SUMMER -> new Object[] {Weather.CLEAR, 52, Weather.WINDY, 7, Weather.FOG, 2, Weather.DRIZZLE, 6,
@@ -129,7 +170,7 @@ public final class WeatherSystem {
 	static void start(ServerLevel level, SeasonData data, Weather weather, float severity, int ticks) {
 		data.setWeather(weather, severity, ticks);
 		int time = ticks + VANILLA_MARGIN;
-		level.setWeatherParameters(weather.wet ? 0 : time, time, weather.wet, weather == Weather.THUNDERSTORM);
+		level.setWeatherParameters(weather.wet ? 0 : time, time, weather.wet, weather.thunders());
 		if (weather.isDangerous(severity)) {
 			for (ServerPlayer player : level.players()) {
 				player.displayClientMessage(Component.translatable("livingseasons.message.warning", weather.describe(severity)), true);

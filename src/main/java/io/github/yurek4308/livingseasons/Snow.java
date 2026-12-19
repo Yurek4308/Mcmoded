@@ -6,6 +6,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirtPathBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -17,10 +20,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class Snow {
 	public static final int LAYERS_PER_BLOCK = 8;
 	/** No pile grows deeper than this. */
-	public static final int DEEPEST = 48;
+	public static final int DEEPEST = 64;
 	/** Loose snow rests on slopes up to this many layers per block. */
 	private static final int STEEPEST = 9;
 	private static final int ROLLING_DISTANCE = 10;
+	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
 	private Snow() {
 	}
@@ -53,7 +57,7 @@ public final class Snow {
 	/** Snow layers of any kind, from the game or from another mod. */
 	public static boolean isSnow(BlockState state) {
 		return state.hasProperty(SnowLayerBlock.LAYERS)
-				&& (state.getBlock() instanceof SnowLayerBlock || state.is(BlockTags.SNOW));
+				&& (state.getBlock() instanceof SnowLayerBlock || state.getBlock() instanceof RoofSnowBlock || state.is(BlockTags.SNOW));
 	}
 
 	public static int depth(ServerLevel level, int x, int z) {
@@ -68,24 +72,36 @@ public final class Snow {
 		return top.getY() * LAYERS_PER_BLOCK + layers(level.getBlockState(top));
 	}
 
+	/** Adds snow that comes down gently, so roofs only hold so much of it. */
+	public static int add(ServerLevel level, int x, int z, int amount, int deepest, boolean crush) {
+		return add(level, x, z, amount, deepest, crush, false);
+	}
+
 	/**
 	 * Adds snow to a column.
 	 *
-	 * @param crush whether the snow may flatten tall grass and similar plants
+	 * @param crush whether the snow may flatten saplings, vines and similar things
+	 * @param bury  whether the snow is heavy enough to stay on roofs, as after an avalanche
 	 * @return how many layers fitted
 	 */
-	public static int add(ServerLevel level, int x, int z, int amount, int deepest, boolean crush) {
+	static int add(ServerLevel level, int x, int z, int amount, int deepest, boolean crush, boolean bury) {
 		int added = 0;
 		int depth = depth(level, x, z);
-		while (added < amount && depth < deepest) {
+		int limit = bury ? deepest : Math.min(deepest, restingDepth(level, ground(level, x, z)));
+		while (added < amount && depth < limit) {
 			BlockPos pos = top(level, x, z);
 			BlockState old = level.getBlockState(pos);
 			int there = layers(old);
-			BlockState base = there > 0 ? old : coverFor(old, crush);
+			BlockState base = there > 0 ? old : coverFor(old, level.getBlockState(pos.below()), crush);
 			if (base == null || !base.canSurvive(level, pos)) {
 				break;
 			}
-			int step = Math.min(LAYERS_PER_BLOCK - there, Math.min(amount - added, deepest - depth));
+			if (there == 0 && old.getBlock() instanceof DoublePlantBlock
+					&& level.getBlockState(pos.above()).is(old.getBlock())) {
+				// The snowy version draws the whole plant, so the upper half has to make room without dropping anything.
+				level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), QUIET);
+			}
+			int step = Math.min(LAYERS_PER_BLOCK - there, Math.min(amount - added, limit - depth));
 			BlockState deeper = base.setValue(SnowLayerBlock.LAYERS, there + step);
 			Block.pushEntitiesUp(old, deeper, level, pos);
 			level.setBlockAndUpdate(pos, deeper);
@@ -93,6 +109,10 @@ public final class Snow {
 			depth += step;
 		}
 		return added;
+	}
+
+	private static int restingDepth(ServerLevel level, BlockPos ground) {
+		return RoofSnowBlock.on(level.getBlockState(ground.below())) == null ? DEEPEST : RoofSnowBlock.RESTING_LAYERS;
 	}
 
 	/**
@@ -114,7 +134,7 @@ public final class Snow {
 					int nz = pz + side.getStepZ();
 					if (isLoaded(level, nx, nz)) {
 						int neighbour = surface(level, nx, nz);
-						if (neighbour < lowest && accepts(level, nx, nz)) {
+						if (neighbour < lowest && accepts(level, nx, nz, false)) {
 							lowest = neighbour;
 							down = side;
 						}
@@ -134,10 +154,14 @@ public final class Snow {
 		return placed;
 	}
 
-	private static boolean accepts(ServerLevel level, int x, int z) {
+	/** Whether one more layer could lie here. */
+	static boolean accepts(ServerLevel level, int x, int z, boolean bury) {
+		if (!bury && depth(level, x, z) >= restingDepth(level, ground(level, x, z))) {
+			return false;
+		}
 		BlockPos pos = top(level, x, z);
 		BlockState state = level.getBlockState(pos);
-		BlockState cover = layers(state) > 0 ? state : coverFor(state, true);
+		BlockState cover = layers(state) > 0 ? state : coverFor(state, level.getBlockState(pos.below()), true);
 		return cover != null && cover.canSurvive(level, pos);
 	}
 
@@ -169,7 +193,7 @@ public final class Snow {
 	/** Takes away a block of snow and brings back the plant inside it. */
 	static void clear(ServerLevel level, BlockPos pos, BlockState state) {
 		if (state.getBlock() instanceof SnowyPlantBlock snowy) {
-			level.setBlockAndUpdate(pos, snowy.plant().defaultBlockState());
+			snowy.uncover(level, pos, state);
 		} else {
 			level.removeBlock(pos, false);
 		}
@@ -188,28 +212,30 @@ public final class Snow {
 				continue;
 			}
 			int neighbour = depth(level, nx, nz);
-			if (neighbour < lowest) {
-				BlockPos pos = top(level, nx, nz);
-				BlockState state = level.getBlockState(pos);
-				BlockState cover = layers(state) > 0 ? state : coverFor(state, false);
-				if (cover != null && cover.canSurvive(level, pos)) {
-					lowest = neighbour;
-					target = new BlockPos(nx, 0, nz);
-				}
+			if (neighbour < lowest && accepts(level, nx, nz, false)) {
+				lowest = neighbour;
+				target = new BlockPos(nx, 0, nz);
 			}
 		}
 		return target;
 	}
 
-	private static BlockState coverFor(BlockState state, boolean crush) {
-		if (state.isAir()) {
-			return Blocks.SNOW.defaultBlockState();
-		}
-		SnowyPlantBlock snowy = SeasonBlocks.snowyPlants().get(state.getBlock());
+	/** The first layer of snow for this place, or null where snow cannot lie. */
+	private static BlockState coverFor(BlockState state, BlockState below, boolean crush) {
+		SnowyPlantBlock snowy = SnowyPlants.of(state.getBlock());
 		if (snowy != null) {
-			return snowy.defaultBlockState();
+			return snowy.cover(state);
 		}
-		boolean soft = state.is(SeasonBlocks.LEAF_PILE) || state.is(SeasonBlocks.HAILSTONES) || crush && state.canBeReplaced();
-		return soft && state.getFluidState().isEmpty() ? Blocks.SNOW.defaultBlockState() : null;
+		boolean soft = state.isAir() || state.is(SeasonBlocks.LEAF_PILE) || state.is(SeasonBlocks.HAILSTONES)
+				|| state.is(SeasonBlocks.MUD_PUDDLE) || crush && state.canBeReplaced();
+		if (!soft || !state.getFluidState().isEmpty()) {
+			return null;
+		}
+		BlockState onRoof = RoofSnowBlock.on(below);
+		if (onRoof != null) {
+			return onRoof;
+		}
+		boolean low = below.getBlock() instanceof FarmBlock || below.getBlock() instanceof DirtPathBlock;
+		return (low ? SeasonBlocks.LOW_SNOW : Blocks.SNOW).defaultBlockState();
 	}
 }

@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -74,7 +75,7 @@ public final class Wildfires {
 		}
 		BlockState state = level.getBlockState(pos);
 		if (state.is(SeasonBlocks.GRASS_FIRE) || !state.getFluidState().isEmpty()
-				|| !state.isAir() && !state.canBeReplaced() && !SeasonBlocks.snowyPlants().containsKey(state.getBlock())) {
+				|| !state.isAir() && !state.canBeReplaced() && !state.is(BlockTags.SMALL_FLOWERS) && !state.is(BlockTags.TALL_FLOWERS)) {
 			return false;
 		}
 		fuel--;

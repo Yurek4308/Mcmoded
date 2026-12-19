@@ -14,7 +14,8 @@ public enum Weather {
 	THUNDERSTORM("thunderstorm", true, 3000, 8000, 0.4F, 0.9F),
 	HAIL("hail", true, 1200, 3000, 0.3F, 0.7F),
 	SNOWFALL("snowfall", true, 4000, 14000, 0.05F, 0.5F),
-	BLIZZARD("blizzard", true, 2400, 7000, 0.8F, 1.0F);
+	BLIZZARD("blizzard", true, 2400, 7000, 0.8F, 1.0F),
+	TORNADO("tornado", true, 2600, 4200, 0.6F, 1.0F);
 
 	public final String id;
 	/** Whether rain or snow falls. */
@@ -48,13 +49,59 @@ public enum Weather {
 		};
 	}
 
+	static Weather byName(String id) {
+		for (Weather weather : values()) {
+			if (weather.id.equals(id)) {
+				return weather;
+			}
+		}
+		return CLEAR;
+	}
+
+	static Weather byNumber(int number) {
+		return values()[Math.floorMod(number, values().length)];
+	}
+
+	/** Whether lightning comes with it. */
+	public boolean thunders() {
+		return this == THUNDERSTORM || this == TORNADO;
+	}
+
+	/** Whether it can come at this time of the year. */
+	boolean fits(float year) {
+		boolean winter = SeasonClock.cooling(year) > 0.6F;
+		return switch (this) {
+			case SNOWFALL, BLIZZARD -> winter;
+			case HEATWAVE -> Season.at(year) == Season.SUMMER;
+			case CLEAR, WINDY, FOG -> true;
+			default -> !winter;
+		};
+	}
+
+	/** Pressure of the air in hectopascal. Bad weather comes with low pressure. */
+	float pressure(float severity) {
+		return switch (this) {
+			case CLEAR -> 1024.0F;
+			case FOG -> 1019.0F;
+			case HEATWAVE -> 1016.0F;
+			case WINDY -> 1009.0F - 14.0F * severity;
+			case DRIZZLE -> 1010.0F - 4.0F * severity;
+			case RAIN -> 1005.0F - 9.0F * severity;
+			case SNOWFALL -> 1007.0F - 10.0F * severity;
+			case DOWNPOUR -> 1000.0F - 10.0F * severity;
+			case HAIL, THUNDERSTORM -> 998.0F - 16.0F * severity;
+			case BLIZZARD -> 988.0F - 18.0F * severity;
+			case TORNADO -> 972.0F - 32.0F * severity;
+		};
+	}
+
 	public boolean needsWinter() {
 		return this == SNOWFALL || this == BLIZZARD;
 	}
 
 	boolean isDangerous(float severity) {
 		return switch (this) {
-			case BLIZZARD, THUNDERSTORM -> true;
+			case BLIZZARD, THUNDERSTORM, TORNADO -> true;
 			case HAIL -> severity >= 0.25F;
 			case DOWNPOUR, WINDY, HEATWAVE -> severity >= 0.6F;
 			default -> false;

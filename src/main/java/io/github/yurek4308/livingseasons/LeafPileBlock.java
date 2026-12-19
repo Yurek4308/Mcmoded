@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -27,10 +29,11 @@ public class LeafPileBlock extends Block {
 	public static final MapCodec<LeafPileBlock> CODEC = simpleCodec(LeafPileBlock::new);
 	public static final IntegerProperty LAYERS = BlockStateProperties.LAYERS;
 	public static final int MAX_LAYERS = 8;
+	public static final EnumProperty<LeafKind> KIND = EnumProperty.create("kind", LeafKind.class);
 
 	public LeafPileBlock(Properties properties) {
 		super(properties);
-		registerDefaultState(stateDefinition.any().setValue(LAYERS, 1));
+		registerDefaultState(stateDefinition.any().setValue(LAYERS, 1).setValue(KIND, LeafKind.ORANGE));
 	}
 
 	@Override
@@ -40,7 +43,7 @@ public class LeafPileBlock extends Block {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(LAYERS);
+		builder.add(LAYERS, KIND);
 	}
 
 	private static VoxelShape slab(int layers) {
@@ -93,6 +96,7 @@ public class LeafPileBlock extends Block {
 		if (level instanceof ServerLevel server && distance > 1.5F) {
 			server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
 					entity.getX(), entity.getY() + 0.2, entity.getZ(), 40, 0.6, 0.4, 0.6, 0.15);
+			server.playSound(null, pos, SeasonSounds.LEAVES, SoundSource.BLOCKS, 1.0F, 1.0F);
 		}
 	}
 }

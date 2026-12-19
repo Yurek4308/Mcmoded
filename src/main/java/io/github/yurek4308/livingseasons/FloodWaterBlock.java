@@ -15,16 +15,26 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Meltwater over the river banks. It looks and feels like water, but never flows by itself and never
+ * Meltwater over the banks. It looks and feels like water, but never flows by itself and never
  * becomes a spring, so every drop of it is gone again by summer.
+ *
+ * <p>The level is its height in eighths of a block. It thins out towards the edge and has no step there.
  */
 public class FloodWaterBlock extends LiquidBlock {
 	public static final int REACH = 12;
+	public static final int FULL = 8;
 	public static final IntegerProperty DISTANCE = IntegerProperty.create("from_river", 0, REACH);
 
 	public FloodWaterBlock(Properties properties) {
 		super(Fluids.WATER, properties);
-		registerDefaultState(stateDefinition.any().setValue(LEVEL, 0).setValue(DISTANCE, 0));
+		registerDefaultState(stateDefinition.any().setValue(LEVEL, FULL).setValue(DISTANCE, 0));
+	}
+
+	/** How high the water stands, 1 to 8. */
+	static int heightOf(BlockState state) {
+		int level = state.getValue(LEVEL);
+		int height = level == 0 || level > FULL ? FULL : level;
+		return Math.max(1, Math.min(height, FULL - state.getValue(DISTANCE) * 7 / REACH));
 	}
 
 	@Override
@@ -35,7 +45,7 @@ public class FloodWaterBlock extends LiquidBlock {
 
 	@Override
 	protected FluidState getFluidState(BlockState state) {
-		return Fluids.WATER.getFlowing(Math.max(1, 8 - state.getValue(DISTANCE) * 7 / REACH), false);
+		return Fluids.WATER.getFlowing(heightOf(state), false);
 	}
 
 	@Override

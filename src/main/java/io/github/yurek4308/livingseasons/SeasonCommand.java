@@ -30,6 +30,12 @@ final class SeasonCommand {
 				.then(set)
 				.then(weather())
 				.then(wind())
+				.then(sky())
+				.then(Commands.literal("forecast").executes(context -> showForecast(context.getSource())))
+				.then(Commands.literal("temperature").executes(context -> showTemperature(context.getSource())))
+				.then(Commands.literal("mud").requires(source -> source.hasPermission(2))
+						.then(Commands.argument("wetness", IntegerArgumentType.integer(0, 100))
+								.executes(context -> setWetness(context.getSource(), IntegerArgumentType.getInteger(context, "wetness")))))
 				.then(Commands.literal("wildfire").requires(source -> source.hasPermission(2))
 						.executes(context -> wildfire(context.getSource()))));
 	}
@@ -85,6 +91,56 @@ final class SeasonCommand {
 		return command;
 	}
 
+	/** /season sky [rainbow|aurora|none] */
+	private static LiteralArgumentBuilder<CommandSourceStack> sky() {
+		LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("sky").requires(source -> source.hasPermission(2));
+		for (SkyShow show : SkyShow.values()) {
+			command.then(Commands.literal(show.id).executes(context -> startShow(context.getSource(), show)));
+		}
+		return command;
+	}
+
+	private static int startShow(CommandSourceStack source, SkyShow show) {
+		ServerLevel level = source.getServer().overworld();
+		SeasonData data = SeasonData.get(level);
+		if (!show.isPossible(level, data)) {
+			source.sendFailure(Component.translatable("livingseasons.command.no_" + show.id));
+			return 0;
+		}
+		data.setSky(show, show == SkyShow.NONE ? 0 : 6000);
+		source.sendSuccess(() -> Component.translatable("livingseasons.command.sky", show.describe()), true);
+		return 1;
+	}
+
+	private static int setWetness(CommandSourceStack source, int percent) {
+		SeasonData.get(source.getServer().overworld()).setWetness(percent / 100.0F);
+		source.sendSuccess(() -> Component.translatable("livingseasons.command.wetness", percent), true);
+		return 1;
+	}
+
+	private static int showForecast(CommandSourceStack source) {
+		SeasonData data = SeasonData.get(source.getServer().overworld());
+		if (!SeasonConfig.get().weather) {
+			source.sendFailure(Component.translatable("livingseasons.command.weather_off"));
+			return 0;
+		}
+		showWeather(source);
+		int ticks = data.weatherTicks();
+		for (Forecast next : data.forecast()) {
+			int minutes = Math.max(1, ticks / 1200);
+			source.sendSuccess(() -> Component.translatable("livingseasons.command.forecast", minutes,
+					next.weather().describe(next.severity())), false);
+			ticks += next.ticks();
+		}
+		return 1;
+	}
+
+	private static int showTemperature(CommandSourceStack source) {
+		int degrees = Math.round(Climate.temperature(source.getLevel(), BlockPos.containing(source.getPosition())));
+		source.sendSuccess(() -> Component.translatable("livingseasons.command.temperature", degrees), false);
+		return degrees;
+	}
+
 	private static int showWeather(CommandSourceStack source) {
 		SeasonData data = SeasonData.get(source.getServer().overworld());
 		source.sendSuccess(() -> Component.translatable("livingseasons.command.weather", data.weather().describe(data.severity()),
@@ -100,11 +156,18 @@ final class SeasonCommand {
 			source.sendFailure(Component.translatable("livingseasons.command.weather_off"));
 			return 0;
 		}
+		if (weather == Weather.TORNADO && WeatherSystem.isWinter(data)) {
+			source.sendFailure(Component.translatable("livingseasons.command.no_tornado"));
+			return 0;
+		}
 		if (weather.needsWinter() && !WeatherSystem.isWinter(data)) {
 			source.sendFailure(Component.translatable("livingseasons.command.not_winter"));
 			return 0;
 		}
 		WeatherSystem.start(level, data, weather, severity.value, minutes * 1200);
+		if (weather == Weather.TORNADO) {
+			TornadoEntity.spawnNear(level, BlockPos.containing(source.getPosition()), severity.value);
+		}
 		return showWeather(source);
 	}
 

@@ -3,8 +3,13 @@ package io.github.yurek4308.livingseasons;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Remembers the position in the year together with the world save. */
 public final class SeasonData extends SavedData {
@@ -20,6 +25,10 @@ public final class SeasonData extends SavedData {
 	/** Set by command, or negative to let the weather decide. */
 	private float windOverride = -1.0F;
 	private Direction wind = Direction.EAST;
+	private float wetness;
+	private SkyShow sky = SkyShow.NONE;
+	private int skyTicks;
+	private final List<Forecast> forecast = new ArrayList<>();
 
 	public static SeasonData get(ServerLevel overworld) {
 		return overworld.getDataStorage().computeIfAbsent(FACTORY, LivingSeasons.MOD_ID);
@@ -30,15 +39,22 @@ public final class SeasonData extends SavedData {
 		data.year = wrap(tag.getDouble("Year"));
 		data.lastDayTime = tag.getLong("LastDayTime");
 		if (tag.contains("Weather")) {
-			for (Weather weather : Weather.values()) {
-				if (weather.id.equals(tag.getString("Weather"))) {
-					data.weather = weather;
-				}
-			}
+			data.weather = Weather.byName(tag.getString("Weather"));
 			data.severity = tag.getFloat("Severity");
 			data.weatherTicks = tag.getInt("WeatherTicks");
 		}
 		data.wind = Direction.from2DDataValue(tag.getInt("Wind"));
+		data.wetness = tag.getFloat("Wetness");
+		for (SkyShow show : SkyShow.values()) {
+			if (show.id.equals(tag.getString("Sky"))) {
+				data.sky = show;
+				data.skyTicks = tag.getInt("SkyTicks");
+			}
+		}
+		for (Tag entry : tag.getList("Forecast", Tag.TAG_COMPOUND)) {
+			CompoundTag next = (CompoundTag) entry;
+			data.forecast.add(new Forecast(Weather.byName(next.getString("Weather")), next.getFloat("Severity"), next.getInt("Ticks")));
+		}
 		return data;
 	}
 
@@ -50,6 +66,18 @@ public final class SeasonData extends SavedData {
 		tag.putFloat("Severity", severity);
 		tag.putInt("WeatherTicks", weatherTicks);
 		tag.putInt("Wind", wind.get2DDataValue());
+		tag.putFloat("Wetness", wetness);
+		tag.putString("Sky", sky.id);
+		tag.putInt("SkyTicks", skyTicks);
+		ListTag list = new ListTag();
+		for (Forecast next : forecast) {
+			CompoundTag entry = new CompoundTag();
+			entry.putString("Weather", next.weather().id);
+			entry.putFloat("Severity", next.severity());
+			entry.putInt("Ticks", next.ticks());
+			list.add(entry);
+		}
+		tag.put("Forecast", list);
 		return tag;
 	}
 
@@ -120,6 +148,39 @@ public final class SeasonData extends SavedData {
 	public void setWind(Direction direction) {
 		wind = direction;
 		setDirty();
+	}
+
+	/** How soaked the ground is, 0 to 1. */
+	public float wetness() {
+		return wetness;
+	}
+
+	public void setWetness(float value) {
+		wetness = Math.clamp(value, 0.0F, 1.0F);
+		setDirty();
+	}
+
+	public SkyShow sky() {
+		return sky;
+	}
+
+	int skyTicks() {
+		return skyTicks;
+	}
+
+	void setSkyTicks(int ticks) {
+		skyTicks = ticks;
+	}
+
+	void setSky(SkyShow show, int ticks) {
+		sky = show;
+		skyTicks = ticks;
+		setDirty();
+	}
+
+	/** The weather to come, soonest first. {@link WeatherSystem} keeps it filled. */
+	List<Forecast> forecast() {
+		return forecast;
 	}
 
 	private static double wrap(double value) {

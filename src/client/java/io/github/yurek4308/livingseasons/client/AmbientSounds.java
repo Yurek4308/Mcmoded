@@ -1,0 +1,210 @@
+package io.github.yurek4308.livingseasons.client;
+
+import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonSounds;
+import io.github.yurek4308.livingseasons.SkyShow;
+import io.github.yurek4308.livingseasons.SledEntity;
+import io.github.yurek4308.livingseasons.TornadoEntity;
+import io.github.yurek4308.livingseasons.Weather;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/** Sounds that go on for a while and swell with the weather: wind, storms, cicadas, a gliding sled. */
+final class AmbientSounds {
+	/** One endless sound around the listener. It starts when it is wanted and stops when it has faded. */
+	private static final class Channel {
+		final SoundEvent sound;
+		final SoundSource source;
+		final Supplier<Float> loudness;
+		final Supplier<Float> pitch;
+		Loop playing;
+
+		Channel(SoundEvent sound, SoundSource source, Supplier<Float> loudness, Supplier<Float> pitch) {
+			this.sound = sound;
+			this.source = source;
+			this.loudness = loudness;
+			this.pitch = pitch;
+		}
+	}
+
+	private static final List<Channel> CHANNELS = new ArrayList<>();
+	/** 1 out in the open, less inside. */
+	private static float exposure = 1.0F;
+	private static float cicadas;
+	private static float aurora;
+
+	static {
+		CHANNELS.add(new Channel(SeasonSounds.WIND, SoundSource.WEATHER, () -> {
+			float wind = SeasonClock.weather() == Weather.BLIZZARD ? 0.0F : SeasonClock.windStrength();
+			return wind < 0.2F ? 0.0F : (0.1F + 0.75F * wind) * exposure;
+		}, () -> 0.8F + 0.4F * SeasonClock.windStrength()));
+		CHANNELS.add(new Channel(SeasonSounds.BLIZZARD, SoundSource.WEATHER,
+				() -> SeasonClock.weather() == Weather.BLIZZARD ? (0.45F + 0.45F * SeasonClock.severity()) * exposure : 0.0F,
+				() -> 0.9F + 0.15F * SeasonClock.severity()));
+		CHANNELS.add(new Channel(SeasonSounds.HAIL, SoundSource.WEATHER,
+				() -> SeasonClock.weather() == Weather.HAIL ? (0.25F + 0.65F * SeasonClock.severity()) * (0.4F + 0.6F * exposure) : 0.0F,
+				() -> 1.25F - 0.4F * SeasonClock.severity()));
+		CHANNELS.add(new Channel(SeasonSounds.CICADAS, SoundSource.AMBIENT, () -> cicadas * 0.3F * exposure, () -> 1.0F));
+		CHANNELS.add(new Channel(SeasonSounds.AURORA, SoundSource.AMBIENT, () -> aurora * 0.35F * exposure, () -> 1.0F));
+	}
+
+	private AmbientSounds() {
+	}
+
+	static void reset() {
+		for (Channel channel : CHANNELS) {
+			if (channel.playing != null) {
+				channel.playing.end();
+				channel.playing = null;
+			}
+		}
+		cicadas = 0.0F;
+		aurora = 0.0F;
+	}
+
+	static void tick(Minecraft client, ClientLevel level, BlockPos ear, boolean outside) {
+		boolean here = level.dimension() == Level.OVERWORLD && SeasonClock.isRunning();
+		exposure = Mth.approach(exposure, outside ? 1.0F : 0.3F, 0.04F);
+		float year = SeasonClock.year();
+		float temperature = level.getBiome(ear).value().getBaseTemperature();
+		boolean hot = here && year > 1.15F && year < 1.95F && !SeasonClock.weather().wet && temperature > 0.5F
+				&& level.getSkyDarken() < 4 && ear.getY() > 50;
+		cicadas = Mth.approach(cicadas, hot ? SeasonClock.weather() == Weather.HEATWAVE ? 1.0F : 0.6F : 0.0F, 0.01F);
+		aurora = Mth.approach(aurora, here && SeasonClock.sky() == SkyShow.AURORA ? 1.0F : 0.0F, 0.01F);
+		for (Channel channel : CHANNELS) {
+			float wanted = here ? channel.loudness.get() : 0.0F;
+			if (channel.playing != null && channel.playing.isStopped()) {
+				channel.playing = null;
+			}
+			if (channel.playing == null && wanted > 0.01F) {
+				channel.playing = new Loop(channel.sound, channel.source, channel.pitch);
+				client.getSoundManager().play(channel.playing);
+			}
+			if (channel.playing != null) {
+				channel.playing.wanted = wanted;
+			}
+		}
+	}
+
+	static void follow(Entity entity) {
+		if (entity instanceof SledEntity sled) {
+			Minecraft.getInstance().getSoundManager().play(new SledLoop(sled));
+		} else if (entity instanceof TornadoEntity tornado) {
+			Minecraft.getInstance().getSoundManager().play(new TornadoLoop(tornado));
+		}
+	}
+
+	private static final class Loop extends AbstractTickableSoundInstance {
+		private final Supplier<Float> pitchNow;
+		float wanted;
+
+		Loop(SoundEvent sound, SoundSource source, Supplier<Float> pitchNow) {
+			super(sound, source, SoundInstance.createUnseededRandom());
+			this.pitchNow = pitchNow;
+			looping = true;
+			delay = 0;
+			relative = true;
+			attenuation = Attenuation.NONE;
+			volume = 0.001F;
+			pitch = pitchNow.get();
+		}
+
+		@Override
+		public void tick() {
+			volume = Mth.approach(volume, wanted, 0.012F);
+			pitch = Mth.approach(pitch, pitchNow.get(), 0.004F);
+			if (volume <= 0.0F && wanted <= 0.0F) {
+				stop();
+			}
+		}
+
+		void end() {
+			stop();
+		}
+
+		@Override
+		public boolean canStartSilent() {
+			return true;
+		}
+	}
+
+	/** The hiss of the runners, louder and higher with speed. */
+	private static final class SledLoop extends AbstractTickableSoundInstance {
+		private final SledEntity sled;
+
+		SledLoop(SledEntity sled) {
+			super(SeasonSounds.SLED, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+			this.sled = sled;
+			looping = true;
+			delay = 0;
+			volume = 0.0F;
+			place();
+		}
+
+		private void place() {
+			x = sled.getX();
+			y = sled.getY();
+			z = sled.getZ();
+		}
+
+		@Override
+		public void tick() {
+			if (sled.isRemoved()) {
+				stop();
+				return;
+			}
+			place();
+			float speed = sled.isGliding() ? (float) sled.speed() : 0.0F;
+			volume = Mth.approach(volume, Mth.clamp(speed * 0.9F, 0.0F, 0.9F), 0.06F);
+			pitch = 0.75F + 0.45F * Mth.clamp(speed / 1.3F, 0.0F, 1.0F);
+		}
+
+		@Override
+		public boolean canStartSilent() {
+			return true;
+		}
+	}
+
+	private static final class TornadoLoop extends AbstractTickableSoundInstance {
+		private final TornadoEntity tornado;
+
+		TornadoLoop(TornadoEntity tornado) {
+			super(SeasonSounds.TORNADO, SoundSource.WEATHER, SoundInstance.createUnseededRandom());
+			this.tornado = tornado;
+			looping = true;
+			delay = 0;
+			volume = 0.0F;
+			tick();
+		}
+
+		@Override
+		public void tick() {
+			if (tornado.isRemoved()) {
+				stop();
+				return;
+			}
+			x = tornado.getX();
+			y = tornado.getY() + 4.0;
+			z = tornado.getZ();
+			volume = tornado.power(1.0F) * (0.6F + 0.4F * tornado.severity());
+			pitch = 0.85F + 0.15F * tornado.severity();
+		}
+
+		@Override
+		public boolean canStartSilent() {
+			return true;
+		}
+	}
+}

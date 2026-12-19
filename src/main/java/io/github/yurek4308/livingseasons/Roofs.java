@@ -5,13 +5,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
-import net.minecraft.world.level.block.state.properties.StairsShape;
 
 /** Snow on roofs made of stairs. It holds for a while, then the whole slope slides down past the eaves. */
 public final class Roofs {
@@ -22,28 +20,30 @@ public final class Roofs {
 	}
 
 	static boolean isSteep(BlockState state) {
-		return state.getBlock() instanceof StairBlock
-				&& state.getValue(StairBlock.HALF) == Half.BOTTOM
-				&& state.getValue(StairBlock.SHAPE) == StairsShape.STRAIGHT;
+		return state.getBlock() instanceof StairBlock && state.getValue(StairBlock.HALF) == Half.BOTTOM;
 	}
 
 	/** One more layer lands on the stairs below {@code pos}. */
 	public static int addLayer(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		Direction up = level.getBlockState(pos.below()).getValue(StairBlock.FACING);
 		if (state.isAir()) {
-			level.setBlockAndUpdate(pos, SeasonBlocks.ROOF_SNOW.defaultBlockState().setValue(RoofSnowBlock.FACING, up));
+			BlockState snow = RoofSnowBlock.on(level.getBlockState(pos.below()));
+			if (snow == null) {
+				return 0;
+			}
+			level.setBlockAndUpdate(pos, snow);
 			return 1;
 		}
 		if (!state.is(SeasonBlocks.ROOF_SNOW)) {
 			return 0;
 		}
 		int layers = state.getValue(RoofSnowBlock.LAYERS);
-		if (layers < RoofSnowBlock.MAX_LAYERS) {
+		if (layers < RoofSnowBlock.RESTING_LAYERS) {
 			level.setBlockAndUpdate(pos, state.setValue(RoofSnowBlock.LAYERS, layers + 1));
 			return 1;
 		}
-		return slide(level, pos, up);
+		// A roof that an avalanche has buried cannot shed anything.
+		return layers == RoofSnowBlock.RESTING_LAYERS ? slide(level, pos, state.getValue(RoofSnowBlock.FACING)) : 0;
 	}
 
 	private static int slide(ServerLevel level, BlockPos start, Direction up) {
@@ -72,13 +72,15 @@ public final class Roofs {
 			}
 			pos = pos.relative(up.getOpposite());
 		}
-		level.playSound(null, start, SoundEvents.SNOW_BREAK, SoundSource.WEATHER, 1.5F, 0.6F);
+		level.playSound(null, start, SeasonSounds.ROOF_SLIDE, SoundSource.WEATHER, 1.0F,
+				0.9F + level.getRandom().nextFloat() * 0.2F);
 		return changes;
 	}
 
 	private static boolean carries(ServerLevel level, BlockPos pos, Direction up) {
 		BlockState state = level.getBlockState(pos);
-		return state.is(SeasonBlocks.ROOF_SNOW) && state.getValue(RoofSnowBlock.FACING) == up;
+		return state.is(SeasonBlocks.ROOF_SNOW) && state.getValue(RoofSnowBlock.FACING) == up
+				&& state.getValue(RoofSnowBlock.FORM) != RoofSnowBlock.Form.SLAB;
 	}
 
 	private static void spray(ServerLevel level, BlockPos pos, int count) {

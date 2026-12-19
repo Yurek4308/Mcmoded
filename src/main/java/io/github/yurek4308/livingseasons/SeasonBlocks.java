@@ -18,8 +18,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class SeasonBlocks {
@@ -27,10 +26,16 @@ public final class SeasonBlocks {
 	public static final Block RIVER_ICE = register("river_ice",
 			new RiverIceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.ICE)));
 
-	/** Snow lying on stairs. */
+	/** Snow lying on stairs and slabs. */
 	public static final Block ROOF_SNOW = register("roof_snow", new RoofSnowBlock(
 			BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).replaceable().strength(0.1F).sound(SoundType.SNOW)
-					.noCollission().noOcclusion().pushReaction(PushReaction.DESTROY)));
+					.forceSolidOff().noOcclusion().pushReaction(PushReaction.DESTROY)));
+	/** Snow on fields and paths. */
+	public static final Block LOW_SNOW = register("low_snow",
+			SnowyPlantBlock.around(Blocks.AIR, List.of(Blocks.AIR.defaultBlockState())));
+	public static final Block MUD_PUDDLE = register("mud_puddle", new MudPuddleBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_BROWN).strength(0.1F).sound(SoundType.MUD).replaceable().noCollission().noOcclusion()
+			.speedFactor(0.7F).pushReaction(PushReaction.DESTROY).noLootTable()));
 	public static final Block LEAF_PILE = register("leaf_pile", new LeafPileBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_ORANGE).strength(0.1F).sound(SoundType.AZALEA_LEAVES)
 			.noOcclusion().forceSolidOff().ignitedByLava().pushReaction(PushReaction.DESTROY)));
@@ -56,27 +61,12 @@ public final class SeasonBlocks {
 	public static final SimpleParticleType HAIL_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
 			LivingSeasons.id("hailstone"), FabricParticleTypes.simple());
 
-	private static final Map<Block, SnowyPlantBlock> SNOWY_PLANTS = new LinkedHashMap<>();
-
-	static {
-		Block[] plants = {
-				Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DANDELION, Blocks.POPPY, Blocks.BLUE_ORCHID,
-				Blocks.ALLIUM, Blocks.AZURE_BLUET, Blocks.RED_TULIP, Blocks.ORANGE_TULIP, Blocks.WHITE_TULIP,
-				Blocks.PINK_TULIP, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.LILY_OF_THE_VALLEY
-		};
-		for (Block plant : plants) {
-			String name = "snowy_" + BuiltInRegistries.BLOCK.getKey(plant).getPath();
-			SNOWY_PLANTS.put(plant, register(name,
-					new SnowyPlantBlock(plant, BlockBehaviour.Properties.ofFullCopy(Blocks.SNOW))));
-		}
-	}
-
 	private SeasonBlocks() {
 	}
 
 	/** Plants that can stand in snow, each with its snow-covered version. */
 	public static Map<Block, SnowyPlantBlock> snowyPlants() {
-		return Collections.unmodifiableMap(SNOWY_PLANTS);
+		return SnowyPlants.all();
 	}
 
 	private static <T extends Block> T register(String name, T block) {
@@ -85,6 +75,7 @@ public final class SeasonBlocks {
 
 	static void init() {
 		BareTrees.init();
+		SnowyPlants.init();
 		FlammableBlockRegistry.getDefaultInstance().add(LEAF_PILE, 60, 100);
 		CompostingChanceRegistry.INSTANCE.add(LEAF_PILE_ITEM, 0.3F);
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS)
