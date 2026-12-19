@@ -4,6 +4,7 @@ import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Floods;
+import io.github.yurek4308.livingseasons.HailstonesBlock;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.RiverIceBlock;
 import io.github.yurek4308.livingseasons.Roofs;
@@ -91,6 +92,7 @@ public final class SeasonTests implements FabricGameTest {
 		otherModsFitIn(helper, level);
 		onlyRealFiresGiveWarmth(helper, level);
 		hailHurtsWithoutARoof(helper, level);
+		hailstonesLieAndMelt(helper, level);
 		weatherFollowsCommands(helper, level);
 		helper.succeed();
 	}
@@ -335,6 +337,26 @@ public final class SeasonTests implements FabricGameTest {
 		helper.assertFalse(WeatherSystem.strike(level, inside, 1.0F), "a roof should protect from hail");
 		outside.discard();
 		inside.discard();
+	}
+
+	private static void hailstonesLieAndMelt(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.GRASS_BLOCK);
+		BlockPos light = new BlockPos(2, 2, 2);
+		BlockPos heavy = new BlockPos(5, 2, 5);
+		for (int i = 0; i < 10; i++) {
+			BlockPos a = helper.absolutePos(light);
+			BlockPos b = helper.absolutePos(heavy);
+			WeatherSystem.scatter(level, a.getX(), a.getZ(), 0.1F);
+			WeatherSystem.scatter(level, b.getX(), b.getZ(), 1.0F);
+		}
+		helper.assertTrue(helper.getBlockState(light).is(SeasonBlocks.HAILSTONES)
+				&& helper.getBlockState(light).getValue(HailstonesBlock.AMOUNT) == 1, "light hail should leave a few stones");
+		helper.assertTrue(helper.getBlockState(heavy).is(SeasonBlocks.HAILSTONES)
+				&& helper.getBlockState(heavy).getValue(HailstonesBlock.AMOUNT) == 4, "extreme hail should cover the ground");
+		SeasonClock.setWeather(Weather.CLEAR, 0.0F, Direction.EAST, 0.0F);
+		run(helper, level, light, heavy);
+		expect(helper, light, Blocks.AIR);
+		expect(helper, heavy, Blocks.AIR);
 	}
 
 	private static void weatherFollowsCommands(GameTestHelper helper, ServerLevel level) {

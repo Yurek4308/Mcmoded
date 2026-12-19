@@ -56,5 +56,6 @@
   "livingseasons.command.weather_off": "Сезонну погоду вимкнено в config/livingseasons.json.",
   "livingseasons.message.warning": "Увага, погода: %s",
   "death.attack.livingseasons.hail": "%1$s гине під градом",
-  "death.attack.livingseasons.hail.player": "%1$s гине під градом у бою з %2$s"
+  "death.attack.livingseasons.hail.player": "%1$s гине під градом у бою з %2$s",
+  "block.livingseasons.hailstones": "Град"
 }

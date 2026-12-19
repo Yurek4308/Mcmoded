@@ -36,6 +36,9 @@ public final class SeasonBlocks {
 			.noOcclusion().forceSolidOff().ignitedByLava().pushReaction(PushReaction.DESTROY)));
 	public static final Item LEAF_PILE_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("leaf_pile"),
 			new BlockItem(LEAF_PILE, new Item.Properties()));
+	public static final Block HAILSTONES = register("hailstones", new HailstonesBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.ICE).strength(0.05F).sound(SoundType.GRAVEL).replaceable().noCollission().noOcclusion()
+			.pushReaction(PushReaction.DESTROY)));
 	/** Meltwater over the river banks. */
 	public static final Block FLOOD_WATER = register("flood_water",
 			new FloodWaterBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)));

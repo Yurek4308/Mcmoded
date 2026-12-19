@@ -65,7 +65,8 @@ public final class Floods {
 		if (state.getBlock() instanceof CropBlock) {
 			level.destroyBlock(pos, true);
 		} else if (!state.isAir() && !state.is(Blocks.SHORT_GRASS) && !state.is(Blocks.FERN)
-				&& !state.is(Blocks.TALL_GRASS) && !state.is(SeasonBlocks.LEAF_PILE)) {
+				&& !state.is(Blocks.TALL_GRASS) && !state.is(SeasonBlocks.LEAF_PILE)
+				&& !state.is(SeasonBlocks.HAILSTONES)) {
 			return 0;
 		}
 		level.setBlock(pos, SeasonBlocks.FLOOD_WATER.defaultBlockState().setValue(FloodWaterBlock.DISTANCE, distance),

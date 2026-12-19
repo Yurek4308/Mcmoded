@@ -209,7 +209,7 @@ public final class Snow {
 		if (snowy != null) {
 			return snowy.defaultBlockState();
 		}
-		boolean soft = state.is(SeasonBlocks.LEAF_PILE) || crush && state.canBeReplaced();
+		boolean soft = state.is(SeasonBlocks.LEAF_PILE) || state.is(SeasonBlocks.HAILSTONES) || crush && state.canBeReplaced();
 		return soft && state.getFluidState().isEmpty() ? Blocks.SNOW.defaultBlockState() : null;
 	}
 }

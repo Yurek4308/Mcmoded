@@ -1,0 +1,192 @@
+{
+  "variants": {
+    "amount=1": [
+      {
+        "model": "livingseasons:block/hailstones_1_0"
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_1"
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_2"
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_1_2",
+        "y": 270
+      }
+    ],
+    "amount=2": [
+      {
+        "model": "livingseasons:block/hailstones_2_0"
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_1"
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_2"
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_2_2",
+        "y": 270
+      }
+    ],
+    "amount=3": [
+      {
+        "model": "livingseasons:block/hailstones_3_0"
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_1"
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_2"
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_3_2",
+        "y": 270
+      }
+    ],
+    "amount=4": [
+      {
+        "model": "livingseasons:block/hailstones_4_0"
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_1"
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_2"
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hailstones_4_2",
+        "y": 270
+      }
+    ]
+  }
+}

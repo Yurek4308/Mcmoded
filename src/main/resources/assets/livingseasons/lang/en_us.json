@@ -56,5 +56,6 @@
   "livingseasons.command.weather_off": "Seasonal weather is switched off in config/livingseasons.json.",
   "livingseasons.message.warning": "Weather warning: %s",
   "death.attack.livingseasons.hail": "%1$s was beaten down by hail",
-  "death.attack.livingseasons.hail.player": "%1$s was beaten down by hail while fighting %2$s"
+  "death.attack.livingseasons.hail.player": "%1$s was beaten down by hail while fighting %2$s",
+  "block.livingseasons.hailstones": "Hailstones"
 }

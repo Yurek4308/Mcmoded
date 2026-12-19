@@ -16,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -24,6 +25,7 @@ import java.util.Set;
 public final class WeatherSystem {
 	public static final ResourceKey<DamageType> HAIL_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, LivingSeasons.id("hail"));
 	private static final int HAIL_RADIUS = 48;
+	private static final int GROUND_RADIUS = 28;
 	/** Vanilla keeps its own timer. It gets extra time, so that this one always decides first. */
 	private static final int VANILLA_MARGIN = 2400;
 
@@ -52,8 +54,15 @@ public final class WeatherSystem {
 		if (level.getGameTime() % 6000L == 0L && random.nextInt(2) == 0) {
 			data.setWind(Direction.Plane.HORIZONTAL.getRandomDirection(random));
 		}
-		if (data.weather() == Weather.HAIL && SeasonConfig.get().hailHurts) {
-			hail(level, data.severity());
+		if (data.weather() == Weather.HAIL) {
+			if (SeasonConfig.get().hailHurts) {
+				hail(level, data.severity());
+			}
+			whiten(level, data.severity());
+			if (data.severity() >= 0.55F) {
+				// The worst hail falls out of thunderclouds.
+				flash(level, data.severity() * 0.7F);
+			}
 		} else if (data.weather() == Weather.THUNDERSTORM) {
 			flash(level, data.severity());
 		}
@@ -142,6 +151,46 @@ public final class WeatherSystem {
 				strike(level, entity, severity);
 			}
 		}
+	}
+
+	/** Covers the ground around players with hailstones. */
+	private static void whiten(ServerLevel level, float severity) {
+		// Wait until the cloud is overhead.
+		if (!level.isRaining()) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		int tries = 4 + Math.round(24.0F * severity);
+		for (ServerPlayer player : level.players()) {
+			for (int i = 0; i < tries; i++) {
+				int x = player.getBlockX() + random.nextInt(GROUND_RADIUS * 2 + 1) - GROUND_RADIUS;
+				int z = player.getBlockZ() + random.nextInt(GROUND_RADIUS * 2 + 1) - GROUND_RADIUS;
+				if (random.nextInt(3) == 0 && Snow.isLoaded(level, x, z)) {
+					scatter(level, x, z, severity);
+				}
+			}
+		}
+	}
+
+	/** Drops a few hailstones on a column. Light hail leaves single stones, dreadful hail a white cover. */
+	public static boolean scatter(ServerLevel level, int x, int z, float severity) {
+		BlockPos pos = Snow.ground(level, x, z);
+		BlockState state = level.getBlockState(pos);
+		int most = 1 + Math.round((HailstonesBlock.MOST - 1) * severity);
+		if (state.is(SeasonBlocks.HAILSTONES)) {
+			int amount = state.getValue(HailstonesBlock.AMOUNT);
+			if (amount >= most) {
+				return false;
+			}
+			level.setBlockAndUpdate(pos, state.setValue(HailstonesBlock.AMOUNT, amount + 1));
+			return true;
+		}
+		BlockState stones = SeasonBlocks.HAILSTONES.defaultBlockState();
+		if (!state.isAir() || !stones.canSurvive(level, pos) || Climate.warmth(level, pos) >= Climate.MELTING) {
+			return false;
+		}
+		level.setBlockAndUpdate(pos, stones);
+		return true;
 	}
 
 	/** @return whether the hailstone hurt */

@@ -47,6 +47,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View BEHIND = new View(19, 9, -4, 62.0F, 24.0F);
 	private static final View FARM = new View(6, 8, -19, -35.0F, 32.0F);
 	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
+	private static final View LAWN = new View(-9, 1, -6, -35.0F, 24.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 
 	private volatile BlockPos valley = BlockPos.ZERO;
@@ -97,7 +98,8 @@ public final class SmokeRun implements ClientModInitializer {
 			}),
 			new Scene("12-flood", 900, FARM, true, level -> year(level, 0.5F)),
 			new Scene("summer-sun", 900, VALLEY, false, level -> year(level, 1.1F)),
-			new Scene("16-hail", 160, HOUSE, true, level -> Site.command(level.getServer(), "season weather hail extreme 20")),
+			new Scene("16-hail", 700, HOUSE, true, level -> Site.command(level.getServer(), "season weather hail extreme 20")),
+			new Scene("16-hailstones", 60, LAWN, true, level -> { }),
 			new Scene("17-thunderstorm", 200, HOUSE, true, level -> Site.command(level.getServer(), "season weather thunderstorm extreme 20")),
 			new Scene("18-fog", 260, VALLEY, true, level -> Site.command(level.getServer(), "season weather fog severe 20")),
 			new Scene("13-dry-summer", 400, VALLEY, true, level -> {

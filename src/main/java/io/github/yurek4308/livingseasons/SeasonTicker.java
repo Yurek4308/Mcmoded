@@ -139,6 +139,15 @@ public final class SeasonTicker {
 			}
 			return 1;
 		}
+		if (state.is(SeasonBlocks.HAILSTONES) && SeasonClock.weather() != Weather.HAIL) {
+			int amount = state.getValue(HailstonesBlock.AMOUNT);
+			if (amount > 1) {
+				level.setBlockAndUpdate(pos, state.setValue(HailstonesBlock.AMOUNT, amount - 1));
+			} else {
+				level.removeBlock(pos, false);
+			}
+			return 1;
+		}
 		BlockState below = level.getBlockState(pos.below());
 		if (below.is(SeasonBlocks.RIVER_ICE)) {
 			level.setBlockAndUpdate(pos.below(), Blocks.WATER.defaultBlockState());
