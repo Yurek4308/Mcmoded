@@ -1,7 +1,108 @@
 {
   "variants": {
-    "": {
-      "model": "livingseasons:block/birch_branches"
-    }
+    "": [
+      {
+        "model": "livingseasons:block/birch_branches_0"
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "y": 90,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "y": 180,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/birch_branches_0",
+        "y": 270,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1"
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "y": 90,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "y": 180,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/birch_branches_1",
+        "y": 270,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2"
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "y": 90,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "y": 180,
+        "x": 180
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/birch_branches_2",
+        "y": 270,
+        "x": 180
+      }
+    ]
   }
 }

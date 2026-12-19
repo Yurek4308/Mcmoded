@@ -67,6 +67,7 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("05-drifts", 60, BEHIND, true, level -> { }),
 			new Scene("06-snowy-house", 60, HOUSE, true, level -> { }),
 			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
+				SeasonConfig.get().changeSpeed = 4.0;
 				player(level).setGameMode(GameType.SURVIVAL);
 				Site.command(level.getServer(), "season blizzard");
 			}),
@@ -81,14 +82,18 @@ public final class SmokeRun implements ClientModInitializer {
 					}
 				}
 			}),
-			new Scene("09-avalanche", 70, SLOPE, true, level -> {
+			new Scene("09-avalanche", 45, SLOPE, true, level -> {
 				BlockPos high = Snow.top(level, valley.getX() + 300, valley.getZ() - 40);
 				check(Avalanche.trigger(level, high), "The avalanche did not start");
 			}),
-			new Scene("10-buried", 420, SLOPE, true, level -> { }),
-			new Scene("11-melting", 260, VALLEY, true, level -> year(level, 0.12F)),
+			new Scene("10-buried", 300, SLOPE, true, level -> { }),
+			new Scene("11-melting", 260, VALLEY, true, level -> {
+				SeasonConfig.get().changeSpeed = 10.0;
+				year(level, 0.12F);
+			}),
 			new Scene("12-flood", 900, FARM, true, level -> year(level, 0.5F)),
-			new Scene("13-dry-summer", 500, VALLEY, true, level -> year(level, 1.85F)),
+			new Scene("summer-sun", 900, VALLEY, false, level -> year(level, 1.1F)),
+			new Scene("13-dry-summer", 400, VALLEY, true, level -> year(level, 1.85F)),
 			new Scene("14-grass-fire", 130, VALLEY, true, level ->
 					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }));
@@ -172,8 +177,9 @@ public final class SmokeRun implements ClientModInitializer {
 		Scene current = scenes.get(scene);
 		step++;
 		if (step < current.ticks()) {
-			if (step == current.ticks() - 30 && scene == 5) {
-				// A clear sky for the winter photographs.
+			if (step == current.ticks() - 150 && current.name().equals("04-winter")) {
+				// A clear sky for the winter photographs, and time for the picture to catch up.
+				SeasonConfig.get().changeSpeed = 0.0;
 				server.execute(() -> Site.command(server, "weather clear"));
 			}
 			return;

@@ -31,7 +31,7 @@ public final class Wind {
 			if (!Snow.isLoaded(level, dx, dz) || Snow.surface(level, dx, dz) > here + HIGHEST_HOP) {
 				return 0;
 			}
-			if (isSheltered(level, dx, dz, wind) && Snow.add(level, dx, dz, 1, Snow.DEEPEST, false) > 0) {
+			if (isSheltered(level, dx, dz, wind) && Snow.pour(level, dx, dz, 1, Snow.DEEPEST) > 0) {
 				Snow.remove(level, x, z, 1);
 				return 2;
 			}
@@ -39,17 +39,26 @@ public final class Wind {
 		return 0;
 	}
 
-	/** Shelter reaches two blocks out for every block of height, which shapes drifts into ramps. */
+	/**
+	 * Shelter reaches two blocks out for every block of height, which shapes drifts into ramps.
+	 * A lone post or tree trunk is too thin to stop the wind.
+	 */
 	static boolean isSheltered(ServerLevel level, int x, int z, Direction wind) {
 		int here = Snow.surface(level, x, z);
 		for (int i = 1; i <= 8; i++) {
 			int ux = x - wind.getStepX() * i;
 			int uz = z - wind.getStepZ() * i;
-			if (Snow.isLoaded(level, ux, uz)
-					&& Snow.surface(level, ux, uz) - here >= Snow.LAYERS_PER_BLOCK + i * Snow.LAYERS_PER_BLOCK / 2) {
+			int height = here + Snow.LAYERS_PER_BLOCK + i * Snow.LAYERS_PER_BLOCK / 2;
+			if (isHigher(level, ux, uz, height)
+					&& (isHigher(level, ux + wind.getStepZ(), uz + wind.getStepX(), height)
+							|| isHigher(level, ux - wind.getStepZ(), uz - wind.getStepX(), height))) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	private static boolean isHigher(ServerLevel level, int x, int z, int height) {
+		return Snow.isLoaded(level, x, z) && Snow.surface(level, x, z) >= height;
 	}
 }

@@ -33,7 +33,10 @@ public final class Avalanche {
 	private static final int CRACKS_PER_STEP = 45;
 	private static final int MAX_STEPS = 400;
 	private static final int REACH = 72;
-	private static final int PILE = 40;
+	private static final int PILE = 44;
+	private static final int TOP_SPEED = 26;
+	/** Slower than this, the snow begins to settle. */
+	private static final int SETTLING_SPEED = 14;
 
 	private static final List<Avalanche> RUNNING = new ArrayList<>();
 
@@ -82,9 +85,7 @@ public final class Avalanche {
 	}
 
 	static void tickAll(ServerLevel overworld) {
-		if (overworld.getGameTime() % 2L == 0L) {
-			RUNNING.removeIf(avalanche -> !avalanche.step());
-		}
+		RUNNING.removeIf(avalanche -> !avalanche.step());
 	}
 
 	static void clear() {
@@ -186,12 +187,14 @@ public final class Avalanche {
 			if (depth >= LOOSE_DEPTH && flow.mass < 64) {
 				flow.mass += Snow.remove(level, nx, nz, depth - 1);
 			}
-			join(next, nx, nz, new Flow(flow.mass, Math.min(24, flow.momentum + 1), lowest));
+			join(next, nx, nz, new Flow(flow.mass, Math.min(TOP_SPEED, flow.momentum + 3), lowest));
 			return;
 		}
-		// Level ground: lose speed, leave snow behind and fan out.
-		int dropped = flow.momentum <= 0 ? flow.mass : Math.max(1, flow.mass / (flow.momentum / 3 + 2));
-		flow.mass -= Snow.add(level, x, z, dropped, PILE, true);
+		// Level ground: lose speed, then leave snow behind and fan out.
+		if (flow.momentum < SETTLING_SPEED) {
+			int dropped = flow.momentum <= 0 ? flow.mass : Math.max(1, flow.mass / (flow.momentum / 3 + 2));
+			flow.mass -= Snow.pour(level, x, z, dropped, PILE);
+		}
 		if (flow.mass <= 0 || flow.momentum <= -8) {
 			return;
 		}
@@ -206,6 +209,8 @@ public final class Avalanche {
 		}
 		boolean blocked = Snow.surface(level, nx, nz) > Snow.surface(level, x, z) + Snow.LAYERS_PER_BLOCK;
 		if (blocked) {
+			// Against a wall it piles up right there.
+			flow.mass -= Snow.pour(level, x, z, Math.max(1, flow.mass / 2), PILE);
 			nx = x;
 			nz = z;
 		}
@@ -244,7 +249,7 @@ public final class Avalanche {
 		if (flows.isEmpty()) {
 			return;
 		}
-		int every = Math.max(1, flows.size() / 40);
+		int every = Math.max(1, flows.size() / 70);
 		int skip = random.nextInt(every);
 		for (long column : flows.keySet()) {
 			if (skip-- > 0) {
@@ -255,7 +260,7 @@ public final class Avalanche {
 			int z = ChunkPos.getZ(column);
 			double y = Snow.surface(level, x, z) / (double) Snow.LAYERS_PER_BLOCK + 0.6;
 			for (ServerPlayer player : level.players()) {
-				level.sendParticles(player, ParticleTypes.CLOUD, true, x + 0.5, y, z + 0.5, 2, 0.7, 0.5, 0.7, 0.04);
+				level.sendParticles(player, ParticleTypes.CLOUD, true, x + 0.5, y, z + 0.5, 4, 0.8, 0.7, 0.8, 0.05);
 				level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()),
 						true, x + 0.5, y, z + 0.5, 4, 0.6, 0.4, 0.6, 0.1);
 			}

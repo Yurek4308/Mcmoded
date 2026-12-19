@@ -65,7 +65,7 @@ public final class Roofs {
 		for (int i = 0; i < 3 && mass > 0; i++) {
 			if (Snow.isLoaded(level, pos.getX(), pos.getZ())) {
 				int share = i == 2 ? mass : (mass + 1) / 2;
-				int landed = Snow.add(level, pos.getX(), pos.getZ(), share, DEEPEST_AT_EAVES, true);
+				int landed = Snow.pour(level, pos.getX(), pos.getZ(), share, DEEPEST_AT_EAVES);
 				mass -= landed;
 				changes += landed > 0 ? 1 : 0;
 				spray(level, Snow.top(level, pos.getX(), pos.getZ()), 12);

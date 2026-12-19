@@ -17,6 +17,9 @@ public final class Snow {
 	public static final int LAYERS_PER_BLOCK = 8;
 	/** No pile grows deeper than this. */
 	public static final int DEEPEST = 48;
+	/** Loose snow rests on slopes up to this many layers per block. */
+	private static final int STEEPEST = 9;
+	private static final int ROLLING_DISTANCE = 10;
 
 	private Snow() {
 	}
@@ -83,6 +86,52 @@ public final class Snow {
 			depth += step;
 		}
 		return added;
+	}
+
+	/**
+	 * Drops loose snow on a column. What would stand too steep rolls down to lower ground, so heaps get slopes
+	 * instead of walls.
+	 *
+	 * @return how many layers found a place
+	 */
+	public static int pour(ServerLevel level, int x, int z, int amount, int deepest) {
+		int placed = 0;
+		while (placed < amount) {
+			int px = x;
+			int pz = z;
+			for (int hop = 0; hop < ROLLING_DISTANCE; hop++) {
+				int lowest = surface(level, px, pz) - STEEPEST;
+				Direction down = null;
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					int nx = px + side.getStepX();
+					int nz = pz + side.getStepZ();
+					if (isLoaded(level, nx, nz)) {
+						int neighbour = surface(level, nx, nz);
+						if (neighbour < lowest && accepts(level, nx, nz)) {
+							lowest = neighbour;
+							down = side;
+						}
+					}
+				}
+				if (down == null) {
+					break;
+				}
+				px += down.getStepX();
+				pz += down.getStepZ();
+			}
+			if (add(level, px, pz, 1, deepest, true) == 0) {
+				break;
+			}
+			placed++;
+		}
+		return placed;
+	}
+
+	private static boolean accepts(ServerLevel level, int x, int z) {
+		BlockPos pos = top(level, x, z);
+		BlockState state = level.getBlockState(pos);
+		BlockState cover = layers(state) > 0 ? state : coverFor(state, true);
+		return cover != null && cover.canSurvive(level, pos);
 	}
 
 	/** @return how many layers were taken */

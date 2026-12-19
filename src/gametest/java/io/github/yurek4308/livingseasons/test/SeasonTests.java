@@ -160,6 +160,11 @@ public final class SeasonTests implements FabricGameTest {
 		}
 		helper.assertTrue(Snow.depth(level, origin.getX(), origin.getZ()) == 0, "the wind should strip the open side");
 		helper.assertTrue(Snow.depth(level, leeward.getX(), leeward.getZ()) == 6, "the snow should settle behind the wall");
+
+		// Loose snow must slope, not stand like a pillar.
+		BlockPos heap = origin.offset(12, 0, 0);
+		helper.assertTrue(Snow.pour(level, heap.getX(), heap.getZ(), 60, 48) == 60, "all the snow should find a place");
+		helper.assertTrue(Snow.depth(level, heap.getX(), heap.getZ()) < 24, "a heap should spread out");
 	}
 
 	private static void oneKnockStartsAnAvalanche(GameTestHelper helper, ServerLevel level) {
@@ -179,7 +184,7 @@ public final class SeasonTests implements FabricGameTest {
 		helper.assertTrue(Snow.depth(level, slope.getX(), slope.getZ()) <= 2, "the slope should be swept clean");
 		int buried = 0;
 		for (int x = -8; x < 20; x++) {
-			for (int z = -12; z <= 0; z++) {
+			for (int z = -26; z <= 0; z++) {
 				buried += Snow.depth(level, foot.getX() + x, foot.getZ() + z);
 			}
 		}

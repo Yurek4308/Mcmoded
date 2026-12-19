@@ -58,7 +58,7 @@ public final class Trees {
 					.setValue(LeavesBlock.DISTANCE, state.getValue(LeavesBlock.DISTANCE))
 					.setValue(LeavesBlock.WATERLOGGED, state.getValue(LeavesBlock.WATERLOGGED)), QUIET);
 			changes++;
-			if (bare && random.nextInt(4) == 0) {
+			if (bare && random.nextInt(3) != 0) {
 				fallen++;
 			}
 		}
@@ -97,7 +97,7 @@ public final class Trees {
 			pz = nz;
 			height = next;
 		}
-		return pile(level, new BlockPos(px, height, pz), wall ? LeafPileBlock.MAX_LAYERS : 2) ? 1 : 0;
+		return pile(level, new BlockPos(px, height, pz), wall ? LeafPileBlock.MAX_LAYERS : 1 + random.nextInt(3)) ? 1 : 0;
 	}
 
 	static boolean pile(ServerLevel level, BlockPos pos, int deepest) {
