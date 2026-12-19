@@ -33,7 +33,8 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final String[] NAMES = {"summer", "autumn-early", "autumn", "winter", "spring"};
 	private static final float[] YEARS = {1.2F, 2.3F, 2.8F, 3.5F, 0.25F};
 	private static final int LOADING_TICKS = 600;
-	private static final int SEASON_TICKS = 700;
+	private static final int SEASON_TICKS = 900;
+	private static final int NORMAL_SPEED_TICKS = 200;
 
 	private boolean started;
 	private int ticks;
@@ -95,6 +96,12 @@ public final class SmokeRun implements ClientModInitializer {
 				look(server, wide, 28.0F);
 				LivingSeasons.changeYear(server, YEARS[season]);
 			});
+			// Start every season at normal speed, to see what it costs a player's computer.
+			SeasonConfig.get().changeSpeed = 1.0;
+			worstTickMillis = 0;
+		} else if (step == NORMAL_SPEED_TICKS) {
+			LivingSeasons.LOGGER.info("SMOKE {} leaves turning at normal speed, tick {} ms", NAMES[season], worstTickMillis);
+			SeasonConfig.get().changeSpeed = 4.0;
 		} else if (step == SEASON_TICKS - 200) {
 			server.execute(() -> server.overworld().setWeatherParameters(12000, 0, false, false));
 		} else if (step == SEASON_TICKS - 60) {

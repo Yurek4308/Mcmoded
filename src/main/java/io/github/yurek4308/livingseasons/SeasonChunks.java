@@ -20,12 +20,12 @@ import java.util.Map;
 final class SeasonChunks {
 	/** Columns tried per chunk per tick at normal speed. */
 	private static final double COLUMNS_PER_TICK = 0.25;
-	/** Chunks that just loaded catch up with the season within a minute. */
+	/** Chunks that just loaded catch up with the season within a few minutes. */
 	private static final int CATCH_UP_TICKS = 200;
 	private static final double CATCH_UP_COLUMNS_PER_TICK = 4.0;
 
 	/** Most blocks changed in one tick, so that a sudden winter does not freeze the game too. */
-	private static final int MAX_CHANGES_PER_TICK = 250;
+	private static final int MAX_CHANGES_PER_TICK = 80;
 
 	private static final Map<Long, Entry> CHUNKS = new HashMap<>();
 

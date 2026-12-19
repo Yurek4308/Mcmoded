@@ -1,4 +1,4 @@
-## 0.1.2: перший етап
+## 0.1.3: перший етап
 
 Потрібні Minecraft Java 1.21.1, Fabric Loader і Fabric API.
 
