@@ -86,7 +86,8 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final boolean SHADERS = Boolean.getBoolean("livingseasons.shaders");
 	/** Pictures taken with a shader pack. The others would only take time. */
 	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "02-autumn", "02-autumn-trees", "03-leaf-fall", "04-winter", "06-snowy-house",
-			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado");
+			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado", "17-thunderstorm", "25-window-rain", "25-window-rain-close",
+			"26-window-frost", "27-animal-tracks", "28-drawing");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
 
@@ -327,6 +328,14 @@ public final class SmokeRun implements ClientModInitializer {
 		step++;
 		if (client.player.getVehicle() instanceof SledEntity sled) {
 			fastest = Math.max(fastest, sled.speed());
+		}
+		if (SHADERS && current.name().equals("24-tornado")) {
+			// The picture comes slowly with shaders, so the tornado has to wait for it.
+			server.execute(() -> {
+				for (TornadoEntity tornado : server.overworld().getEntities(SeasonEntities.TORNADO, entity -> true)) {
+					tornado.moveTo(valley.getX() + 4, Site.GROUND + 1, valley.getZ() - 16);
+				}
+			});
 		}
 		if (step < current.ticks()) {
 			if (step == current.ticks() - 150 && current.name().equals("04-winter")) {
