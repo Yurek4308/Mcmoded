@@ -29,7 +29,8 @@ public final class SeasonBlocks {
 
 	/** Snow lying on stairs. */
 	public static final Block ROOF_SNOW = register("roof_snow", new RoofSnowBlock(
-			BlockBehaviour.Properties.ofFullCopy(Blocks.SNOW).noCollission().noOcclusion()));
+			BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).replaceable().strength(0.1F).sound(SoundType.SNOW)
+					.noCollission().noOcclusion().pushReaction(PushReaction.DESTROY)));
 	public static final Block LEAF_PILE = register("leaf_pile", new LeafPileBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_ORANGE).strength(0.1F).sound(SoundType.AZALEA_LEAVES)
 			.noOcclusion().forceSolidOff().ignitedByLava().pushReaction(PushReaction.DESTROY)));
