@@ -71,6 +71,6 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$jar" --clobber
           else
-            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --title "Living Seasons ${version%%+*}" --notes-file CHANGELOG.md
+            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --latest --title "Living Seasons ${version%%+*}" --notes-file CHANGELOG.md
           fi
           gh release upload "$tag" build/smoke/screenshots/*.png --clobber

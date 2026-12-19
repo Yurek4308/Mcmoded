@@ -30,6 +30,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -87,6 +88,7 @@ public final class SeasonTests implements FabricGameTest {
 		floodReachesTheFarm(helper, level);
 		grassFireStopsAtWater(helper, level);
 		everyTreeKnowsItsSeason(helper, level);
+		otherModsFitIn(helper, level);
 		onlyRealFiresGiveWarmth(helper, level);
 		hailHurtsWithoutARoof(helper, level);
 		weatherFollowsCommands(helper, level);
@@ -276,6 +278,30 @@ public final class SeasonTests implements FabricGameTest {
 		LivingSeasons.changeYear(level.getServer(), SUMMER);
 		run(helper, level, spruce, cherry);
 		expect(helper, cherry, Blocks.CHERRY_LEAVES);
+	}
+
+	private static void otherModsFitIn(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.GRASS_BLOCK);
+		BlockPos maple = new BlockPos(2, 4, 2);
+		BlockPos pine = new BlockPos(5, 4, 5);
+		helper.setBlock(maple, OtherMod.MAPLE_LEAVES);
+		helper.setBlock(pine, OtherMod.PINE_LEAVES);
+		LivingSeasons.changeYear(level.getServer(), WINTER);
+		run(helper, level, maple, pine);
+		expect(helper, maple, BareTrees.all().get(OtherMod.MAPLE_LEAVES));
+		expect(helper, pine, OtherMod.PINE_LEAVES);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		run(helper, level, maple, pine);
+		expect(helper, maple, OtherMod.MAPLE_LEAVES);
+
+		// Snow from another mod can be measured, deepened and taken away like any other.
+		BlockPos drift = new BlockPos(3, 2, 6);
+		helper.setBlock(drift, OtherMod.ASH_SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 3));
+		BlockPos pos = helper.absolutePos(drift);
+		helper.assertTrue(Snow.depth(level, pos.getX(), pos.getZ()) == 3, "modded snow should count as snow");
+		Snow.add(level, pos.getX(), pos.getZ(), 2, 8, false);
+		expect(helper, drift, OtherMod.ASH_SNOW);
+		helper.assertTrue(Snow.remove(level, pos.getX(), pos.getZ(), 99) == 5, "modded snow should melt");
 	}
 
 	private static void onlyRealFiresGiveWarmth(GameTestHelper helper, ServerLevel level) {

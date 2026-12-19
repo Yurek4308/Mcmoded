@@ -48,14 +48,23 @@ public final class SeasonTicker {
 				ground = Snow.ground(level, x, z);
 			}
 		}
-		BlockState state = level.getBlockState(ground);
-		if (state.is(SeasonBlocks.LEAF_PILE) && Trees.rots(SeasonClock.year(), ground)) {
-			level.removeBlock(ground, false);
-			changes++;
+		changes += rot(level, ground);
+		// Piles also lie below evergreen trees, under the branches.
+		int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		if (floor < ground.getY()) {
+			changes += rot(level, new BlockPos(x, floor, z));
 		}
 		return changes + (SeasonClock.isCold(biome, ground)
 				? freeze(level, ground, holder, random, settled)
 				: thaw(level, ground, holder, random));
+	}
+
+	private static int rot(ServerLevel level, BlockPos pos) {
+		if (level.getBlockState(pos).is(SeasonBlocks.LEAF_PILE) && Trees.rots(SeasonClock.year(), pos)) {
+			level.removeBlock(pos, false);
+			return 1;
+		}
+		return 0;
 	}
 
 	private static int freeze(ServerLevel level, BlockPos pos, Holder<Biome> biome, RandomSource random, boolean settled) {

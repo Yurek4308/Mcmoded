@@ -5,6 +5,7 @@
   "name": "Living Seasons tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["io.github.yurek4308.livingseasons.test.OtherMod"],
     "fabric-gametest": ["io.github.yurek4308.livingseasons.test.SeasonTests"]
   },
   "depends": { "livingseasons": "*" }

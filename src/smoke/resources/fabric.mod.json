@@ -5,6 +5,7 @@
   "name": "Living Seasons screenshot run",
   "environment": "client",
   "entrypoints": {
+    "main": ["io.github.yurek4308.livingseasons.smoke.MapleMod"],
     "client": ["io.github.yurek4308.livingseasons.smoke.SmokeRun"]
   },
   "depends": { "livingseasons": "*" }
