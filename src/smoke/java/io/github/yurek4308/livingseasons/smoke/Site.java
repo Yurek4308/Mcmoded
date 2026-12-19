@@ -7,13 +7,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 
 /** Film sets: a house by a river with a farm, and a mountain slope above another house. */
 final class Site {
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 	static final int GROUND = 62;
+	static final int LAKE_HEIGHT = 30;
 	private static final String[] KINDS = {"oak", "spruce", "fancy_oak", "birch", "cherry", "oak", "spruce", "acacia"};
 
 	private Site() {
@@ -43,6 +46,7 @@ final class Site {
 				center.getX() + 44, GROUND + 30, center.getZ() - 10);
 		// The bank is broken by grass, so that the flood finds its way to the farm.
 		house(level, center);
+		pavilion(level, center.offset(-10, 0, 6));
 		for (int x = 9; x <= 17; x++) {
 			for (int z = -8; z <= -1; z++) {
 				BlockPos pos = new BlockPos(center.getX() + x, GROUND, center.getZ() + z);
@@ -50,7 +54,7 @@ final class Site {
 				level.setBlock(pos.above(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7), FLAGS);
 			}
 		}
-		int[][] trees = {{-12, 3}, {-14, 11}, {-9, 14}, {11, 9}, {16, 13}, {2, 15}, {-20, -4}, {-20, 6}, {22, 4}, {-26, 14}, {9, 18}};
+		int[][] trees = {{-24, 3}, {-14, 13}, {-9, 14}, {11, 9}, {16, 13}, {2, 15}, {-20, -4}, {-20, 6}, {22, 4}, {-26, 14}, {9, 18}};
 		for (int i = 0; i < trees.length; i++) {
 			command(server, "place feature minecraft:%s %d %d %d", KINDS[i % KINDS.length],
 					center.getX() + trees[i][0], GROUND + 1, center.getZ() + trees[i][1]);
@@ -59,7 +63,11 @@ final class Site {
 			BlockPos pos = new BlockPos(center.getX() + level.getRandom().nextInt(80) - 40, GROUND + 1,
 					center.getZ() + level.getRandom().nextInt(80) - 40);
 			if (level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) {
-				level.setBlock(pos, (i % 9 == 0 ? Blocks.POPPY : Blocks.SHORT_GRASS).defaultBlockState(), FLAGS);
+				if (i % 5 == 1) {
+					DoublePlantBlock.placeAt(level, (i % 15 == 1 ? Blocks.ROSE_BUSH : Blocks.TALL_GRASS).defaultBlockState(), pos, FLAGS);
+				} else {
+					level.setBlock(pos, (i % 9 == 0 ? Blocks.POPPY : Blocks.SHORT_GRASS).defaultBlockState(), FLAGS);
+				}
 			}
 		}
 	}
@@ -80,6 +88,52 @@ final class Site {
 		command(level.getServer(), "fillbiome %d %d %d %d %d %d minecraft:forest", foot.getX() - 32, GROUND, foot.getZ() - 56,
 				foot.getX() + 32, GROUND + 48, foot.getZ() + 32);
 		house(level, foot.offset(0, 0, 8));
+	}
+
+	/** Four posts and a roof with corners, which needs stairs of every shape. */
+	private static void pavilion(ServerLevel level, BlockPos center) {
+		for (int x : new int[] {-2, 2}) {
+			for (int z : new int[] {-2, 2}) {
+				for (int y = 1; y <= 3; y++) {
+					level.setBlock(new BlockPos(center.getX() + x, GROUND + y, center.getZ() + z), Blocks.OAK_FENCE.defaultBlockState(), FLAGS);
+				}
+			}
+		}
+		for (int ring = 3; ring >= 1; ring--) {
+			int y = GROUND + 7 - ring;
+			for (int x = -ring; x <= ring; x++) {
+				for (int z = -ring; z <= ring; z++) {
+					if (Math.max(Math.abs(x), Math.abs(z)) != ring) {
+						continue;
+					}
+					boolean corner = Math.abs(x) == ring && Math.abs(z) == ring;
+					Direction up = Math.abs(z) == ring ? z < 0 ? Direction.SOUTH : Direction.NORTH : x < 0 ? Direction.EAST : Direction.WEST;
+					StairsShape shape = !corner ? StairsShape.STRAIGHT : (x < 0) == (z < 0) ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT;
+					level.setBlock(new BlockPos(center.getX() + x, y, center.getZ() + z), Blocks.SPRUCE_STAIRS.defaultBlockState()
+							.setValue(StairBlock.FACING, up).setValue(StairBlock.SHAPE, shape), FLAGS);
+				}
+			}
+		}
+		level.setBlock(new BlockPos(center.getX(), GROUND + 7, center.getZ()), Blocks.SPRUCE_SLAB.defaultBlockState(), FLAGS);
+	}
+
+	/** A lake high up in the mountains, with a gentle shore. */
+	static void buildLake(ServerLevel level, BlockPos center) {
+		command(level.getServer(), "forceload add %d %d %d %d", center.getX() - 32, center.getZ() - 32, center.getX() + 32, center.getZ() + 32);
+		for (int x = -30; x <= 30; x++) {
+			for (int z = -30; z <= 30; z++) {
+				double r = Math.sqrt(x * x * 0.7 + z * z) + 1.5 * Math.sin(Math.atan2(z, x) * 3.0);
+				int height = GROUND + LAKE_HEIGHT + (r < 16.0 ? 0 : (int) ((r - 16.0) / (z > 0 ? 6.0 : 2.0)));
+				for (int y = GROUND; y <= GROUND + LAKE_HEIGHT + 24; y++) {
+					BlockState state = y > height ? Blocks.AIR.defaultBlockState()
+							: r < 10.0 && y > GROUND + LAKE_HEIGHT - 3 ? Blocks.WATER.defaultBlockState()
+							: y == height ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState();
+					level.setBlock(new BlockPos(center.getX() + x, y, center.getZ() + z), state, FLAGS);
+				}
+			}
+		}
+		command(level.getServer(), "fillbiome %d %d %d %d %d %d minecraft:meadow", center.getX() - 30, GROUND, center.getZ() - 30,
+				center.getX() + 30, GROUND + LAKE_HEIGHT + 20, center.getZ() + 30);
 	}
 
 	/** A small house with a steep stair roof. Its door faces north. */

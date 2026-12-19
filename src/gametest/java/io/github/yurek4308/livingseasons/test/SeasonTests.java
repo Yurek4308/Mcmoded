@@ -5,14 +5,20 @@ import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Floods;
 import io.github.yurek4308.livingseasons.HailstonesBlock;
+import io.github.yurek4308.livingseasons.LeafKind;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.Mud;
 import io.github.yurek4308.livingseasons.RiverIceBlock;
+import io.github.yurek4308.livingseasons.RoofSnowBlock;
 import io.github.yurek4308.livingseasons.Roofs;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonData;
+import io.github.yurek4308.livingseasons.SeasonEntities;
 import io.github.yurek4308.livingseasons.SeasonTicker;
+import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
+import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Weather;
 import io.github.yurek4308.livingseasons.WeatherSystem;
 import io.github.yurek4308.livingseasons.Wildfires;
@@ -30,10 +36,13 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 
 /** One test, because every test in the world shares the same season. */
 public final class SeasonTests implements FabricGameTest {
@@ -93,7 +102,17 @@ public final class SeasonTests implements FabricGameTest {
 		onlyRealFiresGiveWarmth(helper, level);
 		hailHurtsWithoutARoof(helper, level);
 		hailstonesLieAndMelt(helper, level);
+		fieldsSleepUnderSnow(helper, level);
+		snowFitsEveryRoof(helper, level);
+		avalancheBuriesAHouse(helper, level);
+		lakesRiseWithoutAStep(helper, level);
+		rainTurnsGroundToMud(helper, level);
+		instrumentsTellTheTruth(helper, level);
+		sledRunsDownhill(helper, level);
 		weatherFollowsCommands(helper, level);
+		tornadoPullsAndStrips(helper, level);
+		level.getServer().getCommands().performPrefixedCommand(
+				level.getServer().createCommandSourceStack().withSuppressedOutput(), "season weather clear");
 		helper.succeed();
 	}
 
@@ -375,6 +394,253 @@ public final class SeasonTests implements FabricGameTest {
 		level.getServer().getCommands().performPrefixedCommand(source, "season weather blizzard");
 		helper.assertTrue(SeasonData.get(level).weather() != Weather.BLIZZARD, "no blizzards in summer");
 		level.getServer().getCommands().performPrefixedCommand(source, "season weather clear");
+	}
+
+	private static void fieldsSleepUnderSnow(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.GRASS_BLOCK);
+		BlockPos crop = new BlockPos(2, 2, 2);
+		BlockPos field = new BlockPos(4, 2, 2);
+		BlockPos tall = new BlockPos(6, 2, 5);
+		BlockPos sapling = new BlockPos(2, 2, 5);
+		helper.setBlock(crop.below(), Blocks.FARMLAND);
+		helper.setBlock(field.below(), Blocks.FARMLAND);
+		helper.setBlock(crop, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 5));
+		helper.setBlock(sapling, Blocks.OAK_SAPLING);
+		DoublePlantBlock.placeAt(level, Blocks.TALL_GRASS.defaultBlockState(), helper.absolutePos(tall), Block.UPDATE_ALL);
+		LivingSeasons.changeYear(level.getServer(), WINTER);
+		run(helper, level, crop, field, tall, sapling);
+		expect(helper, crop, SeasonBlocks.snowyPlants().get(Blocks.WHEAT));
+		expect(helper, field, SeasonBlocks.LOW_SNOW);
+		expect(helper, tall, SeasonBlocks.snowyPlants().get(Blocks.TALL_GRASS));
+		expect(helper, tall.above(), Blocks.AIR);
+		expect(helper, sapling, SeasonBlocks.snowyPlants().get(Blocks.OAK_SAPLING));
+		for (int i = 0; i < 500; i++) {
+			for (BlockPos pos : new BlockPos[] {crop.below(), field.below()}) {
+				helper.getBlockState(pos).randomTick(level, helper.absolutePos(pos), level.getRandom());
+			}
+		}
+		expect(helper, crop.below(), Blocks.FARMLAND);
+		expect(helper, field.below(), Blocks.FARMLAND);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		run(helper, level, crop, field, tall, sapling);
+		expect(helper, crop, Blocks.WHEAT);
+		helper.assertTrue(helper.getBlockState(crop).getValue(CropBlock.AGE) == 5, "wheat should be as tall as before the winter");
+		expect(helper, field, Blocks.AIR);
+		expect(helper, tall, Blocks.TALL_GRASS);
+		expect(helper, tall.above(), Blocks.TALL_GRASS);
+		expect(helper, sapling, Blocks.OAK_SAPLING);
+	}
+
+	private static void snowFitsEveryRoof(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.STONE);
+		BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState();
+		BlockPos slab = new BlockPos(1, 3, 1);
+		helper.setBlock(slab, Blocks.OAK_SLAB);
+		helper.setBlock(new BlockPos(4, 3, 1), stairs.setValue(StairBlock.SHAPE, StairsShape.OUTER_LEFT));
+		helper.setBlock(new BlockPos(1, 3, 5), stairs.setValue(StairBlock.SHAPE, StairsShape.INNER_RIGHT));
+		for (BlockPos pos : new BlockPos[] {slab, new BlockPos(4, 3, 1), new BlockPos(1, 3, 5)}) {
+			BlockPos roof = helper.absolutePos(pos);
+			helper.assertTrue(Snow.add(level, roof.getX(), roof.getZ(), 20, 48, false) == 4, "a roof should hold four layers");
+			expect(helper, pos.above(), SeasonBlocks.ROOF_SNOW);
+		}
+		helper.assertTrue(helper.getBlockState(slab.above()).getValue(RoofSnowBlock.FORM) == RoofSnowBlock.Form.SLAB,
+				"snow on a slab should lie low");
+		helper.assertTrue(Snow.remove(level, helper.absolutePos(slab).getX(), helper.absolutePos(slab).getZ(), 99) == 4,
+				"snow should come off a slab");
+	}
+
+	/** Builds a slope of 30 blocks that falls towards the north, with loose snow on it. */
+	private static BlockPos bigSlope(GameTestHelper helper, ServerLevel level, int distance) {
+		BlockPos foot = openGround(helper, level, distance);
+		for (int x = -14; x <= 14; x++) {
+			for (int z = -24; z <= 30; z++) {
+				for (int y = 0; y < Math.max(z, 0); y++) {
+					level.setBlock(foot.offset(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+				for (int y = Math.max(z, 0); y < 34; y++) {
+					level.setBlock(foot.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+				level.setBlock(foot.offset(x, -1, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+				if (z > 0) {
+					Snow.add(level, foot.getX() + x, foot.getZ() + z, 8, 8, false);
+				}
+			}
+		}
+		return foot;
+	}
+
+	private static void avalancheBuriesAHouse(GameTestHelper helper, ServerLevel level) {
+		BlockPos foot = bigSlope(helper, level, 320);
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -10; z <= -4; z++) {
+				for (int y = 0; y < 4; y++) {
+					level.setBlock(foot.offset(x, y, z), Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+				level.setBlock(foot.offset(x, 4, z), Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING,
+						z < -7 ? Direction.SOUTH : Direction.NORTH), Block.UPDATE_CLIENTS);
+			}
+		}
+		helper.assertTrue(Avalanche.trigger(level, foot.offset(0, 25, 25)), "the big slope should come loose");
+		Avalanche.finishAll();
+		int onRoof = 0;
+		int beside = 0;
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -10; z <= -4; z++) {
+				onRoof += Snow.depth(level, foot.getX() + x, foot.getZ() + z);
+			}
+			beside += Snow.depth(level, foot.getX() + x, foot.getZ() - 2);
+		}
+		helper.assertTrue(beside / 7 >= 24, "snow should pile up against the house, found " + beside / 7 + " layers");
+		helper.assertTrue(onRoof / 49 >= 4, "snow should reach the roof, found " + onRoof / 49 + " layers");
+	}
+
+	private static void sledRunsDownhill(GameTestHelper helper, ServerLevel level) {
+		BlockPos foot = bigSlope(helper, level, 480);
+		SledEntity sled = new SledEntity(SeasonEntities.SLED, level);
+		sled.moveTo(foot.getX() + 0.5, foot.getY() + 29.0, foot.getZ() + 27.5, 180.0F, 0.0F);
+		level.addFreshEntity(sled);
+		Zombie rider = EntityType.ZOMBIE.create(level);
+		rider.setNoAi(true);
+		rider.moveTo(sled.position());
+		level.addFreshEntity(rider);
+		for (int i = 0; i < 20; i++) {
+			sled.tick();
+		}
+		helper.assertTrue(Math.abs(sled.getZ() - foot.getZ() - 27.5) < 1.0, "an empty sled should stay where it is");
+		helper.assertTrue(rider.startRiding(sled, true), "the sled should take a passenger");
+		double fastest = 0.0;
+		for (int i = 0; i < 140; i++) {
+			sled.tick();
+			fastest = Math.max(fastest, sled.speed());
+		}
+		double way = foot.getZ() + 27.5 - sled.getZ();
+		helper.assertTrue(way > 20.0, "the sled should run down the slope, but it went " + way + " blocks");
+		helper.assertTrue(fastest > 0.4, "the sled should be fast, but it only reached " + fastest);
+		rider.discard();
+		sled.discard();
+	}
+
+	private static void lakesRiseWithoutAStep(GameTestHelper helper, ServerLevel level) {
+		BlockPos shore = openGround(helper, level, 640);
+		for (int x = -20; x <= 20; x++) {
+			for (int z = -20; z <= 20; z++) {
+				boolean water = Math.abs(x) <= 5 && Math.abs(z) <= 5;
+				level.setBlock(shore.offset(x, 10, z), (water ? Blocks.WATER : Blocks.GRASS_BLOCK).defaultBlockState(), Block.UPDATE_CLIENTS);
+				level.setBlock(shore.offset(x, 9, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+				for (int y = 11; y < 20; y++) {
+					level.setBlock(shore.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+			}
+		}
+		LivingSeasons.changeYear(level.getServer(), 0.5F);
+		for (int round = 0; round < 40; round++) {
+			for (int x = -20; x <= 20; x++) {
+				for (int z = -20; z <= 20; z++) {
+					SeasonTicker.tickColumn(level, shore.getX() + x, shore.getZ() + z, level.getRandom(), true);
+				}
+			}
+		}
+		helper.assertTrue(level.getBlockState(shore.above(11)).is(SeasonBlocks.FLOOD_WATER), "a mountain lake should rise in spring");
+		int wet = 0;
+		int steepest = 0;
+		for (int x = -19; x <= 19; x++) {
+			for (int z = -19; z <= 19; z++) {
+				int height = waterHeight(level, shore.offset(x, 11, z));
+				wet += height > 0 ? 1 : 0;
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					steepest = Math.max(steepest, height - waterHeight(level, shore.offset(x, 11, z).relative(side)));
+				}
+			}
+		}
+		helper.assertTrue(wet > 180, "the water should come over the shore, found " + wet + " blocks");
+		helper.assertTrue(steepest <= 2, "the edge of the flood should be flat, found a step of " + steepest);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+	}
+
+	private static int waterHeight(ServerLevel level, BlockPos pos) {
+		return level.getFluidState(pos).getAmount();
+	}
+
+	private static void rainTurnsGroundToMud(GameTestHelper helper, ServerLevel level) {
+		int muddy = 0;
+		for (int x = 0; x < 100; x++) {
+			for (int z = 0; z < 100; z++) {
+				muddy += Mud.sizeAt(x, z, 1.0F) > 0 ? 1 : 0;
+				helper.assertTrue(Mud.sizeAt(x, z, 0.1F) == 0, "dry ground should not be muddy");
+			}
+		}
+		helper.assertTrue(muddy > 1000 && muddy < 5000, "mud should lie in patches, found " + muddy + " of 10000 blocks");
+		clear(helper, Blocks.GRASS_BLOCK);
+		BlockPos spot = null;
+		for (int x = 0; x < 8; x++) {
+			for (int z = 0; z < 8; z++) {
+				BlockPos pos = helper.absolutePos(new BlockPos(x, 2, z));
+				if (Mud.sizeAt(pos.getX(), pos.getZ(), 1.0F) > 0) {
+					spot = new BlockPos(x, 2, z);
+				}
+			}
+		}
+		if (spot != null) {
+			SeasonData.get(level).setWetness(1.0F);
+			LivingSeasons.changeYear(level.getServer(), SUMMER);
+			run(helper, level, spot);
+			expect(helper, spot, SeasonBlocks.MUD_PUDDLE);
+			SeasonData.get(level).setWetness(0.0F);
+			LivingSeasons.changeYear(level.getServer(), SUMMER);
+			run(helper, level, spot);
+			expect(helper, spot, Blocks.AIR);
+		}
+	}
+
+	private static void instrumentsTellTheTruth(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.STONE);
+		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
+		LivingSeasons.changeYear(level.getServer(), WINTER);
+		float winter = Climate.temperature(level, here);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		float summer = Climate.temperature(level, here);
+		helper.assertTrue(winter < 0.0F, "winter should be below zero, found " + winter);
+		helper.assertTrue(summer > 10.0F, "summer should be warm, found " + summer);
+		helper.setBlock(new BlockPos(4, 2, 3), Blocks.CAMPFIRE);
+		helper.assertTrue(Climate.heatOf(helper.getBlockState(new BlockPos(4, 2, 3))) > 0.0F, "a campfire should warm");
+		SeasonData data = SeasonData.get(level);
+		CommandSourceStack source = level.getServer().createCommandSourceStack().withSuppressedOutput();
+		level.getServer().getCommands().performPrefixedCommand(source, "season weather next");
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		level.getServer().getCommands().performPrefixedCommand(source, "season weather next");
+		helper.assertTrue(SeasonClock.forecast().isEmpty() || SeasonClock.forecast().stream().noneMatch(next -> next.weather().needsWinter()),
+				"a summer forecast should not promise snow");
+		helper.assertTrue(data.weather() != Weather.BLIZZARD, "the weather should fit the season");
+		helper.assertTrue(LeafKind.of(Blocks.BIRCH_LEAVES) == LeafKind.YELLOW && LeafKind.of(OtherMod.MAPLE_LEAVES) == LeafKind.RED,
+				"trees should know the colour of their leaves");
+	}
+
+	private static void tornadoPullsAndStrips(GameTestHelper helper, ServerLevel level) {
+		BlockPos center = openGround(helper, level, 800);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		SeasonClock.setWeather(Weather.TORNADO, 1.0F, Direction.EAST, 1.0F);
+		for (int x = -4; x <= 4; x++) {
+			for (int z = -4; z <= 4; z++) {
+				level.setBlock(center.offset(x, 5, z), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1), Block.UPDATE_CLIENTS);
+			}
+		}
+		Zombie victim = EntityType.ZOMBIE.create(level);
+		victim.setNoAi(true);
+		victim.moveTo(center.getX() + 6.5, center.getY(), center.getZ() + 0.5);
+		level.addFreshEntity(victim);
+		TornadoEntity tornado = TornadoEntity.spawnNear(level, center, 1.0F);
+		for (int i = 0; i < 160; i++) {
+			tornado.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
+			tornado.tick();
+		}
+		helper.assertTrue(victim.getDeltaMovement().length() > 0.1, "a tornado should drag everything along");
+		int leaves = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-4, 5, -4), center.offset(4, 5, 4))) {
+			leaves += level.getBlockState(pos).is(Blocks.OAK_LEAVES) ? 1 : 0;
+		}
+		helper.assertTrue(leaves < 40, "a tornado should strip the trees, but " + leaves + " leaves were left");
+		victim.discard();
+		tornado.discard();
 	}
 
 	private static void clear(GameTestHelper helper, Block floor) {

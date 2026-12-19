@@ -190,6 +190,22 @@ public final class Snow {
 		return removed;
 	}
 
+	/** Takes one layer off the pile that begins at this block, whatever is above it. */
+	static int meltAt(ServerLevel level, BlockPos floor) {
+		BlockPos pos = floor;
+		while (layers(level.getBlockState(pos)) == LAYERS_PER_BLOCK && layers(level.getBlockState(pos.above())) > 0) {
+			pos = pos.above();
+		}
+		BlockState state = level.getBlockState(pos);
+		int there = layers(state);
+		if (there > 1) {
+			level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, there - 1));
+		} else if (there == 1) {
+			clear(level, pos, state);
+		}
+		return there > 0 ? 1 : 0;
+	}
+
 	/** Takes away a block of snow and brings back the plant inside it. */
 	static void clear(ServerLevel level, BlockPos pos, BlockState state) {
 		if (state.getBlock() instanceof SnowyPlantBlock snowy) {

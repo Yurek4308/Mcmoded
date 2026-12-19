@@ -39,12 +39,32 @@ jobs:
           set -o pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           mkdir -p build/smoke
-          printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nsoundCategory_master:0.0\n' > build/smoke/options.txt
+          printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\n' > build/smoke/options.txt
+          export ALSOFT_DRIVERS=null
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
           ! grep -E '(WARN|ERROR).*livingseasons:' smoke.log
           grep -o 'SMOKE .*' smoke.log | split -l 8 - notes_
           for part in notes_*; do echo "::notice title=Scenes::$(awk '{printf "%s%%0A", $0}' "$part")"; done
+      - name: Photograph the seasons with a shader pack
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          mkdir -p build/smoke-iris/shaderpacks build/smoke-iris/config
+          cp build/smoke/options.txt build/smoke-iris/options.txt
+          curl -fsSG 'https://api.modrinth.com/v2/project/makeup-ultra-fast-shaders/version' --data-urlencode 'game_versions=["1.21.1"]' -o versions.json
+          url=$(jq -r '.[0].files[0].url' versions.json)
+          name=$(jq -r '.[0].files[0].filename' versions.json)
+          curl -fsSL "$url" -o "build/smoke-iris/shaderpacks/$name"
+          printf 'enableShaders=true\nshaderPack=%s\n' "$name" > build/smoke-iris/config/iris.properties
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris 2>&1 | tee iris.log || true
+          { echo "pack $name"; grep -E 'SMOKE|iris|Iris|ERROR|Exception|went wrong|Could not' iris.log | grep -vE '^\s+at |flite|narrator' | cut -c1-230 | tail -n 60; } | split -l 15 - irisnote_
+          for part in irisnote_*; do echo "::notice title=Shaders::$(sed 's/%/%25/g' "$part" | awk '{printf "%s%%0A", $0}')"; done
+          mkdir -p build/smoke/screenshots
+          for f in build/smoke-iris/screenshots/*.png; do cp "$f" "build/smoke/screenshots/shaders-$(basename "$f")"; done
+          grep -q 'SMOKE OK' iris.log
       - name: Show errors on the run page
         if: failure()
         run: |

@@ -1,0 +1,186 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "snow": "minecraft:block/snow",
+    "particle": "minecraft:block/snow"
+  },
+  "elements": [
+    {
+      "from": [
+        8,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        10,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#snow",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            6,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#snow",
+          "uv": [
+            8,
+            6,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#snow",
+          "uv": [
+            8,
+            6,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            6,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -8,
+        0
+      ],
+      "to": [
+        16,
+        4,
+        8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            4,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            4,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            4,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#snow",
+          "uv": [
+            8,
+            4,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -8,
+        8
+      ],
+      "to": [
+        8,
+        4,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#snow",
+          "uv": [
+            8,
+            4,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            4,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#snow",
+          "uv": [
+            8,
+            4,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#snow",
+          "uv": [
+            0,
+            4,
+            8,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

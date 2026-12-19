@@ -5,12 +5,19 @@ import io.github.yurek4308.livingseasons.BareBranchesBlock;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.SeasonEntities;
+import io.github.yurek4308.livingseasons.SeasonItems;
+import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
+import io.github.yurek4308.livingseasons.SnowyPlantBlock;
+import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Wildfires;
+import io.github.yurek4308.livingseasons.client.ShaderSupport;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -20,6 +27,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -32,6 +41,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import java.lang.management.ManagementFactory;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /** Starts a world by itself, plays through the year, photographs it and quits. Used only by the automatic build. */
@@ -39,27 +50,45 @@ public final class SmokeRun implements ClientModInitializer {
 	private record View(int x, int y, int z, float yaw, float pitch) {
 	}
 
+	/** @param view where to stand, or null to stay */
 	private record Scene(String name, int ticks, View view, boolean photo, Consumer<ServerLevel> start) {
 	}
 
 	private static final View VALLEY = new View(-4, 22, -34, 0.0F, 30.0F);
-	private static final View HOUSE = new View(-13, 8, -9, -42.0F, 22.0F);
+	private static final View HOUSE = new View(-13, 8, -9, -38.0F, 22.0F);
+	private static final View PAVILION = new View(-18, 8, -2, -48.0F, 24.0F);
 	private static final View BEHIND = new View(19, 9, -4, 62.0F, 24.0F);
 	private static final View FARM = new View(6, 8, -19, -35.0F, 32.0F);
+	private static final View FIELD = new View(7, 4, -10, -48.0F, 27.0F);
 	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
 	private static final View LAWN = new View(-9, 1, -6, -35.0F, 24.0F);
+	private static final View TREES = new View(3, 7, 4, -38.0F, 4.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
+	private static final View BURIED = new View(286, 10, 26, -152.0F, 18.0F);
+	private static final View LAKE = new View(-300, 42, 27, 180.0F, 26.0F);
+	private static final View WEST = new View(26, 6, -14, 90.0F, -12.0F);
+	private static final View NORTH = new View(2, 12, 34, 180.0F, -18.0F);
+	private static final View STORM = new View(0, 8, 30, 180.0F, -12.0F);
+
+	private static final boolean SHADERS = Boolean.getBoolean("livingseasons.shaders");
+	/** Pictures taken with a shader pack. The others would only take time. */
+	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "03-leaf-fall", "04-winter", "06-snowy-house",
+			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
 
 	private final List<Scene> scenes = List.of(
 			new Scene("loading", 500, VALLEY, false, level -> {
 				Site.buildValley(level, valley);
-				Site.buildMountain(level, valley.offset(300, 0, 0));
+				if (!SHADERS) {
+					Site.buildMountain(level, valley.offset(300, 0, 0));
+					Site.buildLake(level, valley.offset(-300, 0, 0));
+				}
 				year(level, 1.2F);
 			}),
 			new Scene("01-summer", 120, VALLEY, true, level -> { }),
 			new Scene("02-autumn", 260, VALLEY, true, level -> year(level, 2.5F)),
+			new Scene("02-autumn-trees", 60, TREES, true, level -> { }),
 			new Scene("03-leaf-fall", 700, HOUSE, true, level -> year(level, 2.78F)),
 			new Scene("winter-at-normal-speed", 200, VALLEY, false, level -> {
 				SeasonConfig.get().changeSpeed = 1.0;
@@ -67,18 +96,26 @@ public final class SmokeRun implements ClientModInitializer {
 			}),
 			new Scene("04-winter", 1500, VALLEY, true, level -> {
 				SeasonConfig.get().changeSpeed = 10.0;
-				Site.command(level.getServer(), "season weather snowfall extreme 60");
+				year(level, 3.2F);
+				command(level, "season weather snowfall extreme 60");
 			}),
 			new Scene("05-drifts", 60, BEHIND, true, level -> { }),
+			new Scene("05-field-in-snow", 60, FIELD, true, level -> { }),
 			new Scene("06-snowy-house", 60, HOUSE, true, level -> { }),
+			new Scene("06-snowy-pavilion", 60, PAVILION, true, level -> { }),
+			new Scene("19-aurora", 260, NORTH, true, level -> {
+				level.setDayTime(18000L);
+				command(level, "season sky aurora");
+			}),
 			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
+				level.setDayTime(4000L);
 				SeasonConfig.get().changeSpeed = 4.0;
 				player(level).setGameMode(GameType.SURVIVAL);
-				Site.command(level.getServer(), "season weather blizzard severe 20");
+				command(level, "season weather blizzard severe 20");
 			}),
 			new Scene("08-slope", 400, SLOPE, true, level -> {
 				player(level).setGameMode(GameType.SPECTATOR);
-				Site.command(level.getServer(), "weather clear");
+				command(level, "weather clear");
 				BlockPos foot = valley.offset(300, 0, 0);
 				for (int x = -32; x <= 32; x++) {
 					for (int z = -56; z < 0; z++) {
@@ -87,28 +124,79 @@ public final class SmokeRun implements ClientModInitializer {
 					}
 				}
 			}),
+			new Scene("21-sled", 62, null, true, level -> {
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.CREATIVE);
+				BlockPos top = Snow.top(level, valley.getX() + 284, valley.getZ() - 44);
+				SledEntity sled = new SledEntity(SeasonEntities.SLED, level);
+				sled.moveTo(top.getX() + 0.5, top.getY() + 1.0, top.getZ() + 0.5, 0.0F, 0.0F);
+				level.addFreshEntity(sled);
+				player.teleportTo(level, sled.getX(), sled.getY(), sled.getZ(), 25.0F, 14.0F);
+				check(player.startRiding(sled, true), "Nobody got on the sled");
+			}),
 			new Scene("09-avalanche", 45, SLOPE, true, level -> {
+				player(level).setGameMode(GameType.SPECTATOR);
 				BlockPos high = Snow.top(level, valley.getX() + 300, valley.getZ() - 40);
 				check(Avalanche.trigger(level, high), "The avalanche did not start");
 			}),
 			new Scene("10-buried", 300, SLOPE, true, level -> { }),
+			new Scene("10-buried-house", 60, BURIED, true, level -> { }),
 			new Scene("11-melting", 260, VALLEY, true, level -> {
 				SeasonConfig.get().changeSpeed = 10.0;
 				year(level, 0.12F);
 			}),
 			new Scene("12-flood", 900, FARM, true, level -> year(level, 0.5F)),
-			new Scene("summer-sun", 900, VALLEY, false, level -> year(level, 1.1F)),
-			new Scene("16-hail", 700, HOUSE, true, level -> Site.command(level.getServer(), "season weather hail extreme 20")),
+			new Scene("12-lake-flood", 200, LAKE, true, level -> { }),
+			new Scene("22-mud", 900, HOUSE, true, level -> {
+				year(level, 0.95F);
+				command(level, "season mud 100");
+			}),
+			new Scene("22-mud-close", 40, LAWN, true, level -> { }),
+			new Scene("20-rainbow", 260, WEST, true, level -> {
+				level.setDayTime(1600L);
+				command(level, "season weather clear");
+				command(level, "season sky rainbow");
+			}),
+			new Scene("23-calendar-and-station", 60, DOORSTEP, true, level -> {
+				level.setDayTime(4000L);
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.CREATIVE);
+				command(level, "season weather rain moderate 4");
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.CALENDAR));
+				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SeasonItems.BAROMETER));
+			}),
+			new Scene("23-thermometer", 40, DOORSTEP, true, level -> {
+				ServerPlayer player = player(level);
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.THERMOMETER));
+				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SeasonItems.SLED));
+			}),
+			new Scene("summer-sun", 900, VALLEY, false, level -> {
+				player(level).setGameMode(GameType.SPECTATOR);
+				command(level, "season weather clear");
+				command(level, "season mud 0");
+				year(level, 1.1F);
+			}),
+			new Scene("16-hail", 700, HOUSE, true, level -> command(level, "season weather hail extreme 20")),
 			new Scene("16-hailstones", 60, LAWN, true, level -> { }),
-			new Scene("17-thunderstorm", 200, HOUSE, true, level -> Site.command(level.getServer(), "season weather thunderstorm extreme 20")),
-			new Scene("18-fog", 260, VALLEY, true, level -> Site.command(level.getServer(), "season weather fog severe 20")),
+			new Scene("17-thunderstorm", 200, HOUSE, true, level -> command(level, "season weather thunderstorm extreme 20")),
+			new Scene("18-fog", 260, VALLEY, true, level -> command(level, "season weather fog severe 20")),
 			new Scene("13-dry-summer", 400, VALLEY, true, level -> {
-				Site.command(level.getServer(), "season weather clear");
+				command(level, "season weather clear");
 				year(level, 1.85F);
 			}),
 			new Scene("14-grass-fire", 130, VALLEY, true, level ->
 					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
-			new Scene("15-burnt", 500, VALLEY, true, level -> { }));
+			new Scene("15-burnt", 500, VALLEY, true, level -> { }),
+			new Scene("24-tornado", 330, STORM, true, level -> {
+				year(level, 1.5F);
+				command(level, "season wind east 80");
+				command(level, "season weather tornado extreme 5");
+				for (TornadoEntity tornado : level.getEntities(SeasonEntities.TORNADO, entity -> true)) {
+					tornado.moveTo(valley.getX() - 44, Site.GROUND + 1, valley.getZ() - 14);
+				}
+			}),
+			new Scene("24-after-the-tornado", 420, VALLEY, true, level -> { })).stream()
+			.filter(scene -> !SHADERS || WITH_SHADERS.contains(scene.name())).toList();
 
 	private boolean started;
 	private int scene = -1;
@@ -120,6 +208,8 @@ public final class SmokeRun implements ClientModInitializer {
 	private volatile long seasonWorstMicros;
 	private volatile int seasonSamples;
 	private volatile RuntimeException failure;
+	private double fastest;
+	private final Set<String> heard = new TreeSet<>();
 
 	@Override
 	public void onInitializeClient() {
@@ -138,6 +228,11 @@ public final class SmokeRun implements ClientModInitializer {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.getSoundManager().addListener((sound, events, range) -> {
+			if (sound.getLocation().getNamespace().equals(LivingSeasons.MOD_ID)) {
+				heard.add(sound.getLocation().getPath());
+			}
+		}));
 	}
 
 	private static long cpuTime() {
@@ -189,6 +284,9 @@ public final class SmokeRun implements ClientModInitializer {
 		}
 		Scene current = scenes.get(scene);
 		step++;
+		if (client.player.getVehicle() instanceof SledEntity sled) {
+			fastest = Math.max(fastest, sled.speed());
+		}
 		if (step < current.ticks()) {
 			if (step == current.ticks() - 150 && current.name().equals("04-winter")) {
 				// A clear sky for the winter photographs, and time for the picture to catch up.
@@ -199,6 +297,10 @@ public final class SmokeRun implements ClientModInitializer {
 		}
 		report(client, current);
 		if (scene + 1 == scenes.size()) {
+			LivingSeasons.LOGGER.info("SMOKE heard {}", heard);
+			if (SHADERS) {
+				LivingSeasons.LOGGER.info("SMOKE shaders active {} blocks taught {}", ShaderSupport.isActive(), ShaderSupport.translated());
+			}
 			LivingSeasons.LOGGER.info("SMOKE OK");
 			client.stop();
 		} else {
@@ -214,14 +316,21 @@ public final class SmokeRun implements ClientModInitializer {
 		seasonWorstMicros = 0;
 		seasonSamples = 0;
 		Scene next = scenes.get(number);
-		client.options.hideGui = !next.name().contains("blizzard");
+		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("23");
+		boolean sledding = next.name().contains("sled");
+		client.options.keyUp.setDown(sledding);
+		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
 		server.execute(() -> {
+			player(server.overworld()).stopRiding();
 			try {
 				next.start().accept(server.overworld());
 			} catch (RuntimeException e) {
 				failure = e;
 			}
 			View view = next.view();
+			if (view == null) {
+				return;
+			}
 			player(server.overworld()).teleportTo(server.overworld(), valley.getX() + view.x() + 0.5, Site.GROUND + view.y(),
 					valley.getZ() + view.z() + 0.5, view.yaw(), view.pitch());
 		});
@@ -233,6 +342,7 @@ public final class SmokeRun implements ClientModInitializer {
 		int bare = 0;
 		int flood = 0;
 		int burnt = 0;
+		int mud = 0;
 		for (BlockPos pos : BlockPos.betweenClosed(valley.offset(-40, 0, -40), valley.offset(40, 16, 40))) {
 			BlockState state = client.level.getBlockState(pos);
 			snow += state.getBlock() instanceof SnowLayerBlock ? 1 : 0;
@@ -240,9 +350,10 @@ public final class SmokeRun implements ClientModInitializer {
 			bare += state.getBlock() instanceof BareBranchesBlock ? 1 : 0;
 			flood += state.is(SeasonBlocks.FLOOD_WATER) ? 1 : 0;
 			burnt += state.is(SeasonBlocks.SCORCHED_EARTH) ? 1 : 0;
+			mud += state.is(SeasonBlocks.MUD_PUDDLE) ? 1 : 0;
 		}
-		LivingSeasons.LOGGER.info("SMOKE {}: snow {} piles {} bare {} flood {} burnt {} frozen {} | mod {} us, worst {} us, tick {} ms",
-				current.name(), snow, piles, bare, flood, burnt, client.player.getTicksFrozen(),
+		LivingSeasons.LOGGER.info("SMOKE {}: snow {} piles {} bare {} flood {} burnt {} mud {} frozen {} | mod {} us, worst {} us, tick {} ms",
+				current.name(), snow, piles, bare, flood, burnt, mud, client.player.getTicksFrozen(),
 				seasonMicros / Math.max(1, seasonSamples), seasonWorstMicros, worstTickMillis);
 		if (current.photo()) {
 			Screenshot.grab(client.gameDirectory, current.name() + ".png", client.getMainRenderTarget(),
@@ -252,11 +363,45 @@ public final class SmokeRun implements ClientModInitializer {
 			case "01-summer" -> check(snow == 0 && bare == 0, "Summer should be green");
 			case "03-leaf-fall" -> check(piles > 0 && bare > 0, "Leaves should fall in autumn");
 			case "04-winter" -> check(snow > 4000 && bare > 0, "Winter should be white");
+			case "05-field-in-snow" -> check(client.level.getBlockState(valley.offset(12, 1, -4)).getBlock() instanceof SnowyPlantBlock,
+					"Fields should lie under snow");
 			case "07-blizzard" -> check(client.player.getTicksFrozen() > 0, "A blizzard should freeze players");
+			case "21-sled" -> {
+				LivingSeasons.LOGGER.info("SMOKE sled top speed {} blocks per second", Math.round(fastest * 20.0));
+				check(fastest > 0.4, "A sled should run down a snowy slope");
+			}
+			case "10-buried" -> {
+				int deepest = 0;
+				int total = 0;
+				int count = 0;
+				for (int x = -5; x <= 5; x++) {
+					for (int z = 7; z <= 15; z++) {
+						int depth = roofSnow(client, x, z);
+						deepest = Math.max(deepest, depth);
+						total += depth;
+						count++;
+					}
+				}
+				LivingSeasons.LOGGER.info("SMOKE snow on the roof: {} layers on average, {} at most", total / count, deepest);
+			}
 			case "12-flood" -> check(flood > 0, "Rivers should rise in spring");
 			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");
 			default -> { }
 		}
+	}
+
+	/** Layers of snow above a place on the roof of the house below the mountain. */
+	private int roofSnow(Minecraft client, int x, int z) {
+		int layers = 0;
+		for (int y = 4; y < 20; y++) {
+			BlockState state = client.level.getBlockState(valley.offset(300 + x, y, z));
+			layers += Snow.isSnow(state) ? state.getValue(SnowLayerBlock.LAYERS) : 0;
+		}
+		return layers;
+	}
+
+	private static void command(ServerLevel level, String command) {
+		Site.command(level.getServer(), command);
 	}
 
 	private static void check(boolean condition, String message) {

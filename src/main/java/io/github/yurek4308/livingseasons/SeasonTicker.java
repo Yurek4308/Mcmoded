@@ -49,14 +49,32 @@ public final class SeasonTicker {
 			}
 		}
 		changes += rot(level, ground);
-		// Piles also lie below evergreen trees, under the branches.
 		int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
 		if (floor < ground.getY()) {
-			changes += rot(level, new BlockPos(x, floor, z));
+			changes += tickUnderLeaves(level, new BlockPos(x, floor, z), holder, random);
 		}
 		return changes + (SeasonClock.isCold(biome, ground)
 				? freeze(level, ground, holder, random, settled)
 				: thaw(level, ground, holder, random));
+	}
+
+	/** Below a crown that has turned green again, the last snow, hail and water still have to go. */
+	private static int tickUnderLeaves(ServerLevel level, BlockPos floor, Holder<Biome> biome, RandomSource random) {
+		int rotten = rot(level, floor);
+		if (rotten > 0 || SeasonClock.isCold(biome.value(), floor)) {
+			return rotten;
+		}
+		BlockState state = level.getBlockState(floor);
+		if (Snow.isSnow(state)) {
+			return random.nextFloat() < meltChance(level, floor) ? Snow.meltAt(level, floor) : 0;
+		}
+		if (state.is(SeasonBlocks.HAILSTONES) && SeasonClock.weather() != Weather.HAIL) {
+			level.removeBlock(floor, false);
+			return 1;
+		}
+		BlockState below = level.getBlockState(floor.below());
+		return below.is(SeasonBlocks.FLOOD_WATER) ? Floods.tickColumn(level, floor, biome, random)
+				: state.is(SeasonBlocks.MUD_PUDDLE) ? Mud.tickColumn(level, floor, state, below, random) : 0;
 	}
 
 	private static int rot(ServerLevel level, BlockPos pos) {

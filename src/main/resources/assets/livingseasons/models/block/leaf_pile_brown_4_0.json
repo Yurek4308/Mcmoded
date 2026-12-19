@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/snow_height8",
+  "textures": {
+    "texture": "livingseasons:block/leaf_pile_brown_0",
+    "particle": "livingseasons:block/leaf_pile_brown_0"
+  }
+}

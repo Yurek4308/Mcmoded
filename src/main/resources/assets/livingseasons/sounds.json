@@ -1,0 +1,130 @@
+{
+  "weather.wind": {
+    "subtitle": "livingseasons.subtitle.weather.wind",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/wind"
+      }
+    ]
+  },
+  "weather.blizzard": {
+    "subtitle": "livingseasons.subtitle.weather.blizzard",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/blizzard"
+      }
+    ]
+  },
+  "weather.hail": {
+    "subtitle": "livingseasons.subtitle.weather.hail",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/hail"
+      }
+    ]
+  },
+  "weather.tornado": {
+    "subtitle": "livingseasons.subtitle.weather.tornado",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/tornado",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "weather.avalanche": {
+    "subtitle": "livingseasons.subtitle.weather.avalanche",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/avalanche_0",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "livingseasons:weather/avalanche_1",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "ambient.cicadas": {
+    "subtitle": "livingseasons.subtitle.ambient.cicadas",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/cicadas"
+      }
+    ]
+  },
+  "ambient.aurora": {
+    "subtitle": "livingseasons.subtitle.ambient.aurora",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/aurora"
+      }
+    ]
+  },
+  "entity.sled.glide": {
+    "subtitle": "livingseasons.subtitle.entity.sled.glide",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/sled_glide",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "block.roof_snow.slide": {
+    "subtitle": "livingseasons.subtitle.block.roof_snow.slide",
+    "sounds": [
+      {
+        "name": "livingseasons:block/roof_slide_0",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "livingseasons:block/roof_slide_1",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "block.river_ice.crack": {
+    "subtitle": "livingseasons.subtitle.block.river_ice.crack",
+    "sounds": [
+      {
+        "name": "livingseasons:block/ice_crack_0",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "livingseasons:block/ice_crack_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "livingseasons:block/ice_crack_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "block.river_ice.break": {
+    "subtitle": "livingseasons.subtitle.block.river_ice.break",
+    "sounds": [
+      {
+        "name": "livingseasons:block/ice_break_0",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "livingseasons:block/ice_break_1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "block.leaf_pile.rustle": {
+    "subtitle": "livingseasons.subtitle.block.leaf_pile.rustle",
+    "sounds": [
+      {
+        "name": "livingseasons:block/leaves_0"
+      },
+      {
+        "name": "livingseasons:block/leaves_1"
+      },
+      {
+        "name": "livingseasons:block/leaves_2"
+      }
+    ]
+  }
+}

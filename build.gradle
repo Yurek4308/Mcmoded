@@ -47,7 +47,12 @@ loom {
 			client()
 			name 'Season Screenshots'
 			source sourceSets.smoke
-			runDir 'build/smoke'
+			if (project.hasProperty('withIris')) {
+				vmArg '-Dlivingseasons.shaders=true'
+				runDir 'build/smoke-iris'
+			} else {
+				runDir 'build/smoke'
+			}
 		}
 		gametest {
 			server()
@@ -60,7 +65,26 @@ loom {
 	}
 }
 
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
 dependencies {
+	// Only for the screenshots with a shader pack. Neither mod is needed to build or to play.
+	if (project.hasProperty('withIris')) {
+		modClientRuntimeOnly "maven.modrinth:iris:${project.iris_version}"
+		modClientRuntimeOnly "maven.modrinth:sodium:${project.sodium_version}"
+	}
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"

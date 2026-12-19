@@ -1,64 +1,700 @@
 {
   "variants": {
-    "facing=east,layers=1": {
-      "model": "livingseasons:block/roof_snow_1"
+    "facing=east,form=straight,layers=1": {
+      "model": "livingseasons:block/roof_snow_straight_1"
     },
-    "facing=south,layers=1": {
-      "model": "livingseasons:block/roof_snow_1",
+    "facing=east,form=straight,layers=2": {
+      "model": "livingseasons:block/roof_snow_straight_2"
+    },
+    "facing=east,form=straight,layers=3": {
+      "model": "livingseasons:block/roof_snow_straight_3"
+    },
+    "facing=east,form=straight,layers=4": {
+      "model": "livingseasons:block/roof_snow_straight_4"
+    },
+    "facing=east,form=straight,layers=5": {
+      "model": "livingseasons:block/roof_snow_straight_5"
+    },
+    "facing=east,form=straight,layers=6": {
+      "model": "livingseasons:block/roof_snow_straight_6"
+    },
+    "facing=east,form=straight,layers=7": {
+      "model": "livingseasons:block/roof_snow_straight_7"
+    },
+    "facing=east,form=straight,layers=8": {
+      "model": "livingseasons:block/roof_snow_straight_8"
+    },
+    "facing=south,form=straight,layers=1": {
+      "model": "livingseasons:block/roof_snow_straight_1",
       "y": 90
     },
-    "facing=west,layers=1": {
-      "model": "livingseasons:block/roof_snow_1",
-      "y": 180
-    },
-    "facing=north,layers=1": {
-      "model": "livingseasons:block/roof_snow_1",
-      "y": 270
-    },
-    "facing=east,layers=2": {
-      "model": "livingseasons:block/roof_snow_2"
-    },
-    "facing=south,layers=2": {
-      "model": "livingseasons:block/roof_snow_2",
+    "facing=south,form=straight,layers=2": {
+      "model": "livingseasons:block/roof_snow_straight_2",
       "y": 90
     },
-    "facing=west,layers=2": {
-      "model": "livingseasons:block/roof_snow_2",
-      "y": 180
-    },
-    "facing=north,layers=2": {
-      "model": "livingseasons:block/roof_snow_2",
-      "y": 270
-    },
-    "facing=east,layers=3": {
-      "model": "livingseasons:block/roof_snow_3"
-    },
-    "facing=south,layers=3": {
-      "model": "livingseasons:block/roof_snow_3",
+    "facing=south,form=straight,layers=3": {
+      "model": "livingseasons:block/roof_snow_straight_3",
       "y": 90
     },
-    "facing=west,layers=3": {
-      "model": "livingseasons:block/roof_snow_3",
-      "y": 180
-    },
-    "facing=north,layers=3": {
-      "model": "livingseasons:block/roof_snow_3",
-      "y": 270
-    },
-    "facing=east,layers=4": {
-      "model": "livingseasons:block/roof_snow_4"
-    },
-    "facing=south,layers=4": {
-      "model": "livingseasons:block/roof_snow_4",
+    "facing=south,form=straight,layers=4": {
+      "model": "livingseasons:block/roof_snow_straight_4",
       "y": 90
     },
-    "facing=west,layers=4": {
-      "model": "livingseasons:block/roof_snow_4",
+    "facing=south,form=straight,layers=5": {
+      "model": "livingseasons:block/roof_snow_straight_5",
+      "y": 90
+    },
+    "facing=south,form=straight,layers=6": {
+      "model": "livingseasons:block/roof_snow_straight_6",
+      "y": 90
+    },
+    "facing=south,form=straight,layers=7": {
+      "model": "livingseasons:block/roof_snow_straight_7",
+      "y": 90
+    },
+    "facing=south,form=straight,layers=8": {
+      "model": "livingseasons:block/roof_snow_straight_8",
+      "y": 90
+    },
+    "facing=west,form=straight,layers=1": {
+      "model": "livingseasons:block/roof_snow_straight_1",
       "y": 180
     },
-    "facing=north,layers=4": {
-      "model": "livingseasons:block/roof_snow_4",
+    "facing=west,form=straight,layers=2": {
+      "model": "livingseasons:block/roof_snow_straight_2",
+      "y": 180
+    },
+    "facing=west,form=straight,layers=3": {
+      "model": "livingseasons:block/roof_snow_straight_3",
+      "y": 180
+    },
+    "facing=west,form=straight,layers=4": {
+      "model": "livingseasons:block/roof_snow_straight_4",
+      "y": 180
+    },
+    "facing=west,form=straight,layers=5": {
+      "model": "livingseasons:block/roof_snow_straight_5",
+      "y": 180
+    },
+    "facing=west,form=straight,layers=6": {
+      "model": "livingseasons:block/roof_snow_straight_6",
+      "y": 180
+    },
+    "facing=west,form=straight,layers=7": {
+      "model": "livingseasons:block/roof_snow_straight_7",
+      "y": 180
+    },
+    "facing=west,form=straight,layers=8": {
+      "model": "livingseasons:block/roof_snow_straight_8",
+      "y": 180
+    },
+    "facing=north,form=straight,layers=1": {
+      "model": "livingseasons:block/roof_snow_straight_1",
       "y": 270
+    },
+    "facing=north,form=straight,layers=2": {
+      "model": "livingseasons:block/roof_snow_straight_2",
+      "y": 270
+    },
+    "facing=north,form=straight,layers=3": {
+      "model": "livingseasons:block/roof_snow_straight_3",
+      "y": 270
+    },
+    "facing=north,form=straight,layers=4": {
+      "model": "livingseasons:block/roof_snow_straight_4",
+      "y": 270
+    },
+    "facing=north,form=straight,layers=5": {
+      "model": "livingseasons:block/roof_snow_straight_5",
+      "y": 270
+    },
+    "facing=north,form=straight,layers=6": {
+      "model": "livingseasons:block/roof_snow_straight_6",
+      "y": 270
+    },
+    "facing=north,form=straight,layers=7": {
+      "model": "livingseasons:block/roof_snow_straight_7",
+      "y": 270
+    },
+    "facing=north,form=straight,layers=8": {
+      "model": "livingseasons:block/roof_snow_straight_8",
+      "y": 270
+    },
+    "facing=east,form=outer_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1"
+    },
+    "facing=east,form=outer_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2"
+    },
+    "facing=east,form=outer_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3"
+    },
+    "facing=east,form=outer_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4"
+    },
+    "facing=east,form=outer_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5"
+    },
+    "facing=east,form=outer_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6"
+    },
+    "facing=east,form=outer_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7"
+    },
+    "facing=east,form=outer_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8"
+    },
+    "facing=south,form=outer_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7",
+      "y": 90
+    },
+    "facing=south,form=outer_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8",
+      "y": 90
+    },
+    "facing=west,form=outer_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7",
+      "y": 180
+    },
+    "facing=west,form=outer_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8",
+      "y": 180
+    },
+    "facing=north,form=outer_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7",
+      "y": 270
+    },
+    "facing=north,form=outer_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7",
+      "y": 270
+    },
+    "facing=east,form=outer_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8",
+      "y": 270
+    },
+    "facing=south,form=outer_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1"
+    },
+    "facing=south,form=outer_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2"
+    },
+    "facing=south,form=outer_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3"
+    },
+    "facing=south,form=outer_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4"
+    },
+    "facing=south,form=outer_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5"
+    },
+    "facing=south,form=outer_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6"
+    },
+    "facing=south,form=outer_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7"
+    },
+    "facing=south,form=outer_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8"
+    },
+    "facing=west,form=outer_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7",
+      "y": 90
+    },
+    "facing=west,form=outer_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8",
+      "y": 90
+    },
+    "facing=north,form=outer_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_outer_1",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_outer_2",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_outer_3",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_outer_4",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_outer_5",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_outer_6",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_outer_7",
+      "y": 180
+    },
+    "facing=north,form=outer_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_outer_8",
+      "y": 180
+    },
+    "facing=east,form=inner_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1"
+    },
+    "facing=east,form=inner_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2"
+    },
+    "facing=east,form=inner_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3"
+    },
+    "facing=east,form=inner_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4"
+    },
+    "facing=east,form=inner_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5"
+    },
+    "facing=east,form=inner_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6"
+    },
+    "facing=east,form=inner_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7"
+    },
+    "facing=east,form=inner_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8"
+    },
+    "facing=south,form=inner_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7",
+      "y": 90
+    },
+    "facing=south,form=inner_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8",
+      "y": 90
+    },
+    "facing=west,form=inner_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7",
+      "y": 180
+    },
+    "facing=west,form=inner_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8",
+      "y": 180
+    },
+    "facing=north,form=inner_right,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7",
+      "y": 270
+    },
+    "facing=north,form=inner_right,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7",
+      "y": 270
+    },
+    "facing=east,form=inner_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8",
+      "y": 270
+    },
+    "facing=south,form=inner_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1"
+    },
+    "facing=south,form=inner_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2"
+    },
+    "facing=south,form=inner_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3"
+    },
+    "facing=south,form=inner_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4"
+    },
+    "facing=south,form=inner_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5"
+    },
+    "facing=south,form=inner_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6"
+    },
+    "facing=south,form=inner_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7"
+    },
+    "facing=south,form=inner_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8"
+    },
+    "facing=west,form=inner_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7",
+      "y": 90
+    },
+    "facing=west,form=inner_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8",
+      "y": 90
+    },
+    "facing=north,form=inner_left,layers=1": {
+      "model": "livingseasons:block/roof_snow_inner_1",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=2": {
+      "model": "livingseasons:block/roof_snow_inner_2",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=3": {
+      "model": "livingseasons:block/roof_snow_inner_3",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=4": {
+      "model": "livingseasons:block/roof_snow_inner_4",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=5": {
+      "model": "livingseasons:block/roof_snow_inner_5",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=6": {
+      "model": "livingseasons:block/roof_snow_inner_6",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=7": {
+      "model": "livingseasons:block/roof_snow_inner_7",
+      "y": 180
+    },
+    "facing=north,form=inner_left,layers=8": {
+      "model": "livingseasons:block/roof_snow_inner_8",
+      "y": 180
+    },
+    "facing=east,form=slab,layers=1": {
+      "model": "livingseasons:block/roof_snow_slab_1"
+    },
+    "facing=east,form=slab,layers=2": {
+      "model": "livingseasons:block/roof_snow_slab_2"
+    },
+    "facing=east,form=slab,layers=3": {
+      "model": "livingseasons:block/roof_snow_slab_3"
+    },
+    "facing=east,form=slab,layers=4": {
+      "model": "livingseasons:block/roof_snow_slab_4"
+    },
+    "facing=east,form=slab,layers=5": {
+      "model": "livingseasons:block/roof_snow_slab_5"
+    },
+    "facing=east,form=slab,layers=6": {
+      "model": "livingseasons:block/roof_snow_slab_6"
+    },
+    "facing=east,form=slab,layers=7": {
+      "model": "livingseasons:block/roof_snow_slab_7"
+    },
+    "facing=east,form=slab,layers=8": {
+      "model": "livingseasons:block/roof_snow_slab_8"
+    },
+    "facing=south,form=slab,layers=1": {
+      "model": "livingseasons:block/roof_snow_slab_1"
+    },
+    "facing=south,form=slab,layers=2": {
+      "model": "livingseasons:block/roof_snow_slab_2"
+    },
+    "facing=south,form=slab,layers=3": {
+      "model": "livingseasons:block/roof_snow_slab_3"
+    },
+    "facing=south,form=slab,layers=4": {
+      "model": "livingseasons:block/roof_snow_slab_4"
+    },
+    "facing=south,form=slab,layers=5": {
+      "model": "livingseasons:block/roof_snow_slab_5"
+    },
+    "facing=south,form=slab,layers=6": {
+      "model": "livingseasons:block/roof_snow_slab_6"
+    },
+    "facing=south,form=slab,layers=7": {
+      "model": "livingseasons:block/roof_snow_slab_7"
+    },
+    "facing=south,form=slab,layers=8": {
+      "model": "livingseasons:block/roof_snow_slab_8"
+    },
+    "facing=west,form=slab,layers=1": {
+      "model": "livingseasons:block/roof_snow_slab_1"
+    },
+    "facing=west,form=slab,layers=2": {
+      "model": "livingseasons:block/roof_snow_slab_2"
+    },
+    "facing=west,form=slab,layers=3": {
+      "model": "livingseasons:block/roof_snow_slab_3"
+    },
+    "facing=west,form=slab,layers=4": {
+      "model": "livingseasons:block/roof_snow_slab_4"
+    },
+    "facing=west,form=slab,layers=5": {
+      "model": "livingseasons:block/roof_snow_slab_5"
+    },
+    "facing=west,form=slab,layers=6": {
+      "model": "livingseasons:block/roof_snow_slab_6"
+    },
+    "facing=west,form=slab,layers=7": {
+      "model": "livingseasons:block/roof_snow_slab_7"
+    },
+    "facing=west,form=slab,layers=8": {
+      "model": "livingseasons:block/roof_snow_slab_8"
+    },
+    "facing=north,form=slab,layers=1": {
+      "model": "livingseasons:block/roof_snow_slab_1"
+    },
+    "facing=north,form=slab,layers=2": {
+      "model": "livingseasons:block/roof_snow_slab_2"
+    },
+    "facing=north,form=slab,layers=3": {
+      "model": "livingseasons:block/roof_snow_slab_3"
+    },
+    "facing=north,form=slab,layers=4": {
+      "model": "livingseasons:block/roof_snow_slab_4"
+    },
+    "facing=north,form=slab,layers=5": {
+      "model": "livingseasons:block/roof_snow_slab_5"
+    },
+    "facing=north,form=slab,layers=6": {
+      "model": "livingseasons:block/roof_snow_slab_6"
+    },
+    "facing=north,form=slab,layers=7": {
+      "model": "livingseasons:block/roof_snow_slab_7"
+    },
+    "facing=north,form=slab,layers=8": {
+      "model": "livingseasons:block/roof_snow_slab_8"
     }
   }
 }

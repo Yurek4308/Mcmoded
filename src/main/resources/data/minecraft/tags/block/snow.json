@@ -1,19 +1,185 @@
 {
   "replace": false,
   "values": [
-    "livingseasons:snowy_short_grass",
-    "livingseasons:snowy_fern",
-    "livingseasons:snowy_dandelion",
-    "livingseasons:snowy_poppy",
-    "livingseasons:snowy_blue_orchid",
-    "livingseasons:snowy_allium",
-    "livingseasons:snowy_azure_bluet",
-    "livingseasons:snowy_red_tulip",
-    "livingseasons:snowy_orange_tulip",
-    "livingseasons:snowy_white_tulip",
-    "livingseasons:snowy_pink_tulip",
-    "livingseasons:snowy_oxeye_daisy",
-    "livingseasons:snowy_cornflower",
-    "livingseasons:snowy_lily_of_the_valley"
+    {
+      "id": "livingseasons:snowy_short_grass",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_fern",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_dead_bush",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_dandelion",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_torchflower",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_poppy",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_blue_orchid",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_allium",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_azure_bluet",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_red_tulip",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_orange_tulip",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_white_tulip",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_pink_tulip",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_oxeye_daisy",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_cornflower",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_wither_rose",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_brown_mushroom",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_red_mushroom",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_oak_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_spruce_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_birch_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_jungle_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_acacia_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_cherry_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_dark_oak_sapling",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_wheat",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_carrots",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_potatoes",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_beetroots",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_torchflower_crop",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_melon_stem",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_pumpkin_stem",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_attached_melon_stem",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_attached_pumpkin_stem",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_sweet_berry_bush",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_sunflower",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_lilac",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_rose_bush",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_peony",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_tall_grass",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_large_fern",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_pitcher_plant",
+      "required": false
+    },
+    {
+      "id": "livingseasons:snowy_pink_petals",
+      "required": false
+    },
+    {
+      "id": "livingseasons:low_snow",
+      "required": false
+    }
   ]
 }

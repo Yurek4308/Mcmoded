@@ -1,0 +1,38 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "livingseasons:item/barometer_2"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "livingseasons:pressure": 0
+      },
+      "model": "livingseasons:item/barometer_0"
+    },
+    {
+      "predicate": {
+        "livingseasons:pressure": 0.2
+      },
+      "model": "livingseasons:item/barometer_1"
+    },
+    {
+      "predicate": {
+        "livingseasons:pressure": 0.4
+      },
+      "model": "livingseasons:item/barometer_2"
+    },
+    {
+      "predicate": {
+        "livingseasons:pressure": 0.6
+      },
+      "model": "livingseasons:item/barometer_3"
+    },
+    {
+      "predicate": {
+        "livingseasons:pressure": 0.8
+      },
+      "model": "livingseasons:item/barometer_4"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "livingseasons:item/calendar_1"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "livingseasons:season": 0
+      },
+      "model": "livingseasons:item/calendar_0"
+    },
+    {
+      "predicate": {
+        "livingseasons:season": 0.25
+      },
+      "model": "livingseasons:item/calendar_1"
+    },
+    {
+      "predicate": {
+        "livingseasons:season": 0.5
+      },
+      "model": "livingseasons:item/calendar_2"
+    },
+    {
+      "predicate": {
+        "livingseasons:season": 0.75
+      },
+      "model": "livingseasons:item/calendar_3"
+    }
+  ]
+}
