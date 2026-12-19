@@ -38,6 +38,9 @@ public final class SmokeRun implements ClientModInitializer {
 	private boolean started;
 	private int ticks;
 	private int summerLeaves;
+	private volatile BlockPos wide = BlockPos.ZERO;
+	private volatile BlockPos close = BlockPos.ZERO;
+	private volatile float yaw;
 
 	@Override
 	public void onInitializeClient() {
@@ -77,31 +80,51 @@ public final class SmokeRun implements ClientModInitializer {
 			return;
 		}
 		if (step == 0) {
-			server.execute(() -> LivingSeasons.changeYear(server, YEARS[season]));
-		} else if (step == SEASON_TICKS - 150) {
+			server.execute(() -> {
+				look(server, wide, 28.0F);
+				LivingSeasons.changeYear(server, YEARS[season]);
+			});
+		} else if (step == SEASON_TICKS - 200) {
 			server.execute(() -> server.overworld().setWeatherParameters(12000, 0, false, false));
-		} else if (step == SEASON_TICKS - 20) {
+		} else if (step == SEASON_TICKS - 60) {
 			checkSeason(client, NAMES[season]);
-			Screenshot.grab(client.gameDirectory, (season + 1) + "-" + NAMES[season] + ".png",
-					client.getMainRenderTarget(), message -> LivingSeasons.LOGGER.info(message.getString()));
+			photograph(client, (season + 1) + "-" + NAMES[season]);
+			server.execute(() -> look(server, close, 15.0F));
+		} else if (step == SEASON_TICKS - 5) {
+			photograph(client, (season + 1) + "-" + NAMES[season] + "-close");
 		}
 	}
 
-	private static void goToRiver(IntegratedServer server) {
+	private static void photograph(Minecraft client, String name) {
+		Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(),
+				message -> LivingSeasons.LOGGER.info(message.getString()));
+	}
+
+	private void goToRiver(IntegratedServer server) {
 		ServerLevel level = server.overworld();
 		GameRules rules = level.getGameRules();
 		rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);
 		level.setDayTime(3500L);
 		ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-		player.getAbilities().flying = true;
-		player.onUpdateAbilities();
+		player.setGameMode(GameType.SPECTATOR);
 		BlockPos forest = find(level, player.blockPosition(), biome -> biome.is(Biomes.FOREST));
 		BlockPos river = find(level, forest, biome -> biome.is(Biomes.RIVER));
 		BlockPos bank = find(level, river, biome -> biome.is(Biomes.FOREST));
-		level.getChunk(river);
-		int y = Math.max(63, level.getHeight(Heightmap.Types.MOTION_BLOCKING, river.getX(), river.getZ())) + 22;
-		float yaw = (float) Math.toDegrees(Math.atan2(-(bank.getX() - river.getX()), bank.getZ() - river.getZ()));
-		player.teleportTo(level, river.getX() + 0.5, y, river.getZ() + 0.5, yaw, 28.0F);
+		yaw = (float) Math.toDegrees(Math.atan2(-(bank.getX() - river.getX()), bank.getZ() - river.getZ()));
+		wide = above(level, river, 24);
+		close = above(level, bank, 3);
+		look(server, wide, 28.0F);
+	}
+
+	private static BlockPos above(ServerLevel level, BlockPos pos, int height) {
+		level.getChunk(pos);
+		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+		return new BlockPos(pos.getX(), Math.max(63, ground) + height, pos.getZ());
+	}
+
+	private void look(IntegratedServer server, BlockPos from, float pitch) {
+		server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(),
+				from.getX() + 0.5, from.getY(), from.getZ() + 0.5, yaw, pitch);
 	}
 
 	private static BlockPos find(ServerLevel level, BlockPos from, Predicate<Holder<Biome>> wanted) {
