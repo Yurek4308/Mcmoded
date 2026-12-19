@@ -41,7 +41,6 @@ jobs:
           mkdir -p build/smoke
           printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nsoundCategory_master:0.0\n' > build/smoke/options.txt
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
-          cat smoke.log >> build.log
           grep -q 'SMOKE OK' smoke.log
           ! grep -E '(WARN|ERROR).*livingseasons:' smoke.log
           grep -o 'SMOKE .*' smoke.log | split -l 8 - notes_
@@ -49,7 +48,8 @@ jobs:
       - name: Show errors on the run page
         if: failure()
         run: |
-          { grep -E -A3 'error: |Caused by|went wrong|SMOKE|failed!|Exception: |expected .* but found' build.log | grep -vE '^\s+at org.gradle|^--' || tail -n 40 build.log; } \
+          if [ -f smoke.log ]; then mv smoke.log build.log; fi
+          { grep -E -A8 'error: |Caused by|went wrong|SMOKE|Crash|failed!|Exception: |expected .* but found' build.log | grep -vE '^\s+at org.gradle|^--' || tail -n 40 build.log; } \
             | head -c 12000 | split -l 18 - part_
           for part in part_*; do
             echo "::error title=Build log::$(sed 's/%/%25/g' "$part" | awk '{printf "%s%%0A", $0}')"
