@@ -14,6 +14,7 @@ import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Wildfires;
 import io.github.yurek4308.livingseasons.client.ShaderSupport;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;

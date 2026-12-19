@@ -20,6 +20,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Build the mod
+        id: build
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -27,13 +28,14 @@ jobs:
       - name: Run in-game tests
         run: |
           set -o pipefail
-          ./gradlew runGametest --stacktrace 2>&1 | tee -a build.log
+          ./gradlew runGametest --stacktrace 2>&1 | tee test.log
       - name: Count the tests that ran
         run: |
           count=$(grep -o '<testcase' build/gametest-report.xml | wc -l)
           echo "::notice title=Tests::In-game tests passed: $count"
           test "$count" -gt 0
       - name: Photograph every season in the game
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 30
         run: |
           set -o pipefail
@@ -47,6 +49,7 @@ jobs:
           grep -o 'SMOKE .*' smoke.log | split -l 8 - notes_
           for part in notes_*; do echo "::notice title=Scenes::$(awk '{printf "%s%%0A", $0}' "$part")"; done
       - name: Photograph the seasons with a shader pack
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 25
         run: |
@@ -68,7 +71,8 @@ jobs:
       - name: Show errors on the run page
         if: failure()
         run: |
-          if [ -f smoke.log ]; then mv smoke.log build.log; fi
+          if [ -f test.log ]; then cat test.log > build.log; fi
+          if [ -f smoke.log ] && ! grep -q 'SMOKE OK' smoke.log; then cat smoke.log >> build.log; fi
           { grep -E -A8 'error: |Caused by|went wrong|SMOKE|Crash|failed!|Exception: |expected .* but found' build.log | grep -vE '^\s+at org.gradle|^--' || tail -n 40 build.log; } \
             | grep -viE 'flite|narrator|text2speech|mods.toml' | cut -c1-220 | tail -n 90 | split -l 18 - part_
           for part in part_*; do
@@ -80,6 +84,14 @@ jobs:
           path: |
             build/libs/*.jar
             build/smoke/screenshots/*.png
+      - name: Show the pictures of unfinished work
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/v') && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete preview --cleanup-tag --yes || true
+          gh release create preview --prerelease --target "$GITHUB_SHA" --title "Preview" --notes "Pictures from the automatic build of unfinished work. Please use the latest release instead."
+          gh release upload preview build/smoke/screenshots/*.png --clobber
       - name: Publish the jar
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
