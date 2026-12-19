@@ -50,7 +50,7 @@ jobs:
         run: |
           if [ -f smoke.log ]; then mv smoke.log build.log; fi
           { grep -E -A8 'error: |Caused by|went wrong|SMOKE|Crash|failed!|Exception: |expected .* but found' build.log | grep -vE '^\s+at org.gradle|^--' || tail -n 40 build.log; } \
-            | head -c 12000 | split -l 18 - part_
+            | grep -viE 'flite|narrator|text2speech|mods.toml' | cut -c1-220 | tail -n 90 | split -l 18 - part_
           for part in part_*; do
             echo "::error title=Build log::$(sed 's/%/%25/g' "$part" | awk '{printf "%s%%0A", $0}')"
           done
