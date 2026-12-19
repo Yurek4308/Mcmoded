@@ -33,10 +33,10 @@ final class SeasonColors {
 	 * of the light, so these are bright. One row for each {@link LeafKind}, without the summer green at the start.
 	 */
 	private static final int[][] TURNING = {
-			{0xB9BE4C, 0xEFC546, 0xF2A844, 0xE8923E},
-			{0xC6CC52, 0xF2D650, 0xF7DA54, 0xEFCB4C},
-			{0xCBB24A, 0xEFA048, 0xE86E42, 0xDA563C},
-			{0xB6B04C, 0xDCAC50, 0xCF914A, 0xBE8044}
+			{0xCBC348, 0xF4C63E, 0xF4A63C, 0xEA8E38},
+			{0xD2CE4C, 0xF6D848, 0xFADC4C, 0xF2CC46},
+			{0xD8B448, 0xF29E42, 0xEC6A3E, 0xDE5038},
+			{0xC2B24A, 0xE0AC4A, 0xD49044, 0xC27E3E}
 	};
 	private static final float[] TURNING_AT = {0.0F, 0.2F, 0.5F, 0.78F, 1.0F};
 	/** Painted textures are lighter than grey ones and would glow in the same colours. */
