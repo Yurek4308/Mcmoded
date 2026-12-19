@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "livingseasons_smoke",
+  "version": "1.0.0",
+  "name": "Living Seasons screenshot run",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.yurek4308.livingseasons.smoke.SmokeRun"]
+  },
+  "depends": { "livingseasons": "*" }
+}

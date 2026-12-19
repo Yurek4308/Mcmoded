@@ -26,6 +26,10 @@ sourceSets {
 		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
 		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
 	}
+	smoke {
+		compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output + sourceSets.main.output
+		runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output + sourceSets.main.output
+	}
 }
 
 loom {
@@ -33,8 +37,18 @@ loom {
 		livingseasons_gametest {
 			sourceSet sourceSets.gametest
 		}
+		livingseasons_smoke {
+			sourceSet sourceSets.smoke
+		}
 	}
 	runs {
+		// Opens the game, photographs every season and closes it.
+		smoke {
+			client()
+			name 'Season Screenshots'
+			source sourceSets.smoke
+			runDir 'build/smoke'
+		}
 		gametest {
 			server()
 			name 'Game Test'

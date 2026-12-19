@@ -11,10 +11,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -28,6 +28,23 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew runGametest --stacktrace 2>&1 | tee -a build.log
+      - name: Count the tests that ran
+        run: |
+          count=$(grep -o '<testcase' build/gametest-report.xml | wc -l)
+          echo "::notice title=Tests::In-game tests passed: $count"
+          test "$count" -gt 0
+      - name: Photograph every season in the game
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p build/smoke
+          printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nsoundCategory_master:0.0\n' > build/smoke/options.txt
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
+          cat smoke.log >> build.log
+          grep -q 'SMOKE OK' smoke.log
+          ! grep -E '(WARN|ERROR).*livingseasons:' smoke.log
+          echo "::notice title=Colours::$(grep -o 'SMOKE .* leaves .*' smoke.log | paste -sd ';')"
       - name: Show errors on the run page
         if: failure()
         run: |
@@ -39,7 +56,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: living-seasons
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            build/smoke/screenshots/*.png
       - name: Publish the jar
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
@@ -53,3 +72,4 @@ jobs:
           else
             gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --title "Living Seasons ${version%%+*}" --notes-file CHANGELOG.md
           fi
+          gh release upload "$tag" build/smoke/screenshots/*.png --clobber
