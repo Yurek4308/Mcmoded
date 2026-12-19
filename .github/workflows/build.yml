@@ -49,7 +49,7 @@ jobs:
       - name: Show errors on the run page
         if: failure()
         run: |
-          { grep -E -A3 'error: |Caused by|went wrong|Exception|failed!|expected .* but found' build.log || tail -n 40 build.log; } \
+          { grep -E -A3 'error: |Caused by|went wrong|SMOKE|failed!|Exception: |expected .* but found' build.log | grep -vE '^\s+at org.gradle|^--' || tail -n 40 build.log; } \
             | head -c 12000 | split -l 18 - part_
           for part in part_*; do
             echo "::error title=Build log::$(sed 's/%/%25/g' "$part" | awk '{printf "%s%%0A", $0}')"

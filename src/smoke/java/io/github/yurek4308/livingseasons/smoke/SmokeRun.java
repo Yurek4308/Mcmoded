@@ -48,6 +48,8 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 
+	private volatile BlockPos valley = BlockPos.ZERO;
+
 	private final List<Scene> scenes = List.of(
 			new Scene("loading", 500, VALLEY, false, level -> {
 				Site.buildValley(level, valley);
@@ -91,7 +93,6 @@ public final class SmokeRun implements ClientModInitializer {
 					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }));
 
-	private BlockPos valley = BlockPos.ZERO;
 	private boolean started;
 	private int scene = -1;
 	private int step;
