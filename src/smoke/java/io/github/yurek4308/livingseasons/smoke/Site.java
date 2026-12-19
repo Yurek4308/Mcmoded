@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Site {
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 	static final int GROUND = 62;
+	private static final String[] KINDS = {"oak", "spruce", "fancy_oak", "birch", "cherry", "oak", "spruce", "acacia"};
 
 	private Site() {
 	}
@@ -51,7 +52,7 @@ final class Site {
 		}
 		int[][] trees = {{-12, 3}, {-14, 11}, {-9, 14}, {11, 9}, {16, 13}, {2, 15}, {-20, -4}, {-20, 6}, {22, 4}, {-26, 14}, {9, 18}};
 		for (int i = 0; i < trees.length; i++) {
-			command(server, "place feature minecraft:%s %d %d %d", i % 4 == 3 ? "birch" : i % 4 == 2 ? "fancy_oak" : "oak",
+			command(server, "place feature minecraft:%s %d %d %d", KINDS[i % KINDS.length],
 					center.getX() + trees[i][0], GROUND + 1, center.getZ() + trees[i][1]);
 		}
 		for (int i = 0; i < 160; i++) {

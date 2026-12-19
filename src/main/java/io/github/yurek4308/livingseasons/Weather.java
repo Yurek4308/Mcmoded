@@ -1,0 +1,89 @@
+package io.github.yurek4308.livingseasons;
+
+import net.minecraft.network.chat.Component;
+
+/** Kinds of weather. Each comes in any strength, from barely noticeable to dreadful. */
+public enum Weather {
+	CLEAR("clear", false, 8000, 20000, 0.0F, 0.15F),
+	WINDY("windy", false, 4000, 10000, 0.35F, 1.0F),
+	FOG("fog", false, 3000, 8000, 0.0F, 0.05F),
+	HEATWAVE("heatwave", false, 8000, 18000, 0.0F, 0.1F),
+	DRIZZLE("drizzle", true, 4000, 12000, 0.05F, 0.2F),
+	RAIN("rain", true, 4000, 12000, 0.1F, 0.45F),
+	DOWNPOUR("downpour", true, 2400, 6000, 0.3F, 0.7F),
+	THUNDERSTORM("thunderstorm", true, 3000, 8000, 0.4F, 0.9F),
+	HAIL("hail", true, 1200, 3000, 0.3F, 0.7F),
+	SNOWFALL("snowfall", true, 4000, 14000, 0.05F, 0.5F),
+	BLIZZARD("blizzard", true, 2400, 7000, 0.8F, 1.0F);
+
+	public final String id;
+	/** Whether rain or snow falls. */
+	public final boolean wet;
+	final int shortest;
+	final int longest;
+	private final float calmWind;
+	private final float strongWind;
+
+	Weather(String id, boolean wet, int shortest, int longest, float calmWind, float strongWind) {
+		this.id = id;
+		this.wet = wet;
+		this.shortest = shortest;
+		this.longest = longest;
+		this.calmWind = calmWind;
+		this.strongWind = strongWind;
+	}
+
+	/** How hard the wind blows, 0 to 1. */
+	float windAt(float severity) {
+		return calmWind + (strongWind - calmWind) * severity;
+	}
+
+	/** How thick rain or snow looks, 0 to 1. Never so thin that the game calls it dry. */
+	public float density(float severity) {
+		return switch (this) {
+			case DRIZZLE -> 0.3F + 0.2F * severity;
+			case HAIL -> 0.45F + 0.3F * severity;
+			case RAIN, SNOWFALL -> 0.45F + 0.5F * severity;
+			default -> 1.0F;
+		};
+	}
+
+	public boolean needsWinter() {
+		return this == SNOWFALL || this == BLIZZARD;
+	}
+
+	boolean isDangerous(float severity) {
+		return switch (this) {
+			case BLIZZARD, THUNDERSTORM -> true;
+			case HAIL -> severity >= 0.25F;
+			case DOWNPOUR, WINDY, HEATWAVE -> severity >= 0.6F;
+			default -> false;
+		};
+	}
+
+	/** For example "severe hail". */
+	public Component describe(float severity) {
+		return Component.translatable("livingseasons.weather." + id,
+				Component.translatable("livingseasons.severity." + Severity.of(severity).id));
+	}
+
+	/** Named steps of strength, for commands and messages. */
+	public enum Severity {
+		LIGHT("light", 0.1F),
+		MODERATE("moderate", 0.4F),
+		SEVERE("severe", 0.7F),
+		EXTREME("extreme", 1.0F);
+
+		public final String id;
+		public final float value;
+
+		Severity(String id, float value) {
+			this.id = id;
+			this.value = value;
+		}
+
+		static Severity of(float severity) {
+			return severity < 0.25F ? LIGHT : severity < 0.55F ? MODERATE : severity < 0.85F ? SEVERE : EXTREME;
+		}
+	}
+}

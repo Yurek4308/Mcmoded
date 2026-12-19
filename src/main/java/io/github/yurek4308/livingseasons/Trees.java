@@ -37,15 +37,19 @@ public final class Trees {
 		for (int y = crown; y >= Math.max(ground, crown - TALLEST_CROWN); y--) {
 			pos.set(x, y, z);
 			BlockState state = level.getBlockState(pos);
-			if (!(state.getBlock() instanceof LeavesBlock) || state.getValue(LeavesBlock.PERSISTENT)) {
+			if (!(state.getBlock() instanceof LeavesBlock) || !state.hasProperty(LeavesBlock.PERSISTENT)) {
+				continue;
+			}
+			boolean branches = state.getBlock() instanceof BareBranchesBlock;
+			if (!branches && state.getValue(LeavesBlock.PERSISTENT)) {
 				continue;
 			}
 			boolean bare = isBare(year, x, y, z);
 			Block target = null;
-			if (bare) {
-				target = SeasonBlocks.bareBranches().get(state.getBlock());
-			} else if (state.getBlock() instanceof BareBranchesBlock branches) {
-				target = branches.leaves();
+			if (bare && BareTrees.sheds(state.getBlock())) {
+				target = BareTrees.all().get(state.getBlock());
+			} else if (!bare && state.getBlock() instanceof BareBranchesBlock bareBlock) {
+				target = bareBlock.leaves();
 			}
 			if (target == null) {
 				continue;
@@ -54,9 +58,7 @@ public final class Trees {
 			if (bare && level.getBlockState(above).getBlock() instanceof SnowLayerBlock) {
 				level.removeBlock(above, false);
 			}
-			level.setBlock(pos, target.defaultBlockState()
-					.setValue(LeavesBlock.DISTANCE, state.getValue(LeavesBlock.DISTANCE))
-					.setValue(LeavesBlock.WATERLOGGED, state.getValue(LeavesBlock.WATERLOGGED)), QUIET);
+			replace(level, pos, state, target);
 			changes++;
 			if (bare && random.nextInt(3) != 0) {
 				fallen++;
@@ -68,6 +70,26 @@ public final class Trees {
 			}
 		}
 		return changes;
+	}
+
+	/** Swaps leaves and branches. Some mods measure the distance to the trunk their own way, so care is needed. */
+	private static void replace(ServerLevel level, BlockPos pos, BlockState old, Block target) {
+		BlockState state = target.defaultBlockState();
+		if (old.hasProperty(LeavesBlock.WATERLOGGED) && state.hasProperty(LeavesBlock.WATERLOGGED)) {
+			state = state.setValue(LeavesBlock.WATERLOGGED, old.getValue(LeavesBlock.WATERLOGGED));
+		}
+		boolean sameMeasure = old.hasProperty(LeavesBlock.DISTANCE) && state.hasProperty(LeavesBlock.DISTANCE);
+		if (sameMeasure) {
+			state = state.setValue(LeavesBlock.DISTANCE, old.getValue(LeavesBlock.DISTANCE));
+		}
+		if (target instanceof BareBranchesBlock) {
+			// Persistent branches never decay. That is right where the distance is unknown.
+			state = state.setValue(LeavesBlock.PERSISTENT, !sameMeasure);
+		}
+		level.setBlock(pos, state, QUIET);
+		if (!sameMeasure) {
+			level.scheduleTick(pos, target, 1);
+		}
 	}
 
 	/** Carries a handful of leaves with the wind until a wall stops them or the wind lets go. */
@@ -82,7 +104,7 @@ public final class Trees {
 		}
 		int height = groundHeight(level, px, pz);
 		boolean wall = false;
-		for (int i = 2 + random.nextInt(10); i > 0; i--) {
+		for (int i = 1 + random.nextInt(4 + Math.round(SeasonClock.windStrength() * 16.0F)); i > 0; i--) {
 			int nx = px + wind.getStepX();
 			int nz = pz + wind.getStepZ();
 			if (!Snow.isLoaded(level, nx, nz)) {

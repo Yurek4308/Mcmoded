@@ -11,16 +11,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Driving snow closes in on the view during a blizzard. */
+/** Driving snow, mist and heavy rain close in on the view. */
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
 	@Inject(method = "setupFog", at = @At("TAIL"))
-	private static void livingseasons$blizzardFog(Camera camera, FogRenderer.FogMode mode, float farPlane,
+	private static void livingseasons$weatherFog(Camera camera, FogRenderer.FogMode mode, float farPlane,
 			boolean thick, float partialTick, CallbackInfo ci) {
-		float strength = ClientWeather.blizzard(partialTick);
+		float strength = ClientWeather.fog(partialTick);
 		if (strength > 0.0F && camera.getFluidInCamera() == FogType.NONE) {
 			RenderSystem.setShaderFogStart(Mth.lerp(strength, RenderSystem.getShaderFogStart(), 2.0F));
-			RenderSystem.setShaderFogEnd(Mth.lerp(strength, RenderSystem.getShaderFogEnd(), 44.0F));
+			RenderSystem.setShaderFogEnd(Mth.lerp(strength, RenderSystem.getShaderFogEnd(), ClientWeather.fogDistance()));
 		}
 	}
 }

@@ -49,15 +49,13 @@ public final class SeasonBlocks {
 	public static final SimpleParticleType LEAF_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
 			LivingSeasons.id("autumn_leaf"), FabricParticleTypes.simple());
 
-	private static final Map<Block, BareBranchesBlock> BARE_BRANCHES = new LinkedHashMap<>();
+	/** A hailstone. */
+	public static final SimpleParticleType HAIL_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
+			LivingSeasons.id("hailstone"), FabricParticleTypes.simple());
+
 	private static final Map<Block, SnowyPlantBlock> SNOWY_PLANTS = new LinkedHashMap<>();
 
 	static {
-		for (Block leaves : new Block[] {Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.BIRCH_LEAVES}) {
-			String name = BuiltInRegistries.BLOCK.getKey(leaves).getPath().replace("_leaves", "_branches");
-			BARE_BRANCHES.put(leaves, register("bare_" + name,
-					new BareBranchesBlock(leaves, BlockBehaviour.Properties.ofFullCopy(leaves).noCollission())));
-		}
 		Block[] plants = {
 				Blocks.SHORT_GRASS, Blocks.FERN, Blocks.DANDELION, Blocks.POPPY, Blocks.BLUE_ORCHID,
 				Blocks.ALLIUM, Blocks.AZURE_BLUET, Blocks.RED_TULIP, Blocks.ORANGE_TULIP, Blocks.WHITE_TULIP,
@@ -78,17 +76,12 @@ public final class SeasonBlocks {
 		return Collections.unmodifiableMap(SNOWY_PLANTS);
 	}
 
-	/** Leaves that fall in autumn, each with the branches it leaves behind. */
-	public static Map<Block, BareBranchesBlock> bareBranches() {
-		return Collections.unmodifiableMap(BARE_BRANCHES);
-	}
-
 	private static <T extends Block> T register(String name, T block) {
 		return Registry.register(BuiltInRegistries.BLOCK, LivingSeasons.id(name), block);
 	}
 
 	static void init() {
-		// Loading the class registers the blocks.
+		BareTrees.init();
 		FlammableBlockRegistry.getDefaultInstance().add(LEAF_PILE, 60, 100);
 		CompostingChanceRegistry.INSTANCE.add(LEAF_PILE_ITEM, 0.3F);
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS)

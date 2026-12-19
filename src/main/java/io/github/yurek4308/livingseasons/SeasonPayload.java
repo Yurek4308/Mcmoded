@@ -5,14 +5,16 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Tells a client the current position in the year and the winter weather. */
-public record SeasonPayload(float year, boolean blizzard, int wind) implements CustomPacketPayload {
+/** Tells a client the current position in the year and the weather. */
+public record SeasonPayload(float year, int weather, float severity, int wind, float windStrength) implements CustomPacketPayload {
 	public static final Type<SeasonPayload> TYPE = new Type<>(LivingSeasons.id("season"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, SeasonPayload> CODEC =
 			StreamCodec.composite(
 					ByteBufCodecs.FLOAT, SeasonPayload::year,
-					ByteBufCodecs.BOOL, SeasonPayload::blizzard,
+					ByteBufCodecs.VAR_INT, SeasonPayload::weather,
+					ByteBufCodecs.FLOAT, SeasonPayload::severity,
 					ByteBufCodecs.VAR_INT, SeasonPayload::wind,
+					ByteBufCodecs.FLOAT, SeasonPayload::windStrength,
 					SeasonPayload::new);
 
 	@Override

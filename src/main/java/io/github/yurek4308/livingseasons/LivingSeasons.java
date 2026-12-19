@@ -32,7 +32,7 @@ public final class LivingSeasons implements ModInitializer {
 	public static final String MOD_ID = "livingseasons";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	private static final int SYNC_INTERVAL = 100;
+	private static final int SYNC_INTERVAL = 40;
 	private static final int FIRST_SNOWFALL_TICKS = 12000;
 
 	public static ResourceLocation id(String path) {
@@ -66,9 +66,10 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonData data = SeasonData.get(overworld);
 		Season before = Season.at(data.year());
 		data.advance(overworld.getDayTime(), SeasonConfig.get().daysPerSeason);
-		boolean wasBlizzard = data.blizzard() > 0;
+		Weather weatherBefore = data.weather();
 		if (overworld.tickRateManager().runsNormally()) {
-			Storms.tick(overworld, data);
+			WeatherSystem.tick(overworld, data);
+			Climate.tick(overworld);
 			Wildfires.tick(overworld);
 			Avalanche.tickAll(overworld);
 		}
@@ -76,7 +77,7 @@ public final class LivingSeasons implements ModInitializer {
 
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));
-		} else if (wasBlizzard != data.blizzard() > 0 || server.getTickCount() % SYNC_INTERVAL == 0) {
+		} else if (weatherBefore != data.weather() || server.getTickCount() % SYNC_INTERVAL == 0) {
 			syncAll(server);
 		}
 	}
@@ -97,7 +98,7 @@ public final class LivingSeasons implements ModInitializer {
 
 	private static void publish(SeasonData data) {
 		SeasonClock.setYear(data.year());
-		SeasonClock.setWeather(data.blizzard() > 0, data.wind());
+		SeasonClock.setWeather(data.weather(), data.severity(), data.wind(), data.windStrength());
 	}
 
 	/** A torch, lantern or campfire melts its own place into the snow. */
@@ -115,7 +116,12 @@ public final class LivingSeasons implements ModInitializer {
 
 	private static void startSeason(MinecraftServer server, Season season) {
 		if (season == Season.WINTER) {
-			server.overworld().setWeatherParameters(0, FIRST_SNOWFALL_TICKS, true, false);
+			if (SeasonConfig.get().weather) {
+				WeatherSystem.start(server.overworld(), SeasonData.get(server.overworld()), Weather.SNOWFALL, 0.5F, FIRST_SNOWFALL_TICKS);
+				publish(SeasonData.get(server.overworld()));
+			} else {
+				server.overworld().setWeatherParameters(0, FIRST_SNOWFALL_TICKS, true, false);
+			}
 		}
 		syncAll(server);
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -133,8 +139,8 @@ public final class LivingSeasons implements ModInitializer {
 
 	private static void sync(ServerPlayer player) {
 		if (ServerPlayNetworking.canSend(player, SeasonPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new SeasonPayload(SeasonClock.year(), SeasonClock.isBlizzard(),
-					SeasonClock.wind().get2DDataValue()));
+			ServerPlayNetworking.send(player, new SeasonPayload(SeasonClock.year(), SeasonClock.weather().ordinal(),
+					SeasonClock.severity(), SeasonClock.wind().get2DDataValue(), SeasonClock.windStrength()));
 		}
 	}
 }

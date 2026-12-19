@@ -1,86 +1,131 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.Weather;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** What a player sees and hears of the weather: falling leaves and blizzards. */
+/** What a player sees and hears of the weather: falling leaves, hail, mist and storms. */
 public final class ClientWeather {
 	private static final int LEAF_TRIES = 90;
 	private static final int LEAF_RADIUS = 20;
 	private static final int HOWL_INTERVAL = 160;
 
-	private static float blizzard;
-	private static float previousBlizzard;
+	private static float fog;
+	private static float previousFog;
+	private static float fogDistance = 60.0F;
 
 	private ClientWeather() {
 	}
 
 	static void reset() {
-		blizzard = 0.0F;
-		previousBlizzard = 0.0F;
+		fog = 0.0F;
+		previousFog = 0.0F;
 	}
 
-	/** How thick the driving snow is, 0 to 1. */
-	public static float blizzard(float partialTick) {
-		return Mth.lerp(partialTick, previousBlizzard, blizzard);
+	/** How far the weather has closed in on the view, 0 to 1. */
+	public static float fog(float partialTick) {
+		return Mth.lerp(partialTick, previousFog, fog);
+	}
+
+	/** How far one can see through it, in blocks. */
+	public static float fogDistance() {
+		return fogDistance;
 	}
 
 	static void tick(Minecraft client, ClientLevel level) {
 		RandomSource random = level.getRandom();
 		BlockPos eye = client.gameRenderer.getMainCamera().getBlockPosition();
+		boolean here = level.dimension() == Level.OVERWORLD && SeasonClock.isRunning();
 		boolean outside = level.getHeight(Heightmap.Types.MOTION_BLOCKING, eye.getX(), eye.getZ()) <= eye.getY() + 1;
-		boolean storm = level.dimension() == Level.OVERWORLD && SeasonClock.isBlizzard()
-				&& SeasonClock.isCold(level.getBiome(eye).value(), eye);
+		Weather weather = here ? SeasonClock.weather() : Weather.CLEAR;
+		float severity = SeasonClock.severity();
+		if (weather == Weather.BLIZZARD && !SeasonClock.isCold(level.getBiome(eye).value(), eye)) {
+			weather = Weather.CLEAR;
+		}
 
-		previousBlizzard = blizzard;
-		blizzard = Mth.approach(blizzard, storm ? (outside ? 1.0F : 0.35F) : 0.0F, 0.02F);
-		if (storm) {
-			if (outside) {
-				blowSnow(level, eye, random);
-			}
-			if (level.getGameTime() % HOWL_INTERVAL == 0L) {
-				level.playLocalSound(eye, SoundEvents.ELYTRA_FLYING, SoundSource.WEATHER,
-						outside ? 0.35F : 0.1F, 0.5F + random.nextFloat() * 0.2F, false);
-			}
+		float wanted = switch (weather) {
+			case BLIZZARD, FOG -> outside ? 1.0F : 0.35F;
+			case DOWNPOUR, THUNDERSTORM, HAIL, SNOWFALL -> outside ? 0.5F * severity : 0.15F * severity;
+			default -> 0.0F;
+		};
+		float distance = switch (weather) {
+			case BLIZZARD -> 60.0F - 32.0F * severity;
+			case FOG -> 110.0F - 85.0F * severity;
+			default -> 90.0F;
+		};
+		previousFog = fog;
+		fog = Mth.approach(fog, wanted, 0.01F);
+		if (wanted > 0.0F) {
+			fogDistance = Mth.approach(fogDistance, distance, 1.0F);
+		}
+
+		float wind = here ? SeasonClock.windStrength() : 0.0F;
+		if (weather == Weather.BLIZZARD && outside) {
+			blow(level, eye, random, ParticleTypes.SNOWFLAKE, 8 + Math.round(14.0F * severity), 0.4 + 0.5 * wind);
+		}
+		if (weather == Weather.HAIL && level.isRaining()) {
+			hail(level, eye, random, 10 + Math.round(50.0F * severity));
+		}
+		if (wind > 0.4F && level.getGameTime() % HOWL_INTERVAL == 0L) {
+			level.playLocalSound(eye, SoundEvents.ELYTRA_FLYING, SoundSource.WEATHER,
+					(outside ? 0.4F : 0.1F) * wind, 0.5F + 0.3F * wind, false);
+		}
+		if (outside && wind > 0.85F && client.player != null && !client.player.isCrouching() && !client.player.isPassenger()
+				&& !client.player.getAbilities().flying && !client.player.isInWater()) {
+			// A full storm leans on you.
+			Direction direction = SeasonClock.wind();
+			client.player.push(direction.getStepX() * 0.008, 0.0, direction.getStepZ() * 0.008);
 		}
 		float year = SeasonClock.year();
-		if (level.dimension() == Level.OVERWORLD && year > 2.15F && year < 3.0F) {
-			dropLeaves(level, eye, random);
+		if (here && year > 2.15F && year < 3.0F) {
+			dropLeaves(level, eye, random, wind);
 		}
 	}
 
-	private static void blowSnow(ClientLevel level, BlockPos eye, RandomSource random) {
+	private static void blow(ClientLevel level, BlockPos eye, RandomSource random, ParticleOptions particle, int count, double speed) {
 		Direction wind = SeasonClock.wind();
-		for (int i = 0; i < 14; i++) {
+		for (int i = 0; i < count; i++) {
 			double x = eye.getX() + (random.nextDouble() - 0.5) * 24.0 - wind.getStepX() * 5.0;
 			double y = eye.getY() + (random.nextDouble() - 0.4) * 10.0;
 			double z = eye.getZ() + (random.nextDouble() - 0.5) * 24.0 - wind.getStepZ() * 5.0;
 			if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)) <= y) {
-				level.addParticle(ParticleTypes.SNOWFLAKE, x, y, z, wind.getStepX() * 0.7, -0.05, wind.getStepZ() * 0.7);
+				level.addParticle(particle, x, y, z, wind.getStepX() * speed, -0.05, wind.getStepZ() * speed);
 			}
 		}
 	}
 
-	private static void dropLeaves(ClientLevel level, BlockPos eye, RandomSource random) {
+	private static void hail(ClientLevel level, BlockPos eye, RandomSource random, int count) {
+		for (int i = 0; i < count; i++) {
+			double x = eye.getX() + (random.nextDouble() - 0.5) * 36.0;
+			double z = eye.getZ() + (random.nextDouble() - 0.5) * 36.0;
+			double y = eye.getY() + 8.0 + random.nextDouble() * 8.0;
+			if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)) <= y) {
+				level.addParticle(SeasonBlocks.HAIL_PARTICLE, x, y, z, 0.0, 0.0, 0.0);
+			}
+		}
+	}
+
+	private static void dropLeaves(ClientLevel level, BlockPos eye, RandomSource random, float wind) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (int i = 0; i < LEAF_TRIES; i++) {
+		int tries = Math.round(LEAF_TRIES * (0.5F + 2.0F * wind));
+		for (int i = 0; i < tries; i++) {
 			pos.set(eye.getX() + random.nextInt(LEAF_RADIUS * 2 + 1) - LEAF_RADIUS,
 					eye.getY() + random.nextInt(LEAF_RADIUS + 1) - LEAF_RADIUS / 4,
 					eye.getZ() + random.nextInt(LEAF_RADIUS * 2 + 1) - LEAF_RADIUS);
-			BlockState state = level.getBlockState(pos);
-			if (SeasonBlocks.bareBranches().containsKey(state.getBlock()) && level.getBlockState(pos.move(Direction.DOWN)).isAir()) {
+			if (BareTrees.sheds(level.getBlockState(pos).getBlock()) && level.getBlockState(pos.move(Direction.DOWN)).isAir()) {
 				level.addParticle(SeasonBlocks.LEAF_PARTICLE, pos.getX() + random.nextDouble(), pos.getY() + 0.95,
 						pos.getZ() + random.nextDouble(), 0.0, 0.0, 0.0);
 			}

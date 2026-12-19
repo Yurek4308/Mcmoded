@@ -8,6 +8,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Settings from config/livingseasons.json. */
 public final class SeasonConfig {
@@ -25,8 +27,18 @@ public final class SeasonConfig {
 	public boolean winterStopsGrowth = true;
 	/** Leaves fall in autumn and grow back in spring. */
 	public boolean fallingLeaves = true;
-	/** Blizzards freeze players who stay outside. */
-	public boolean blizzards = true;
+	/** Seasonal weather with fog, hail, heat waves and blizzards. Switch off to keep vanilla weather. */
+	public boolean weather = true;
+	/** Blizzards and icy water freeze players who are far from a fire. */
+	public boolean freezingPlayers = true;
+	/** Hail hurts everyone without a roof. */
+	public boolean hailHurts = true;
+	/** Heavy hail also smashes glass. */
+	public boolean hailBreaksGlass = false;
+	/** Leaves that should never fall, such as "somemod:strange_leaves". */
+	public List<String> evergreenLeaves = new ArrayList<>();
+	/** Leaves that should fall in autumn even though the mod thinks otherwise. */
+	public List<String> deciduousLeaves = new ArrayList<>();
 	/** Wind moves snow into drifts behind houses and hills. */
 	public boolean wind = true;
 	/** A snowball or an explosion can bring down a snowy slope. */
@@ -61,6 +73,12 @@ public final class SeasonConfig {
 		}
 		instance.daysPerSeason = Math.clamp(instance.daysPerSeason, 0.05, 1000.0);
 		instance.maxSnowLayers = Math.clamp(instance.maxSnowLayers, 1, 8);
+		if (instance.evergreenLeaves == null) {
+			instance.evergreenLeaves = new ArrayList<>();
+		}
+		if (instance.deciduousLeaves == null) {
+			instance.deciduousLeaves = new ArrayList<>();
+		}
 		instance.wildfireSize = Math.clamp(instance.wildfireSize, 0, 100000);
 		instance.changeSpeed = Math.clamp(instance.changeSpeed, 0.0, 20.0);
 	}

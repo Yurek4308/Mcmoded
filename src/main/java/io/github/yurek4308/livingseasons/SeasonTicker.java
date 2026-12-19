@@ -5,12 +5,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -68,7 +70,7 @@ public final class SeasonTicker {
 			}
 			return 0;
 		}
-		if (level.getBrightness(LightLayer.BLOCK, Snow.top(level, x, z)) >= Storms.WARM_LIGHT) {
+		if (Climate.warmth(level, Snow.top(level, x, z)) >= Climate.MELTING) {
 			return Snow.remove(level, x, z, 1);
 		}
 		if (below.is(Blocks.WATER)) {
@@ -88,7 +90,7 @@ public final class SeasonTicker {
 		if (Roofs.isSteep(below)) {
 			return snowing && random.nextInt(2) == 0 ? Roofs.addLayer(level, pos) : 0;
 		}
-		if (settled && snowing && SeasonConfig.get().wind && random.nextInt(SeasonClock.isBlizzard() ? 2 : 5) == 0) {
+		if (settled && SeasonConfig.get().wind && random.nextFloat() < SeasonClock.windStrength() * 0.6F) {
 			int moved = Wind.drift(level, x, z);
 			if (moved > 0) {
 				return moved;
@@ -99,7 +101,10 @@ public final class SeasonTicker {
 			return Snow.add(level, x, z, 1, 1, false);
 		}
 		int max = SeasonConfig.get().maxSnowLayers;
-		if (depth < (snowing ? max : Math.min(CLEAR_WEATHER_LAYERS, max)) && random.nextInt(4) == 0) {
+		// Light snow leaves a dusting, heavy snow buries everything.
+		float heaviness = SeasonClock.weather() == Weather.BLIZZARD ? 1.0F : 0.3F + 0.7F * SeasonClock.severity();
+		int limit = snowing ? Math.max(CLEAR_WEATHER_LAYERS, Math.round(max * heaviness)) : CLEAR_WEATHER_LAYERS;
+		if (depth < Math.min(limit, max) && random.nextFloat() < 0.15F + 0.35F * heaviness) {
 			BlockPos target = Snow.settle(level, x, z);
 			return Snow.add(level, target.getX(), target.getZ(), 1, max, false);
 		}
@@ -110,6 +115,9 @@ public final class SeasonTicker {
 		int x = pos.getX();
 		int z = pos.getZ();
 		if (Snow.depth(level, x, z) > 0) {
+			if (Climate.isChilled(level.getBlockState(pos.below()))) {
+				return 0;
+			}
 			return random.nextFloat() < meltChance(level, Snow.top(level, x, z)) ? Snow.remove(level, x, z, 1) : 0;
 		}
 		BlockState state = level.getBlockState(pos);
@@ -130,7 +138,31 @@ public final class SeasonTicker {
 		if (below.is(SeasonBlocks.SCORCHED_EARTH)) {
 			return regrow(level, pos, state, random);
 		}
+		if (SeasonClock.weather() == Weather.HAIL && level.isRaining() && SeasonClock.severity() >= 0.5F) {
+			int broken = batter(level, pos, state, below, random);
+			if (broken > 0) {
+				return broken;
+			}
+		}
 		return Floods.tickColumn(level, pos, biome, random);
+	}
+
+	/** Heavy hail beats down crops, and glass where the settings allow it. */
+	private static int batter(ServerLevel level, BlockPos pos, BlockState state, BlockState below, RandomSource random) {
+		if (state.getBlock() instanceof CropBlock crop && random.nextFloat() < SeasonClock.severity() * 0.5F) {
+			int age = crop.getAge(state);
+			if (age == 0) {
+				return 0;
+			}
+			level.setBlockAndUpdate(pos, crop.getStateForAge(age - 1));
+			return 1;
+		}
+		if (SeasonConfig.get().hailBreaksGlass && SeasonClock.severity() >= 0.8F && random.nextInt(20) == 0
+				&& below.getSoundType() == SoundType.GLASS && !below.is(BlockTags.ICE)) {
+			level.destroyBlock(pos.below(), false);
+			return 1;
+		}
+		return 0;
 	}
 
 	/** Burnt ground turns green again in spring, and now and then a tree takes root in the ashes. */

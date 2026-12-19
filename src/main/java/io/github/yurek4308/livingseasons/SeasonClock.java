@@ -23,7 +23,9 @@ public final class SeasonClock {
 	private static final float WINTER_COOLING = 0.95F;
 
 	private static volatile float year = OFF;
-	private static volatile boolean blizzard;
+	private static volatile Weather weather = Weather.CLEAR;
+	private static volatile float severity;
+	private static volatile float windStrength;
 	private static volatile Direction wind = Direction.EAST;
 
 	private SeasonClock() {
@@ -37,8 +39,18 @@ public final class SeasonClock {
 		year = value;
 	}
 
-	public static boolean isBlizzard() {
-		return blizzard;
+	public static Weather weather() {
+		return weather;
+	}
+
+	/** How bad the weather is, from 0 for barely noticeable to 1 for dreadful. */
+	public static float severity() {
+		return severity;
+	}
+
+	/** From 0 for a calm to 1 for a storm. */
+	public static float windStrength() {
+		return windStrength;
 	}
 
 	/** Where the wind blows to. */
@@ -46,15 +58,18 @@ public final class SeasonClock {
 		return wind;
 	}
 
-	public static void setWeather(boolean blizzardNow, Direction windNow) {
-		blizzard = blizzardNow;
+	public static void setWeather(Weather weatherNow, float severityNow, Direction windNow, float strength) {
+		weather = weatherNow;
+		severity = severityNow;
 		wind = windNow;
+		windStrength = strength;
 	}
 
 	/** Back to a world without seasons. */
 	public static void stop() {
 		year = OFF;
-		blizzard = false;
+		weather = Weather.CLEAR;
+		windStrength = 0.0F;
 	}
 
 	public static boolean isRunning() {

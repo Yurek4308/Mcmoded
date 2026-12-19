@@ -1,23 +1,31 @@
 package io.github.yurek4308.livingseasons.test;
 
 import io.github.yurek4308.livingseasons.Avalanche;
+import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Floods;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.RiverIceBlock;
 import io.github.yurek4308.livingseasons.Roofs;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonData;
 import io.github.yurek4308.livingseasons.SeasonTicker;
 import io.github.yurek4308.livingseasons.Snow;
+import io.github.yurek4308.livingseasons.Weather;
+import io.github.yurek4308.livingseasons.WeatherSystem;
 import io.github.yurek4308.livingseasons.Wildfires;
 import io.github.yurek4308.livingseasons.Wind;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -78,6 +86,10 @@ public final class SeasonTests implements FabricGameTest {
 		iceCracks(helper, level);
 		floodReachesTheFarm(helper, level);
 		grassFireStopsAtWater(helper, level);
+		everyTreeKnowsItsSeason(helper, level);
+		onlyRealFiresGiveWarmth(helper, level);
+		hailHurtsWithoutARoof(helper, level);
+		weatherFollowsCommands(helper, level);
 		helper.succeed();
 	}
 
@@ -89,7 +101,7 @@ public final class SeasonTests implements FabricGameTest {
 		helper.setBlock(hedge, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
 		LivingSeasons.changeYear(level.getServer(), WINTER);
 		run(helper, level, natural, hedge);
-		expect(helper, natural, SeasonBlocks.bareBranches().get(Blocks.OAK_LEAVES));
+		expect(helper, natural, BareTrees.all().get(Blocks.OAK_LEAVES));
 		expect(helper, hedge, Blocks.OAK_LEAVES);
 		LivingSeasons.changeYear(level.getServer(), SUMMER);
 		run(helper, level, natural, hedge);
@@ -152,7 +164,7 @@ public final class SeasonTests implements FabricGameTest {
 				level.setBlockAndUpdate(origin.offset(4, y, z), Blocks.STONE.defaultBlockState());
 			}
 		}
-		SeasonClock.setWeather(false, Direction.EAST);
+		SeasonClock.setWeather(Weather.WINDY, 1.0F, Direction.EAST, 1.0F);
 		BlockPos leeward = origin.offset(5, 0, 0);
 		Snow.add(level, origin.getX(), origin.getZ(), 6, 8, false);
 		for (int i = 0; i < 6; i++) {
@@ -243,6 +255,78 @@ public final class SeasonTests implements FabricGameTest {
 		expect(helper, new BlockPos(2, 1, 6), Blocks.GRASS_BLOCK);
 		expect(helper, new BlockPos(6, 2, 1), Blocks.OAK_PLANKS);
 		LivingSeasons.changeYear(level.getServer(), SUMMER);
+	}
+
+	private static void everyTreeKnowsItsSeason(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.GRASS_BLOCK);
+		for (Block leaves : new Block[] {Blocks.SPRUCE_LEAVES, Blocks.JUNGLE_LEAVES, Blocks.MANGROVE_LEAVES, Blocks.AZALEA_LEAVES}) {
+			helper.assertFalse(BareTrees.sheds(leaves), leaves + " should stay green");
+		}
+		for (Block leaves : new Block[] {Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.BIRCH_LEAVES, Blocks.CHERRY_LEAVES, Blocks.ACACIA_LEAVES}) {
+			helper.assertTrue(BareTrees.sheds(leaves), leaves + " should fall");
+		}
+		BlockPos spruce = new BlockPos(2, 4, 2);
+		BlockPos cherry = new BlockPos(5, 4, 5);
+		helper.setBlock(spruce, Blocks.SPRUCE_LEAVES);
+		helper.setBlock(cherry, Blocks.CHERRY_LEAVES);
+		LivingSeasons.changeYear(level.getServer(), WINTER);
+		run(helper, level, spruce, cherry);
+		expect(helper, spruce, Blocks.SPRUCE_LEAVES);
+		expect(helper, cherry, BareTrees.all().get(Blocks.CHERRY_LEAVES));
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		run(helper, level, spruce, cherry);
+		expect(helper, cherry, Blocks.CHERRY_LEAVES);
+	}
+
+	private static void onlyRealFiresGiveWarmth(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.STONE);
+		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos beside = new BlockPos(4, 2, 3);
+		for (Block warm : new Block[] {Blocks.CAMPFIRE, Blocks.TORCH, Blocks.LANTERN, Blocks.LAVA}) {
+			helper.setBlock(beside, warm);
+			helper.assertTrue(heatBeside(level, beside, helper) >= 6.0F, warm + " should be warm");
+		}
+		for (Block cold : new Block[] {Blocks.GLOWSTONE, Blocks.SEA_LANTERN, Blocks.REDSTONE_TORCH, Blocks.FURNACE}) {
+			helper.setBlock(beside, cold);
+			helper.assertTrue(heatBeside(level, beside, helper) == 0.0F, cold + " should not be warm");
+		}
+		helper.setBlock(beside, Blocks.AIR);
+		helper.assertTrue(Climate.warmth(level, here) == 0.0F, "empty space should not be warm");
+	}
+
+	private static float heatBeside(ServerLevel level, BlockPos pos, GameTestHelper helper) {
+		return Climate.heatOf(helper.getBlockState(pos));
+	}
+
+	private static void hailHurtsWithoutARoof(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.STONE);
+		Zombie outside = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+		Zombie inside = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
+		helper.setBlock(new BlockPos(5, 5, 5), Blocks.STONE);
+		float before = outside.getHealth();
+		helper.assertTrue(WeatherSystem.strike(level, outside, 1.0F), "hail should hurt outside");
+		helper.assertTrue(before - outside.getHealth() > 2.0F, "extreme hail should hurt badly");
+		helper.assertFalse(WeatherSystem.strike(level, inside, 1.0F), "a roof should protect from hail");
+		outside.discard();
+		inside.discard();
+	}
+
+	private static void weatherFollowsCommands(GameTestHelper helper, ServerLevel level) {
+		CommandSourceStack source = level.getServer().createCommandSourceStack().withSuppressedOutput();
+		for (Weather weather : Weather.values()) {
+			LivingSeasons.changeYear(level.getServer(), weather.needsWinter() ? WINTER : SUMMER);
+			for (Weather.Severity severity : Weather.Severity.values()) {
+				level.getServer().getCommands().performPrefixedCommand(source, "season weather " + weather.id + " " + severity.id + " 5");
+				SeasonData data = SeasonData.get(level);
+				helper.assertTrue(data.weather() == weather && data.severity() == severity.value, "the command should start " + weather.id);
+				helper.assertTrue(level.getLevelData().isRaining() == weather.wet, weather.id + " should decide about rain");
+				helper.assertTrue(weather.density(severity.value) > 0.2F, weather.id + " must count as rain in the game");
+			}
+		}
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		level.getServer().getCommands().performPrefixedCommand(source, "season weather blizzard");
+		helper.assertTrue(SeasonData.get(level).weather() != Weather.BLIZZARD, "no blizzards in summer");
+		level.getServer().getCommands().performPrefixedCommand(source, "season weather clear");
 	}
 
 	private static void clear(GameTestHelper helper, Block floor) {

@@ -44,9 +44,10 @@ final class LeafParticle extends TextureSheetParticle {
 			return;
 		}
 		Direction wind = SeasonClock.wind();
+		double blow = 0.015 + SeasonClock.windStrength() * 0.22;
 		double swing = Math.sin(age * 0.12 + sway) * 0.02;
-		xd = wind.getStepX() * 0.04 + swing;
-		zd = wind.getStepZ() * 0.04 + Math.cos(age * 0.1 + sway) * 0.02;
+		xd = wind.getStepX() * blow + swing;
+		zd = wind.getStepZ() * blow + Math.cos(age * 0.1 + sway) * 0.02;
 		yd = -0.05 - Math.abs(swing);
 		roll += spin;
 		move(xd, yd, zd);

@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -46,7 +47,13 @@ public final class Snow {
 	}
 
 	static int layers(BlockState state) {
-		return state.getBlock() instanceof SnowLayerBlock ? state.getValue(SnowLayerBlock.LAYERS) : 0;
+		return isSnow(state) ? state.getValue(SnowLayerBlock.LAYERS) : 0;
+	}
+
+	/** Snow layers of any kind, from the game or from another mod. */
+	public static boolean isSnow(BlockState state) {
+		return state.hasProperty(SnowLayerBlock.LAYERS)
+				&& (state.getBlock() instanceof SnowLayerBlock || state.is(BlockTags.SNOW));
 	}
 
 	public static int depth(ServerLevel level, int x, int z) {

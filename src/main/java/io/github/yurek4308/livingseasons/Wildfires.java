@@ -31,7 +31,7 @@ public final class Wildfires {
 
 	static void tick(ServerLevel level) {
 		if (level.getGameTime() % CHECK_INTERVAL != 0L || !SeasonConfig.get().wildfires || !isBurningWeather(level)
-				|| level.players().isEmpty() || level.getRandom().nextInt(STRIKE_ODDS) != 0) {
+				|| level.players().isEmpty() || level.getRandom().nextInt(SeasonClock.weather() == Weather.HEATWAVE ? STRIKE_ODDS / 4 : STRIKE_ODDS) != 0) {
 			return;
 		}
 		ServerPlayer player = level.players().get(level.getRandom().nextInt(level.players().size()));

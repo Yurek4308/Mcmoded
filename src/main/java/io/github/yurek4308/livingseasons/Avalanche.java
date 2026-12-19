@@ -29,14 +29,14 @@ import java.util.Map;
 public final class Avalanche {
 	private static final int LOOSE_DEPTH = 3;
 	private static final int MAX_RUNNING = 3;
-	private static final int MAX_COLUMNS = 1600;
-	private static final int CRACKS_PER_STEP = 45;
+	private static final int MAX_COLUMNS = 2400;
+	private static final int CRACKS_PER_STEP = 70;
 	private static final int MAX_STEPS = 400;
 	private static final int REACH = 72;
 	private static final int PILE = 44;
 	private static final int TOP_SPEED = 26;
 	/** Slower than this, the snow begins to settle. */
-	private static final int SETTLING_SPEED = 14;
+	private static final int SETTLING_SPEED = 18;
 
 	private static final List<Avalanche> RUNNING = new ArrayList<>();
 
@@ -184,7 +184,7 @@ public final class Avalanche {
 		if (drop >= 4) {
 			// Downhill: speed up and tear more snow loose.
 			int depth = Snow.depth(level, nx, nz);
-			if (depth >= LOOSE_DEPTH && flow.mass < 64) {
+			if (depth >= LOOSE_DEPTH && flow.mass < 160) {
 				flow.mass += Snow.remove(level, nx, nz, depth - 1);
 			}
 			join(next, nx, nz, new Flow(flow.mass, Math.min(TOP_SPEED, flow.momentum + 3), lowest));
@@ -199,7 +199,7 @@ public final class Avalanche {
 			return;
 		}
 		Direction direction = flow.direction;
-		if (random.nextInt(3) == 0) {
+		if (random.nextInt(6) == 0) {
 			direction = random.nextBoolean() ? direction.getClockWise() : direction.getCounterClockWise();
 		}
 		nx = x + direction.getStepX();

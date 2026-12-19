@@ -1,11 +1,15 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonPayload;
+import io.github.yurek4308.livingseasons.Weather;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
@@ -39,15 +43,19 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		for (Block snowy : SeasonBlocks.snowyPlants().values()) {
 			BlockRenderLayerMap.INSTANCE.putBlock(snowy, RenderType.cutout());
 		}
-		for (Block branches : SeasonBlocks.bareBranches().values()) {
+		for (Block branches : BareTrees.all().values()) {
 			BlockRenderLayerMap.INSTANCE.putBlock(branches, RenderType.cutoutMipped());
 		}
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.LEAF_PARTICLE, LeafParticle.Provider::new);
+		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.HAIL_PARTICLE, HailParticle.Provider::new);
+		ModelLoadingPlugin.register(BranchModels::load);
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeasonColors.adoptOtherMods());
 
 		ClientPlayNetworking.registerGlobalReceiver(SeasonPayload.TYPE,
 				(payload, context) -> context.client().execute(() -> {
 					SeasonClock.setYear(payload.year());
-					SeasonClock.setWeather(payload.blizzard(), Direction.from2DDataValue(payload.wind()));
+					SeasonClock.setWeather(Weather.values()[Math.floorMod(payload.weather(), Weather.values().length)],
+							payload.severity(), Direction.from2DDataValue(payload.wind()), payload.windStrength());
 				}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			SeasonClock.stop();

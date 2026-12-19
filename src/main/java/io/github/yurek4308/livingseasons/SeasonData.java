@@ -14,8 +14,11 @@ public final class SeasonData extends SavedData {
 	/** Position in the year, 0..4. A new world starts in the middle of summer. */
 	private double year = 1.5;
 	private long lastDayTime = -1L;
-	/** Ticks until the blizzard is over, 0 in calm weather. */
-	private int blizzard;
+	private Weather weather = Weather.CLEAR;
+	private float severity;
+	private int weatherTicks = 6000;
+	/** Set by command, or negative to let the weather decide. */
+	private float windOverride = -1.0F;
 	private Direction wind = Direction.EAST;
 
 	public static SeasonData get(ServerLevel overworld) {
@@ -26,7 +29,15 @@ public final class SeasonData extends SavedData {
 		SeasonData data = new SeasonData();
 		data.year = wrap(tag.getDouble("Year"));
 		data.lastDayTime = tag.getLong("LastDayTime");
-		data.blizzard = tag.getInt("Blizzard");
+		if (tag.contains("Weather")) {
+			for (Weather weather : Weather.values()) {
+				if (weather.id.equals(tag.getString("Weather"))) {
+					data.weather = weather;
+				}
+			}
+			data.severity = tag.getFloat("Severity");
+			data.weatherTicks = tag.getInt("WeatherTicks");
+		}
 		data.wind = Direction.from2DDataValue(tag.getInt("Wind"));
 		return data;
 	}
@@ -35,7 +46,9 @@ public final class SeasonData extends SavedData {
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		tag.putDouble("Year", year);
 		tag.putLong("LastDayTime", lastDayTime);
-		tag.putInt("Blizzard", blizzard);
+		tag.putString("Weather", weather.id);
+		tag.putFloat("Severity", severity);
+		tag.putInt("WeatherTicks", weatherTicks);
 		tag.putInt("Wind", wind.get2DDataValue());
 		return tag;
 	}
@@ -67,13 +80,37 @@ public final class SeasonData extends SavedData {
 		setDirty();
 	}
 
-	public int blizzard() {
-		return blizzard;
+	public Weather weather() {
+		return weather;
 	}
 
-	public void setBlizzard(int ticks) {
-		blizzard = ticks;
+	public float severity() {
+		return severity;
+	}
+
+	public int weatherTicks() {
+		return weatherTicks;
+	}
+
+	void setWeatherTicks(int ticks) {
+		weatherTicks = ticks;
 		setDirty();
+	}
+
+	void setWeather(Weather next, float severityNow, int ticks) {
+		weather = next;
+		severity = severityNow;
+		weatherTicks = ticks;
+		windOverride = -1.0F;
+		setDirty();
+	}
+
+	public float windStrength() {
+		return windOverride >= 0.0F ? windOverride : weather.windAt(severity);
+	}
+
+	void setWindStrength(float strength) {
+		windOverride = strength;
 	}
 
 	public Direction wind() {

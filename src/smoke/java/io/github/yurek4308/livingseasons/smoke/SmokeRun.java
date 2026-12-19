@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.Avalanche;
+import io.github.yurek4308.livingseasons.BareBranchesBlock;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonConfig;
@@ -63,13 +64,16 @@ public final class SmokeRun implements ClientModInitializer {
 				SeasonConfig.get().changeSpeed = 1.0;
 				year(level, 3.2F);
 			}),
-			new Scene("04-winter", 1500, VALLEY, true, level -> SeasonConfig.get().changeSpeed = 10.0),
+			new Scene("04-winter", 1500, VALLEY, true, level -> {
+				SeasonConfig.get().changeSpeed = 10.0;
+				Site.command(level.getServer(), "season weather snowfall extreme 60");
+			}),
 			new Scene("05-drifts", 60, BEHIND, true, level -> { }),
 			new Scene("06-snowy-house", 60, HOUSE, true, level -> { }),
 			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
 				SeasonConfig.get().changeSpeed = 4.0;
 				player(level).setGameMode(GameType.SURVIVAL);
-				Site.command(level.getServer(), "season blizzard");
+				Site.command(level.getServer(), "season weather blizzard severe 20");
 			}),
 			new Scene("08-slope", 400, SLOPE, true, level -> {
 				player(level).setGameMode(GameType.SPECTATOR);
@@ -93,7 +97,13 @@ public final class SmokeRun implements ClientModInitializer {
 			}),
 			new Scene("12-flood", 900, FARM, true, level -> year(level, 0.5F)),
 			new Scene("summer-sun", 900, VALLEY, false, level -> year(level, 1.1F)),
-			new Scene("13-dry-summer", 400, VALLEY, true, level -> year(level, 1.85F)),
+			new Scene("16-hail", 160, HOUSE, true, level -> Site.command(level.getServer(), "season weather hail extreme 20")),
+			new Scene("17-thunderstorm", 200, HOUSE, true, level -> Site.command(level.getServer(), "season weather thunderstorm extreme 20")),
+			new Scene("18-fog", 260, VALLEY, true, level -> Site.command(level.getServer(), "season weather fog severe 20")),
+			new Scene("13-dry-summer", 400, VALLEY, true, level -> {
+				Site.command(level.getServer(), "season weather clear");
+				year(level, 1.85F);
+			}),
 			new Scene("14-grass-fire", 130, VALLEY, true, level ->
 					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }));
@@ -168,6 +178,7 @@ public final class SmokeRun implements ClientModInitializer {
 				ServerLevel level = server.overworld();
 				level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
 				level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+				level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
 				level.setDayTime(4000L);
 				player(level).setGameMode(GameType.SPECTATOR);
 			});
@@ -224,7 +235,7 @@ public final class SmokeRun implements ClientModInitializer {
 			BlockState state = client.level.getBlockState(pos);
 			snow += state.getBlock() instanceof SnowLayerBlock ? 1 : 0;
 			piles += state.is(SeasonBlocks.LEAF_PILE) ? 1 : 0;
-			bare += SeasonBlocks.bareBranches().containsValue(state.getBlock()) ? 1 : 0;
+			bare += state.getBlock() instanceof BareBranchesBlock ? 1 : 0;
 			flood += state.is(SeasonBlocks.FLOOD_WATER) ? 1 : 0;
 			burnt += state.is(SeasonBlocks.SCORCHED_EARTH) ? 1 : 0;
 		}

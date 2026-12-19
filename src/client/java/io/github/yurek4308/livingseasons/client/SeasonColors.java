@@ -1,22 +1,30 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.BareBranchesBlock;
+import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.Noise;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+
+import java.util.Map;
+import java.util.function.ToIntBiFunction;
 
 /** Recolours grass and leaves through the year. */
 final class SeasonColors {
@@ -49,10 +57,28 @@ final class SeasonColors {
 		ColorProviderRegistry.BLOCK.register(SeasonColors::grass,
 				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.SUGAR_CANE,
 				SeasonBlocks.snowyPlants().get(Blocks.SHORT_GRASS), SeasonBlocks.snowyPlants().get(Blocks.FERN));
-		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, false),
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, BiomeColors::getAverageFoliageColor, false),
 				Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.VINE);
-		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, true),
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> leaves(view, pos, (v, p) -> FoliageColor.getBirchColor(), true),
 				Blocks.BIRCH_LEAVES);
+		for (Map.Entry<Block, BareBranchesBlock> tree : BareTrees.all().entrySet()) {
+			int bark = BareTrees.barkColor(tree.getKey());
+			ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> bark, tree.getValue());
+		}
+	}
+
+	/** Once every mod has set up its colours, lets the leaves of other mods turn in autumn too. */
+	static void adoptOtherMods() {
+		for (Block leaves : BareTrees.all().keySet()) {
+			BlockColor original = ColorProviderRegistry.BLOCK.get(leaves);
+			if (original != null && !BuiltInRegistries.BLOCK.getKey(leaves).getNamespace().equals("minecraft")) {
+				ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> {
+					int summer = original.getColor(state, view, pos, tint);
+					return view == null || pos == null || !BareTrees.sheds(leaves) ? summer
+							: leaves(view, pos, (v, p) -> summer, false);
+				}, leaves);
+			}
+		}
 	}
 
 	private static int grass(BlockState state, BlockAndTintGetter view, BlockPos pos, int tint) {
@@ -76,11 +102,12 @@ final class SeasonColors {
 		return mix(biomeColor, color, Mth.lerp(t, GRASS_STRENGTH[i], GRASS_STRENGTH[i + 1]));
 	}
 
-	private static int leaves(BlockAndTintGetter view, BlockPos pos, boolean birch) {
+	private static int leaves(BlockAndTintGetter view, BlockPos pos,
+			ToIntBiFunction<BlockAndTintGetter, BlockPos> summerColor, boolean birch) {
 		if (view == null || pos == null) {
 			return birch ? FoliageColor.getBirchColor() : FoliageColor.getDefaultColor();
 		}
-		int summer = birch ? FoliageColor.getBirchColor() : BiomeColors.getAverageFoliageColor(view, pos);
+		int summer = summerColor.applyAsInt(view, pos);
 		float year = shownYear;
 		if (year < 0.0F || !hasSeasons(pos)) {
 			return summer;
