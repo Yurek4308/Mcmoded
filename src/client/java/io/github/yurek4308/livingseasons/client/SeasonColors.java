@@ -38,7 +38,7 @@ final class SeasonColors {
 			{0xCBB24A, 0xEFA048, 0xE86E42, 0xDA563C},
 			{0xB6B04C, 0xDCAC50, 0xCF914A, 0xBE8044}
 	};
-	private static final float[] TURNING_AT = {0.0F, 0.3F, 0.6F, 0.82F, 1.0F};
+	private static final float[] TURNING_AT = {0.0F, 0.2F, 0.5F, 0.78F, 1.0F};
 	/** Painted textures are lighter than grey ones and would glow in the same colours. */
 	private static final float PAINTED_SHADE = 0.78F;
 	private static final int DRY = 0xAE8B60;
@@ -107,7 +107,7 @@ final class SeasonColors {
 	private static int paint(BlockPos pos, int texture, LeafKind kind) {
 		// The calculation expects the tone of a tint, which is brighter than what the eye gets to see.
 		int bright = brighten(texture);
-		int wanted = leaves(pos, bright, kind);
+		int wanted = leaves(pos, bright, kind, true);
 		if (wanted == bright) {
 			return WHITE;
 		}
@@ -146,6 +146,10 @@ final class SeasonColors {
 	}
 
 	private static int leaves(BlockPos pos, int summer, LeafKind kind) {
+		return leaves(pos, summer, kind, false);
+	}
+
+	private static int leaves(BlockPos pos, int summer, LeafKind kind, boolean painted) {
 		float year = shownYear;
 		if (year < 0.0F || !hasSeasons(pos)) {
 			return summer;
@@ -160,11 +164,11 @@ final class SeasonColors {
 			return summer;
 		}
 
-		return autumn(pos, summer, kind, year);
+		return autumn(pos, summer, kind, year, painted);
 	}
 
 	/** Autumn rolls down from the mountain tops, tree by tree. Inside one crown the colours flow into each other. */
-	private static int autumn(BlockPos pos, int summer, LeafKind kind, float year) {
+	private static int autumn(BlockPos pos, int summer, LeafKind kind, float year, boolean painted) {
 		int x = pos.getX();
 		int y = pos.getY();
 		int z = pos.getZ();
@@ -173,7 +177,7 @@ final class SeasonColors {
 		float begins = 2.0F + 0.3F * (1.0F - height) + 0.18F * tree;
 		float turned = (year - begins) / 0.42F + 0.22F * (Noise.cloud(x, y, z, 5) - 0.5F);
 		// Not every tree goes all the way. Some stop at gold.
-		float end = 0.66F + 0.34F * Noise.smooth(x, z, 15, 22);
+		float end = 0.74F + 0.26F * Noise.smooth(x, z, 15, 22);
 		turned = Mth.clamp(turned, 0.0F, 1.0F) * end;
 		int[] colors = TURNING[kind.ordinal()];
 		int i = 0;
@@ -181,7 +185,9 @@ final class SeasonColors {
 			i++;
 		}
 		float t = (turned - TURNING_AT[i]) / (TURNING_AT[i + 1] - TURNING_AT[i]);
-		int color = mix(i == 0 ? summer : colors[i - 1], colors[i], Mth.clamp(t, 0.0F, 1.0F));
+		// Pink would turn grey on its way to green, so blossoms go straight to gold.
+		int first = painted ? mix(summer, colors[1], 0.5F) : colors[0];
+		int color = mix(i == 0 ? summer : i == 1 ? first : colors[i - 1], i == 0 ? first : colors[i], Mth.clamp(t, 0.0F, 1.0F));
 		color = mix(color, DRY, 0.8F * smooth((year - 2.75F - 0.12F * tree) / 0.2F));
 		color = mix(color, BARE, smooth((year - 3.0F) / 0.2F));
 		// A breath of light and shade, so that a crown does not look flat.

@@ -202,6 +202,7 @@ final class SeasonCommand {
 		if (strength >= 0) {
 			data.setWindStrength(strength / 100.0F);
 		}
+		LivingSeasons.publish(data);
 		return showWeather(source);
 	}
 

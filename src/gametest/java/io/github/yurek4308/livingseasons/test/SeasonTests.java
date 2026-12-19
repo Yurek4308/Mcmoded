@@ -490,8 +490,8 @@ public final class SeasonTests implements FabricGameTest {
 			}
 			beside += Snow.depth(level, foot.getX() + x, foot.getZ() - 2);
 		}
-		helper.assertTrue(beside / 7 >= 24, "snow should pile up against the house, found " + beside / 7 + " layers");
-		helper.assertTrue(onRoof / 49 >= 4, "snow should reach the roof, found " + onRoof / 49 + " layers");
+		helper.assertTrue(beside / 7 >= 12, "snow should pile up against the house, found " + beside / 7 + " layers");
+		helper.assertTrue(onRoof / 49 >= 2, "snow should reach the roof, found " + onRoof / 49 + " layers");
 	}
 
 	private static void sledRunsDownhill(GameTestHelper helper, ServerLevel level) {

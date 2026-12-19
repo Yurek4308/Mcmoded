@@ -259,6 +259,10 @@ public class SledEntity extends Entity {
 				lerpSteps--;
 			}
 			setDeltaMovement(Vec3.ZERO);
+			if (!level().isClientSide) {
+				// The server repeats every move of the rider. It only climbs small steps if it knows that the sled stands.
+				setOnGround(getY() - groundBelow(getX(), getZ()) < 0.2);
+			}
 		}
 		checkInsideBlocks();
 		tiltWithTheGround();

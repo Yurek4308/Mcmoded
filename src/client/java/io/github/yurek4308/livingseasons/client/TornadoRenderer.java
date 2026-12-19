@@ -44,9 +44,9 @@ final class TornadoRenderer extends EntityRenderer<TornadoEntity> {
 		float time = tornado.tickCount + partialTick;
 		VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(TEXTURE));
 		PoseStack.Pose pose = poses.last();
-		shell(buffer, pose, tornado, time, power, 0.62F, 0.055F, 0x3E3A36, 0.95F);
-		shell(buffer, pose, tornado, time, power, 1.0F, 0.04F, 0x6A645C, 0.75F);
-		shell(buffer, pose, tornado, time, power, 1.45F, 0.026F, 0x8A8378, 0.38F);
+		shell(buffer, pose, tornado, time, power, 0.62F, 0.055F, 0x332F2C, 1.0F);
+		shell(buffer, pose, tornado, time, power, 1.0F, 0.04F, 0x554F49, 0.95F);
+		shell(buffer, pose, tornado, time, power, 1.4F, 0.026F, 0x77716A, 0.55F);
 	}
 
 	private static void shell(VertexConsumer buffer, PoseStack.Pose pose, TornadoEntity tornado, float time, float power,
