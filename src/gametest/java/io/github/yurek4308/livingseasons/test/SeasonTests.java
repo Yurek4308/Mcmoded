@@ -134,52 +134,56 @@ public final class SeasonTests implements FabricGameTest {
 		helper.assertTrue(Snow.depth(level, door.getX(), door.getZ()) >= 4, "the snow should land under the eaves");
 	}
 
+	/** Open ground away from the test area, which the game surrounds with high barriers. */
+	private static BlockPos openGround(GameTestHelper helper, ServerLevel level, int distance) {
+		BlockPos corner = helper.absolutePos(BlockPos.ZERO).offset(distance, 0, 0);
+		for (int x = -1; x <= 3; x++) {
+			for (int z = -1; z <= 3; z++) {
+				level.getChunk(corner.offset(x * 16, 0, z * 16));
+			}
+		}
+		return Snow.ground(level, corner.getX() + 12, corner.getZ() + 12);
+	}
+
 	private static void windBuildsDrifts(GameTestHelper helper, ServerLevel level) {
-		clear(helper, Blocks.STONE);
-		for (int z = 0; z < 8; z++) {
-			for (int y = 2; y < 5; y++) {
-				helper.setBlock(new BlockPos(3, y, z), Blocks.STONE);
+		BlockPos origin = openGround(helper, level, 64);
+		for (int z = -8; z <= 8; z++) {
+			for (int y = 0; y < 3; y++) {
+				level.setBlockAndUpdate(origin.offset(4, y, z), Blocks.STONE.defaultBlockState());
 			}
 		}
 		SeasonClock.setWeather(false, Direction.EAST);
-		BlockPos windward = helper.absolutePos(new BlockPos(1, 2, 4));
-		BlockPos leeward = helper.absolutePos(new BlockPos(4, 2, 4));
-		Snow.add(level, windward.getX(), windward.getZ(), 6, 8, false);
+		BlockPos leeward = origin.offset(5, 0, 0);
+		Snow.add(level, origin.getX(), origin.getZ(), 6, 8, false);
 		for (int i = 0; i < 6; i++) {
-			Wind.drift(level, windward.getX(), windward.getZ());
+			Wind.drift(level, origin.getX(), origin.getZ());
 		}
-		helper.assertTrue(Snow.depth(level, windward.getX(), windward.getZ()) == 0, "the wind should strip the open side");
+		helper.assertTrue(Snow.depth(level, origin.getX(), origin.getZ()) == 0, "the wind should strip the open side");
 		helper.assertTrue(Snow.depth(level, leeward.getX(), leeward.getZ()) == 6, "the snow should settle behind the wall");
 	}
 
 	private static void oneKnockStartsAnAvalanche(GameTestHelper helper, ServerLevel level) {
-		clear(helper, Blocks.STONE);
-		for (int z = 3; z < 8; z++) {
-			for (int x = 0; x < 8; x++) {
-				for (int y = 2; y < z; y++) {
-					helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+		BlockPos foot = openGround(helper, level, 160);
+		for (int x = 0; x < 12; x++) {
+			for (int z = 1; z <= 12; z++) {
+				for (int y = 0; y < z; y++) {
+					level.setBlockAndUpdate(foot.offset(x, y, z), Blocks.STONE.defaultBlockState());
 				}
+				Snow.add(level, foot.getX() + x, foot.getZ() + z, 6, 8, false);
 			}
 		}
-		for (int z = 3; z < 8; z++) {
-			for (int x = 0; x < 8; x++) {
-				BlockPos pos = helper.absolutePos(new BlockPos(x, 2, z));
-				Snow.add(level, pos.getX(), pos.getZ(), 6, 8, false);
-			}
-		}
-		BlockPos slope = helper.absolutePos(new BlockPos(4, 6, 6));
-		BlockPos valley = helper.absolutePos(new BlockPos(4, 2, 1));
+		BlockPos slope = foot.offset(6, 9, 8);
 		helper.assertTrue(Avalanche.trigger(level, slope), "a loaded slope should come loose");
 		Avalanche.finishAll();
 		helper.assertFalse(Avalanche.isAnyRunning(), "the avalanche should come to rest");
 		helper.assertTrue(Snow.depth(level, slope.getX(), slope.getZ()) <= 2, "the slope should be swept clean");
 		int buried = 0;
-		for (int x = -3; x <= 3; x++) {
-			for (int z = -1; z <= 1; z++) {
-				buried += Snow.depth(level, valley.getX() + x, valley.getZ() + z);
+		for (int x = -8; x < 20; x++) {
+			for (int z = -12; z <= 0; z++) {
+				buried += Snow.depth(level, foot.getX() + x, foot.getZ() + z);
 			}
 		}
-		helper.assertTrue(buried > 20, "the snow should pile up in the valley, found " + buried);
+		helper.assertTrue(buried > 250, "the snow should pile up in the valley, found " + buried);
 		helper.assertFalse(Avalanche.trigger(level, slope), "a bare slope should not slide again");
 	}
 
