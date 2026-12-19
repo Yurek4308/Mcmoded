@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -15,8 +16,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
 
 /** Soft, wet ground after rain and melting snow. It slows everybody down and dries up in the sun. */
 public class MudPuddleBlock extends Block {
@@ -54,6 +58,11 @@ public class MudPuddleBlock extends Block {
 	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
 			BlockPos pos, BlockPos neighbourPos) {
 		return state.canSurvive(level, pos) ? state : Blocks.AIR.defaultBlockState();
+	}
+
+	@Override
+	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+		return List.of(new ItemStack(SeasonItems.MUD_BALL, state.getValue(SIZE)));
 	}
 
 	@Override

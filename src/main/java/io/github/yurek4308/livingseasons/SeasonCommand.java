@@ -34,6 +34,11 @@ final class SeasonCommand {
 				.then(weather())
 				.then(wind())
 				.then(sky())
+				.then(Commands.literal("windows").requires(source -> source.hasPermission(2))
+						.then(Commands.literal("dust").then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
+								.executes(context -> setCoating(context.getSource(), IntegerArgumentType.getInteger(context, "percent"), -1))))
+						.then(Commands.literal("snow").then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
+								.executes(context -> setCoating(context.getSource(), -1, IntegerArgumentType.getInteger(context, "percent"))))))
 				.then(Commands.literal("forecast").executes(context -> showForecast(context.getSource())))
 				.then(Commands.literal("temperature").executes(context -> showTemperature(context.getSource())))
 				.then(Commands.literal("mud").requires(source -> source.hasPermission(2))
@@ -121,6 +126,15 @@ final class SeasonCommand {
 		}
 		data.setSky(show, show == SkyShow.NONE ? 0 : 6000);
 		source.sendSuccess(() -> Component.translatable("livingseasons.command.sky", show.describe()), true);
+		return 1;
+	}
+
+	private static int setCoating(CommandSourceStack source, int dust, int snow) {
+		SeasonData data = SeasonData.get(source.getServer().overworld());
+		data.setCoating(dust < 0 ? data.grime() : dust / 100.0F, snow < 0 ? data.plaster() : snow / 100.0F);
+		LivingSeasons.publish(data);
+		source.sendSuccess(() -> Component.translatable(dust < 0 ? "livingseasons.command.window_snow" : "livingseasons.command.window_dust",
+				Math.max(dust, snow)), true);
 		return 1;
 	}
 

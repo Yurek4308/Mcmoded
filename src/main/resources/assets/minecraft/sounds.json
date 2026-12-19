@@ -1,0 +1,68 @@
+{
+  "weather.rain": {
+    "replace": true,
+    "subtitle": "subtitles.weather.rain",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/burst_0",
+        "volume": 1.0
+      },
+      {
+        "name": "livingseasons:weather/burst_1",
+        "volume": 1.0
+      },
+      {
+        "name": "livingseasons:weather/burst_2",
+        "volume": 1.0
+      },
+      {
+        "name": "livingseasons:weather/burst_3",
+        "volume": 1.0
+      },
+      {
+        "name": "livingseasons:weather/burst_4",
+        "volume": 1.0
+      },
+      {
+        "name": "livingseasons:weather/burst_5",
+        "volume": 1.0
+      }
+    ]
+  },
+  "weather.rain.above": {
+    "replace": true,
+    "subtitle": "subtitles.weather.rain",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/burst_0",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "livingseasons:weather/burst_1",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "livingseasons:weather/burst_2",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "livingseasons:weather/burst_3",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "livingseasons:weather/burst_4",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "livingseasons:weather/burst_5",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  }
+}

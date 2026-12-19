@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,6 +48,7 @@ final class Site {
 		// The bank is broken by grass, so that the flood finds its way to the farm.
 		house(level, center);
 		pavilion(level, center.offset(-10, 0, 6));
+		glassWall(level, center.offset(-22, 0, -4));
 		for (int x = 9; x <= 17; x++) {
 			for (int z = -8; z <= -1; z++) {
 				BlockPos pos = new BlockPos(center.getX() + x, GROUND, center.getZ() + z);
@@ -54,7 +56,7 @@ final class Site {
 				level.setBlock(pos.above(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7), FLAGS);
 			}
 		}
-		int[][] trees = {{-24, 3}, {-14, 13}, {-9, 14}, {11, 9}, {16, 13}, {2, 15}, {-20, -4}, {-20, 6}, {22, 4}, {-26, 14}, {9, 18}};
+		int[][] trees = {{-24, 3}, {-14, 13}, {-9, 14}, {11, 9}, {16, 13}, {2, 15}, {-33, -2}, {-20, 6}, {22, 4}, {-26, 14}, {9, 18}};
 		for (int i = 0; i < trees.length; i++) {
 			command(server, "place feature minecraft:%s %d %d %d", KINDS[i % KINDS.length],
 					center.getX() + trees[i][0], GROUND + 1, center.getZ() + trees[i][1]);
@@ -115,6 +117,20 @@ final class Site {
 			}
 		}
 		level.setBlock(new BlockPos(center.getX(), GROUND + 7, center.getZ()), Blocks.SPRUCE_SLAB.defaultBlockState(), FLAGS);
+	}
+
+	/** Glass blocks, panes and stained glass side by side in a wooden frame. */
+	private static void glassWall(ServerLevel level, BlockPos center) {
+		for (int x = -5; x <= 5; x++) {
+			for (int y = 1; y <= 5; y++) {
+				boolean frame = y == 1 || y == 5 || x == -5 || x == -1 || x == 3 || x == 5;
+				BlockState state = frame ? Blocks.SPRUCE_PLANKS.defaultBlockState()
+						: x < -1 ? Blocks.GLASS.defaultBlockState()
+						: x < 3 ? Blocks.GLASS_PANE.defaultBlockState().setValue(CrossCollisionBlock.EAST, true).setValue(CrossCollisionBlock.WEST, true)
+						: Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+				level.setBlock(new BlockPos(center.getX() + x, GROUND + y, center.getZ()), state, FLAGS);
+			}
+		}
 	}
 
 	/** A lake high up in the mountains, with a gentle shore. */

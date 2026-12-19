@@ -15,6 +15,8 @@ public final class SeasonItems {
 	public static final Item BAROMETER = register("barometer", new Item(new Item.Properties()));
 	public static final Item SLED = register("sled", new SledItem(new Item.Properties().stacksTo(1)));
 
+	public static final Item MUD_BALL = register("mud_ball", new MudBallItem(new Item.Properties().stacksTo(16)));
+
 	private SeasonItems() {
 	}
 
@@ -26,6 +28,7 @@ public final class SeasonItems {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
 			entries.addAfter(Items.CLOCK, SEASON_CLOCK, CALENDAR, THERMOMETER, BAROMETER);
 			entries.accept(SLED);
+			entries.addAfter(Items.SNOWBALL, MUD_BALL);
 		});
 	}
 }

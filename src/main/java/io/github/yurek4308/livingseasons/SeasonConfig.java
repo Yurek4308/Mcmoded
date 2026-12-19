@@ -57,6 +57,18 @@ public final class SeasonConfig {
 	public boolean skyShows = true;
 	/** Tornadoes, the rarest and worst weather. */
 	public boolean tornadoes = true;
+	/** Drops, dust, frost, snow and leaves on windows. */
+	public boolean windowEffects = true;
+	/** Dots per block for what is on the windows: 16, 32, 64 or 128. 0 follows the resource pack. */
+	public int windowDetail = 0;
+	/** Drawing with snow and mud, and the blots that thrown balls leave. */
+	public boolean drawing = true;
+	/** Footprints in snow, mud and sand. */
+	public boolean footprints = true;
+	/** Own sounds for rain and for steps in snow, mud, water and leaves. */
+	public boolean weatherSounds = true;
+	/** Bushier trees, with leaves that stick out of their blocks. Switch off if the game lags in forests. */
+	public boolean bushyLeaves = true;
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
 	public boolean tornadoBreaksBlocks = false;
 
@@ -68,7 +80,7 @@ public final class SeasonConfig {
 		return FabricLoader.getInstance().getConfigDir().resolve(LivingSeasons.MOD_ID + ".json");
 	}
 
-	static void save() {
+	public static void save() {
 		try {
 			Files.createDirectories(file().getParent());
 			Files.writeString(file(), GSON.toJson(instance));

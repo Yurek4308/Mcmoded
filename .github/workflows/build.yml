@@ -89,9 +89,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete preview --cleanup-tag --yes || true
-          gh release create preview --prerelease --target "$GITHUB_SHA" --title "Preview" --notes "Pictures from the automatic build of unfinished work. Please use the latest release instead."
-          gh release upload preview build/smoke/screenshots/*.png --clobber
+          tag="preview-${GITHUB_REF_NAME#v}"
+          gh release delete "$tag" --cleanup-tag --yes || true
+          gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Preview" --notes "Pictures from the automatic build of unfinished work. Please use the latest release instead."
+          gh release upload "$tag" build/smoke/screenshots/*.png --clobber
       - name: Publish the jar
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

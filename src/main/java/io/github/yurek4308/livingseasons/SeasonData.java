@@ -26,6 +26,8 @@ public final class SeasonData extends SavedData {
 	private float windOverride = -1.0F;
 	private Direction wind = Direction.EAST;
 	private float wetness;
+	private float grime;
+	private float plaster;
 	private SkyShow sky = SkyShow.NONE;
 	private int skyTicks;
 	private final List<Forecast> forecast = new ArrayList<>();
@@ -45,6 +47,8 @@ public final class SeasonData extends SavedData {
 		}
 		data.wind = Direction.from2DDataValue(tag.getInt("Wind"));
 		data.wetness = tag.getFloat("Wetness");
+		data.grime = tag.getFloat("Grime");
+		data.plaster = tag.getFloat("Plaster");
 		for (SkyShow show : SkyShow.values()) {
 			if (show.id.equals(tag.getString("Sky"))) {
 				data.sky = show;
@@ -67,6 +71,8 @@ public final class SeasonData extends SavedData {
 		tag.putInt("WeatherTicks", weatherTicks);
 		tag.putInt("Wind", wind.get2DDataValue());
 		tag.putFloat("Wetness", wetness);
+		tag.putFloat("Grime", grime);
+		tag.putFloat("Plaster", plaster);
 		tag.putString("Sky", sky.id);
 		tag.putInt("SkyTicks", skyTicks);
 		ListTag list = new ListTag();
@@ -162,6 +168,22 @@ public final class SeasonData extends SavedData {
 
 	public void setWetness(float value) {
 		wetness = Math.clamp(value, 0.0F, 1.0F);
+		setDirty();
+	}
+
+	/** Dust on windows, 0 to 1. */
+	public float grime() {
+		return grime;
+	}
+
+	/** Snow on windows, 0 to 1. */
+	public float plaster() {
+		return plaster;
+	}
+
+	public void setCoating(float dust, float snow) {
+		grime = Math.clamp(dust, 0.0F, 1.0F);
+		plaster = Math.clamp(snow, 0.0F, 1.0F);
 		setDirty();
 	}
 

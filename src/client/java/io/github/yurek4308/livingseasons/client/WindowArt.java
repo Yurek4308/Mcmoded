@@ -139,6 +139,37 @@ final class WindowArt {
 		}
 	}
 
+	// Leaves -------------------------------------------------------------------------------------
+
+	/** Four wet leaves in the four quarters of the picture. White, so that each tree can give its own colour. */
+	int[] leaves() {
+		int[] pixels = new int[size * size];
+		int half = size / 2;
+		for (int shape = 0; shape < 4; shape++) {
+			for (int y = 0; y < half; y++) {
+				for (int x = 0; x < half; x++) {
+					float u = (x + 0.5F) / half * 2.0F - 1.0F;
+					float v = (y + 0.5F) / half * 2.0F - 1.0F;
+					float along = (1.0F - v) / 2.0F;
+					// From the stalk at the bottom to the tip at the top.
+					float wide = 0.78F * (float) Math.pow(Math.sin(Math.PI * Math.clamp(along * 1.05F - 0.12F, 0.0F, 1.0F)), 0.75);
+					float lobes = shape == 0 ? 0.0F : shape == 1 ? 0.22F * (float) Math.sin(along * 22.0F) : shape == 2 ? 0.34F * (float) Math.abs(Math.sin(along * 9.5F)) - 0.2F
+							: 0.10F * (float) Math.sin(along * 40.0F);
+					boolean leaf = Math.abs(u) < wide * (0.85F + lobes);
+					boolean stalk = Math.abs(u - (along - 0.1F) * 0.15F) < 0.07F && along < 0.16F;
+					if (!leaf && !stalk) {
+						continue;
+					}
+					float vein = Math.abs(u) < 0.05F || Math.abs((Math.abs(u) * 0.9F + along) * 5.0F % 1.0F) < 0.12F ? 0.78F : 1.0F;
+					float edge = leaf && Math.abs(u) > wide * (0.85F + lobes) - 0.12F ? 0.82F : 1.0F;
+					float tone = stalk && !leaf ? 0.6F : vein * edge * (0.94F + 0.06F * noise(x, y, 20, 51));
+					set(pixels, shape % 2 * half + x, shape / 2 * half + y, argb(1.0F, tone, tone, tone));
+				}
+			}
+		}
+		return pixels;
+	}
+
 	// Rain ---------------------------------------------------------------------------------------
 
 	/** Rain on the glass: beads that sit and grow, and drops that run down, swallow beads and leave a trail. */

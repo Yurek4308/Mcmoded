@@ -126,5 +126,214 @@
         "name": "livingseasons:block/leaves_2"
       }
     ]
+  },
+  "weather.rain.soft": {
+    "subtitle": "livingseasons.subtitle.weather.rain.soft",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/rain_soft"
+      }
+    ]
+  },
+  "weather.rain.heavy": {
+    "subtitle": "livingseasons.subtitle.weather.rain.heavy",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/rain_heavy"
+      }
+    ]
+  },
+  "weather.rain.roof": {
+    "subtitle": "livingseasons.subtitle.weather.rain.roof",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/rain_roof"
+      }
+    ]
+  },
+  "weather.rain.leaves": {
+    "subtitle": "livingseasons.subtitle.weather.rain.leaves",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/rain_leaves"
+      }
+    ]
+  },
+  "weather.rain.window": {
+    "subtitle": "livingseasons.subtitle.weather.rain.window",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/window_0"
+      },
+      {
+        "name": "livingseasons:weather/window_1"
+      },
+      {
+        "name": "livingseasons:weather/window_2"
+      },
+      {
+        "name": "livingseasons:weather/window_3"
+      },
+      {
+        "name": "livingseasons:weather/window_4"
+      },
+      {
+        "name": "livingseasons:weather/window_5"
+      }
+    ]
+  },
+  "block.window.wipe": {
+    "subtitle": "livingseasons.subtitle.block.window.wipe",
+    "sounds": [
+      {
+        "name": "livingseasons:block/wipe_0"
+      },
+      {
+        "name": "livingseasons:block/wipe_1"
+      },
+      {
+        "name": "livingseasons:block/wipe_2"
+      },
+      {
+        "name": "livingseasons:block/wipe_3"
+      }
+    ]
+  },
+  "step.snow": {
+    "subtitle": "livingseasons.subtitle.step.snow",
+    "sounds": [
+      {
+        "name": "livingseasons:step/snow_0"
+      },
+      {
+        "name": "livingseasons:step/snow_1"
+      },
+      {
+        "name": "livingseasons:step/snow_2"
+      },
+      {
+        "name": "livingseasons:step/snow_3"
+      },
+      {
+        "name": "livingseasons:step/snow_4"
+      },
+      {
+        "name": "livingseasons:step/snow_5"
+      }
+    ]
+  },
+  "step.mud": {
+    "subtitle": "livingseasons.subtitle.step.mud",
+    "sounds": [
+      {
+        "name": "livingseasons:step/mud_0"
+      },
+      {
+        "name": "livingseasons:step/mud_1"
+      },
+      {
+        "name": "livingseasons:step/mud_2"
+      },
+      {
+        "name": "livingseasons:step/mud_3"
+      },
+      {
+        "name": "livingseasons:step/mud_4"
+      },
+      {
+        "name": "livingseasons:step/mud_5"
+      }
+    ]
+  },
+  "step.wet": {
+    "subtitle": "livingseasons.subtitle.step.wet",
+    "sounds": [
+      {
+        "name": "livingseasons:step/wet_0"
+      },
+      {
+        "name": "livingseasons:step/wet_1"
+      },
+      {
+        "name": "livingseasons:step/wet_2"
+      },
+      {
+        "name": "livingseasons:step/wet_3"
+      },
+      {
+        "name": "livingseasons:step/wet_4"
+      },
+      {
+        "name": "livingseasons:step/wet_5"
+      }
+    ]
+  },
+  "step.snow.soft": {
+    "subtitle": "livingseasons.subtitle.step.snow.soft",
+    "sounds": [
+      {
+        "name": "livingseasons:step/snow_soft_0"
+      },
+      {
+        "name": "livingseasons:step/snow_soft_1"
+      },
+      {
+        "name": "livingseasons:step/snow_soft_2"
+      },
+      {
+        "name": "livingseasons:step/snow_soft_3"
+      }
+    ]
+  },
+  "step.mud.soft": {
+    "subtitle": "livingseasons.subtitle.step.mud.soft",
+    "sounds": [
+      {
+        "name": "livingseasons:step/mud_soft_0"
+      },
+      {
+        "name": "livingseasons:step/mud_soft_1"
+      },
+      {
+        "name": "livingseasons:step/mud_soft_2"
+      },
+      {
+        "name": "livingseasons:step/mud_soft_3"
+      }
+    ]
+  },
+  "step.wet.soft": {
+    "subtitle": "livingseasons.subtitle.step.wet.soft",
+    "sounds": [
+      {
+        "name": "livingseasons:step/wet_soft_0"
+      },
+      {
+        "name": "livingseasons:step/wet_soft_1"
+      },
+      {
+        "name": "livingseasons:step/wet_soft_2"
+      },
+      {
+        "name": "livingseasons:step/wet_soft_3"
+      }
+    ]
+  },
+  "step.leaves.soft": {
+    "subtitle": "livingseasons.subtitle.step.leaves.soft",
+    "sounds": [
+      {
+        "name": "livingseasons:step/leaves_soft_0"
+      },
+      {
+        "name": "livingseasons:step/leaves_soft_1"
+      },
+      {
+        "name": "livingseasons:step/leaves_soft_2"
+      },
+      {
+        "name": "livingseasons:step/leaves_soft_3"
+      }
+    ]
   }
 }

@@ -56,7 +56,7 @@ def loop(x, fade=1.5):
 
 
 def save(name, x, peak=0.85, loudness=None):
-    if name.startswith(('weather/avalanche', 'block')):   # ends in silence instead of in a click
+    if name.startswith(('weather/avalanche', 'weather/window', 'weather/burst', 'block', 'step')):   # ends in silence instead of in a click
         tail = int(0.1 * RATE)
         x[-tail:] *= np.linspace(1, 0, tail)
     else:
@@ -179,6 +179,176 @@ def sled_glide():
     return loop(x, 0.8)
 
 
+# Rain -------------------------------------------------------------------------------------------
+
+def plop(low, high, length=0.05, bright=0.5):
+    """A single drop: a short click and a tone that bends upwards, as a bubble makes it."""
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    pitch = rng.uniform(low, high) * (1 + 1.2 * t / length)
+    tone = np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * np.exp(-t * rng.uniform(70, 160))
+    click = rng.standard_normal(n) * np.exp(-t * rng.uniform(500, 1200))
+    return tone + bright * click
+
+
+def drops(x, seconds, count, low, high, loud, length=0.05, bright=0.5):
+    for _ in range(count):
+        place(x, plop(low, high, length, bright), rng.uniform(0, seconds - length), loud * rng.uniform(0.08, 1.0) ** 2.2)
+
+
+def rain_soft():
+    s = 12.0
+    x = 0.34 * band(white(s), 2500, 11000) * slow(s, 0.7, 0.75, 1.0)
+    x += 0.12 * band(white(s), 500, 2500) * slow(s, 0.9, 0.6, 1.0)
+    drops(x, s, 2600, 1800, 6500, 0.9, 0.03)
+    drops(x, s, 260, 700, 1800, 1.1, 0.06, 0.3)
+    return loop(x)
+
+
+def rain_heavy():
+    s = 12.0
+    x = 0.9 * band(white(s), 900, 9000) * slow(s, 1.2, 0.75, 1.0)
+    x += 0.8 * band(white(s), 180, 900) * slow(s, 0.8, 0.6, 1.0)
+    x += 0.3 * band(white(s), 60, 200) * slow(s, 0.5, 0.4, 1.0)
+    drops(x, s, 3000, 900, 4200, 1.3, 0.04)
+    return loop(x)
+
+
+def rain_roof():
+    s = 12.0
+    x = 0.5 * band(white(s), 120, 1100) * slow(s, 0.8, 0.7, 1.0)
+    for _ in range(1500):   # knocks on wood, each with its own board
+        t = np.arange(int(0.07 * RATE)) / RATE
+        knock = np.sin(2 * np.pi * rng.uniform(170, 900) * t) * np.exp(-t * rng.uniform(70, 190))
+        place(x, knock, rng.uniform(0, s - 0.1), 1.5 * rng.uniform(0.1, 1.0) ** 2)
+    at = 0.3
+    while at < s - 0.5:   # a drip from the eaves
+        place(x, plop(500, 900, 0.12, 0.15), at, 1.6 * rng.uniform(0.5, 1.0))
+        at += rng.uniform(0.5, 1.5)
+    return band(loop(x), 60, 3200)
+
+
+def rain_leaves():
+    s = 12.0
+    x = 0.28 * band(white(s), 1200, 7000) * slow(s, 0.9, 0.6, 1.0)
+    for _ in range(2300):   # soft taps on leaves
+        n = int(rng.uniform(0.006, 0.016) * RATE)
+        place(x, band(white(0.03), 900, 5200)[:n] * np.hanning(n), rng.uniform(0, s - 0.05), 2.2 * rng.uniform(0.1, 1.0) ** 1.8)
+    drops(x, s, 240, 400, 1100, 1.6, 0.07, 0.25)
+    return loop(x)
+
+
+def window_drop(seed):
+    x = np.zeros(int(0.35 * RATE))
+    for k in range(rng.integers(1, 4)):
+        t = np.arange(int(0.12 * RATE)) / RATE
+        glass = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in
+                    ((rng.uniform(2300, 3300), 85), (rng.uniform(4200, 6200), 130), (rng.uniform(900, 1300), 110)))
+        glass[:90] += 0.8 * rng.standard_normal(90) * np.linspace(1, 0, 90)
+        place(x, glass, k * rng.uniform(0.04, 0.09), rng.uniform(0.4, 1.0))
+    return x
+
+
+def rain_burst(seed):
+    """A patch of rain close by, instead of the single hiss of the game."""
+    s = 1.9
+    t = np.arange(int(s * RATE)) / RATE
+    shape = np.sin(np.pi * np.clip(t / s, 0, 1)) ** 1.4
+    x = 0.35 * band(white(s), 1500, 9000) * shape
+    y = np.zeros_like(x)
+    drops(y, s, 420, 900, 5200, 1.2, 0.04)
+    drops(y, s, 60, 450, 1200, 1.3, 0.07, 0.3)
+    return x + y * shape
+
+
+def wipe(seed):
+    """A hand on wet glass: a soft rub and now and then a squeak."""
+    s = 0.42 + 0.05 * seed
+    t = np.arange(int(s * RATE)) / RATE
+    shape = np.sin(np.pi * t / t[-1]) ** 0.7
+    x = 0.8 * band(white(s + 0.05), 700, 4800)[:len(t)] * shape * slow(s, 22, 0.4, 1.0)[:len(t)]
+    pitch = rng.uniform(750, 1150) * (1 + 0.22 * np.sin(np.pi * t / t[-1]) + 0.02 * np.sin(2 * np.pi * 31 * t))
+    squeak = signal.sawtooth(2 * np.pi * np.cumsum(pitch) / RATE, 0.5) * np.clip(np.sin(np.pi * np.clip((t - 0.1) / (s * 0.55), 0, 1)), 0, 1) ** 2
+    return x + (0.28 if seed % 2 else 0.1) * squeak
+
+
+# Steps ------------------------------------------------------------------------------------------
+
+def grains(seconds, count, low, high, spread, at=0.0):
+    """Many tiny cracks in a short time, the stuff that crunching is made of."""
+    x = np.zeros(int(seconds * RATE))
+    for _ in range(count):
+        n = int(rng.uniform(0.002, 0.009) * RATE)
+        place(x, band(white(0.02), low, high)[:n] * np.hanning(n), min(seconds - 0.02, at + abs(rng.normal(0, spread))), rng.uniform(0.15, 1.0) ** 1.5)
+    return x
+
+
+def step_snow(seed):
+    s = 0.42
+    heel = grains(s, 90, 700, 5200, 0.045)
+    toe = grains(s, 70, 900, 6500, 0.05, rng.uniform(0.10, 0.16))
+    t = np.arange(len(heel)) / RATE
+    press = 1.1 * band(white(s), 160, 700)[:len(t)] * np.exp(-t * 22) * np.clip(t / 0.01, 0, 1)
+    # Cold snow creaks when it is pressed together.
+    creak = np.sin(2 * np.pi * np.cumsum(rng.uniform(420, 720) * (1 + 0.35 * t / s)) / RATE) * band(white(s), 20, 90)[:len(t)] * np.exp(-((t - 0.12) / 0.06) ** 2)
+    return heel + 0.8 * toe + press + 2.5 * creak
+
+
+def step_snow_soft(seed):
+    s = 0.55
+    x = grains(s, 120, 500, 3000, 0.16, 0.03)
+    t = np.arange(len(x)) / RATE
+    return x * np.sin(np.pi * np.clip(t / s, 0, 1)) + 0.3 * band(white(s), 150, 600)[:len(t)] * np.exp(-((t - 0.2) / 0.12) ** 2)
+
+
+def step_mud(seed):
+    s = 0.48
+    t = np.arange(int(s * RATE)) / RATE
+    x = 2.0 * band(white(s), 90, 520)[:len(t)] * np.exp(-t * 19) * np.clip(t / 0.008, 0, 1)
+    x += 0.5 * band(white(s), 600, 2600)[:len(t)] * np.exp(-((t - 0.05) / 0.03) ** 2)
+    # The foot comes loose again with a smack of air bubbles.
+    out = rng.uniform(0.2, 0.28)
+    for _ in range(14):
+        place(x, plop(180, 620, 0.06, 0.1), min(s - 0.07, abs(rng.normal(out, 0.035))), rng.uniform(0.2, 0.9))
+    x += 0.8 * band(white(s), 400, 1800)[:len(t)] * np.exp(-((t - out) / 0.018) ** 2)
+    return x
+
+
+def step_mud_soft(seed):
+    s = 0.6
+    t = np.arange(int(s * RATE)) / RATE
+    x = 0.9 * band(white(s), 80, 420)[:len(t)] * np.exp(-((t - 0.12) / 0.09) ** 2)
+    for _ in range(10):
+        place(x, plop(160, 480, 0.07, 0.04), rng.uniform(0.15, 0.5), rng.uniform(0.15, 0.6))
+    return x
+
+
+def step_wet(seed):
+    s = 0.42
+    t = np.arange(int(s * RATE)) / RATE
+    x = 0.9 * band(white(s), 900, 6500)[:len(t)] * np.exp(-t * 24) * np.clip(t / 0.006, 0, 1)
+    x += 0.9 * band(white(s), 180, 700)[:len(t)] * np.exp(-t * 34)
+    for _ in range(26):   # splashes that fall back
+        place(x, plop(900, 3800, 0.035, 0.4), min(s - 0.04, 0.03 + abs(rng.normal(0.06, 0.08))), rng.uniform(0.08, 0.6))
+    return x
+
+
+def step_wet_soft(seed):
+    s = 0.5
+    t = np.arange(int(s * RATE)) / RATE
+    x = 0.35 * band(white(s), 600, 3200)[:len(t)] * np.exp(-((t - 0.1) / 0.07) ** 2)
+    for _ in range(9):
+        place(x, plop(500, 1900, 0.05, 0.1), rng.uniform(0.06, 0.4), rng.uniform(0.15, 0.6))
+    return x
+
+
+def step_leaves_soft(seed):
+    s = 0.6
+    x = grains(s, 75, 1500, 7500, 0.17, 0.04)
+    t = np.arange(len(x)) / RATE
+    return x * np.sin(np.pi * np.clip(t / s, 0, 1)) ** 0.6
+
+
 # Single sounds ----------------------------------------------------------------------------------
 
 def avalanche(seed):
@@ -268,3 +438,19 @@ for i in range(2):
 for i in range(3):
     save(f'block/ice_crack_{i}', ice_crack(i))
     save(f'block/leaves_{i}', leaves(i), peak=0.7)
+save('weather/rain_soft', rain_soft(), loudness=0.10)
+save('weather/rain_heavy', rain_heavy(), loudness=0.17)
+save('weather/rain_roof', rain_roof(), loudness=0.12)
+save('weather/rain_leaves', rain_leaves(), loudness=0.11)
+for i in range(6):
+    save(f'weather/window_{i}', window_drop(i), peak=0.6)
+    save(f'weather/burst_{i}', rain_burst(i), peak=0.8, loudness=0.13)
+    save(f'step/snow_{i}', step_snow(i), peak=0.8)
+    save(f'step/mud_{i}', step_mud(i), peak=0.8)
+    save(f'step/wet_{i}', step_wet(i), peak=0.8)
+for i in range(4):
+    save(f'block/wipe_{i}', wipe(i), peak=0.7)
+    save(f'step/snow_soft_{i}', step_snow_soft(i), peak=0.6)
+    save(f'step/mud_soft_{i}', step_mud_soft(i), peak=0.6)
+    save(f'step/wet_soft_{i}', step_wet_soft(i), peak=0.6)
+    save(f'step/leaves_soft_{i}', step_leaves_soft(i), peak=0.6)

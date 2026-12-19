@@ -1,12 +1,14 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.CanvasPayload;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonEntities;
 import io.github.yurek4308.livingseasons.SeasonPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -20,11 +22,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -63,6 +68,20 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		HudRenderCallback.EVENT.register((graphics, tickCounter) -> {
 			ClientWeather.renderVeil(graphics, tickCounter.getGameTimeDeltaPartialTick(false));
 			InstrumentHud.render(Minecraft.getInstance(), graphics);
+		});
+		EntityRendererRegistry.register(SeasonEntities.MUD_BALL, ThrownItemRenderer::new);
+		CanvasView.reset();
+		ClientPlayNetworking.registerGlobalReceiver(CanvasPayload.TYPE,
+				(payload, context) -> context.client().execute(() -> CanvasView.receive(payload)));
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registries) -> WindowCommand.register(dispatcher));
+		// Before water and stained glass, so that those still cover what lies behind them.
+		WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+			Minecraft client = Minecraft.getInstance();
+			Vec3 camera = context.camera().getPosition();
+			MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
+			Footprints.render(camera, buffers);
+			WindowPanes.render(client, context.world(), camera, buffers);
+			CanvasView.render(context.world(), camera, buffers);
 		});
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> SkyRenderer.render(Minecraft.getInstance(), context.world(),
 				context.tickCounter().getGameTimeDeltaPartialTick(false)));
@@ -104,6 +123,9 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		if (!client.isPaused()) {
 			ClientWeather.tick(client, level);
 			SkyRenderer.tick(level);
+			WindowPanes.tick(client, level);
+			Footprints.tick(level, client.gameRenderer.getMainCamera().getPosition());
+			Painter.tick(client, level, client.player);
 			InstrumentHud.tick(client.player);
 		}
 	}

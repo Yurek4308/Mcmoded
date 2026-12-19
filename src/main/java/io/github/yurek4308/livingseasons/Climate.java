@@ -113,6 +113,11 @@ public final class Climate {
 		return heat + (isOutside(level, pos) ? outside : Mth.lerp(0.45F, outside, 15.0F));
 	}
 
+	/** The temperature out in the open at this place, whatever burns nearby. */
+	public static float outdoorTemperature(Level level, BlockPos pos) {
+		return outdoorTemperature(level, level.getBiome(pos).value(), pos);
+	}
+
 	private static float outdoorTemperature(Level level, Biome biome, BlockPos pos) {
 		return outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
 				SeasonClock.weather(), SeasonClock.severity());

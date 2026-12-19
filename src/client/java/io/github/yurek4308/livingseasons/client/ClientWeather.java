@@ -32,6 +32,9 @@ public final class ClientWeather {
 		fog = 0.0F;
 		previousFog = 0.0F;
 		AmbientSounds.reset();
+		WindowPanes.reset();
+		CanvasView.reset();
+		Footprints.reset();
 		SkyRenderer.reset();
 	}
 

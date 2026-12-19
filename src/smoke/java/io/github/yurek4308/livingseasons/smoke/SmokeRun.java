@@ -2,7 +2,9 @@ package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.BareBranchesBlock;
+import io.github.yurek4308.livingseasons.Canvas;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.Paintings;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonEntities;
@@ -10,6 +12,7 @@ import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
+import io.github.yurek4308.livingseasons.StrokePayload;
 import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Wildfires;
 import io.github.yurek4308.livingseasons.client.ShaderSupport;
@@ -24,6 +27,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +43,8 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.lang.management.ManagementFactory;
 import java.util.List;
@@ -65,6 +71,11 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View LAWN = new View(-9, 1, -6, -35.0F, 24.0F);
 	private static final View TREES = new View(3, 7, 4, -38.0F, 4.0F);
 	private static final View LITTER = new View(-12, 3, 7, -14.0F, 30.0F);
+	private static final View GLASS = new View(-23, 2, -9, 0.0F, -4.0F);
+	private static final View WINDOW = new View(3, 1, -2, 0.0F, -2.0F);
+	private static final View INSIDE = new View(2, 1, 3, 165.0F, 0.0F);
+	private static final View TRACKS = new View(-19, 5, -2, 0.0F, 48.0F);
+	private static final View WALL = new View(-1, 1, -4, 0.0F, -2.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 	private static final View BURIED = new View(286, 10, 26, -152.0F, 18.0F);
 	private static final View LAKE = new View(-300, 42, 27, 180.0F, 26.0F);
@@ -93,6 +104,7 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("02-autumn", 260, VALLEY, true, level -> year(level, 2.52F)),
 			new Scene("02-autumn-trees", 60, TREES, true, level -> { }),
 			new Scene("03-leaves-begin-to-fall", 400, TREES, true, level -> year(level, 2.72F)),
+			new Scene("03-window-leaves", 260, GLASS, true, level -> { }),
 			new Scene("03-leaf-fall", 600, HOUSE, true, level -> year(level, 2.8F)),
 			new Scene("03-leaves-on-the-ground", 40, LITTER, true, level -> { }),
 			new Scene("winter-at-normal-speed", 200, VALLEY, false, level -> {
@@ -112,6 +124,26 @@ public final class SmokeRun implements ClientModInitializer {
 				level.setDayTime(18000L);
 				command(level, "season sky aurora");
 			}),
+			new Scene("26-window-frost", 700, GLASS, true, level -> {
+				level.setDayTime(23600L);
+				command(level, "season windows snow 70");
+				wipe(level);
+			}),
+			new Scene("26-window-frost-close", 60, WINDOW, true, level -> { }),
+			new Scene("27-footprints", 70, null, true, level -> {
+				level.setDayTime(4000L);
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.CREATIVE);
+				player.teleportTo(level, valley.getX() - 24.5, Site.GROUND + 2.5, valley.getZ() + 1.5, -80.0F, 20.0F);
+			}),
+			new Scene("27-animal-tracks", 500, TRACKS, true, level -> {
+				for (int i = 0; i < 3; i++) {
+					command(level, "summon minecraft:cow %d %d %d".formatted(valley.getX() - 22 + i * 3, Site.GROUND + 3, valley.getZ() + 4));
+					command(level, "summon minecraft:chicken %d %d %d".formatted(valley.getX() - 20 + i * 2, Site.GROUND + 3, valley.getZ() + 6));
+					command(level, "summon minecraft:wolf %d %d %d".formatted(valley.getX() - 18 + i, Site.GROUND + 3, valley.getZ() + 3));
+				}
+			}),
+			new Scene("28-drawing", 60, WALL, true, level -> draw(level)),
 			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
 				level.setDayTime(4000L);
 				SeasonConfig.get().changeSpeed = 4.0;
@@ -184,11 +216,15 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("16-hail", 700, HOUSE, true, level -> command(level, "season weather hail extreme 20")),
 			new Scene("16-hailstones", 60, LAWN, true, level -> { }),
 			new Scene("17-thunderstorm", 200, HOUSE, true, level -> command(level, "season weather thunderstorm extreme 20")),
+			new Scene("25-window-rain", 60, GLASS, true, level -> { }),
+			new Scene("25-window-rain-close", 40, WINDOW, true, level -> wipe(level)),
+			new Scene("25-window-rain-inside", 40, INSIDE, true, level -> { }),
 			new Scene("18-fog", 260, VALLEY, true, level -> command(level, "season weather fog severe 20")),
 			new Scene("13-dry-summer", 400, VALLEY, true, level -> {
 				command(level, "season weather clear");
 				year(level, 1.85F);
 			}),
+			new Scene("25-window-dust", 80, GLASS, true, level -> command(level, "season windows dust 100")),
 			new Scene("14-grass-fire", 130, VALLEY, true, level ->
 					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }),
@@ -323,8 +359,9 @@ public final class SmokeRun implements ClientModInitializer {
 		Scene next = scenes.get(number);
 		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("23");
 		boolean sledding = next.name().contains("sled");
-		client.options.keyUp.setDown(sledding);
-		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+		boolean walking = next.name().equals("27-footprints");
+		client.options.keyUp.setDown(sledding || walking);
+		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : walking ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
 		server.execute(() -> {
 			player(server.overworld()).stopRiding();
 			player(server.overworld()).setGameMode(GameType.SPECTATOR);
@@ -405,6 +442,62 @@ public final class SmokeRun implements ClientModInitializer {
 			layers += Snow.isSnow(state) ? state.getValue(SnowLayerBlock.LAYERS) : 0;
 		}
 		return layers;
+	}
+
+	/** Draws a line on the north side of a wall, in blocks from a corner, as a player would. */
+	private static void line(ServerLevel level, BlockPos corner, int depth, byte tool, double... points) {
+		for (int i = 0; i + 3 < points.length; i += 2) {
+			double x0 = points[i];
+			double y0 = points[i + 1];
+			double x1 = points[i + 2];
+			double y1 = points[i + 3];
+			int steps = 1 + (int) (Math.hypot(x1 - x0, y1 - y0) * 24.0);
+			for (int s = 0; s < steps; s++) {
+				double ax = x0 + (x1 - x0) * s / steps;
+				double ay = y0 + (y1 - y0) * s / steps;
+				double bx = x0 + (x1 - x0) * (s + 1) / steps;
+				double by = y0 + (y1 - y0) * (s + 1) / steps;
+				BlockPos pos = corner.offset((int) Math.floor((ax + bx) / 2.0), (int) Math.floor((ay + by) / 2.0), 0);
+				float dx = pos.getX() - corner.getX();
+				float dy = pos.getY() - corner.getY() + 1.0F;
+				Paintings.get(level).draw(level, new StrokePayload(new Canvas.Key(pos, Direction.NORTH, depth), (float) ax - dx, dy - (float) ay,
+						(float) bx - dx, dy - (float) by), tool);
+			}
+		}
+	}
+
+	private static void circle(ServerLevel level, BlockPos corner, int depth, byte tool, double x, double y, double radius, double from, double to) {
+		double[] points = new double[50];
+		for (int i = 0; i < 25; i++) {
+			double angle = Math.toRadians(from + (to - from) * i / 24.0);
+			points[i * 2] = x + Math.cos(angle) * radius;
+			points[i * 2 + 1] = y + Math.sin(angle) * radius;
+		}
+		line(level, corner, depth, tool, points);
+	}
+
+	private static void face(ServerLevel level, BlockPos corner, int depth, byte tool, double x, double y, double size) {
+		circle(level, corner, depth, tool, x, y, size, 0.0, 360.0);
+		circle(level, corner, depth, tool, x, y, size * 0.6, 200.0, 340.0);
+		line(level, corner, depth, tool, x - size * 0.35, y + size * 0.25, x - size * 0.35, y + size * 0.45);
+		line(level, corner, depth, tool, x + size * 0.35, y + size * 0.25, x + size * 0.35, y + size * 0.45);
+	}
+
+	/** A smiling face on the glass blocks, and a wiped stripe on the panes and on the window of the house. */
+	private void wipe(ServerLevel level) {
+		BlockPos glass = new BlockPos(valley.getX() - 26, Site.GROUND + 2, valley.getZ() - 4);
+		face(level, glass, 0, Canvas.CLEAN, 1.5, 1.5, 1.1);
+		line(level, glass, 14, Canvas.CLEAN, 4.1, 0.4, 6.9, 2.6);
+		line(level, new BlockPos(valley.getX() + 3, Site.GROUND + 2, valley.getZ()), 0, Canvas.CLEAN, 0.2, 0.8, 0.8, 0.3);
+	}
+
+	/** A face of snow and one of mud on the wall of the house, and a blot from a thrown ball. */
+	private void draw(ServerLevel level) {
+		BlockPos wall = new BlockPos(valley.getX() - 2, Site.GROUND + 2, valley.getZ());
+		face(level, wall, 0, Canvas.SNOW, 0.95, 1.1, 0.8);
+		face(level, wall.offset(3, 0, 0), 0, Canvas.MUD, 0.9, 1.8, 0.6);
+		Paintings.splat(level, new BlockHitResult(new Vec3(valley.getX() + 0.7, Site.GROUND + 4.3, valley.getZ()), Direction.NORTH,
+				new BlockPos(valley.getX(), Site.GROUND + 4, valley.getZ()), false), Canvas.MUD);
 	}
 
 	private static void command(ServerLevel level, String command) {

@@ -2,12 +2,14 @@ package io.github.yurek4308.livingseasons.test;
 
 import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.Canvas;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Floods;
 import io.github.yurek4308.livingseasons.HailstonesBlock;
 import io.github.yurek4308.livingseasons.LeafKind;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.Mud;
+import io.github.yurek4308.livingseasons.Paintings;
 import io.github.yurek4308.livingseasons.RiverIceBlock;
 import io.github.yurek4308.livingseasons.RoofSnowBlock;
 import io.github.yurek4308.livingseasons.Roofs;
@@ -18,11 +20,13 @@ import io.github.yurek4308.livingseasons.SeasonEntities;
 import io.github.yurek4308.livingseasons.SeasonTicker;
 import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
+import io.github.yurek4308.livingseasons.StrokePayload;
 import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Weather;
 import io.github.yurek4308.livingseasons.WeatherSystem;
 import io.github.yurek4308.livingseasons.Wildfires;
 import io.github.yurek4308.livingseasons.Wind;
+import io.github.yurek4308.livingseasons.Windows;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -109,6 +113,8 @@ public final class SeasonTests implements FabricGameTest {
 		rainTurnsGroundToMud(helper, level);
 		instrumentsTellTheTruth(helper, level);
 		sledRunsDownhill(helper, level);
+		windowsAreFound(helper, level);
+		drawingsStayUntilTheWeatherTakesThem(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -608,6 +614,52 @@ public final class SeasonTests implements FabricGameTest {
 		helper.assertTrue(data.weather() != Weather.BLIZZARD, "the weather should fit the season");
 		helper.assertTrue(LeafKind.of(Blocks.BIRCH_LEAVES) == LeafKind.YELLOW && LeafKind.of(OtherMod.MAPLE_LEAVES) == LeafKind.RED,
 				"trees should know the colour of their leaves");
+	}
+
+	private static void windowsAreFound(GameTestHelper helper, ServerLevel level) {
+		for (Block glass : new Block[] {Blocks.GLASS, Blocks.GLASS_PANE, Blocks.TINTED_GLASS, Blocks.RED_STAINED_GLASS, Blocks.RED_STAINED_GLASS_PANE}) {
+			helper.assertTrue(Windows.isWindow(glass.defaultBlockState()), glass + " should count as a window");
+		}
+		for (Block other : new Block[] {Blocks.GLOWSTONE, Blocks.SEA_LANTERN, Blocks.ICE, Blocks.IRON_BARS, Blocks.STONE, Blocks.AIR, Blocks.BEACON}) {
+			helper.assertFalse(Windows.isWindow(other.defaultBlockState()), other + " should not count as a window");
+		}
+		clear(helper, Blocks.STONE);
+		BlockPos glass = new BlockPos(3, 2, 3);
+		helper.setBlock(glass, Blocks.GLASS);
+		helper.setBlock(glass.east(), Blocks.STONE);
+		BlockPos pos = helper.absolutePos(glass);
+		helper.assertTrue(Windows.panes(level, pos, level.getBlockState(pos)).size() == 3, "three sides of the glass should be free");
+		helper.assertTrue(Windows.isExposed(level, pos, Direction.WEST), "rain should reach the glass");
+		helper.assertFalse(Windows.isExposed(level, pos, Direction.EAST), "a wall should keep the rain off");
+	}
+
+	private static void drawingsStayUntilTheWeatherTakesThem(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.STONE);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		BlockPos wall = helper.absolutePos(new BlockPos(3, 2, 3));
+		level.setBlockAndUpdate(wall, Blocks.OAK_PLANKS.defaultBlockState());
+		Canvas.Key side = new Canvas.Key(wall, Direction.WEST, 0);
+		Paintings paintings = Paintings.get(level);
+		StrokePayload line = new StrokePayload(side, 0.1F, 0.5F, 0.9F, 0.5F);
+		helper.assertTrue(paintings.draw(level, line, Canvas.MUD) > 40, "a line of mud should stick to the wall");
+		helper.assertTrue(paintings.canvas(side).at(16, 16) == Canvas.MUD, "the line should go through the middle");
+		for (int i = 0; i < 400; i++) {
+			paintings.tick(level);
+		}
+		helper.assertTrue(paintings.canvas(side) != null && paintings.canvas(side).at(16, 16) == Canvas.MUD, "mud should stay in dry weather");
+		paintings.draw(level, line, Canvas.CLEAN);
+		helper.assertTrue(paintings.canvas(side).isEmpty(), "a hand should wipe the mud off");
+		paintings.draw(level, line, Canvas.SNOW);
+		for (int i = 0; i < 4000; i++) {
+			paintings.tick(level);
+		}
+		helper.assertTrue(paintings.canvas(side) == null, "snow should melt off the wall in summer");
+		paintings.draw(level, line, Canvas.MUD);
+		level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+		for (int i = 0; i < 100; i++) {
+			paintings.tick(level);
+		}
+		helper.assertTrue(paintings.canvas(side) == null, "a drawing should go with its wall");
 	}
 
 	private static void tornadoPullsAndStrips(GameTestHelper helper, ServerLevel level) {

@@ -30,6 +30,8 @@ public final class SeasonClock {
 	private static volatile float windStrength;
 	private static volatile Direction wind = Direction.EAST;
 	private static volatile float wetness;
+	private static volatile float grime;
+	private static volatile float plaster;
 	private static volatile SkyShow sky = SkyShow.NONE;
 	private static volatile int weatherTicks;
 	private static volatile float daysPerSeason = 8.0F;
@@ -81,6 +83,21 @@ public final class SeasonClock {
 		wetness = value;
 	}
 
+	/** How much dust has settled on windows since the last rain, 0 to 1. */
+	public static float grime() {
+		return grime;
+	}
+
+	/** How much snow sticks to windows, 0 to 1. */
+	public static float plaster() {
+		return plaster;
+	}
+
+	public static void setCoating(float dust, float snow) {
+		grime = dust;
+		plaster = snow;
+	}
+
 	public static SkyShow sky() {
 		return sky;
 	}
@@ -111,6 +128,7 @@ public final class SeasonClock {
 		setYear(news.year());
 		setWeather(news.weather(), news.severity(), Direction.from2DDataValue(news.wind()), news.windStrength());
 		setWetness(news.wetness());
+		setCoating(news.grime(), news.plaster());
 		setOutlook(news.sky(), news.weatherTicks(), news.daysPerSeason(), news.forecast());
 	}
 
@@ -120,6 +138,8 @@ public final class SeasonClock {
 		weather = Weather.CLEAR;
 		windStrength = 0.0F;
 		wetness = 0.0F;
+		grime = 0.0F;
+		plaster = 0.0F;
 		sky = SkyShow.NONE;
 		forecast = List.of();
 	}

@@ -14,6 +14,10 @@ public final class SeasonEntities {
 			EntityType.Builder.<TornadoEntity>of(TornadoEntity::new, MobCategory.MISC).sized(2.0F, 4.0F).fireImmune().noSave()
 					.noSummon().clientTrackingRange(20).updateInterval(2).build("livingseasons_tornado"));
 
+	public static final EntityType<MudBallEntity> MUD_BALL = Registry.register(BuiltInRegistries.ENTITY_TYPE, LivingSeasons.id("mud_ball"),
+			EntityType.Builder.<MudBallEntity>of(MudBallEntity::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4)
+					.updateInterval(10).build("livingseasons_mud_ball"));
+
 	private SeasonEntities() {
 	}
 

@@ -77,6 +77,8 @@ public final class WeatherSystem {
 		if (level.getGameTime() % 20L == 0L) {
 			data.setWetness(data.wetness()
 					+ Mud.change(data.weather(), data.severity(), data.year(), data.windStrength(), level.isDay()));
+			data.setCoating(data.grime() + Windows.grimeChange(data.weather(), data.severity(), data.windStrength()),
+					data.plaster() + Windows.plasterChange(data.weather(), data.severity(), data.windStrength(), isWinter(data)));
 		}
 		if (SeasonConfig.get().weather) {
 			plan(data, random);

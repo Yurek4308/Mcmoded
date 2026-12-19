@@ -120,6 +120,7 @@ TB=D+'tags/block/'
 w(TB+'deciduous_leaves.json',tag(["minecraft:%s_leaves"%t for t in("oak","dark_oak","birch","cherry","acacia")]))
 w(TB+'evergreen_leaves.json',tag(["minecraft:%s_leaves"%t for t in("spruce","jungle","mangrove","azalea","flowering_azalea")]))
 w(TB+'heat/strong.json',tag(["minecraft:lava_cauldron"])); w(TB+'heat/medium.json',tag([])); w(TB+'heat/weak.json',tag([]))
+w(TB+'windows.json',tag([])); w(TB+'not_windows.json',tag([]))
 w(TB+'cold.json',tag(["minecraft:packed_ice","minecraft:blue_ice","minecraft:powder_snow"]))
 EN["block.livingseasons.hailstones"]="Hailstones"; UK["block.livingseasons.hailstones"]="Град"
 w('data/minecraft/tags/block/combination_step_sound_blocks.json',tag(["livingseasons:hailstones"]))
@@ -163,7 +164,7 @@ def dial(name,key,steps):
 dial("season_clock","year",[0]+[(i-.5)/16 for i in range(1,16)]); dial("calendar","season",(0,.25,.5,.75)); dial("thermometer","temperature",(0,.2,.4,.6,.8)); dial("barometer","pressure",(0,.2,.4,.6,.8))
 for name,face0 in(("calendar",1),("season_clock",6),("thermometer",2),("barometer",2)):
     p=R+M+f'item/{name}.json'; o=json.load(open(p)); o["textures"]["layer0"]=f"livingseasons:item/{name}_{face0}"; open(p,'w').write(json.dumps(o,indent=2)+'\n')
-item("sled")
+item("sled"); item("mud_ball")
 def recipe(name,pattern,key,hint):
     w(D+f'recipe/{name}.json',{"type":"minecraft:crafting_shaped","category":"equipment","pattern":pattern,"key":{k:({"tag":v[1:]} if v[0]=='#' else {"item":v}) for k,v in key.items()},"result":{"id":"livingseasons:"+name,"count":1}})
     w(D+f'advancement/recipes/tools/{name}.json',{"parent":"minecraft:recipes/root","criteria":{"has_ingredient":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":hint}]}},
@@ -177,7 +178,15 @@ recipe("sled",["S S","PPP","RRR"],{"S":"minecraft:string","P":"#minecraft:planks
 SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzard",1,16),"weather.hail":("weather/hail",1,16),"weather.tornado":("weather/tornado",1,160),
  "weather.avalanche":("weather/avalanche",2,128),"ambient.cicadas":("ambient/cicadas",1,16),"ambient.aurora":("ambient/aurora",1,16),"entity.sled.glide":("entity/sled_glide",1,24),
  "block.roof_snow.slide":("block/roof_slide",2,32),"block.river_ice.crack":("block/ice_crack",3,24),"block.river_ice.break":("block/ice_break",2,24),"block.leaf_pile.rustle":("block/leaves",3,16)}
+SOUND.update({"weather.rain.soft":("weather/rain_soft",1,16),"weather.rain.heavy":("weather/rain_heavy",1,16),"weather.rain.roof":("weather/rain_roof",1,16),"weather.rain.leaves":("weather/rain_leaves",1,16),
+ "weather.rain.window":("weather/window",6,16),"block.window.wipe":("block/wipe",4,16),"step.snow":("step/snow",6,16),"step.mud":("step/mud",6,16),"step.wet":("step/wet",6,16),
+ "step.snow.soft":("step/snow_soft",4,16),"step.mud.soft":("step/mud_soft",4,16),"step.wet.soft":("step/wet_soft",4,16),"step.leaves.soft":("step/leaves_soft",4,16)})
+# the rain of the game itself, with more variety
+w('assets/minecraft/sounds.json',{"weather.rain":{"replace":True,"subtitle":"subtitles.weather.rain","sounds":[{"name":f"livingseasons:weather/burst_{i}","volume":1.0} for i in range(6)]},
+ "weather.rain.above":{"replace":True,"subtitle":"subtitles.weather.rain","sounds":[{"name":f"livingseasons:weather/burst_{i}","volume":0.8,"pitch":0.7} for i in range(6)]}})
 w(A+'sounds.json',{k:{"subtitle":"livingseasons.subtitle."+k,"sounds":[dict({"name":"livingseasons:"+f+(f"_{i}" if n>1 else "")},**({"attenuation_distance":r} if r!=16 else {})) for i in range(n)]} for k,(f,n,r) in SOUND.items()})
+EN.update({"item.livingseasons.mud_ball":"Mud Ball","entity.livingseasons.mud_ball":"Mud Ball","livingseasons.command.detail":"Windows and footprints now have %s dots per block.","livingseasons.command.windows_on":"Windows collect drops, dust, frost and snow.","livingseasons.command.windows_off":"Windows stay clean.","livingseasons.command.window_dust":"Dust on windows: %s%%","livingseasons.command.window_snow":"Snow on windows: %s%%"})
+UK.update({"item.livingseasons.mud_ball":"Грудка болота","entity.livingseasons.mud_ball":"Грудка болота","livingseasons.command.detail":"Вікна й сліди тепер мають %s точок на блок.","livingseasons.command.windows_on":"На вікнах збираються краплі, пил, іній і сніг.","livingseasons.command.windows_off":"Вікна лишаються чистими.","livingseasons.command.window_dust":"Пил на вікнах: %s%%","livingseasons.command.window_snow":"Сніг на вікнах: %s%%"})
 EN.update({"block.livingseasons.mud_puddle":"Mud","item.livingseasons.calendar":"Season Calendar","item.livingseasons.season_clock":"Season Clock","livingseasons.clock.time":"Time: %s","livingseasons.outlook.tomorrow":"Tomorrow: %s to %s °C","livingseasons.outlook.morning":"morning","livingseasons.outlook.noon":"noon","livingseasons.outlook.evening":"evening","livingseasons.command.tomorrow.morning":"Tomorrow morning: %s, %s °C","livingseasons.command.tomorrow.noon":"Tomorrow at noon: %s, %s °C","livingseasons.command.tomorrow.evening":"Tomorrow evening: %s, %s °C","livingseasons.command.length":"A season now lasts %s days. That is %s h %s min of play.","item.livingseasons.thermometer":"Thermometer","item.livingseasons.barometer":"Weather Station","item.livingseasons.sled":"Sled",
 "entity.livingseasons.sled":"Sled","entity.livingseasons.tornado":"Tornado","livingseasons.weather.tornado":"tornado (%s)",
 "livingseasons.sky.none":"empty sky","livingseasons.sky.rainbow":"rainbow","livingseasons.sky.aurora":"northern lights","livingseasons.command.sky":"In the sky: %s","livingseasons.command.no_rainbow":"A rainbow needs daylight and no rain. Try /time set 2000 and /season weather clear first.","livingseasons.command.no_aurora":"Northern lights need a clear night. Try /time set midnight and /season weather clear first.","livingseasons.command.no_tornado":"There are no tornadoes in winter. Try /season set summer first.",
@@ -192,7 +201,8 @@ UK.update({"block.livingseasons.mud_puddle":"Болото","item.livingseasons.c
 "livingseasons.calendar.day":"День %s із %s","livingseasons.calendar.next.spring":"До весни: %s дн.","livingseasons.calendar.next.summer":"До літа: %s дн.","livingseasons.calendar.next.autumn":"До осені: %s дн.","livingseasons.calendar.next.winter":"До зими: %s дн.",
 "livingseasons.thermometer.degrees":"%s °C","livingseasons.thermometer.feels":"Відчувається як %s °C","livingseasons.thermometer.bitter":"Лютий мороз","livingseasons.thermometer.frost":"Мороз","livingseasons.thermometer.cool":"Прохолодно","livingseasons.thermometer.pleasant":"Приємно","livingseasons.thermometer.hot":"Спекотно","livingseasons.thermometer.scorching":"Пекельна спека",
 "livingseasons.barometer.pressure":"%s гПа, %s","livingseasons.barometer.falling":"падає ↓","livingseasons.barometer.rising":"росте ↑","livingseasons.barometer.steady":"стоїть","livingseasons.barometer.wind":"Вітер на %s, %s%%","livingseasons.barometer.ground.dry":"Земля суха","livingseasons.barometer.ground.damp":"Земля волога","livingseasons.barometer.ground.muddy":"Земля розкисла","livingseasons.barometer.now":"зараз: %s","livingseasons.barometer.in":"%s хв: %s","livingseasons.instrument.nothing":"Тут він нічого не показує."})
-SUB={"weather.wind":("Wind howls","Виє вітер"),"weather.blizzard":("Blizzard roars","Реве хуртовина"),"weather.hail":("Hail rattles","Стукотить град"),"weather.tornado":("Tornado roars","Реве смерч"),"weather.avalanche":("Avalanche thunders","Гримить лавина"),
+SUB={"weather.rain.soft":("Rain falls","Іде дощ"),"weather.rain.heavy":("Rain pours","Ллє дощ"),"weather.rain.roof":("Rain drums on a roof","Дощ стукає по даху"),"weather.rain.leaves":("Rain patters on leaves","Дощ шурхотить у листі"),"weather.rain.window":("Drops tap on glass","Краплі стукають у шибку"),"block.window.wipe":("Hand wipes","Рука витирає"),"step.snow":("Snow crunches","Рипить сніг"),"step.mud":("Mud squelches","Чвакає болото"),"step.wet":("Splashing steps","Хлюпають кроки"),"step.snow.soft":("Snow crunches softly","Тихо рипить сніг"),"step.mud.soft":("Mud squelches softly","Тихо чвакає болото"),"step.wet.soft":("Soft splashing","Тихо хлюпає"),"step.leaves.soft":("Leaves rustle softly","Тихо шелестить листя"),
+ "weather.wind":("Wind howls","Виє вітер"),"weather.blizzard":("Blizzard roars","Реве хуртовина"),"weather.hail":("Hail rattles","Стукотить град"),"weather.tornado":("Tornado roars","Реве смерч"),"weather.avalanche":("Avalanche thunders","Гримить лавина"),
  "ambient.cicadas":("Cicadas chirp","Сюрчать цикади"),"ambient.aurora":("Northern lights hum","Бринить північне сяйво"),"entity.sled.glide":("Sled glides","Ковзають санки"),"block.roof_snow.slide":("Snow slides off a roof","Сніг сповзає з даху"),"block.river_ice.crack":("Ice cracks","Тріщить лід"),"block.river_ice.break":("Ice breaks","Ламається лід"),"block.leaf_pile.rustle":("Leaves rustle","Шелестить листя")}
 for k,(a,b) in SUB.items(): EN["livingseasons.subtitle."+k]=a; UK["livingseasons.subtitle."+k]=b
 w(A+'lang/en_us.json',EN); w(A+'lang/uk_ua.json',UK)
@@ -344,6 +354,14 @@ for i in range(5):
     for s in range(0,9): im.putpixel((round(7.5+s*.45*math.cos(an)),round(7.5+s*.45*math.sin(an))),hx(0xB02A20 if s>1 else 0x3A2A1A))
     im.putpixel((7,8),hx(0x3A2A1A)); im.putpixel((8,8),hx(0x3A2A1A)); im.putpixel((5,11),hx(0x5E9AD0)); im.putpixel((10,11),hx(0xE0A82C))
     im.save(TX+f'item/barometer_{i}.png')
+im=Image.new('RGBA',(16,16),(0,0,0,0)); random.seed(3)
+for y in range(16):
+    for x in range(16):
+        d=math.hypot(x-7.4,y-8)+random.uniform(-.35,.35)
+        if d<5.2:
+            lit=-(x-7.4)-(y-8); im.putpixel((x,y),hx(0x2C1D12 if d>4.4 else 0x6B4D33 if lit>4 else 0x57402B if lit>1 else 0x463120 if lit>-3 else 0x382618))
+for x,y in((5,5),(6,4)): im.putpixel((x,y),hx(0x8A7460))
+im.save(TX+'item/mud_ball.png')
 pixels(["................","................","................","............rr..","...........r.kk.","..........r...k.","bbbbbbbbbbbb..kk","BbBBbBBBbBBBb..k","bbbbbbbbbbbbb..k",".k..k....k..k..k",".k..k....k..k.kk",".k..k....k..k.k.","kkkkkkkkkkkkkkk.",".KKKKKKKKKKKKK..","................","................"],
  dict(b=0xC29A62,B=0xA67E48,k=0x6B4A2B,K=0x4E3520,r=0xB03A2A)).save(TX+'item/sled.png')
 # the season clock: spring, summer, autumn and winter, clockwise from the top

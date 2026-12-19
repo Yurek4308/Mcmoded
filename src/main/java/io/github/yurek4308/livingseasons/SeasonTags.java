@@ -14,6 +14,9 @@ public final class SeasonTags {
 	public static final TagKey<Block> HEAT_MEDIUM = tag("heat/medium");
 	public static final TagKey<Block> HEAT_WEAK = tag("heat/weak");
 	public static final TagKey<Block> COLD = tag("cold");
+	/** Blocks that collect drops, dust and frost like glass, although the mod does not recognise them. */
+	public static final TagKey<Block> WINDOWS = tag("windows");
+	public static final TagKey<Block> NOT_WINDOWS = tag("not_windows");
 
 	private SeasonTags() {
 	}

@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonSounds;
 import io.github.yurek4308.livingseasons.SkyShow;
 import io.github.yurek4308.livingseasons.SledEntity;
@@ -16,6 +17,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +48,12 @@ final class AmbientSounds {
 	private static float exposure = 1.0F;
 	private static float cicadas;
 	private static float aurora;
+	/** How hard it rains here, 0 to 1. */
+	private static float rain;
+	/** What keeps the rain off: nothing, leaves or a roof, each from 0 to 1. */
+	private static float open = 1.0F;
+	private static float leaves;
+	private static float roof;
 
 	static {
 		CHANNELS.add(new Channel(SeasonSounds.WIND, SoundSource.WEATHER, () -> {
@@ -56,6 +66,12 @@ final class AmbientSounds {
 		CHANNELS.add(new Channel(SeasonSounds.HAIL, SoundSource.WEATHER,
 				() -> SeasonClock.weather() == Weather.HAIL ? (0.25F + 0.65F * SeasonClock.severity()) * (0.4F + 0.6F * exposure) : 0.0F,
 				() -> 1.25F - 0.4F * SeasonClock.severity()));
+		CHANNELS.add(new Channel(SeasonSounds.RAIN_SOFT, SoundSource.WEATHER,
+				() -> rain <= 0.0F ? 0.0F : (0.22F + 0.2F * Math.min(1.0F, rain * 1.5F)) * (0.2F + 0.8F * open), () -> 1.0F));
+		CHANNELS.add(new Channel(SeasonSounds.RAIN_HEAVY, SoundSource.WEATHER,
+				() -> Math.max(0.0F, rain - 0.4F) * 0.95F * (0.22F + 0.78F * open), () -> 0.92F + 0.1F * rain));
+		CHANNELS.add(new Channel(SeasonSounds.RAIN_ROOF, SoundSource.WEATHER, () -> (0.2F + 0.5F * rain) * roof * Math.min(1.0F, rain * 8.0F), () -> 1.0F));
+		CHANNELS.add(new Channel(SeasonSounds.RAIN_LEAVES, SoundSource.WEATHER, () -> (0.2F + 0.45F * rain) * leaves * Math.min(1.0F, rain * 8.0F), () -> 1.0F));
 		CHANNELS.add(new Channel(SeasonSounds.CICADAS, SoundSource.AMBIENT, () -> cicadas * 0.3F * exposure, () -> 1.0F));
 		CHANNELS.add(new Channel(SeasonSounds.AURORA, SoundSource.AMBIENT, () -> aurora * 0.35F * exposure, () -> 1.0F));
 	}
@@ -83,6 +99,7 @@ final class AmbientSounds {
 				&& level.getSkyDarken() < 4 && ear.getY() > 50;
 		cicadas = Mth.approach(cicadas, hot ? SeasonClock.weather() == Weather.HEATWAVE ? 1.0F : 0.6F : 0.0F, 0.01F);
 		aurora = Mth.approach(aurora, here && SeasonClock.sky() == SkyShow.AURORA ? 1.0F : 0.0F, 0.01F);
+		listenToRain(level, ear, outside);
 		for (Channel channel : CHANNELS) {
 			float wanted = here ? channel.loudness.get() : 0.0F;
 			if (channel.playing != null && channel.playing.isStopped()) {
@@ -96,6 +113,31 @@ final class AmbientSounds {
 				channel.playing.wanted = wanted;
 			}
 		}
+	}
+
+	/** Rain sounds different in the open, under a tree and in a house. High ceilings swallow it. */
+	private static void listenToRain(ClientLevel level, BlockPos ear, boolean outside) {
+		float wanted = 0.0F;
+		if (SeasonConfig.get().weatherSounds && level.isRaining()
+				&& level.getBiome(ear).value().getPrecipitationAt(ear) == Biome.Precipitation.RAIN) {
+			Weather weather = SeasonClock.weather();
+			float severity = SeasonClock.severity();
+			wanted = switch (weather) {
+				case DRIZZLE -> 0.12F + 0.15F * severity;
+				case RAIN -> 0.35F + 0.35F * severity;
+				case DOWNPOUR, TORNADO -> 0.8F + 0.2F * severity;
+				case THUNDERSTORM -> 0.65F + 0.3F * severity;
+				case HAIL -> 0.3F;
+				default -> 0.5F;
+			};
+		}
+		rain = Mth.approach(rain, wanted, 0.008F);
+		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, ear.getX(), ear.getZ());
+		boolean crown = !outside && level.getBlockState(new BlockPos(ear.getX(), top - 1, ear.getZ())).getBlock() instanceof LeavesBlock;
+		float near = 1.0F / (1.0F + Math.max(0, top - ear.getY() - 3) * 0.12F);
+		open = Mth.approach(open, outside ? 1.0F : crown ? 0.55F : 0.0F, 0.05F);
+		leaves = Mth.approach(leaves, crown ? near : 0.0F, 0.05F);
+		roof = Mth.approach(roof, !outside && !crown ? near : 0.0F, 0.05F);
 	}
 
 	static void follow(Entity entity) {

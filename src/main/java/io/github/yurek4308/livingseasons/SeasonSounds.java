@@ -16,6 +16,21 @@ public final class SeasonSounds {
 	// Loops that come from a place.
 	public static final SoundEvent TORNADO = register("weather.tornado", 160.0F);
 	public static final SoundEvent SLED = register("entity.sled.glide");
+	// Rain around the listener.
+	public static final SoundEvent RAIN_SOFT = register("weather.rain.soft");
+	public static final SoundEvent RAIN_HEAVY = register("weather.rain.heavy");
+	public static final SoundEvent RAIN_ROOF = register("weather.rain.roof");
+	public static final SoundEvent RAIN_LEAVES = register("weather.rain.leaves");
+	public static final SoundEvent RAIN_WINDOW = register("weather.rain.window");
+	// Steps, and quieter ones for sneaking.
+	public static final SoundEvent STEP_WET = register("step.wet");
+	public static final SoundEvent STEP_SNOW = register("step.snow");
+	public static final SoundEvent STEP_MUD = register("step.mud");
+	public static final SoundEvent STEP_WET_SOFT = register("step.wet.soft");
+	public static final SoundEvent STEP_SNOW_SOFT = register("step.snow.soft");
+	public static final SoundEvent STEP_MUD_SOFT = register("step.mud.soft");
+	public static final SoundEvent STEP_LEAVES_SOFT = register("step.leaves.soft");
+	public static final SoundEvent WIPE = register("block.window.wipe");
 	// Single sounds.
 	public static final SoundEvent AVALANCHE = register("weather.avalanche", 128.0F);
 	public static final SoundEvent ROOF_SLIDE = register("block.roof_snow.slide", 32.0F);

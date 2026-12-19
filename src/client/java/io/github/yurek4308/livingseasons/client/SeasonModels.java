@@ -4,11 +4,13 @@ import com.google.common.collect.ImmutableList;
 import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
+import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.MultiVariant;
 import net.minecraft.client.renderer.block.model.Variant;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
@@ -70,7 +72,11 @@ final class SeasonModels {
 				return new SnowyPlantModel(model, plant);
 			}
 			Block tree = leaves.get(id);
-			return tree == null ? model : PaintedLeavesModel.wrap(model, tree);
+			if (tree == null) {
+				return model;
+			}
+			BakedModel leafy = PaintedLeavesModel.wrap(model, tree);
+			return SeasonConfig.get().bushyLeaves ? BushyLeavesModel.wrap(leafy, tree.defaultBlockState()) : leafy;
 		});
 	}
 
