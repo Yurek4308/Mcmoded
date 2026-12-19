@@ -5,17 +5,21 @@ import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biome;
@@ -26,6 +30,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
+import java.lang.management.ManagementFactory;
 import java.util.function.Predicate;
 
 /** Starts a world by itself, photographs every season and quits. Used only by the automatic build. */
@@ -40,6 +45,10 @@ public final class SmokeRun implements ClientModInitializer {
 	private int ticks;
 	private int lastServerTick = -1;
 	private long worstTickMillis;
+	private long seasonStart;
+	private volatile long seasonMicros;
+	private volatile long seasonWorstMicros;
+	private volatile int seasonSamples;
 	private int summerLeaves;
 	private volatile BlockPos wide = BlockPos.ZERO;
 	private volatile BlockPos close = BlockPos.ZERO;
@@ -47,7 +56,25 @@ public final class SmokeRun implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		// Time the seasons alone, between a listener that runs before them and one that runs after.
+		ResourceLocation before = LivingSeasons.id("smoke_before");
+		ResourceLocation after = LivingSeasons.id("smoke_after");
+		ServerTickEvents.END_WORLD_TICK.addPhaseOrdering(before, Event.DEFAULT_PHASE);
+		ServerTickEvents.END_WORLD_TICK.addPhaseOrdering(Event.DEFAULT_PHASE, after);
+		ServerTickEvents.END_WORLD_TICK.register(before, level -> seasonStart = cpuTime());
+		ServerTickEvents.END_WORLD_TICK.register(after, level -> {
+			if (level.dimension() == Level.OVERWORLD) {
+				long micros = (cpuTime() - seasonStart) / 1000L;
+				seasonMicros += micros;
+				seasonWorstMicros = Math.max(seasonWorstMicros, micros);
+				seasonSamples++;
+			}
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+	}
+
+	private static long cpuTime() {
+		return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
 	}
 
 	private void tick(Minecraft client) {
@@ -99,8 +126,12 @@ public final class SmokeRun implements ClientModInitializer {
 			// Start every season at normal speed, to see what it costs a player's computer.
 			SeasonConfig.get().changeSpeed = 1.0;
 			worstTickMillis = 0;
+			seasonMicros = 0;
+			seasonWorstMicros = 0;
+			seasonSamples = 0;
 		} else if (step == NORMAL_SPEED_TICKS) {
-			LivingSeasons.LOGGER.info("SMOKE {} leaves turning at normal speed, tick {} ms", NAMES[season], worstTickMillis);
+			LivingSeasons.LOGGER.info("SMOKE {} leaves at normal speed: seasons use {} us per tick, worst {} us, whole tick {} ms", NAMES[season],
+					seasonMicros / Math.max(1, seasonSamples), seasonWorstMicros, worstTickMillis);
 			SeasonConfig.get().changeSpeed = 4.0;
 		} else if (step == SEASON_TICKS - 200) {
 			server.execute(() -> server.overworld().setWeatherParameters(12000, 0, false, false));
