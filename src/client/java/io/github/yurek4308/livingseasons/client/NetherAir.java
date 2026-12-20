@@ -31,8 +31,9 @@ final class NetherAir {
 	/** A helmet or a scarf keeps the ash out of the eyes. */
 	private static final float COVERED_SIGHT = 34.0F;
 	private static final float SHELTERED_SIGHT = 60.0F;
-	private static final int FLAKES = 55;
-	private static final int SPORE_TRIES = 5;
+	private static final int FLAKES = 95;
+	private static final int SPORE_TRIES = 22;
+	private static final int EMBERS = 6;
 	private static final int LAVA_TRIES = 12;
 	private static final int DRAUGHT_EVERY = 1700;
 	private static final int SECOND_RUMBLE = 430;
@@ -144,7 +145,7 @@ final class NetherAir {
 
 	/** Embers in the air, and lava that spits. */
 	private static void glow(ClientLevel level, BlockPos eye, RandomSource random, float heat) {
-		for (int i = 0; i < 3; i++) {
+		for (int i = 0; i < EMBERS; i++) {
 			if (random.nextFloat() < heat) {
 				level.addParticle(WonderBlocks.EMBER_PARTICLE, eye.getX() + (random.nextDouble() - 0.5) * 30.0, eye.getY() + (random.nextDouble() - 0.55) * 14.0,
 						eye.getZ() + (random.nextDouble() - 0.5) * 30.0, random.nextGaussian() * 0.02, 0.03, random.nextGaussian() * 0.02);

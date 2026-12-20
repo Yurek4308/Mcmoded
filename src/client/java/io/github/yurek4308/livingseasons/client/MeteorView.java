@@ -139,8 +139,8 @@ final class MeteorView {
 				continue;
 			}
 			across = across.normalize();
-			float wideA = smoke ? 1.6F + 3.6F * near + 5.0F * spread : 3.0F * (1.0F - near) + 0.2F;
-			float wideB = smoke ? 1.6F + 3.6F * far + 5.0F * spread : 3.0F * (1.0F - far) + 0.2F;
+			float wideA = smoke ? 1.6F + 3.6F * near + 5.0F * spread : 4.4F * (1.0F - near) + 0.2F;
+			float wideB = smoke ? 1.6F + 3.6F * far + 5.0F * spread : 4.4F * (1.0F - far) + 0.2F;
 			float alphaA = strength * (smoke ? Math.min(1.0F, near * 8.0F) * (1.0F - near) : (1.0F - near) * (1.0F - near));
 			float alphaB = strength * (smoke ? Math.min(1.0F, far * 8.0F) * (1.0F - far) : (1.0F - far) * (1.0F - far));
 			int colorA = smoke ? 0x8A7A70 : color(near);

@@ -52,6 +52,8 @@ final class BallView {
 		float radius = RADIUS * ball.size(partialTick) * (0.8F + 0.35F * flare) * tremble;
 		VertexConsumer core = buffers.getBuffer(CORE);
 		MeteorView.ball(core, at, FARTHEST, radius * 1.9F, 0x8FC4FF, 0.75F);
+		buffers.endBatch(CORE);
+		core = buffers.getBuffer(CORE);
 		MeteorView.ball(core, at, FARTHEST, radius * 1.15F, 0xFFFFFF, 1.0F);
 		buffers.endBatch(CORE);
 		VertexConsumer glow = buffers.getBuffer(GLOW);

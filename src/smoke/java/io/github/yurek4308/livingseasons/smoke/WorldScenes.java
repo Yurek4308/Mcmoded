@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.BallLightning;
+import io.github.yurek4308.livingseasons.FallingStarEntity;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.Meteors;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 
 import java.util.List;
@@ -53,7 +55,7 @@ final class WorldScenes {
 				}),
 				nether("52-nether-2-heat", 140, 1.5F, 0L, 0L),
 				nether("52-nether-3-ash", 140, 2.5F, 0L, 0L),
-				nether("52-storm-1-coming", 60, 2.5F, 560L, 4000L).withShaders(),
+				nether("52-storm-1-coming", 60, 2.5F, 330L, 4000L).withShaders(),
 				nether("52-storm-2-rages", 160, 2.5F, 2000L, 4000L).withShaders(),
 				nether("52-storm-3-after", 260, 2.5F, 0L, 0L).start(stage -> {
 					OtherWorldSites.scatterAsh(stage.level().getServer());
@@ -64,16 +66,23 @@ final class WorldScenes {
 					OtherWorldSites.buildEnd(stage.level().getServer());
 					inEnd(stage, 0.95F, 0L, 10.0F);
 				}),
-				new Extra("52-end-2-star-storm", 330).withShaders().start(stage -> inEnd(stage, 2.6F, 3000L, -12.0F)),
+				new Extra("52-end-2-star-storm", 330).withShaders().start(stage -> inEnd(stage, 2.6F, 3000L, -14.0F)).everyTick((client, step) -> {
+					if (step % 13 == 0) {
+						MinecraftServer server = client.getSingleplayerServer();
+						server.execute(() -> FallingStarEntity.drop(server.getLevel(Level.END), OtherWorldSites.END.offset(step * 7 % 33 - 16, 1, 4 - step * 5 % 27)));
+					}
+				}),
 				new Extra("52-end-3-shards", 10).start(stage -> {
 					OtherWorldSites.scatterStars(stage.level().getServer());
 					inEnd(stage, 2.6F, 3000L, 24.0F);
 				}),
-				new Extra("52-lantern", 60).at(-10, 2, 1, 0.0F, 6.0F).withShaders().start(stage -> {
+				new Extra("52-lantern", 60).at(-11, 1, -1, -8.0F, -4.0F).withShaders().start(stage -> {
 					Happenings.forget();
 					stage.command("time set 17500");
 					BlockPos pavilion = stage.at(-10, 1, 6);
-					stage.level().setBlockAndUpdate(pavilion.above(4), WonderBlocks.STAR_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+					stage.level().setBlockAndUpdate(pavilion.above(3), WonderBlocks.STAR_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+					stage.level().setBlockAndUpdate(pavilion.above(4), Blocks.CHAIN.defaultBlockState());
+					stage.level().setBlockAndUpdate(pavilion.above(5), Blocks.CHAIN.defaultBlockState());
 					stage.level().setBlockAndUpdate(pavilion.offset(-2, 0, -3), WonderBlocks.STAR_LANTERN.defaultBlockState());
 					stage.level().setBlockAndUpdate(pavilion.offset(2, 0, -3), WonderBlocks.STAR_LANTERN.defaultBlockState());
 				}));

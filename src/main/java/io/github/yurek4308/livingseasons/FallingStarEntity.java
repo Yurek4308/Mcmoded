@@ -31,7 +31,7 @@ public class FallingStarEntity extends Entity {
 		setNoGravity(true);
 	}
 
-	static void drop(ServerLevel level, BlockPos place) {
+	public static void drop(ServerLevel level, BlockPos place) {
 		FallingStarEntity star = new FallingStarEntity(WonderEntities.FALLING_STAR, level);
 		float angle = level.getRandom().nextFloat() * Mth.TWO_PI;
 		Vec3 target = Vec3.atBottomCenterOf(place);

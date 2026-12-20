@@ -16,22 +16,36 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** The sky of the End: veils of light and streaks in a star storm, stars that really come down, and petals of the chorus trees. */
 final class EndSky {
 	private static final RenderType GLOW = SkyRenderer.skyType("livingseasons_star_glow", true);
 	private static final int[] VEIL = {0xB99CFF, 0x8F7BFF, 0x5FA8FF, 0x58E0E8, 0xC060F0};
 	private static final int[] STREAK_COLORS = {0xF4F2FF, 0xC9D8FF, 0xE3C4FF, 0xFFE9BC};
-	private static final int STREAKS = 22;
+	private static final int STREAKS = 70;
 	private static final int STREAK_PARTS = 9;
 	private static final int SPARKS = 150;
 	private static final int TRAIL_PARTS = 14;
 	private static final double TRAIL_TICKS = 13.0;
-	private static final int PETAL_TRIES = 40;
-	private static final int PETAL_REACH = 18;
+	private static final int PETALS = 7;
+	private static final int LOOK_REACH = 30;
+	private static final int TREE_HEIGHT = 26;
+	private static final int MOST_BRANCHES = 900;
+
+	/** Branches and flowers of the chorus trees around. */
+	private static final List<BlockPos> GROVE = new ArrayList<>();
+	private static int slice;
 
 	private EndSky() {
+	}
+
+	static void reset() {
+		GROVE.clear();
 	}
 
 	static void tick(Minecraft client, ClientLevel level) {
@@ -39,10 +53,10 @@ final class EndSky {
 		if (bloom <= 0.0F) {
 			return;
 		}
+		look(level, client.gameRenderer.getMainCamera().getBlockPosition());
 		RandomSource random = level.getRandom();
-		BlockPos eye = client.gameRenderer.getMainCamera().getBlockPosition();
-		for (int i = 0; i < PETAL_TRIES; i++) {
-			BlockPos pos = eye.offset(random.nextInt(PETAL_REACH * 2 + 1) - PETAL_REACH, random.nextInt(PETAL_REACH + 8) - 8, random.nextInt(PETAL_REACH * 2 + 1) - PETAL_REACH);
+		for (int i = 0; i < PETALS && !GROVE.isEmpty(); i++) {
+			BlockPos pos = GROVE.get(random.nextInt(GROVE.size()));
 			BlockState state = level.getBlockState(pos);
 			boolean flower = state.is(Blocks.CHORUS_FLOWER);
 			if (!flower && !state.is(Blocks.CHORUS_PLANT) || random.nextFloat() > bloom) {
@@ -56,6 +70,25 @@ final class EndSky {
 			}
 			if (flower || random.nextInt(4) == 0) {
 				level.addParticle(WonderBlocks.CHORUS_PARTICLE, x, y, z, 0.0, 0.0, 0.0);
+			}
+		}
+	}
+
+	/** Looks for chorus trees one slice of the surroundings at a time, and remembers where they are. */
+	private static void look(ClientLevel level, BlockPos eye) {
+		slice = (slice + 1) % (LOOK_REACH * 2 + 1);
+		int x = eye.getX() + slice - LOOK_REACH;
+		GROVE.removeIf(pos -> pos.getX() == x || !pos.closerThan(eye, LOOK_REACH * 2.0));
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int z = -LOOK_REACH; z <= LOOK_REACH; z++) {
+			int top = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, eye.getZ() + z), eye.getY() + LOOK_REACH);
+			for (int y = top - 1; y > top - TREE_HEIGHT && GROVE.size() < MOST_BRANCHES; y--) {
+				BlockState state = level.getBlockState(pos.set(x, y, eye.getZ() + z));
+				if (state.is(Blocks.CHORUS_FLOWER) || state.is(Blocks.CHORUS_PLANT)) {
+					GROVE.add(pos.immutable());
+				} else if (state.is(Blocks.END_STONE)) {
+					break;
+				}
 			}
 		}
 	}
@@ -123,7 +156,7 @@ final class EndSky {
 			Vec3 to = SkyRenderer.onSky(azimuth + drift * b, height - fall * b, distance);
 			float near = 1.0F - i / (float) STREAK_PARTS;
 			float far = 1.0F - (i + 1) / (float) STREAK_PARTS;
-			ribbon(buffer, from, to, distance * 0.0042F * near, distance * 0.0042F * far, color, bright * near, bright * far);
+			ribbon(buffer, from, to, distance * 0.0055F * near, distance * 0.0055F * far, color, bright * near, bright * far);
 		}
 	}
 

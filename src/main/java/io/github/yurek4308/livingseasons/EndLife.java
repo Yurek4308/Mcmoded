@@ -24,7 +24,7 @@ public final class EndLife {
 	private static final int SHORTEST = 3000;
 	private static final int LONGEST = 6000;
 	/** Ticks between two stars for each player in the middle of a storm. */
-	private static final int STAR_INTERVAL = 55;
+	private static final int STAR_INTERVAL = 40;
 	private static final int MOST_STARS = 16;
 	private static final int NEAREST = 7;
 	private static final int FARTHEST = 46;

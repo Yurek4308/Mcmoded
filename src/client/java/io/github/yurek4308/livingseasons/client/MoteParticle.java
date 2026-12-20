@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 /** Small things in the air of other worlds: ash, embers, glowing spores, rime and glitter. */
 final class MoteParticle extends TextureSheetParticle {
 	enum Kind {
-		ASH(0.05F, 0.08F, 60, false, 0.95F), EMBER(0.03F, 0.04F, 90, true, 1.0F), SPORE(0.05F, 0.05F, 170, true, 0.9F), FROST(0.03F, 0.04F, 70, false, 0.8F),
+		ASH(0.04F, 0.09F, 60, false, 0.95F), EMBER(0.04F, 0.06F, 90, true, 1.0F), SPORE(0.08F, 0.10F, 170, true, 1.0F), FROST(0.03F, 0.04F, 70, false, 0.8F),
 		GLITTER(0.06F, 0.08F, 34, true, 1.0F), CHORUS(0.05F, 0.03F, 190, false, 1.0F);
 
 		final float size;
@@ -31,6 +31,7 @@ final class MoteParticle extends TextureSheetParticle {
 	}
 
 	private static final int FULL_BRIGHT = 0xF000F0;
+	private static final int PALE = 0xB0;
 
 	private final Kind kind;
 	private final float sway;
@@ -55,7 +56,7 @@ final class MoteParticle extends TextureSheetParticle {
 		pickSprite(sprites);
 		float tone = 0.75F + random.nextFloat() * 0.25F;
 		switch (kind) {
-			case ASH -> setColor(0.62F * tone, 0.59F * tone, 0.57F * tone);
+			case ASH -> setColor(0.80F * tone, 0.765F * tone, 0.74F * tone);
 			case EMBER -> setColor(1.0F, 0.45F + 0.4F * random.nextFloat(), 0.15F);
 			case FROST -> setColor(0.86F * tone, 0.94F * tone, 1.0F);
 			case GLITTER -> setColor(0.9F + 0.1F * tone, 0.8F + 0.2F * tone, 1.0F);
@@ -117,7 +118,8 @@ final class MoteParticle extends TextureSheetParticle {
 
 	@Override
 	protected int getLightColor(float partialTick) {
-		return kind.glows ? FULL_BRIGHT : super.getLightColor(partialTick);
+		// Ash stays pale in the dark of the Nether, or one would take it for soot.
+		return kind.glows ? FULL_BRIGHT : Math.max(super.getLightColor(partialTick), kind == Kind.ASH || kind == Kind.CHORUS ? PALE : 0);
 	}
 
 	@Override

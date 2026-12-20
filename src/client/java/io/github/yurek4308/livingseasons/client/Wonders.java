@@ -62,6 +62,7 @@ final class Wonders {
 			EclipseSky.reset();
 			MeteorView.reset();
 			NetherAir.reset();
+			EndSky.reset();
 		}));
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
 			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);

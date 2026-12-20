@@ -177,6 +177,9 @@ final class EclipseSky {
 		float gone = Mth.clamp((covered - 0.9F) / 0.1F, 0.0F, 1.0F) * clear;
 		if (gone > 0.0F) {
 			disc(shade, distance, 0.0F, CORONA_RADIUS, sky, gone, true);
+			// Drawn on its own, because dots of one batch are sorted by their distance, and all of them are equally far away.
+			buffers.endBatch(SHADE);
+			shade = buffers.getBuffer(SHADE);
 		}
 		float way = MOON_WAY * (1.0F - covered) * (Happening.ECLIPSE.isPassing(level) ? -1.0F : 1.0F);
 		disc(shade, distance, way, MOON_RADIUS, sky.scale(1.0 - 0.75 * darkness), clear, false);
@@ -260,13 +263,14 @@ final class EclipseSky {
 
 	/** The last and the first ray of the sun, at the edge of the moon. */
 	private static void diamond(VertexConsumer buffer, float distance, float way, float strength) {
-		float edge = way > 0.0F ? -MOON_RADIUS : MOON_RADIUS;
+		float edge = way + (way > 0.0F ? -MOON_RADIUS : MOON_RADIUS);
 		for (int row = -6; row <= 6; row++) {
 			for (int column = -6; column <= 6; column++) {
 				int near = Math.min(Math.abs(row), Math.abs(column));
 				int far = Math.max(Math.abs(row), Math.abs(column));
 				float light = near + far < 3 ? 1.0F : near == 0 ? 1.0F - far / 7.0F : near + far < 5 ? 0.4F : 0.0F;
-				if (light > 0.0F) {
+				float moon = edge + row * DOT - way;
+				if (light > 0.0F && moon * moon + column * DOT * column * DOT > MOON_RADIUS * MOON_RADIUS * 0.9F) {
 					dot(buffer, distance, column * DOT, edge + row * DOT, DOT, 0xFFF6DC, light * strength);
 				}
 			}
