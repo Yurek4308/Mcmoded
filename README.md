@@ -23,6 +23,8 @@
 | ![Сліди](docs/footprints.jpg) | ![Теплий одяг](docs/clothes.jpg) |
 | **Погода кнопками** | **Узимку в шапці й шарфі** |
 | ![Налаштування](docs/settings.jpg) | ![Одягнений гравець](docs/dressed.jpg) |
+| **Спека і спрага** | **Бриль, вишиванка й сандалі** |
+| ![Спека](docs/heat.jpg) | ![Легкий одяг](docs/light-clothes.jpg) |
 | **Іній восени** | **Проліски після снігу** |
 | ![Іній](docs/hoarfrost.jpg) | ![Проліски](docs/snowdrops.jpg) |
 
