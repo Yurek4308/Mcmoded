@@ -102,7 +102,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 	private static final View BURIED = new View(286, 10, 26, -152.0F, 18.0F);
 	private static final View LAKE = new View(-300, 42, 27, 180.0F, 26.0F);
-	private static final View RIVERSIDE = new View(0, 1, -20, 0.0F, 48.0F);
+	private static final View RIVERSIDE = new View(0, 1, -19, 0.0F, 44.0F);
 	private static final View WEST = new View(26, 6, -14, 90.0F, -12.0F);
 	private static final View NORTH = new View(2, 12, 34, 180.0F, -18.0F);
 	private static final View STORM = new View(0, 8, 30, 180.0F, -12.0F);
@@ -312,8 +312,9 @@ public final class SmokeRun implements ClientModInitializer {
 				player(level).setGameMode(GameType.SURVIVAL);
 				Body.set(player(level), 0.6F, 0.65F);
 			}),
-			new Scene("38-light-clothes", 100, DOORSTEP, true, level -> {
+			new Scene("38-light-clothes", SHADERS ? 500 : 100, DOORSTEP, true, level -> {
 				level.setDayTime(4000L);
+				year(level, 1.4F);
 				SeasonConfig.get().heatStrength = 1.0;
 				ServerPlayer player = player(level);
 				player.setGameMode(GameType.SURVIVAL);

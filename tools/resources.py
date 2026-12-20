@@ -285,6 +285,7 @@ UK.update({"item.livingseasons.straw_hat":"Солом'яний бриль","item
 ST="livingseasons.settings."
 def both(key,a,b): EN[key]=a; UK[key]=b
 both("tag.item.livingseasons.warm_armor","Warm Armor","Тепла броня")
+both("tag.item.livingseasons.drinks","Drinks","Напої"); both("tag.item.livingseasons.juicy","Juicy Food","Соковита їжа"); both("tag.item.livingseasons.fruits","Fruit","Фрукти та ягоди")
 both("livingseasons.settings","Living Seasons","Живі пори року")
 for k,a,b in(("tab.now","Right Now","Погода зараз"),("tab.seasons","Seasons","Пори року"),("tab.snow","Snow & Ice","Сніг і лід"),("tab.disasters","Disasters","Стихії"),("tab.body","Body & Clothes","Тіло й одяг"),("tab.looks","Nature","Природа"),("tab.windows","Windows","Вікна"),("tab.sounds","Sounds","Звуки"),
  ("reset","Reset This Page","Скинути розділ"),("season","Season","Пора року"),("weather","Weather: pick a strength, then a kind","Погода: обери силу, потім вид"),("sky","In the Sky","У небі"),("time","Time of Day","Час доби"),
