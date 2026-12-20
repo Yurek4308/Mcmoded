@@ -32,6 +32,7 @@ public final class SeasonClock {
 	private static volatile float wetness;
 	private static volatile float grime;
 	private static volatile float plaster;
+	private static volatile float cloudiness = 0.15F;
 	private static volatile SkyShow sky = SkyShow.NONE;
 	private static volatile int weatherTicks;
 	private static volatile float daysPerSeason = 8.0F;
@@ -98,6 +99,19 @@ public final class SeasonClock {
 		plaster = snow;
 	}
 
+	/** How much of the sky is covered, 0 to 1. It fits the weather most of the time, but not always. */
+	public static float cloudiness() {
+		return cloudiness;
+	}
+
+	public static void setCloudiness(float value) {
+		cloudiness = value;
+	}
+
+	public static Phase phase() {
+		return Phase.at(Math.max(year, 0.0F));
+	}
+
 	public static SkyShow sky() {
 		return sky;
 	}
@@ -129,6 +143,7 @@ public final class SeasonClock {
 		setWeather(news.weather(), news.severity(), Direction.from2DDataValue(news.wind()), news.windStrength());
 		setWetness(news.wetness());
 		setCoating(news.grime(), news.plaster());
+		setCloudiness(news.cloudiness());
 		setOutlook(news.sky(), news.weatherTicks(), news.daysPerSeason(), news.forecast());
 	}
 
@@ -164,7 +179,13 @@ public final class SeasonClock {
 		if (year < 1.0F) {
 			return WINTER_COOLING * (1.0F - Mth.clamp(year / 0.3F, 0.0F, 1.0F));
 		}
-		return WINTER_COOLING * Mth.clamp((year - 2.6F) / 0.5F, 0.0F, 1.0F);
+		float cooling = WINTER_COOLING * Mth.clamp((year - 2.6F) / 0.5F, 0.0F, 1.0F);
+		if (year > 3.74F) {
+			// The thaw in the middle of the winter. The frost comes back before spring.
+			float middle = 1.0F - Math.abs(year - 3.83F) / 0.09F;
+			cooling -= 0.42F * Mth.clamp(middle * 1.6F, 0.0F, 1.0F);
+		}
+		return cooling;
 	}
 
 	/** True where the season alone makes it cold enough for snow. Higher ground gets there first. */

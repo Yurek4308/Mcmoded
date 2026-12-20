@@ -11,6 +11,7 @@ public final class SeasonSounds {
 	public static final SoundEvent WIND = register("weather.wind");
 	public static final SoundEvent BLIZZARD = register("weather.blizzard");
 	public static final SoundEvent HAIL = register("weather.hail");
+	public static final SoundEvent SANDSTORM = register("weather.sandstorm");
 	public static final SoundEvent CICADAS = register("ambient.cicadas");
 	public static final SoundEvent AURORA = register("ambient.aurora");
 	// Loops that come from a place.

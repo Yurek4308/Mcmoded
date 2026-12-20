@@ -53,6 +53,20 @@ public final class SeasonBlocks {
 	public static final Block SCORCHED_EARTH = register("scorched_earth",
 			new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.DIRT).mapColor(MapColor.COLOR_BLACK)));
 
+	public static final Block SNOWDROP = register("snowdrop", new SnowdropBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
+			.noCollission().instabreak().randomTicks().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY)));
+	public static final Item SNOWDROP_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("snowdrop"),
+			new BlockItem(SNOWDROP, new Item.Properties()));
+
+	/** Poplar fluff in early summer. */
+	public static final SimpleParticleType FLUFF_PARTICLE = particle("fluff");
+	/** Gossamer on still days in early autumn. */
+	public static final SimpleParticleType GOSSAMER_PARTICLE = particle("gossamer");
+	public static final SimpleParticleType PETAL_PARTICLE = particle("petal");
+	/** Warm breath in cold air, and steam above anything hot. */
+	public static final SimpleParticleType BREATH_PARTICLE = particle("breath");
+	public static final SimpleParticleType SAND_PARTICLE = particle("sand");
+
 	/** A tumbling autumn leaf. */
 	public static final SimpleParticleType LEAF_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
 			LivingSeasons.id("autumn_leaf"), FabricParticleTypes.simple());
@@ -69,6 +83,10 @@ public final class SeasonBlocks {
 		return SnowyPlants.all();
 	}
 
+	private static SimpleParticleType particle(String name) {
+		return Registry.register(BuiltInRegistries.PARTICLE_TYPE, LivingSeasons.id(name), FabricParticleTypes.simple());
+	}
+
 	private static <T extends Block> T register(String name, T block) {
 		return Registry.register(BuiltInRegistries.BLOCK, LivingSeasons.id(name), block);
 	}
@@ -79,6 +97,10 @@ public final class SeasonBlocks {
 		FlammableBlockRegistry.getDefaultInstance().add(LEAF_PILE, 60, 100);
 		CompostingChanceRegistry.INSTANCE.add(LEAF_PILE_ITEM, 0.3F);
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS)
-				.register(entries -> entries.addAfter(Items.SNOW, LEAF_PILE_ITEM));
+				.register(entries -> {
+					entries.addAfter(Items.SNOW, LEAF_PILE_ITEM);
+					entries.addAfter(Items.LILY_OF_THE_VALLEY, SNOWDROP_ITEM);
+				});
+		CompostingChanceRegistry.INSTANCE.add(SNOWDROP_ITEM, 0.65F);
 	}
 }

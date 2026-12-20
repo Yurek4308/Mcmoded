@@ -29,7 +29,7 @@ public final class Mud {
 			case HAIL -> 0.004F;
 			default -> 0.0F;
 		};
-		if (year < 0.45F) {
+		if (year < 0.45F || year > 3.0F) {
 			// The thaw.
 			change += 0.003F;
 		}

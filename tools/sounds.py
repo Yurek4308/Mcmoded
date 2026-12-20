@@ -107,6 +107,17 @@ def blizzard():
     return loop(x)
 
 
+def sandstorm():
+    s = 13.5
+    gust = slow(s, 0.9, 0.45, 1.0)
+    x = 1.5 * band(white(s), 70, 420) * gust
+    x += 1.0 * sweep(white(s), slow(s, 0.6, 300, 560), 0.2) * gust
+    # Millions of grains that hiss over the ground.
+    x += 0.75 * band(white(s), 3000, 11000) * gust ** 2 * slow(s, 5, 0.55, 1.0)
+    x += 0.35 * band(white(s), 1200, 3000) * slow(s, 3, 0.4, 1.0)
+    return loop(x)
+
+
 def hail():
     s = 10.5
     x = 0.10 * band(white(s), 2500, 9000)
@@ -427,6 +438,7 @@ def leaves(seed):
 save('weather/wind', wind(), loudness=0.16)
 save('weather/blizzard', blizzard(), loudness=0.2)
 save('weather/hail', hail(), loudness=0.12)
+save('weather/sandstorm', sandstorm(), loudness=0.18)
 save('weather/tornado', tornado(), loudness=0.24)
 save('ambient/cicadas', cicadas(), loudness=0.07)
 save('ambient/aurora', aurora(), loudness=0.09)

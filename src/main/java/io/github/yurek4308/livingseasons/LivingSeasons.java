@@ -81,6 +81,7 @@ public final class LivingSeasons implements ModInitializer {
 		ServerLevel overworld = server.overworld();
 		SeasonData data = SeasonData.get(overworld);
 		Season before = Season.at(data.year());
+		Phase phaseBefore = Phase.at(data.year());
 		long passed = data.advance(overworld.getDayTime(), SeasonConfig.get().daysPerSeason);
 		Weather weatherBefore = data.weather();
 		if (passed > 100L) {
@@ -97,6 +98,9 @@ public final class LivingSeasons implements ModInitializer {
 
 		if (Season.at(data.year()) != before) {
 			startSeason(server, Season.at(data.year()));
+		} else if (Phase.at(data.year()) != phaseBefore) {
+			syncAll(server);
+			announce(server, Phase.at(data.year()));
 		} else if (weatherBefore != data.weather() || skyBefore != data.sky() || server.getTickCount() % SYNC_INTERVAL == 0) {
 			syncAll(server);
 		}
@@ -123,6 +127,7 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonClock.setWeather(data.weather(), data.severity(), data.wind(), data.windStrength());
 		SeasonClock.setWetness(data.wetness());
 		SeasonClock.setCoating(data.grime(), data.plaster());
+		SeasonClock.setCloudiness(data.cloudiness());
 		SeasonClock.setOutlook(data.sky(), data.weatherTicks(), (float) SeasonConfig.get().daysPerSeason, data.forecast());
 	}
 
@@ -186,6 +191,15 @@ public final class LivingSeasons implements ModInitializer {
 		}
 	}
 
+	/** Tells everybody that the season enters a new part, such as the first frosts. */
+	private static void announce(MinecraftServer server, Phase phase) {
+		Component message = Component.translatable("livingseasons.message.phase." + phase.id)
+				.withStyle(Season.at(phase.begins()).displayName().getStyle());
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			player.displayClientMessage(message, true);
+		}
+	}
+
 	static void syncAll(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			sync(player);
@@ -197,7 +211,7 @@ public final class LivingSeasons implements ModInitializer {
 			ServerPlayNetworking.send(player, new SeasonPayload(SeasonClock.year(), SeasonClock.daysPerSeason(),
 					SeasonClock.weather(), SeasonClock.severity(), SeasonClock.weatherTicks(),
 					SeasonClock.wind().get2DDataValue(), SeasonClock.windStrength(), SeasonClock.wetness(),
-					SeasonClock.grime(), SeasonClock.plaster(), SeasonClock.sky(), SeasonClock.forecast()));
+					SeasonClock.grime(), SeasonClock.plaster(), SeasonClock.cloudiness(), SeasonClock.sky(), SeasonClock.forecast()));
 		}
 	}
 }

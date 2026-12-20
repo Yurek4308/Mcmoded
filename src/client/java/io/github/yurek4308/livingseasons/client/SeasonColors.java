@@ -44,6 +44,7 @@ final class SeasonColors {
 	private static final int DRY = 0xAE8B60;
 	private static final int BARE = 0x7B6448;
 	private static final int WHITE = 0xFFFFFF;
+	private static final int HOAR = 0xE4F0F6;
 	private static final int FRESH = 0x86C24A;
 
 	/** Grass through the year: position, colour, and how strongly it replaces the biome colour. */
@@ -53,6 +54,7 @@ final class SeasonColors {
 
 	/** The year as currently drawn. It moves in steps, so that chunks are not redrawn all the time. */
 	private static volatile float shownYear = SeasonClock.OFF;
+	private static volatile float shownHoar;
 
 	private SeasonColors() {
 	}
@@ -63,6 +65,14 @@ final class SeasonColors {
 
 	static void show(float year) {
 		shownYear = year;
+	}
+
+	static float shownHoar() {
+		return shownHoar;
+	}
+
+	static void showHoar(float hoar) {
+		shownHoar = hoar;
 	}
 
 	static void register() {
@@ -142,7 +152,10 @@ final class SeasonColors {
 		}
 		float t = Mth.clamp((year - GRASS_YEAR[i]) / (GRASS_YEAR[i + 1] - GRASS_YEAR[i]), 0.0F, 1.0F);
 		int color = mix(GRASS_COLOR[i], GRASS_COLOR[i + 1], t);
-		return mix(biomeColor, color, Mth.lerp(t, GRASS_STRENGTH[i], GRASS_STRENGTH[i + 1]));
+		int grass = mix(biomeColor, color, Mth.lerp(t, GRASS_STRENGTH[i], GRASS_STRENGTH[i + 1]));
+		// Hoarfrost lies in hollows and patches first.
+		float hoar = shownHoar * Mth.clamp(0.45F + 0.75F * Noise.smooth(pos.getX(), pos.getZ(), 6, 31), 0.0F, 1.0F);
+		return hoar > 0.0F ? mix(grass, HOAR, 0.85F * hoar) : grass;
 	}
 
 	private static int leaves(BlockPos pos, int summer, LeafKind kind) {

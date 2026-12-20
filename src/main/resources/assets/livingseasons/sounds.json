@@ -23,6 +23,14 @@
       }
     ]
   },
+  "weather.sandstorm": {
+    "subtitle": "livingseasons.subtitle.weather.sandstorm",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/sandstorm"
+      }
+    ]
+  },
   "weather.tornado": {
     "subtitle": "livingseasons.subtitle.weather.tornado",
     "sounds": [

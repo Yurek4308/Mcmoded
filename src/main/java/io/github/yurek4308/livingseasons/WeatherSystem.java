@@ -168,6 +168,9 @@ public final class WeatherSystem {
 				&& random.nextInt(Season.at(year) == Season.SUMMER ? 70 : 140) == 0) {
 			return Weather.TORNADO;
 		}
+		if (random.nextInt(Season.at(year) == Season.SUMMER ? 22 : 45) == 0 && Weather.SANDSTORM.fits(year)) {
+			return Weather.SANDSTORM;
+		}
 		Object[] odds = SeasonClock.cooling(year) > 0.6F
 				? new Object[] {Weather.CLEAR, 36, Weather.WINDY, 10, Weather.FOG, 8, Weather.SNOWFALL, 36, Weather.BLIZZARD, 10}
 				: switch (Season.at(year)) {
@@ -178,8 +181,10 @@ public final class WeatherSystem {
 					case AUTUMN -> new Object[] {Weather.CLEAR, 28, Weather.WINDY, 18, Weather.FOG, 14, Weather.DRIZZLE, 16,
 							Weather.RAIN, 16, Weather.DOWNPOUR, 5, Weather.THUNDERSTORM, 3};
 				};
+		Phase phase = Phase.at(year);
 		int total = 0;
 		for (int i = 1; i < odds.length; i += 2) {
+			odds[i] = Math.round(10.0F * (Integer) odds[i] * phase.favours((Weather) odds[i - 1]));
 			total += (Integer) odds[i];
 		}
 		int roll = random.nextInt(total);
@@ -194,6 +199,12 @@ public final class WeatherSystem {
 
 	static void start(ServerLevel level, SeasonData data, Weather weather, float severity, int ticks) {
 		data.setWeather(weather, severity, ticks);
+		float clouds = weather.cloudiness(severity);
+		if (level.getRandom().nextInt(8) == 0 && !weather.isDangerous(severity)) {
+			// Now and then it rains while the sun shines, or the sky stays grey without a drop.
+			clouds = weather.wet ? 0.35F : 0.85F;
+		}
+		data.setCloudiness(clouds);
 		int time = ticks + VANILLA_MARGIN;
 		level.setWeatherParameters(weather.wet ? 0 : time, time, weather.wet, weather.thunders());
 		if (weather.isDangerous(severity)) {

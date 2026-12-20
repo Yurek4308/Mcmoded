@@ -3,6 +3,8 @@
   "package": "io.github.yurek4308.livingseasons.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CloudColorMixin",
+    "CloudHeightMixin",
     "FogRendererMixin",
     "LevelMixin"
   ],

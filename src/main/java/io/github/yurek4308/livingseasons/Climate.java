@@ -136,6 +136,7 @@ public final class Climate {
 		float mean = 8.0F + (base - 0.75F) * 15.0F;
 		boolean seasonal = SeasonClock.hasSeasons(biome);
 		float temperature = mean + (seasonal ? 14.0F : 3.0F) * Mth.cos(Mth.PI * 2.0F * (year - 1.5F) / 4.0F);
+		temperature += seasonal ? Phase.at(year).warmer : 0.0F;
 		temperature += 4.5F * Mth.cos(sun - 0.35F);
 		temperature -= Math.max(0, pos.getY() - 64) * 0.05F;
 		temperature += switch (weather) {

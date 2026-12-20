@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.Sandstorm;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.Weather;
@@ -24,6 +25,7 @@ public final class ClientWeather {
 	private static float fog;
 	private static float previousFog;
 	private static float fogDistance = 60.0F;
+	private static float sandiness;
 
 	private ClientWeather() {
 	}
@@ -35,12 +37,22 @@ public final class ClientWeather {
 		WindowPanes.reset();
 		CanvasView.reset();
 		Footprints.reset();
+		SnowCover.reset();
+		Breath.reset();
+		PhaseDetails.reset();
+		Clouds.reset();
+		sandiness = 0.0F;
 		SkyRenderer.reset();
 	}
 
 	/** How far the weather has closed in on the view, 0 to 1. */
 	public static float fog(float partialTick) {
 		return Mth.lerp(partialTick, previousFog, fog);
+	}
+
+	/** How much the fog consists of sand, 0 to 1. */
+	public static float sandiness() {
+		return sandiness * fog;
 	}
 
 	/** How far one can see through it, in blocks. */
@@ -53,7 +65,7 @@ public final class ClientWeather {
 		float strength = fog(partialTick);
 		if (strength > 0.0F && ShaderSupport.isActive()) {
 			float density = Mth.clamp(1.0F - fogDistance / 110.0F, 0.0F, 1.0F) * strength;
-			int color = SeasonClock.weather() == Weather.BLIZZARD || SeasonClock.weather() == Weather.SNOWFALL ? 0xE8EEF4 : 0xB4BAC0;
+			int color = sandiness > 0.3F ? 0xD2B078 : SeasonClock.weather() == Weather.BLIZZARD || SeasonClock.weather() == Weather.SNOWFALL ? 0xE8EEF4 : 0xB4BAC0;
 			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), Math.round(density * 130.0F) << 24 | color);
 		}
 	}
@@ -69,12 +81,14 @@ public final class ClientWeather {
 			weather = Weather.CLEAR;
 		}
 
-		float wanted = switch (weather) {
+		float sand = Sandstorm.strengthAt(level, eye);
+		sandiness = Mth.approach(sandiness, sand > 0.0F ? outside ? 1.0F : 0.4F : 0.0F, 0.01F);
+		float wanted = sand > 0.0F ? Math.min(1.0F, sand * 1.5F) * (outside ? 1.0F : 0.35F) : switch (weather) {
 			case BLIZZARD, FOG -> outside ? 1.0F : 0.35F;
 			case DOWNPOUR, THUNDERSTORM, HAIL, SNOWFALL, TORNADO -> outside ? 0.5F * severity : 0.15F * severity;
 			default -> 0.0F;
 		};
-		float distance = switch (weather) {
+		float distance = sand > 0.0F ? 78.0F - 62.0F * sand : switch (weather) {
 			case BLIZZARD -> 60.0F - 32.0F * severity;
 			case FOG -> 110.0F - 85.0F * severity;
 			default -> 90.0F;
@@ -91,6 +105,9 @@ public final class ClientWeather {
 			int flakes = Math.round((8.0F + 14.0F * severity) * (ShaderSupport.isActive() ? 2.5F : 1.0F));
 			blow(level, eye, random, ParticleTypes.SNOWFLAKE, flakes, 0.4 + 0.5 * wind);
 		}
+		if (sand > 0.0F && outside) {
+			blow(level, eye, random, SeasonBlocks.SAND_PARTICLE, Math.round((20.0F + 70.0F * sand) * (ShaderSupport.isActive() ? 1.8F : 1.0F)), 0.55 + 0.7 * wind);
+		}
 		if (weather == Weather.HAIL && level.isRaining()) {
 			hail(level, eye, random, 10 + Math.round(50.0F * severity));
 		}
@@ -100,6 +117,10 @@ public final class ClientWeather {
 			// A full storm leans on you.
 			Direction direction = SeasonClock.wind();
 			client.player.push(direction.getStepX() * 0.008, 0.0, direction.getStepZ() * 0.008);
+		}
+		if (here) {
+			PhaseDetails.tick(level, eye);
+			Breath.tick(client, level, eye);
 		}
 		float year = SeasonClock.year();
 		if (here && year > 2.15F && year < 3.0F) {

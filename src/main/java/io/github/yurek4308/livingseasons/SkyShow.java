@@ -31,7 +31,8 @@ public enum SkyShow {
 		int time = time(level);
 		return switch (this) {
 			case NONE -> true;
-			case RAINBOW -> !data.weather().wet && time > 300 && time < 11700;
+			// Through a shower with gaps in the clouds, the sun shines onto the rain.
+			case RAINBOW -> (!data.weather().wet || data.cloudiness() < 0.5F) && time > 300 && time < 11700;
 			case AURORA -> !data.weather().wet && data.weather() != Weather.FOG && time > NIGHTFALL - 400 && time < DAWN;
 		};
 	}
@@ -49,8 +50,9 @@ public enum SkyShow {
 		}
 		RandomSource random = level.getRandom();
 		boolean clearedUp = before.wet && !data.weather().wet;
+		boolean sunShower = data.weather().wet && data.cloudiness() < 0.5F && level.getGameTime() % 600L == 0L;
 		boolean frosty = SeasonClock.cooling(data.year()) > 0.35F;
-		if (clearedUp && !frosty && RAINBOW.isPossible(level, data) && random.nextInt(10) < 6) {
+		if ((clearedUp || sunShower) && !frosty && RAINBOW.isPossible(level, data) && random.nextInt(10) < 6) {
 			data.setSky(RAINBOW, 2400 + random.nextInt(2400));
 		} else if (frosty && (clearedUp || time(level) == NIGHTFALL) && AURORA.isPossible(level, data) && random.nextInt(100) < 45) {
 			data.setSky(AURORA, DAY_LENGTH / 2);

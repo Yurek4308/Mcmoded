@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.yurek4308.livingseasons.Noise;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SkyShow;
 import net.minecraft.client.Minecraft;
@@ -74,6 +75,10 @@ final class SkyRenderer {
 			drawRainbow(buffers.getBuffer(RAINBOW), level.getSunAngle(partialTick), distance, bow);
 			buffers.endBatch(RAINBOW);
 		}
+		if (PhaseDetails.hasShootingStars() && level.getStarBrightness(partialTick) > 0.2F) {
+			drawShootingStar(buffers.getBuffer(AURORA), level.getGameTime() + partialTick, distance * 1.1F);
+			buffers.endBatch(AURORA);
+		}
 		lights *= Mth.clamp(level.getStarBrightness(partialTick) * 2.2F, 0.0F, 1.0F);
 		if (lights > 0.0F) {
 			drawAurora(buffers.getBuffer(AURORA), (level.getGameTime() % 240000L + partialTick) / 20.0F, distance, lights);
@@ -119,6 +124,35 @@ final class SkyRenderer {
 		// The feet of the bow melt into the ground.
 		float foot = Mth.clamp((float) (point.y / distance) * 5.0F + 0.5F, 0.0F, 1.0F);
 		vertex(buffer, point, BOW[index], BOW_ALPHA[index] * alpha * foot);
+	}
+
+	/** Every few seconds a short bright line somewhere in the sky. */
+	private static void drawShootingStar(VertexConsumer buffer, float time, float distance) {
+		int number = (int) (time / 130.0F);
+		float now = time - number * 130.0F - 100.0F * Noise.at(number, 1, 0);
+		if (now < 0.0F || now > 16.0F) {
+			return;
+		}
+		float azimuth = Mth.TWO_PI * Noise.at(number, 2, 0);
+		float height = 0.5F + 0.7F * Noise.at(number, 3, 0);
+		float course = (Noise.at(number, 4, 0) - 0.5F) * 0.5F;
+		float head = now / 16.0F;
+		float bright = Mth.sin(Mth.PI * head);
+		for (int i = 0; i < 8; i++) {
+			Vec3 a = onSky(azimuth + course * (head - i * 0.05F), height - 0.28F * (head - i * 0.05F), distance);
+			Vec3 b = onSky(azimuth + course * (head - (i + 1) * 0.05F), height - 0.28F * (head - (i + 1) * 0.05F), distance);
+			Vec3 across = a.cross(b).normalize().scale(distance * 0.0016F * (1.0F - i / 9.0F));
+			float near = bright * (1.0F - i / 8.0F);
+			float far = bright * (1.0F - (i + 1) / 8.0F);
+			vertex(buffer, a.add(across), 0xE8F2FF, near);
+			vertex(buffer, b.add(across), 0xC8DCFF, far);
+			vertex(buffer, b.subtract(across), 0xC8DCFF, far);
+			vertex(buffer, a.subtract(across), 0xE8F2FF, near);
+		}
+	}
+
+	private static Vec3 onSky(float azimuth, float height, float distance) {
+		return new Vec3(Mth.sin(azimuth) * Mth.cos(height), Mth.sin(height), Mth.cos(azimuth) * Mth.cos(height)).scale(distance);
 	}
 
 	/** Curtains of light that wave in the northern sky. */

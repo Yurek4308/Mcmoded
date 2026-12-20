@@ -165,6 +165,13 @@ dial("season_clock","year",[0]+[(i-.5)/16 for i in range(1,16)]); dial("calendar
 for name,face0 in(("calendar",1),("season_clock",6),("thermometer",2),("barometer",2)):
     p=R+M+f'item/{name}.json'; o=json.load(open(p)); o["textures"]["layer0"]=f"livingseasons:item/{name}_{face0}"; open(p,'w').write(json.dumps(o,indent=2)+'\n')
 item("sled"); item("mud_ball")
+w(M+'item/snowdrop.json',{"parent":"minecraft:item/generated","textures":{"layer0":B+"snowdrop"}})
+w(M+'block/snowdrop.json',{"parent":"minecraft:block/cross","textures":{"cross":B+"snowdrop"}})
+w(A+'blockstates/snowdrop.json',{"variants":{"":{"model":B+"snowdrop"}}})
+w(D+'loot_table/blocks/snowdrop.json',one("livingseasons:snowdrop"))
+w(T+'small_flowers.json',tag(["livingseasons:snowdrop"])); w('data/minecraft/tags/item/small_flowers.json',tag(["livingseasons:snowdrop"]))
+for name,count in(("fluff",3),("gossamer",3),("petal",3),("sand",2)): w(A+f'particles/{name}.json',{"textures":[f"livingseasons:{name}_{i}" for i in range(count)]})
+w(A+'particles/breath.json',{"textures":[f"minecraft:generic_{i}" for i in range(7,-1,-1)]})
 def recipe(name,pattern,key,hint):
     w(D+f'recipe/{name}.json',{"type":"minecraft:crafting_shaped","category":"equipment","pattern":pattern,"key":{k:({"tag":v[1:]} if v[0]=='#' else {"item":v}) for k,v in key.items()},"result":{"id":"livingseasons:"+name,"count":1}})
     w(D+f'advancement/recipes/tools/{name}.json',{"parent":"minecraft:recipes/root","criteria":{"has_ingredient":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":hint}]}},
@@ -175,7 +182,7 @@ recipe("thermometer",["G","R","N"],{"G":"minecraft:glass_pane","R":"minecraft:re
 recipe("barometer",[" C ","CKC"," C "],{"C":"minecraft:copper_ingot","K":"minecraft:compass"},"minecraft:compass")
 recipe("sled",["S S","PPP","RRR"],{"S":"minecraft:string","P":"#minecraft:planks","R":"minecraft:stick"},"minecraft:snowball")
 # sounds
-SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzard",1,16),"weather.hail":("weather/hail",1,16),"weather.tornado":("weather/tornado",1,160),
+SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzard",1,16),"weather.hail":("weather/hail",1,16),"weather.sandstorm":("weather/sandstorm",1,16),"weather.tornado":("weather/tornado",1,160),
  "weather.avalanche":("weather/avalanche",2,128),"ambient.cicadas":("ambient/cicadas",1,16),"ambient.aurora":("ambient/aurora",1,16),"entity.sled.glide":("entity/sled_glide",1,24),
  "block.roof_snow.slide":("block/roof_slide",2,32),"block.river_ice.crack":("block/ice_crack",3,24),"block.river_ice.break":("block/ice_break",2,24),"block.leaf_pile.rustle":("block/leaves",3,16)}
 SOUND.update({"weather.rain.soft":("weather/rain_soft",1,16),"weather.rain.heavy":("weather/rain_heavy",1,16),"weather.rain.roof":("weather/rain_roof",1,16),"weather.rain.leaves":("weather/rain_leaves",1,16),
@@ -202,9 +209,13 @@ UK.update({"block.livingseasons.mud_puddle":"Болото","item.livingseasons.c
 "livingseasons.thermometer.degrees":"%s °C","livingseasons.thermometer.feels":"Відчувається як %s °C","livingseasons.thermometer.bitter":"Лютий мороз","livingseasons.thermometer.frost":"Мороз","livingseasons.thermometer.cool":"Прохолодно","livingseasons.thermometer.pleasant":"Приємно","livingseasons.thermometer.hot":"Спекотно","livingseasons.thermometer.scorching":"Пекельна спека",
 "livingseasons.barometer.pressure":"%s гПа, %s","livingseasons.barometer.falling":"падає ↓","livingseasons.barometer.rising":"росте ↑","livingseasons.barometer.steady":"стоїть","livingseasons.barometer.wind":"Вітер на %s, %s%%","livingseasons.barometer.ground.dry":"Земля суха","livingseasons.barometer.ground.damp":"Земля волога","livingseasons.barometer.ground.muddy":"Земля розкисла","livingseasons.barometer.now":"зараз: %s","livingseasons.barometer.in":"%s хв: %s","livingseasons.instrument.nothing":"Тут він нічого не показує."})
 SUB={"weather.rain.soft":("Rain falls","Іде дощ"),"weather.rain.heavy":("Rain pours","Ллє дощ"),"weather.rain.roof":("Rain drums on a roof","Дощ стукає по даху"),"weather.rain.leaves":("Rain patters on leaves","Дощ шурхотить у листі"),"weather.rain.window":("Drops tap on glass","Краплі стукають у шибку"),"block.window.wipe":("Hand wipes","Рука витирає"),"step.snow":("Snow crunches","Рипить сніг"),"step.mud":("Mud squelches","Чвакає болото"),"step.wet":("Splashing steps","Хлюпають кроки"),"step.snow.soft":("Snow crunches softly","Тихо рипить сніг"),"step.mud.soft":("Mud squelches softly","Тихо чвакає болото"),"step.wet.soft":("Soft splashing","Тихо хлюпає"),"step.leaves.soft":("Leaves rustle softly","Тихо шелестить листя"),
- "weather.wind":("Wind howls","Виє вітер"),"weather.blizzard":("Blizzard roars","Реве хуртовина"),"weather.hail":("Hail rattles","Стукотить град"),"weather.tornado":("Tornado roars","Реве смерч"),"weather.avalanche":("Avalanche thunders","Гримить лавина"),
+ "weather.wind":("Wind howls","Виє вітер"),"weather.blizzard":("Blizzard roars","Реве хуртовина"),"weather.hail":("Hail rattles","Стукотить град"),"weather.sandstorm":("Sand hisses in the wind","Сичить пісок на вітрі"),"weather.tornado":("Tornado roars","Реве смерч"),"weather.avalanche":("Avalanche thunders","Гримить лавина"),
  "ambient.cicadas":("Cicadas chirp","Сюрчать цикади"),"ambient.aurora":("Northern lights hum","Бринить північне сяйво"),"entity.sled.glide":("Sled glides","Ковзають санки"),"block.roof_snow.slide":("Snow slides off a roof","Сніг сповзає з даху"),"block.river_ice.crack":("Ice cracks","Тріщить лід"),"block.river_ice.break":("Ice breaks","Ламається лід"),"block.leaf_pile.rustle":("Leaves rustle","Шелестить листя")}
 for k,(a,b) in SUB.items(): EN["livingseasons.subtitle."+k]=a; UK["livingseasons.subtitle."+k]=b
+PHASES={'first_thaw': ('First Thaw', 'Провесна', 'The first thaw. Roofs drip, and snowdrops come up.', 'Провесна. Капає зі стріх, проростають проліски.'), 'spring': ('Spring', 'Весна', 'Spring is here. Everything turns green.', 'Весна у розпалі. Усе зеленіє.'), 'blossom': ('Blossom Time', 'Цвітіння', 'Blossom time. Petals drift through the air.', 'Пора цвітіння. У повітрі кружляють пелюстки.'), 'early_summer': ('Early Summer', 'Початок літа', 'Early summer. Poplar fluff fills the air.', 'Початок літа. Летить тополиний пух.'), 'high_summer': ('High Summer', 'Розпал літа', 'High summer. Expect heat and thunderstorms.', 'Розпал літа. Чекай спеки й гроз.'), 'late_summer': ('Late Summer', 'Кінець літа', 'Late summer. The grass is dry, and stars fall at night.', 'Кінець літа. Трава суха, а вночі падають зорі.'), 'indian_summer': ('Indian Summer', 'Бабине літо', 'Indian summer. A few warm, still days are left.', 'Бабине літо. Ще кілька теплих тихих днів.'), 'golden_autumn': ('Golden Autumn', 'Золота осінь', 'Golden autumn. The leaves are at their brightest.', 'Золота осінь. Листя найяскравіше.'), 'first_frosts': ('First Frosts', "Передзим'я", 'The first frosts. Hoarfrost lies on the grass in the morning.', "Передзим'я. Зранку на траві лежить іній."), 'early_winter': ('Early Winter', 'Початок зими', 'Early winter.', 'Початок зими.'), 'deep_winter': ('Deep Winter', 'Люта зима', 'Deep winter. Hard frost is on its way.', 'Люта зима. Ударили морози.'), 'winter_thaw': ('Winter Thaw', 'Відлига', 'A thaw. It drips for a day, then the frost returns.', 'Відлига. День покапає, і мороз повернеться.')}
+for k,(a,b,c,d) in PHASES.items(): EN["livingseasons.phase."+k]=a; UK["livingseasons.phase."+k]=b; EN["livingseasons.message.phase."+k]=c; UK["livingseasons.message.phase."+k]=d
+EN.update({"block.livingseasons.snowdrop":"Snowdrop","livingseasons.weather.sandstorm":"sandstorm (%s)","livingseasons.command.season_phase":"Season: %s (%s%%), %s"})
+UK.update({"block.livingseasons.snowdrop":"Пролісок","livingseasons.weather.sandstorm":"піщана буря (%s)","livingseasons.command.season_phase":"Пора року: %s (%s%%), %s"})
 w(A+'lang/en_us.json',EN); w(A+'lang/uk_ua.json',UK)
 TX=R+A+'textures/'; os.makedirs(TX+'block',exist_ok=True); os.makedirs(TX+'particle',exist_ok=True)
 hx=lambda c:(c>>16&255,c>>8&255,c&255,255)
@@ -318,7 +329,7 @@ for n in(1,2,3):
                 if im.getpixel((x+dx,y))[3]: im.putpixel((x+dx,y),hx(0x6E6A66 if dx else 0x8A8A8C))
         im.save(TX+f'block/mud_puddle_{n}_{k}.png')
 # pictures of the instruments
-os.makedirs(TX+'item',exist_ok=True); os.makedirs(TX+'entity',exist_ok=True); os.makedirs(TX+'gui',exist_ok=True)
+os.makedirs(TX+'item',exist_ok=True); os.makedirs(TX+'particle',exist_ok=True); os.makedirs(TX+'entity',exist_ok=True); os.makedirs(TX+'gui',exist_ok=True)
 def pixels(rows,pal,size=(16,16)):
     im=Image.new('RGBA',size,(0,0,0,0))
     for y,r in enumerate(rows):
@@ -408,7 +419,7 @@ f=(f-f.min())/(f.max()-f.min()); f=np.clip((f-.5)*1.7+.5+rng.uniform(-.07,.07,(n
 shade=(130+f*125).astype(np.uint8); alpha=(70+np.clip(f*1.5,0,1)*185).astype(np.uint8)
 Image.fromarray(np.dstack([shade,shade,shade,alpha]),'RGBA').save(TX+'entity/tornado.png')
 # weather icons, in the order of the Weather enum
-icons=Image.new('RGBA',(16*12,16),(0,0,0,0))
+icons=Image.new('RGBA',(16*13,16),(0,0,0,0))
 def put(i,x,y,c):
     if 0<=x<16 and 0<=y<16: icons.putpixel((i*16+x,y),hx(c))
 def sun(i,cx,cy,r,c=0xF0B428,rays=True):
@@ -454,7 +465,37 @@ for y in range(1,15):
     width=6.5*(1-(y-1)/14)**1.3+.8; mid=7.5+math.sin(y*.8)*1.1
     for x in range(16):
         if abs(x-mid)<=width: put(11,x,y,0x5A5650 if (y+x//3)%3 else 0x8A847A)
+random.seed(6)
+for y,x0,x1 in((2,3,13),(5,0,11),(8,4,16),(11,1,12),(13,5,14)):
+    for x in range(x0,x1):
+        put(12,x,y,0xC89A52 if x%5 else 0xE2BC78)
+        if random.random()<.45: put(12,x,y+1,0xB2823E)
+for _ in range(14): put(12,random.randrange(16),random.randrange(1,15),0xE8CB90)
 icons.save(TX+'gui/weather.png')
+# the snowdrop, and what floats in the air
+pixels(["................","................","......g.........",".....g.g....g...",".....w.g...g.g..","....www.g..g.w..","....wWw.g.g.www.","....w.w.gg..wWw.","........gg..w.w.","..l.....gg......","..ll....gg...l..","...ll...gg..ll..","...lL...gg.lL...","....lL..gglL....","....lLL.ggLl....",".....lLLggll...."],
+ dict(g=0x5E9A3C,l=0x7FB858,L=0x4E8A34,w=0xFFFFFF,W=0xB8DC9A)).save(TX+'block/snowdrop.png')
+def blob(name,rows,pal): pixels(rows,pal,(8,8)).save(TX+f'particle/{name}.png')
+F=dict(a=0xFFFFFF,b=0xE8ECEC)
+blob('fluff_0',["........","...b....","..aab...",".baaaa..","..aaab..","...ab...","........","........"],F)
+blob('fluff_1',["........",".b...b..","..a.a...","...a....","..a.a...",".b.a.b..","...b....","........"],F)
+blob('fluff_2',["........","........","...ab...","..baa...","...ab...","........","........","........"],F)
+blob('gossamer_0',["........","a.......",".aa.....","...ab...",".....aa.",".......b","........","........"],F)
+blob('gossamer_1',["........","........","......ab","....aa..","..ab....","aa......","........","........"],F)
+blob('gossamer_2',["...a....","....a...","....b...","....a...","...a....","...a....","..b.....","..a....."],F)
+P=dict(a=0xFFE4EE,b=0xF6C4D8,c=0xFFFFFF)
+blob('petal_0',["........","...a....","..aca...","..aab...","..bbb...","...b....","........","........"],P)
+blob('petal_1',["........","........","..aa....",".acab...","..abb...","...b....","........","........"],P)
+blob('petal_2',["........","...cc...","..caa...","..aab...","...b....","........","........","........"],P)
+S=dict(a=0xFFFFFF,b=0xD8D8D8)
+blob('sand_0',["........","........","..ab....","..bba...","........","....a...","........","........"],S)
+blob('sand_1',["........","..a.....","........","...ab...","....a...",".b......","........","........"],S)
+# snow on backs and heads: dense, with a ragged edge where it thins out
+random.seed(12); im=Image.new('RGBA',(64,64))
+for y in range(64):
+    for x in range(64):
+        t=random.random(); im.putpixel((x,y),((255,255,255) if t<.6 else (240,246,252) if t<.88 else (222,232,244))+((255,) if random.random()<.86 else (150,)))
+im.save(TX+'entity/snow_cover.png')
 # everything at a glance
 names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
 sheet=Image.new('RGBA',(12*20+4,20*5+54),(106,134,66,255))

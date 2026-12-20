@@ -138,6 +138,9 @@ public final class Windows {
 		if (weather.wet) {
 			return weather.needsWinter() ? 0.0F : -0.012F - 0.02F * severity;
 		}
+		if (weather == Weather.SANDSTORM) {
+			return 0.008F + 0.01F * severity;
+		}
 		return (0.0002F + 0.0022F * wind * wind) * (weather == Weather.HEATWAVE ? 2.0F : weather == Weather.FOG ? 0.3F : 1.0F);
 	}
 

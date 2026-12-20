@@ -145,7 +145,16 @@ public final class SeasonTicker {
 			if (Climate.isChilled(level.getBlockState(pos.below()))) {
 				return 0;
 			}
-			return random.nextFloat() < meltChance(level, Snow.top(level, x, z)) ? Snow.remove(level, x, z, 1) : 0;
+			if (random.nextFloat() >= meltChance(level, Snow.top(level, x, z))) {
+				return 0;
+			}
+			int melted = Snow.remove(level, x, z, 1);
+			if (SeasonClock.phase() == Phase.FIRST_THAW && random.nextInt(22) == 0 && Snow.depth(level, x, z) == 0
+					&& level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) {
+				// Where the last snow has gone, the first flower comes up.
+				level.setBlockAndUpdate(pos, SeasonBlocks.SNOWDROP.defaultBlockState());
+			}
+			return melted;
 		}
 		BlockState state = level.getBlockState(pos);
 		if (state.is(SeasonBlocks.HAILSTONES) && SeasonClock.weather() != Weather.HAIL) {

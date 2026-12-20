@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.Sandstorm;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonSounds;
@@ -50,6 +51,7 @@ final class AmbientSounds {
 	private static float aurora;
 	/** How hard it rains here, 0 to 1. */
 	private static float rain;
+	private static float sand;
 	/** What keeps the rain off: nothing, leaves or a roof, each from 0 to 1. */
 	private static float open = 1.0F;
 	private static float leaves;
@@ -63,6 +65,7 @@ final class AmbientSounds {
 		CHANNELS.add(new Channel(SeasonSounds.BLIZZARD, SoundSource.WEATHER,
 				() -> SeasonClock.weather() == Weather.BLIZZARD ? (0.45F + 0.45F * SeasonClock.severity()) * exposure : 0.0F,
 				() -> 0.9F + 0.15F * SeasonClock.severity()));
+		CHANNELS.add(new Channel(SeasonSounds.SANDSTORM, SoundSource.WEATHER, () -> sand * 0.95F * exposure, () -> 0.85F + 0.2F * sand));
 		CHANNELS.add(new Channel(SeasonSounds.HAIL, SoundSource.WEATHER,
 				() -> SeasonClock.weather() == Weather.HAIL ? (0.25F + 0.65F * SeasonClock.severity()) * (0.4F + 0.6F * exposure) : 0.0F,
 				() -> 1.25F - 0.4F * SeasonClock.severity()));
@@ -100,6 +103,7 @@ final class AmbientSounds {
 		cicadas = Mth.approach(cicadas, hot ? SeasonClock.weather() == Weather.HEATWAVE ? 1.0F : 0.6F : 0.0F, 0.01F);
 		aurora = Mth.approach(aurora, here && SeasonClock.sky() == SkyShow.AURORA ? 1.0F : 0.0F, 0.01F);
 		listenToRain(level, ear, outside);
+		sand = Mth.approach(sand, here ? Sandstorm.strengthAt(level, ear) : 0.0F, 0.01F);
 		for (Channel channel : CHANNELS) {
 			float wanted = here ? channel.loudness.get() : 0.0F;
 			if (channel.playing != null && channel.playing.isStopped()) {

@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Tells a client the current position in the year, the weather and what comes next. */
 public record SeasonPayload(float year, float daysPerSeason, Weather weather, float severity, int weatherTicks, int wind,
-		float windStrength, float wetness, float grime, float plaster, SkyShow sky, List<Forecast> forecast) implements CustomPacketPayload {
+		float windStrength, float wetness, float grime, float plaster, float cloudiness, SkyShow sky, List<Forecast> forecast) implements CustomPacketPayload {
 	public static final Type<SeasonPayload> TYPE = new Type<>(LivingSeasons.id("season"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, SeasonPayload> CODEC =
 			StreamCodec.of((buffer, payload) -> payload.write(buffer), SeasonPayload::read);
@@ -25,6 +25,7 @@ public record SeasonPayload(float year, float daysPerSeason, Weather weather, fl
 		buffer.writeFloat(wetness);
 		buffer.writeFloat(grime);
 		buffer.writeFloat(plaster);
+		buffer.writeFloat(cloudiness);
 		buffer.writeVarInt(sky.ordinal());
 		buffer.writeVarInt(forecast.size());
 		for (Forecast next : forecast) {
@@ -45,13 +46,14 @@ public record SeasonPayload(float year, float daysPerSeason, Weather weather, fl
 		float wetness = buffer.readFloat();
 		float grime = buffer.readFloat();
 		float plaster = buffer.readFloat();
+		float cloudiness = buffer.readFloat();
 		SkyShow sky = SkyShow.values()[Math.floorMod(buffer.readVarInt(), SkyShow.values().length)];
 		List<Forecast> forecast = new ArrayList<>();
 		for (int i = buffer.readVarInt(); i > 0; i--) {
 			forecast.add(new Forecast(Weather.byNumber(buffer.readVarInt()), buffer.readFloat(), buffer.readVarInt()));
 		}
-		return new SeasonPayload(year, daysPerSeason, weather, severity, weatherTicks, wind, windStrength, wetness, grime, plaster, sky,
-				forecast);
+		return new SeasonPayload(year, daysPerSeason, weather, severity, weatherTicks, wind, windStrength, wetness, grime, plaster,
+				cloudiness, sky, forecast);
 	}
 
 	@Override

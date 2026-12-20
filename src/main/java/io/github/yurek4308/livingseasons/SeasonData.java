@@ -28,6 +28,7 @@ public final class SeasonData extends SavedData {
 	private float wetness;
 	private float grime;
 	private float plaster;
+	private float cloudiness = 0.15F;
 	private SkyShow sky = SkyShow.NONE;
 	private int skyTicks;
 	private final List<Forecast> forecast = new ArrayList<>();
@@ -49,6 +50,7 @@ public final class SeasonData extends SavedData {
 		data.wetness = tag.getFloat("Wetness");
 		data.grime = tag.getFloat("Grime");
 		data.plaster = tag.getFloat("Plaster");
+		data.cloudiness = tag.contains("Cloudiness") ? tag.getFloat("Cloudiness") : data.weather.cloudiness(data.severity);
 		for (SkyShow show : SkyShow.values()) {
 			if (show.id.equals(tag.getString("Sky"))) {
 				data.sky = show;
@@ -73,6 +75,7 @@ public final class SeasonData extends SavedData {
 		tag.putFloat("Wetness", wetness);
 		tag.putFloat("Grime", grime);
 		tag.putFloat("Plaster", plaster);
+		tag.putFloat("Cloudiness", cloudiness);
 		tag.putString("Sky", sky.id);
 		tag.putInt("SkyTicks", skyTicks);
 		ListTag list = new ListTag();
@@ -174,6 +177,16 @@ public final class SeasonData extends SavedData {
 	/** Dust on windows, 0 to 1. */
 	public float grime() {
 		return grime;
+	}
+
+	/** How much of the sky is covered, 0 to 1. */
+	public float cloudiness() {
+		return cloudiness;
+	}
+
+	void setCloudiness(float value) {
+		cloudiness = Math.clamp(value, 0.0F, 1.0F);
+		setDirty();
 	}
 
 	/** Snow on windows, 0 to 1. */

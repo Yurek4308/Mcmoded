@@ -19,11 +19,13 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -60,6 +62,17 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		}
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.LEAF_PARTICLE, LeafParticle.Provider::new);
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.HAIL_PARTICLE, HailParticle.Provider::new);
+		for (FloatingParticle.Kind kind : FloatingParticle.Kind.values()) {
+			ParticleFactoryRegistry.getInstance().register(switch (kind) {
+				case FLUFF -> SeasonBlocks.FLUFF_PARTICLE;
+				case GOSSAMER -> SeasonBlocks.GOSSAMER_PARTICLE;
+				case PETAL -> SeasonBlocks.PETAL_PARTICLE;
+				case BREATH -> SeasonBlocks.BREATH_PARTICLE;
+				case SAND -> SeasonBlocks.SAND_PARTICLE;
+			}, sprites -> new FloatingParticle.Provider(sprites, kind));
+		}
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.SNOWDROP, RenderType.cutout());
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> addSnow(renderer, helper));
 		ModelLoadingPlugin.register(SeasonModels::load);
 		EntityModelLayerRegistry.registerModelLayer(SledRenderer.LAYER, SledRenderer::createLayer);
 		EntityRendererRegistry.register(SeasonEntities.SLED, SledRenderer::new);
@@ -89,7 +102,13 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeasonColors.adoptOtherMods());
 
 		ClientPlayNetworking.registerGlobalReceiver(SeasonPayload.TYPE,
-				(payload, context) -> context.client().execute(() -> SeasonClock.receive(payload)));
+				(payload, context) -> context.client().execute(() -> {
+					boolean first = !SeasonClock.isRunning();
+					SeasonClock.receive(payload);
+					if (first) {
+						Clouds.settle();
+					}
+				}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			SeasonClock.stop();
 			ClientWeather.reset();
@@ -97,6 +116,11 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			REDRAW.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(LivingSeasonsClient::tick);
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static void addSnow(LivingEntityRenderer<?, ?> renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
+		helper.register(new SnowCover.Layer(renderer));
 	}
 
 	private static void tick(Minecraft client) {
@@ -116,6 +140,10 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 				queueRedraw(client);
 			}
 		}
+		if (PhaseDetails.hoar() != SeasonColors.shownHoar() && REDRAW.isEmpty()) {
+			SeasonColors.showHoar(PhaseDetails.hoar());
+			queueRedraw(client);
+		}
 		ShaderSupport.tick(client);
 		for (int i = 0; i < COLUMNS_PER_TICK && !REDRAW.isEmpty(); i++) {
 			redraw(client, level, REDRAW.poll());
@@ -126,6 +154,8 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			WindowPanes.tick(client, level);
 			Footprints.tick(level, client.gameRenderer.getMainCamera().getPosition());
 			Painter.tick(client, level, client.player);
+			SnowCover.tick(level, client.gameRenderer.getMainCamera().getPosition());
+			Clouds.tick(level);
 			InstrumentHud.tick(client.player);
 		}
 	}

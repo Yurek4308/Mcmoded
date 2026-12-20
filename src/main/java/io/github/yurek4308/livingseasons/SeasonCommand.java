@@ -236,6 +236,6 @@ final class SeasonCommand {
 
 	private static Component describe(float year) {
 		int percent = (int) ((year - Math.floor(year)) * 100.0 + 0.5);
-		return Component.translatable("livingseasons.command.season", Season.at(year).displayName(), percent);
+		return Component.translatable("livingseasons.command.season_phase", Season.at(year).displayName(), percent, Phase.at(year).displayName());
 	}
 }

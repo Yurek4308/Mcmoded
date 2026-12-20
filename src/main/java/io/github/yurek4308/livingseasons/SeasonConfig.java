@@ -69,6 +69,12 @@ public final class SeasonConfig {
 	public boolean weatherSounds = true;
 	/** Bushier trees, with leaves that stick out of their blocks. Switch off if the game lags in forests. */
 	public boolean bushyLeaves = true;
+	/** Clouds that follow the weather. */
+	public boolean weatherClouds = true;
+	/** Snow that settles on players and animals, and melts in the warmth. */
+	public boolean snowOnBodies = true;
+	/** Breath in the cold, steam and smoke from anything hot. */
+	public boolean breath = true;
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
 	public boolean tornadoBreaksBlocks = false;
 

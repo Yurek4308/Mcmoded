@@ -126,7 +126,7 @@ final class InstrumentHud {
 		Season season = SeasonClock.season();
 		int days = Math.max(1, Mth.ceil(SeasonClock.daysPerSeason()));
 		int today = Mth.clamp(Mth.floor((SeasonClock.year() - season.ordinal()) * SeasonClock.daysPerSeason()), 0, days - 1);
-		Component title = Component.translatable("livingseasons.season." + season.id);
+		Component title = SeasonClock.phase().displayName();
 		Component next = untilNextSeason(season, days - today);
 		boolean sheet = days <= 40;
 		int rows = sheet ? Mth.ceil(days / (float) DAYS_PER_ROW) : 1;
@@ -173,7 +173,7 @@ final class InstrumentHud {
 		float passed = (SeasonClock.year() - season.ordinal()) * days;
 		long clock = (player.level().getDayTime() + 6000L) % 24000L;
 		List<Component> lines = List.of(
-				Component.translatable("livingseasons.season." + season.id),
+				SeasonClock.phase().displayName(),
 				Component.translatable("livingseasons.calendar.day", Mth.floor(passed) + 1, Math.max(1, Mth.ceil(days))),
 				untilNextSeason(season, Math.max(1, Mth.ceil(days - passed))),
 				Component.translatable("livingseasons.clock.time", String.format("%02d:%02d", clock / 1000L, clock % 1000L * 60L / 1000L)));

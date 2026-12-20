@@ -15,7 +15,8 @@ public enum Weather {
 	HAIL("hail", true, 1200, 3000, 0.3F, 0.7F),
 	SNOWFALL("snowfall", true, 4000, 14000, 0.05F, 0.5F),
 	BLIZZARD("blizzard", true, 2400, 7000, 0.8F, 1.0F),
-	TORNADO("tornado", true, 2600, 4200, 0.6F, 1.0F);
+	TORNADO("tornado", true, 2600, 4200, 0.6F, 1.0F),
+	SANDSTORM("sandstorm", false, 2400, 6000, 0.6F, 1.0F);
 
 	public final String id;
 	/** Whether rain or snow falls. */
@@ -73,7 +74,7 @@ public enum Weather {
 		return switch (this) {
 			case SNOWFALL, BLIZZARD -> winter;
 			case HEATWAVE -> Season.at(year) == Season.SUMMER;
-			case CLEAR, WINDY, FOG -> true;
+			case CLEAR, WINDY, FOG, SANDSTORM -> true;
 			default -> !winter;
 		};
 	}
@@ -92,6 +93,21 @@ public enum Weather {
 			case HAIL, THUNDERSTORM -> 998.0F - 16.0F * severity;
 			case BLIZZARD -> 988.0F - 18.0F * severity;
 			case TORNADO -> 972.0F - 32.0F * severity;
+			case SANDSTORM -> 1003.0F - 14.0F * severity;
+		};
+	}
+
+	/** How much of the sky is usually covered, 0 to 1. */
+	float cloudiness(float severity) {
+		return switch (this) {
+			case CLEAR -> 0.15F;
+			case HEATWAVE -> 0.05F;
+			case WINDY -> 0.4F;
+			case FOG -> 0.5F;
+			case SANDSTORM -> 0.3F;
+			case DRIZZLE -> 0.75F + 0.1F * severity;
+			case RAIN, SNOWFALL -> 0.85F + 0.15F * severity;
+			default -> 1.0F;
 		};
 	}
 
@@ -101,7 +117,7 @@ public enum Weather {
 
 	boolean isDangerous(float severity) {
 		return switch (this) {
-			case BLIZZARD, THUNDERSTORM, TORNADO -> true;
+			case BLIZZARD, THUNDERSTORM, TORNADO, SANDSTORM -> true;
 			case HAIL -> severity >= 0.25F;
 			case DOWNPOUR, WINDY, HEATWAVE -> severity >= 0.6F;
 			default -> false;
