@@ -8,6 +8,9 @@ import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.Weather;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,22 +19,34 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Snow settles on heads, shoulders and backs of everybody who is out in it. It falls off while running, and melts
  * and drips near a fire or in a warm room.
  */
-final class SnowCover {
+public final class SnowCover {
 	private static final double REACH = 64.0;
+	static final int UNHURT = OverlayTexture.NO_OVERLAY;
+	/** Narrower things, such as legs, carry no heaps, in dots. */
+	private static final float BROAD = 4.7F;
+	/** Broader than anything, so that nothing carries a heap. */
+	private static final float NO_HEAPS = 1000.0F;
+	private static final SnowHeap HEAP = new SnowHeap();
 
 	private static final class Coat {
 		float amount;
@@ -50,9 +65,28 @@ final class SnowCover {
 		COATS.clear();
 	}
 
-	/** Draws something in snow, as far as it faces the sky. */
-	static VertexConsumer settling(MultiBufferSource buffers, float amount) {
-		return new Settling(buffers.getBuffer(Layer.SNOW), amount);
+	/**
+	 * Draws something in snow: thin where it only faces the sky a little, and as a heap where it is flat.
+	 *
+	 * @param grow how far heaps reach over the edges, in dots. What is worn over the body has to fit below.
+	 * @param smallest the narrowest face that carries a heap, in dots
+	 */
+	static void cover(PoseStack poses, MultiBufferSource buffers, int light, float amount, float grow, float lift, float smallest, int seed,
+			Consumer<VertexConsumer> drawing) {
+		// In the inventory everything is drawn as in a mirror, and upside down.
+		float upwards = poses.last().pose().determinant3x3() < 0.0F ? -1.0F : 1.0F;
+		HEAP.clear();
+		drawing.accept(new Settling(buffers.getBuffer(Layer.SNOW), amount, upwards, smallest < NO_HEAPS));
+		if (!HEAP.isEmpty()) {
+			HEAP.build(buffers.getBuffer(Layer.HEAPS), light, amount, grow, lift, smallest, upwards, seed);
+		}
+	}
+
+	/** Covers somebody at once, to take pictures. */
+	public static void bury(Entity entity, float amount) {
+		Coat coat = COATS.computeIfAbsent(entity.getId(), id -> new Coat());
+		coat.amount = amount;
+		coat.seen = entity.level().getGameTime();
 	}
 
 	static float on(Entity entity) {
@@ -126,6 +160,7 @@ final class SnowCover {
 	/** Draws the body once more, in snow, wherever it faces the sky. */
 	static final class Layer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
 		private static final RenderType SNOW = Overlays.type(LivingSeasons.id("textures/entity/snow_cover.png"));
+		private static final RenderType HEAPS = RenderType.entityCutoutNoCull(ResourceLocation.withDefaultNamespace("textures/block/snow.png"));
 
 		Layer(RenderLayerParent<T, M> parent) {
 			super(parent);
@@ -136,16 +171,73 @@ final class SnowCover {
 				float partialTick, float age, float headYaw, float headPitch) {
 			float amount = on(entity);
 			if (amount > 0.03F && !entity.isInvisible() && !(entity instanceof ArmorStand stand && stand.isMarker())) {
-				getParentModel().renderToBuffer(poses, new Settling(buffers.getBuffer(SNOW), amount), light, OverlayTexture.NO_OVERLAY, -1);
+				M model = getParentModel();
+				if (model instanceof HumanoidModel<?> body) {
+					person(poses, buffers, light, entity, body, amount);
+					return;
+				}
+				// The fleece is drawn on its own, a good bit above the skin.
+				boolean woolly = entity instanceof Sheep sheep && !sheep.isSheared();
+				boolean bare = entity instanceof Slime || ClothesLayer.wearsWinterHat(entity);
+				cover(poses, buffers, light, amount, woolly ? 1.9F : 0.3F, woolly ? 1.75F : 0.0F, bare ? NO_HEAPS : BROAD, entity.getId(),
+						out -> model.renderToBuffer(poses, out, light, UNHURT, -1));
+			}
+		}
+
+		/** The upper layer of a skin is mostly air, so snow lies on the body and is thick enough to bury that layer. */
+		private void person(PoseStack poses, MultiBufferSource buffers, int light, T entity, HumanoidModel<?> body, float amount) {
+			List<ModelPart> outer = body instanceof PlayerModel<?> player
+					? List.of(body.hat, player.jacket, player.leftSleeve, player.rightSleeve, player.leftPants, player.rightPants) : List.of(body.hat);
+			boolean[] shown = new boolean[outer.size()];
+			for (int i = 0; i < shown.length; i++) {
+				shown[i] = outer.get(i).visible;
+				outer.get(i).visible = false;
+			}
+			int seed = entity.getId();
+			if (entity.isBaby()) {
+				cover(poses, buffers, light, amount, 0.6F, 0.0F, BROAD, seed, out -> body.renderToBuffer(poses, out, light, UNHURT, -1));
+			} else {
+				boolean hat = ClothesLayer.wearsHat(entity);
+				cover(poses, buffers, light, amount, entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 0.6F : 1.2F, 0.0F, hat ? NO_HEAPS : BROAD, seed,
+						out -> body.head.render(poses, out, light, UNHURT));
+				cover(poses, buffers, light, amount, entity.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0.45F : 1.2F, 0.0F, 1.5F, seed + 5, out -> {
+					body.rightArm.render(poses, out, light, UNHURT);
+					body.leftArm.render(poses, out, light, UNHURT);
+				});
+				cover(poses, buffers, light, amount, 0.0F, 0.0F, NO_HEAPS, seed, out -> {
+					body.body.render(poses, out, light, UNHURT);
+					body.rightLeg.render(poses, out, light, UNHURT);
+					body.leftLeg.render(poses, out, light, UNHURT);
+				});
+			}
+			for (int i = 0; i < shown.length; i++) {
+				outer.get(i).visible = shown[i];
 			}
 		}
 	}
 
-	/** Passes a model on and hides everything that faces down or sideways. */
-	private record Settling(VertexConsumer target, float amount) implements VertexConsumer {
+	/** Passes a model on and hides everything that faces down or sideways. Flat places are kept for a heap. */
+	private static final class Settling implements VertexConsumer {
+		private final VertexConsumer target;
+		private final float amount;
+		private final float upwards;
+		private final boolean heaps;
+		private int corner;
+
+		Settling(VertexConsumer target, float amount, float upwards, boolean heaps) {
+			this.target = target;
+			this.amount = amount;
+			this.upwards = upwards;
+			this.heaps = heaps;
+		}
+
 		@Override
 		public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-			float up = Mth.clamp((ny - 0.25F) / 0.45F, 0.0F, 1.0F);
+			if (heaps && ny * upwards > 0.78F) {
+				HEAP.corner(corner, x, y, z, nx, ny, nz);
+			}
+			corner = corner + 1 & 3;
+			float up = Mth.clamp((ny * upwards - 0.25F) / 0.45F, 0.0F, 1.0F);
 			float side = Math.abs(ny) < 0.5F ? Math.max(0.0F, amount - 0.3F) * 0.5F : 0.0F;
 			float alpha = Math.min(1.0F, Math.max(up * Math.min(1.0F, amount * 1.8F), side));
 			target.addVertex(x, y, z, Math.round(alpha * 255.0F) << 24 | color & 0xFFFFFF, u, v, overlay, light, nx, ny, nz);

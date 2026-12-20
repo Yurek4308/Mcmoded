@@ -23,6 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -32,6 +33,8 @@ public final class ClothesLayer {
 	private static final int[] VILLAGE_WOOL = {0xB5473C, 0x3F7FA6, 0x5E8C4A, 0xC99A3A, 0x7A5A96, 0x9A6B45, 0xD6D0C4, 0x48505A};
 	/** Not too much at once: a scarf that flies straight up looks odd. */
 	private static final float MOST_SWING = 1.1F;
+	/** The narrowest part of a hat that carries a heap of snow, in dots. */
+	private static final float HAT_BROAD = 2.5F;
 
 	private static ClothesModel model;
 	private static LightClothesModel summer;
@@ -90,7 +93,7 @@ public final class ClothesLayer {
 						on(poses, body.head, size, model.hat, buffer, light, overlay, color);
 						float snow = SnowCover.on(player);
 						if (snow > 0.03F) {
-							on(poses, body.head, size * 1.01F, model.hat, SnowCover.settling(buffers, snow), light, OverlayTexture.NO_OVERLAY, 0xFFFFFF);
+							snowOn(poses, buffers, light, body.head, size * 1.01F, model.hat, snow, player.getId());
 						}
 					}
 					case SCARF -> {
@@ -115,7 +118,14 @@ public final class ClothesLayer {
 			PlayerModel<AbstractClientPlayer> body, Clothes place, boolean slim, int color) {
 		VertexConsumer buffer = buffers.getBuffer(LightClothesModel.TYPE);
 		switch (place) {
-			case HAT -> on(poses, body.head, player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 1.0F : 1.15F, summer.hat, buffer, lightmap, overlay, color);
+			case HAT -> {
+				float size = player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 1.0F : 1.15F;
+				on(poses, body.head, size, summer.hat, buffer, lightmap, overlay, color);
+				float snow = SnowCover.on(player);
+				if (snow > 0.03F) {
+					snowOn(poses, buffers, lightmap, body.head, size * 1.01F, summer.hat, snow, player.getId());
+				}
+			}
 			case SCARF -> {
 				on(poses, body.body, 1.0F, summer.shirt, buffer, lightmap, overlay, color);
 				on(poses, body.rightArm, 1.0F, summer.sleeve(true, slim), buffer, lightmap, overlay, color);
@@ -127,6 +137,20 @@ public final class ClothesLayer {
 			}
 			default -> { }
 		}
+	}
+
+	private static void snowOn(PoseStack poses, MultiBufferSource buffers, int light, ModelPart limb, float size, ClothesModel.Piece piece, float snow, int seed) {
+		SnowCover.cover(poses, buffers, light, snow, 0.3F, 0.0F, HAT_BROAD, seed,
+				out -> on(poses, limb, size, piece, out, light, OverlayTexture.NO_OVERLAY, 0xFFFFFF));
+	}
+
+	/** Whether clothes cover the head, so that snow lies on them and not on the hair. */
+	static boolean wearsHat(Entity entity) {
+		return entity instanceof Player player && SeasonConfig.get().showClothes && Wardrobe.wears(player, Clothes.HAT);
+	}
+
+	static boolean wearsWinterHat(LivingEntity entity) {
+		return entity instanceof AbstractVillager && SeasonConfig.get().dressedVillagers && SeasonClock.isRunning() && isWinterFor(entity);
 	}
 
 	private static void on(PoseStack poses, ModelPart limb, float size, ClothesModel.Piece piece, VertexConsumer buffer, int light, int overlay, int color) {
@@ -191,7 +215,8 @@ public final class ClothesLayer {
 			model.hat.render(poses, buffer, light, overlay, VILLAGE_WOOL[taste % 8]);
 			float snow = SnowCover.on(villager);
 			if (snow > 0.03F) {
-				model.hat.render(poses, SnowCover.settling(buffers, snow), light, OverlayTexture.NO_OVERLAY, 0xFFFFFF);
+				SnowCover.cover(poses, buffers, light, snow, 0.3F, 0.0F, HAT_BROAD, villager.getId(),
+						out -> model.hat.render(poses, out, light, OverlayTexture.NO_OVERLAY, 0xFFFFFF));
 			}
 			poses.popPose();
 			if (taste / 8 % 4 != 0) {
