@@ -104,6 +104,7 @@
   "livingseasons.barometer.now": "now: %s",
   "livingseasons.barometer.in": "%s min: %s",
   "livingseasons.instrument.nothing": "It shows nothing here.",
+  "livingseasons.subtitle.player.heartbeat": "Heart pounds",
   "livingseasons.subtitle.weather.rain.soft": "Rain falls",
   "livingseasons.subtitle.weather.rain.heavy": "Rain pours",
   "livingseasons.subtitle.weather.rain.roof": "Rain drums on a roof",

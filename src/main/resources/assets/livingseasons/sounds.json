@@ -1,4 +1,13 @@
 {
+  "player.heartbeat": {
+    "subtitle": "livingseasons.subtitle.player.heartbeat",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event"
+      }
+    ]
+  },
   "weather.wind": {
     "subtitle": "livingseasons.subtitle.weather.wind",
     "sounds": [

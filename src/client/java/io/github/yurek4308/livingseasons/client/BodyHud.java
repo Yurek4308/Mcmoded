@@ -7,6 +7,7 @@ import io.github.yurek4308.livingseasons.DrinkPayload;
 import io.github.yurek4308.livingseasons.Drinking;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.SeasonSounds;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +16,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -94,15 +94,13 @@ final class BodyHud {
 
 	static void tick(Minecraft client, ClientLevel level, LocalPlayer player) {
 		glow = Mth.approach(glow, player.isCreative() || player.isSpectator() ? 0.0F : body.swelter(), 0.02F);
-		if (glow > 0.4F && player.tickCount % 7 == 0 && level.getRandom().nextInt(2) == 0) {
+		if (glow > 0.4F && player.tickCount % 7 == 0 && level.getRandom().nextInt(2) == 0 && !client.options.getCameraType().isFirstPerson()) {
 			// Sweat. From inside of the own head it would only be in the way.
-			if (!client.options.getCameraType().isFirstPerson()) {
-				level.addParticle(ParticleTypes.FALLING_WATER, player.getRandomX(0.6), player.getEyeY() + 0.1, player.getRandomZ(0.6), 0.0, 0.0, 0.0);
-			}
+			level.addParticle(ParticleTypes.FALLING_WATER, player.getRandomX(0.6), player.getEyeY() + 0.1, player.getRandomZ(0.6), 0.0, 0.0, 0.0);
 		}
 		int beat = glow > 0.85F ? 18 : 28;
 		if (glow > 0.65F && player.tickCount % beat == 0) {
-			level.playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.35F * glow, 1.1F, false);
+			level.playLocalSound(player.getX(), player.getY(), player.getZ(), SeasonSounds.HEARTBEAT, SoundSource.PLAYERS, 0.35F * glow, 1.1F, false);
 		}
 		sip--;
 		if (client.options.keyUse.isDown() && client.screen == null && sip <= 0 && SeasonConfig.get().thirst > 0 && body.water() < 0.98F

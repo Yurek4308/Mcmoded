@@ -38,6 +38,7 @@ public final class SeasonSounds {
 	public static final SoundEvent ICE_CRACK = register("block.river_ice.crack", 24.0F);
 	public static final SoundEvent ICE_BREAK = register("block.river_ice.break", 24.0F);
 	public static final SoundEvent LEAVES = register("block.leaf_pile.rustle");
+	public static final SoundEvent HEARTBEAT = register("player.heartbeat");
 
 	private SeasonSounds() {
 	}

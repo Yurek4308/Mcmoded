@@ -22,9 +22,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.animal.FlyingAnimal;
-import net.minecraft.world.entity.animal.camel.Camel;
+import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -102,9 +101,10 @@ public final class LivingSeasons implements ModInitializer {
 		UseBlockCallback.EVENT.register(LivingSeasons::drawOrDig);
 		UseBlockCallback.EVENT.register(Drinking::fromCauldron);
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-			if (entity instanceof Animal animal && !(entity instanceof Camel) && !(entity instanceof FlyingAnimal && !(entity instanceof Chicken))) {
+			if (entity instanceof Animal animal && !(entity instanceof FlyingAnimal) && !(entity instanceof Turtle)) {
 				GoalSelector goals = ((MobAccessor) animal).livingseasons$goals();
-				if (goals.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof SeekShadeGoal)) {
+				// Some animals think in another way and have no goals at all.
+				if (!goals.getAvailableGoals().isEmpty() && goals.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof SeekShadeGoal)) {
 					goals.addGoal(5, new SeekShadeGoal(animal));
 				}
 			}

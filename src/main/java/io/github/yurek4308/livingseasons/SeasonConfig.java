@@ -86,8 +86,8 @@ public final class SeasonConfig {
 	public boolean overheatingPlayers = true;
 	/** How hard the heat is on players. 2 is twice as hard. */
 	public double heatStrength = 1.0;
-	/** 0 for no thirst, 1 for thirst in the heat only, 2 for thirst all year. */
-	public int thirst = 1;
+	/** 0 for no thirst, 1 for thirst in the heat only, 2 for thirst all year. Another mod with thirst of its own goes first. */
+	public int thirst = FabricLoader.getInstance().isModLoaded("dehydration") || FabricLoader.getInstance().isModLoaded("toughasnails") ? 0 : 1;
 	/** Animals walk into the shade on hot days. */
 	public boolean animalsSeekShade = true;
 	/** A small picture beside the hotbar that shows how warm one is. */

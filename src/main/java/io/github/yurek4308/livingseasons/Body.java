@@ -276,7 +276,7 @@ public final class Body {
 		}
 		boolean here = level.dimension() == Level.OVERWORLD;
 		state.sun = here ? sunOn(player) : 0.0F;
-		state.felt = here ? feltBy(player) : 20.0F;
+		state.felt = here ? feltBy(player) : level.dimension() == Level.NETHER ? SWEATING : 20.0F;
 		state.comfort = comfortOf(player, state.soaked);
 		state.hottest = hottestOf(player, state.soaked);
 	}
