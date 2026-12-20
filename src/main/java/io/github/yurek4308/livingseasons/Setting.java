@@ -50,12 +50,14 @@ public final class Setting {
 		toggle(Page.BODY, true, "netherHeat");
 		number(Page.BODY, true, "heatStrength", 0.25, 3, 0.25);
 		choice(Page.BODY, true, "thirst", 0, 1, 2);
+		toggle(Page.BODY, true, "hardening");
 		toggle(Page.BODY, true, "animalsSeekShade");
 		toggle(Page.BODY, false, "bodyIcon");
 		toggle(Page.BODY, false, "showClothes");
 		toggle(Page.BODY, false, "dressedVillagers");
 		toggle(Page.BODY, false, "snowOnBodies");
 		toggle(Page.BODY, false, "breath");
+		choice(Page.LOOKS, false, "textureDetail", 0, 16, 32, 64);
 		toggle(Page.LOOKS, false, "bushyLeaves");
 		toggle(Page.LOOKS, false, "weatherClouds");
 		toggle(Page.LOOKS, false, "fireflies");

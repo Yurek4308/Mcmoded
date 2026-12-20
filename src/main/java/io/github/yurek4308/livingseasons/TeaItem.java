@@ -17,10 +17,19 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Tea in a bottle. Hot tea warms from the inside in winter, cold tea cools in summer, and ice makes it better still. */
+/** Tea or juice in a bottle. Hot tea warms from the inside in winter, cold tea cools in summer, and ice makes it better still. */
 public final class TeaItem extends Item {
 	enum Kind {
-		HOT, COLD, ICED
+		HOT(0.0F), COLD(0.35F), ICED(0.7F),
+		/** Made of what grows in the nether, so nobody has to carry water down there. */
+		JUICE(0.5F);
+
+		/** How much of the heat it takes away at once. */
+		final float cools;
+
+		Kind(float cools) {
+			this.cools = cools;
+		}
 	}
 
 	private final Kind kind;
@@ -43,7 +52,7 @@ public final class TeaItem extends Item {
 				if (kind == Kind.HOT) {
 					Body.warm(player, 0.4F);
 				} else {
-					Body.cool(player, kind == Kind.ICED ? 0.7F : 0.35F);
+					Body.cool(player, kind.cools);
 				}
 			}
 		}
@@ -84,6 +93,9 @@ public final class TeaItem extends Item {
 			return;
 		}
 		lines.add(Component.translatable("livingseasons.tea.cool", minutes).withStyle(ChatFormatting.AQUA));
+		if (kind == Kind.JUICE) {
+			lines.add(Component.translatable("livingseasons.tea.juice").withStyle(ChatFormatting.GRAY));
+		}
 		if (kind == Kind.COLD) {
 			lines.add(Component.translatable("livingseasons.tea.cold").withStyle(ChatFormatting.GRAY));
 		}

@@ -6,6 +6,7 @@ import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.Lining;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Wardrobe;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -26,8 +27,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
-/** The wool or fur inside of lined armour looks out at the edges: around the face, at the collar, the cuffs and the boots. */
+/** Wool or fur below the armour looks out at the edges: around the face, at the collar, the cuffs and the boots. */
 final class LiningLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
 	static final ModelLayerLocation LAYER = new ModelLayerLocation(LivingSeasons.id("lining"), "main");
 	private static final RenderType TYPE = RenderType.entityCutoutNoCull(LivingSeasons.id("textures/entity/lining.png"));
@@ -92,8 +94,14 @@ final class LiningLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
 	}
 
 	private static int colorIn(LivingEntity wearer, EquipmentSlot slot) {
-		Lining lining = Lining.in(wearer.getItemBySlot(slot));
-		return lining == null ? -1 : lining.color() & 0xFFFFFF;
+		ItemStack armor = wearer.getItemBySlot(slot);
+		Lining lining = Lining.in(armor);
+		if (lining != null) {
+			return lining.color() & 0xFFFFFF;
+		}
+		ItemStack suit = Wardrobe.worn(wearer, Clothes.UNDER);
+		int fur = suit.is(SeasonItems.WOOL_UNDERSUIT) ? 0xF4EEE2 : suit.is(SeasonItems.FUR_UNDERSUIT) ? 0xE4D2B4 : suit.is(SeasonItems.ICE_UNDERSUIT) ? 0xA9D4F8 : -1;
+		return fur < 0 || Lining.needed(armor) == 0 ? -1 : fur;
 	}
 
 	private static void draw(PoseStack poses, MultiBufferSource buffers, int light, ModelPart limb, String part, int color) {

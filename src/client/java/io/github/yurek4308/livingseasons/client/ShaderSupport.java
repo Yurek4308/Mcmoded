@@ -73,7 +73,9 @@ public final class ShaderSupport {
 		translated = 0;
 		copy(map, SeasonBlocks.RIVER_ICE, Blocks.ICE.defaultBlockState());
 		copy(map, SeasonBlocks.ICICLE, Blocks.ICE.defaultBlockState());
-		copy(map, SeasonBlocks.FIREFLY_JAR, Blocks.LANTERN.defaultBlockState());
+		for (Block jar : SeasonBlocks.FIREFLY_JARS) {
+			copy(map, jar, Blocks.LANTERN.defaultBlockState());
+		}
 		copy(map, SeasonBlocks.FLOOD_WATER, Blocks.WATER.defaultBlockState());
 		copy(map, SeasonBlocks.GRASS_FIRE, Blocks.FIRE.defaultBlockState());
 		copy(map, SeasonBlocks.ROOF_SNOW, Blocks.SNOW.defaultBlockState());

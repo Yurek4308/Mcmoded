@@ -93,6 +93,7 @@ public final class SettingsScreen extends Screen {
 	private boolean dragging;
 	private boolean changedWorld;
 	private boolean changedLooks;
+	private boolean changedTextures;
 
 	public SettingsScreen(@Nullable Screen parent) {
 		super(Component.translatable("livingseasons.settings"));
@@ -271,6 +272,9 @@ public final class SettingsScreen extends Screen {
 		if (setting.name.equals("thirst")) {
 			return Component.translatable("livingseasons.settings.thirst." + value);
 		}
+		if (setting.name.equals("textureDetail") && value > 0) {
+			return Component.translatable("livingseasons.settings.times", value);
+		}
 		return value == 0 ? Component.translatable("livingseasons.settings.auto") : Component.translatable("livingseasons.settings.dots", value);
 	}
 
@@ -285,6 +289,7 @@ public final class SettingsScreen extends Screen {
 				WindowPanes.repaint();
 				Footprints.repaint();
 			}
+			case "textureDetail" -> changedTextures = true;
 			case "bushyLeaves" -> changedLooks = true;
 			case "footprints", "footprintStyle" -> {
 				Footprints.reset();
@@ -320,6 +325,12 @@ public final class SettingsScreen extends Screen {
 			minecraft.levelRenderer.allChanged();
 		}
 		changedLooks = false;
+		if (changedTextures) {
+			changedTextures = false;
+			// The screen has to be gone first, because this loads all pictures again.
+			Minecraft client = Minecraft.getInstance();
+			client.execute(() -> TextureDetail.apply(client));
+		}
 	}
 
 	@Override

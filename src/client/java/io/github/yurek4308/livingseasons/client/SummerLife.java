@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons.client;
 import io.github.yurek4308.livingseasons.CatchPayload;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Fireflies;
+import io.github.yurek4308.livingseasons.Firefly;
 import io.github.yurek4308.livingseasons.Ground;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
@@ -13,7 +14,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -21,8 +24,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -70,6 +76,10 @@ public final class SummerLife {
 
 	public static int fireflies() {
 		return FireflyParticle.count();
+	}
+
+	public static int fireflies(Firefly kind) {
+		return FireflyParticle.count(kind);
 	}
 
 	public static int butterflies() {
@@ -127,10 +137,12 @@ public final class SummerLife {
 		sing(level, eye, random);
 		hand--;
 		if (client.player != null && client.options.keyUse.isDown() && client.screen == null && hand <= 0 && client.player.getMainHandItem().is(Items.GLASS_BOTTLE)
-				&& ClientPlayNetworking.canSend(CatchPayload.TYPE)
-				&& FireflyParticle.catchOne(client.player.getEyePosition(), client.player.getViewVector(1.0F), CATCH_REACH)) {
-			hand = CATCH_TICKS;
-			ClientPlayNetworking.send(new CatchPayload());
+				&& ClientPlayNetworking.canSend(CatchPayload.TYPE)) {
+			Firefly caught = FireflyParticle.catchOne(client.player.getEyePosition(), client.player.getViewVector(1.0F), CATCH_REACH);
+			if (caught != null) {
+				hand = CATCH_TICKS;
+				ClientPlayNetworking.send(new CatchPayload(caught));
+			}
 		}
 	}
 
@@ -158,12 +170,32 @@ public final class SummerLife {
 			for (int look = 0; look < 4 && !water; look++) {
 				water = level.getFluidState(pos.offset(random.nextInt(11) - 5, -1 - random.nextInt(2), random.nextInt(11) - 5)).is(FluidTags.WATER);
 			}
-			float likely = water ? 0.9F : level.getBlockState(pos).getBlock() instanceof BushBlock ? 0.5F : 0.16F;
+			boolean grass = level.getBlockState(pos).getBlock() instanceof BushBlock;
+			float likely = water ? 0.9F : grass ? 0.5F : 0.16F;
 			if (random.nextFloat() < likely * abundance) {
-				level.addParticle(SeasonBlocks.FIREFLY_PARTICLE, pos.getX() + random.nextDouble(), pos.getY() + 0.3 + random.nextDouble() * 1.6,
-						pos.getZ() + random.nextDouble(), 0.0, 0.0, 0.0);
+				Firefly kind = kindAt(level, pos, grass, random);
+				level.addParticle(SeasonBlocks.FIREFLY_PARTICLE, pos.getX() + random.nextDouble(), pos.getY() + Mth.lerp(random.nextFloat(), kind.lowest, kind.highest),
+						pos.getZ() + random.nextDouble(), kind.ordinal(), 0.0, 0.0);
 			}
 		}
+	}
+
+	/** Swamps have choirs, woods have ghosts and lights between the branches, and meadows have the rest. */
+	private static Firefly kindAt(ClientLevel level, BlockPos pos, boolean grass, RandomSource random) {
+		Holder<Biome> biome = level.getBiome(pos);
+		int dice = random.nextInt(100);
+		if (biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP)) {
+			return dice < 80 ? Firefly.CHOIR : dice < 90 || !grass ? Firefly.MEADOW : Firefly.GLOWWORM;
+		}
+		int crown = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) - pos.getY();
+		if (crown > 2) {
+			boolean dark = biome.is(Biomes.DARK_FOREST) || biome.is(BiomeTags.IS_TAIGA);
+			if (dice < (dark ? 55 : 35)) {
+				return Firefly.GHOST;
+			}
+			return dice < 80 && crown > 3 ? Firefly.CANOPY : Firefly.GLOWWORM;
+		}
+		return dice < 55 ? Firefly.MEADOW : dice < 82 || !grass ? Firefly.DIPPER : Firefly.GLOWWORM;
 	}
 
 	private static void releaseButterflies(ClientLevel level, BlockPos eye, RandomSource random) {

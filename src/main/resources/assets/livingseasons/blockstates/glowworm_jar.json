@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "livingseasons:block/glowworm_jar"
+    },
+    "hanging=true": {
+      "model": "livingseasons:block/hanging_glowworm_jar"
+    }
+  }
+}

@@ -6,9 +6,10 @@ import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Canvas;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Clothes;
+import io.github.yurek4308.livingseasons.Firefly;
+import io.github.yurek4308.livingseasons.FlaskItem;
 import io.github.yurek4308.livingseasons.IcicleBlock;
 import io.github.yurek4308.livingseasons.Icicles;
-import io.github.yurek4308.livingseasons.Lining;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.Paintings;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
@@ -28,6 +29,7 @@ import io.github.yurek4308.livingseasons.client.ClientWeather;
 import io.github.yurek4308.livingseasons.client.SettingsScreen;
 import io.github.yurek4308.livingseasons.client.ShaderSupport;
 import io.github.yurek4308.livingseasons.client.SummerLife;
+import io.github.yurek4308.livingseasons.client.TextureDetail;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -54,7 +56,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,6 +75,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.lang.management.ManagementFactory;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -116,6 +118,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View RIVERSIDE = new View(0, 1, -19, 0.0F, 44.0F);
 	private static final View EAVES = new View(-3, 1, -5, -22.0F, -10.0F);
 	private static final View RIVER_AT_NIGHT = new View(-9, 2, -24, -14.0F, 6.0F);
+	private static final View WOODS_AT_NIGHT = new View(-18, 2, 4, -55.0F, 4.0F);
 	private static final View LAMP = new View(8, 1, -13, 0.0F, 6.0F);
 	private static final View MEADOW = new View(16, 1, -35, 0.0F, 24.0F);
 	private static final View WEST = new View(26, 6, -14, 90.0F, -12.0F);
@@ -253,11 +256,7 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("36-inventory", 20, DOORSTEP, true, level -> {
 				ServerPlayer player = player(level);
 				player.setGameMode(GameType.SURVIVAL);
-				player.getInventory().setItem(13, lined(Items.LEATHER_CHESTPLATE, Lining.Kind.WOOL, "white_wool"));
-				player.getInventory().setItem(14, lined(Items.LEATHER_BOOTS, Lining.Kind.FUR, "rabbit_hide"));
-				player.getInventory().setItem(15, lined(Items.IRON_CHESTPLATE, Lining.Kind.ICE, "packed_ice"));
-				player.getInventory().setItem(16, new ItemStack(SeasonBlocks.ICICLE, 5));
-				player.getInventory().setItem(17, new ItemStack(SeasonBlocks.FIREFLY_JAR));
+				showItems(player);
 			}),
 			new Scene("41-lined-armor", 60, DOORSTEP, true, level -> {
 				ServerPlayer player = player(level);
@@ -266,14 +265,18 @@ public final class SmokeRun implements ClientModInitializer {
 				for (Clothes place : Clothes.values()) {
 					Wardrobe.wear(player, place, ItemStack.EMPTY);
 				}
-				player.setItemSlot(EquipmentSlot.HEAD, lined(Items.LEATHER_HELMET, Lining.Kind.WOOL, "white_wool"));
-				player.setItemSlot(EquipmentSlot.CHEST, lined(Items.LEATHER_CHESTPLATE, Lining.Kind.WOOL, "white_wool"));
-				player.setItemSlot(EquipmentSlot.LEGS, lined(Items.LEATHER_LEGGINGS, Lining.Kind.WOOL, "white_wool"));
-				player.setItemSlot(EquipmentSlot.FEET, lined(Items.LEATHER_BOOTS, Lining.Kind.WOOL, "white_wool"));
-				LivingSeasons.LOGGER.info("SMOKE lined leather is good down to {}", Body.comfortOf(player, 0.0F));
-				stand(level, valley.offset(-2, 3, -9), Lining.Kind.FUR, "rabbit_hide", Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_BOOTS);
-				stand(level, valley.offset(2, 3, -9), Lining.Kind.ICE, "blue_ice", Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_BOOTS);
+				Wardrobe.wear(player, Clothes.UNDER, new ItemStack(SeasonItems.FUR_UNDERSUIT));
+				player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+				player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+				player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
+				player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+				LivingSeasons.LOGGER.info("SMOKE a fur suit below diamond is good down to {}", Body.comfortOf(player, 0.0F));
 			}),
+			suit("41-suit-wool", SeasonItems.WOOL_UNDERSUIT),
+			suit("41-suit-fur", SeasonItems.FUR_UNDERSUIT),
+			suit("41-suit-linen", SeasonItems.LINEN_UNDERSUIT),
+			suit("41-suit-ice", SeasonItems.ICE_UNDERSUIT),
+			suit("41-suit-all-season", SeasonItems.ALL_SEASON_UNDERSUIT),
 			new Scene("37-settings-0", 20, DOORSTEP, true, level -> { }),
 			new Scene("37-settings-1", 20, DOORSTEP, true, level -> { }),
 			new Scene("37-settings-2", 20, DOORSTEP, true, level -> { }),
@@ -434,10 +437,14 @@ public final class SmokeRun implements ClientModInitializer {
 				for (int x = 6; x <= 10; x++) {
 					level.setBlockAndUpdate(new BlockPos(valley.getX() + x, Site.GROUND + 1, valley.getZ() - 9), Blocks.OAK_FENCE.defaultBlockState());
 				}
-				level.setBlockAndUpdate(new BlockPos(valley.getX() + 7, Site.GROUND + 2, valley.getZ() - 9), SeasonBlocks.FIREFLY_JAR.defaultBlockState());
+				level.setBlockAndUpdate(new BlockPos(valley.getX() + 7, Site.GROUND + 2, valley.getZ() - 9), SeasonBlocks.FIREFLY_JARS.get(0).defaultBlockState());
 				level.setBlockAndUpdate(new BlockPos(valley.getX() + 9, Site.GROUND + 2, valley.getZ() - 9), Blocks.LANTERN.defaultBlockState());
+				for (int i = 1; i < 4; i++) {
+					level.setBlockAndUpdate(new BlockPos(valley.getX() + (i == 1 ? 6 : i == 2 ? 8 : 10), Site.GROUND + 2, valley.getZ() - 9), SeasonBlocks.FIREFLY_JARS.get(i).defaultBlockState());
+				}
 			}),
 			new Scene("40-lamp", 300, LAMP, true, level -> { }),
+			new Scene("40-woods-at-night", 400, WOODS_AT_NIGHT, true, level -> { }),
 			new Scene("catching", 60, null, false, level -> {
 				ServerPlayer player = player(level);
 				player.setGameMode(GameType.SURVIVAL);
@@ -466,7 +473,35 @@ public final class SmokeRun implements ClientModInitializer {
 				nether.setBlockAndUpdate(new BlockPos(-1, 64, 2), Blocks.BLUE_ICE.defaultBlockState());
 				player(level).setGameMode(GameType.SURVIVAL);
 			}),
+			new Scene("42-nether-by-soul-fire", 60, null, true, level -> {
+				ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+				nether.setBlockAndUpdate(new BlockPos(1, 64, 2), Blocks.SOUL_CAMPFIRE.defaultBlockState());
+				nether.setBlockAndUpdate(new BlockPos(-1, 64, 2), Blocks.AIR.defaultBlockState());
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.SURVIVAL);
+				ItemStack flask = new ItemStack(SeasonItems.FLASK);
+				flask.set(FlaskItem.SIPS, 6);
+				player.getInventory().setItem(0, flask);
+				player.getInventory().setItem(1, new ItemStack(SeasonItems.FAN));
+				player.getInventory().setItem(2, new ItemStack(SeasonItems.WARPED_JUICE, 3));
+			}),
 			new Scene("back-home", 100, VALLEY, false, level -> level.setDayTime(4000L)),
+			new Scene("textures-64", 200, VALLEY, false, level -> { }),
+			new Scene("43-inventory-64", 40, DOORSTEP, true, level -> {
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.SURVIVAL);
+				showItems(player);
+			}),
+			new Scene("43-wardrobe-64", 40, DOORSTEP, true, level -> {
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.SURVIVAL);
+				Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.STRAW_HAT));
+				Wardrobe.wear(player, Clothes.SCARF, new ItemStack(SeasonItems.LINEN_SHIRT));
+				Wardrobe.wear(player, Clothes.UNDER, new ItemStack(SeasonItems.ALL_SEASON_UNDERSUIT));
+				Wardrobe.wear(player, Clothes.BOOTS, new ItemStack(SeasonItems.SANDALS));
+			}),
+			new Scene("43-dressed-64", 60, DOORSTEP, true, level -> player(level).setGameMode(GameType.SURVIVAL)),
+			new Scene("textures-16", 200, VALLEY, false, level -> { }),
 			new Scene("16-hail", 700, HOUSE, true, level -> command(level, "season weather hail extreme 20")),
 			new Scene("16-hailstones", 60, LAWN, true, level -> { }),
 			new Scene("17-thunderstorm", 200, HOUSE, true, level -> command(level, "season weather thunderstorm extreme 20")),
@@ -600,7 +635,7 @@ public final class SmokeRun implements ClientModInitializer {
 		}
 		if (current.name().equals("catching") && step % 6 == 0) {
 			Vec3 before = client.player.getEyePosition().add(client.player.getViewVector(1.0F).scale(2.0));
-			client.level.addParticle(SeasonBlocks.FIREFLY_PARTICLE, before.x, before.y, before.z, 0.0, 0.0, 0.0);
+			client.level.addParticle(SeasonBlocks.FIREFLY_PARTICLE, before.x, before.y, before.z, Firefly.MEADOW.ordinal(), 0.0, 0.0);
 		}
 		if (current.name().equals("40-butterflies") && step > 340 && step % 20 == 0) {
 			BlockPos flower = valley.offset(13 + step / 20 % 7, 1, -32 + step / 20 % 3);
@@ -651,15 +686,19 @@ public final class SmokeRun implements ClientModInitializer {
 		seasonSamples = 0;
 		Scene next = scenes.get(number);
 		client.setScreen(next.name().startsWith("37-settings") ? SettingsScreen.at(next.name().charAt(12) - '0')
-				: next.name().equals("37-pause") ? new PauseScreen(true) : next.name().equals("36-inventory") ? new InventoryScreen(client.player) : null);
-		if (next.name().startsWith("36-wardrobe")) {
+				: next.name().equals("37-pause") ? new PauseScreen(true) : next.name().equals("36-inventory") || next.name().equals("43-inventory-64") ? new InventoryScreen(client.player) : null);
+		if ((next.name().startsWith("36-wardrobe") || next.name().equals("43-wardrobe-64"))) {
 			ClientPlayNetworking.send(new WardrobeRequest());
 		}
-		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("36") && !next.name().startsWith("37") && !next.name().startsWith("23") && !next.name().equals("38-heat") && !next.name().equals("38-drinking") && !next.name().startsWith("42")
+		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("36") && !next.name().startsWith("37") && !next.name().startsWith("23") && !next.name().equals("38-heat") && !next.name().equals("38-drinking") && !next.name().startsWith("42") && !next.name().equals("43-inventory-64") && !next.name().equals("43-wardrobe-64")
 				&& !(SHADERS && next.name().contains("sandstorm"));
 		boolean sledding = next.name().contains("sled");
 		boolean walking = next.name().equals("walking") || next.name().equals("walking-sand");
-		boolean posing = next.name().equals("35-dressed") || next.name().equals("38-light-clothes") || next.name().equals("41-lined-armor");
+		boolean posing = next.name().equals("35-dressed") || next.name().equals("38-light-clothes") || next.name().startsWith("41-") || next.name().equals("43-dressed-64");
+		if (next.name().startsWith("textures-")) {
+			SeasonConfig.get().textureDetail = next.name().equals("textures-64") ? 64 : 0;
+			TextureDetail.apply(client);
+		}
 		client.options.keyUse.setDown(next.name().equals("38-drinking") || next.name().equals("catching"));
 		client.options.keyUp.setDown(sledding || walking);
 		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : walking || posing ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
@@ -782,18 +821,25 @@ public final class SmokeRun implements ClientModInitializer {
 			}
 			case "40-fireflies" -> {
 				LivingSeasons.LOGGER.info("SMOKE fireflies {}", SummerLife.fireflies());
+				for (Firefly kind : Firefly.values()) {
+					LivingSeasons.LOGGER.info("SMOKE fireflies of the kind {}: {}", kind, SummerLife.fireflies(kind));
+				}
 				problem(SummerLife.fireflies() < 10, "Fireflies should come out on a summer night");
 			}
 			case "40-lamp" -> {
 				LivingSeasons.LOGGER.info("SMOKE moths {}", SummerLife.moths());
 				problem(SummerLife.moths() < 1, "Moths should come to the lamp");
 			}
+			case "textures-64", "textures-16" -> {
+				LivingSeasons.LOGGER.info("SMOKE pictures have {} dots", TextureDetail.shown(client));
+				problem(TextureDetail.shown(client) != (current.name().equals("textures-64") ? 64 : 16), "The pictures should change");
+			}
 			case "catching" -> {
-				int jars = client.player.getInventory().countItem(SeasonBlocks.FIREFLY_JAR_ITEM);
+				int jars = client.player.getInventory().countItem(SeasonBlocks.FIREFLY_JARS.get(0).asItem());
 				LivingSeasons.LOGGER.info("SMOKE fireflies caught {}", jars);
 				problem(jars < 1, "A bottle should catch fireflies");
 			}
-			case "42-nether", "42-nether-with-ice" -> {
+			case "42-nether", "42-nether-with-ice", "42-nether-by-soul-fire" -> {
 				ServerPlayer player = player(client.getSingleplayerServer().overworld());
 				LivingSeasons.LOGGER.info("SMOKE swelter {} in the nether, felt {} up to {}", Body.swelter(player), Body.feltBy(player), Body.hottestOf(player, 0.0F));
 				problem(current.name().equals("42-nether") ? Body.swelter(player) < 0.21F : Body.feltBy(player) > 36.0F, "The nether should be hot, and ice should cool");
@@ -821,19 +867,35 @@ public final class SmokeRun implements ClientModInitializer {
 		player.teleportTo(level, valley.getX() + x, Site.GROUND + y, valley.getZ() + z, yaw, 24.0F);
 	}
 
-	private static ItemStack lined(Item armor, Lining.Kind kind, String material) {
-		ItemStack stack = new ItemStack(armor);
-		stack.set(Lining.TYPE, new Lining(kind, ResourceLocation.withDefaultNamespace(material)));
-		return stack;
+	/** Everything new at a glance, with a picture of the player in it. */
+	private static void showItems(ServerPlayer player) {
+		List<ItemStack> all = new ArrayList<>();
+		for (Item item : SeasonItems.allClothes()) {
+			all.add(new ItemStack(item));
+		}
+		for (Item item : new Item[] {SeasonItems.HERB_TEA, SeasonItems.COLD_BERRY_TEA, SeasonItems.ICED_TEA, SeasonItems.WARPED_JUICE, SeasonItems.FAN, SeasonBlocks.ICICLE_ITEM,
+				SeasonItems.CALENDAR, SeasonItems.SEASON_CLOCK, SeasonItems.THERMOMETER, SeasonItems.BAROMETER, SeasonItems.SLED, SeasonItems.MUD_BALL}) {
+			all.add(new ItemStack(item));
+		}
+		SeasonBlocks.FIREFLY_JARS.forEach(jar -> all.add(new ItemStack(jar)));
+		ItemStack flask = new ItemStack(SeasonItems.FLASK);
+		flask.set(FlaskItem.SIPS, 6);
+		all.add(flask);
+		for (int i = 0; i < all.size(); i++) {
+			player.getInventory().setItem((i + 9) % 36, all.get(i));
+		}
 	}
 
-	private static void stand(ServerLevel level, BlockPos pos, Lining.Kind kind, String material, Item head, Item chest, Item feet) {
-		ArmorStand stand = new ArmorStand(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-		stand.setYRot(0.0F);
-		stand.setItemSlot(EquipmentSlot.HEAD, lined(head, kind, material));
-		stand.setItemSlot(EquipmentSlot.CHEST, lined(chest, kind, material));
-		stand.setItemSlot(EquipmentSlot.FEET, lined(feet, kind, material));
-		level.addFreshEntity(stand);
+	/** The player in one of the suits and nothing else. */
+	private static Scene suit(String name, Item suit) {
+		return new Scene(name, 50, DOORSTEP, true, level -> {
+			ServerPlayer player = player(level);
+			player.setGameMode(GameType.SURVIVAL);
+			for (EquipmentSlot slot : EquipmentSlot.values()) {
+				player.setItemSlot(slot, ItemStack.EMPTY);
+			}
+			Wardrobe.wear(player, Clothes.UNDER, new ItemStack(suit));
+		});
 	}
 
 	/** Layers of snow above a place on the roof of the house below the mountain. */

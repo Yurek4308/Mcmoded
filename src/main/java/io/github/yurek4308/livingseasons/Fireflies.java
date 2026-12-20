@@ -40,13 +40,13 @@ public final class Fireflies {
 		return evening * season * Mth.clamp(1.3F - 2.0F * SeasonClock.windStrength(), 0.0F, 1.0F);
 	}
 
-	static void catchOne(ServerPlayer player) {
+	static void catchOne(ServerPlayer player, Firefly kind) {
 		ItemStack bottle = player.getMainHandItem();
 		if (!bottle.is(Items.GLASS_BOTTLE) || player.isSpectator() || abundance(player.level(), player.blockPosition()) <= 0.0F) {
 			return;
 		}
 		bottle.consume(1, player);
-		player.getInventory().placeItemBackInInventory(new ItemStack(SeasonBlocks.FIREFLY_JAR));
+		player.getInventory().placeItemBackInInventory(new ItemStack(SeasonBlocks.FIREFLY_JARS.get(kind.glow.ordinal())));
 		player.swing(InteractionHand.MAIN_HAND, true);
 		player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.7F, 1.6F);
 	}

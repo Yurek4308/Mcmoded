@@ -15,7 +15,7 @@ snowy=[{"id":"livingseasons:"+p,"required":False} for p in ["snowy_"+p for p in 
 tag=lambda v:{"replace":False,"values":v}
 T='data/minecraft/tags/block/'
 w(T+'snow.json',tag(snowy)); w(T+'mineable/shovel.json',tag(snowy+['livingseasons:roof_snow','livingseasons:scorched_earth']))
-w(T+'ice.json',tag(["livingseasons:river_ice"])); w(T+'mineable/pickaxe.json',tag(["livingseasons:river_ice","livingseasons:icicle","livingseasons:firefly_jar"]))
+w(T+'ice.json',tag(["livingseasons:river_ice"])); w(T+'mineable/pickaxe.json',tag(["livingseasons:river_ice","livingseasons:icicle"]+["livingseasons:"+n+"_jar" for n in("firefly","amber_firefly","blue_firefly","glowworm")]))
 w(T+'snow_layer_cannot_survive_on.json',tag(["livingseasons:river_ice"]))
 en={"spring":"Spring","summer":"Summer","autumn":"Autumn","winter":"Winter"}
 uk={"spring":"Весна","summer":"Літо","autumn":"Осінь","winter":"Зима"}
@@ -209,24 +209,36 @@ recipe("linen_shirt",["S S","SRS","SSS"],{"S":"minecraft:string","R":"minecraft:
 recipe("sandals",["S S","L L"],{"S":"minecraft:string","L":"minecraft:leather"},"minecraft:leather")
 shapeless("iced_tea",[[{"item":"livingseasons:cold_herb_tea"},{"item":"livingseasons:cold_berry_tea"}],[{"item":"minecraft:ice"},{"item":"minecraft:snowball"},{"item":"livingseasons:icicle"}]],"livingseasons:cold_herb_tea")
 DRESS=("warm_hat","scarf","mittens","felt_boots","straw_hat","linen_shirt","sandals")
-for name in DRESS: w(M+f'item/{name}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"livingseasons:item/{name}","layer1":f"livingseasons:item/{name}_trim"}})
-for name in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea","icicle","firefly_jar"): item(name)
+for name in DRESS+("wool_undersuit","fur_undersuit","linen_undersuit","ice_undersuit","all_season_undersuit"): w(M+f'item/{name}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"livingseasons:item/{name}","layer1":f"livingseasons:item/{name}_trim"}})
+for name in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea","warped_juice","flask","fan","icicle","firefly_jar","amber_firefly_jar","blue_firefly_jar","glowworm_jar"): item(name)
 TI=D+'tags/item/'
 def loose(must,may): return {"replace":False,"values":must+[{"id":i,"required":False} for i in may]}
-w(TI+'drinks.json',loose(["minecraft:potion","minecraft:milk_bucket"]+["livingseasons:"+n for n in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea")],["#c:drinks","farmersdelight:apple_cider","farmersdelight:melon_juice","farmersdelight:hot_cocoa"]))
+w(TI+'drinks.json',loose(["minecraft:potion","minecraft:milk_bucket"]+["livingseasons:"+n for n in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea","warped_juice")],["#c:drinks","farmersdelight:apple_cider","farmersdelight:melon_juice","farmersdelight:hot_cocoa"]))
 w(TI+'juicy.json',loose(["livingseasons:icicle","minecraft:honey_bottle","minecraft:melon_slice","minecraft:mushroom_stew","minecraft:rabbit_stew","minecraft:beetroot_soup","minecraft:suspicious_stew"],["#c:foods/soup"]))
 w(TI+'fruits.json',loose(["minecraft:apple","minecraft:golden_apple","minecraft:enchanted_golden_apple","minecraft:sweet_berries","minecraft:glow_berries","minecraft:carrot"],["#c:foods/fruit","#c:foods/berry"]))
-w('data/minecraft/tags/item/dyeable.json',tag(["livingseasons:"+n for n in DRESS]))
+w('data/minecraft/tags/item/dyeable.json',tag(["livingseasons:"+n for n in DRESS+("wool_undersuit","fur_undersuit","linen_undersuit","ice_undersuit","all_season_undersuit")]))
 w(D+'tags/item/warm_armor.json',tag([])); w(D+'tags/item/heatproof_armor.json',tag(["minecraft:netherite_"+n for n in("helmet","chestplate","leggings","boots")]))
 w(D+'tags/item/cold_food.json',tag(["livingseasons:icicle"])); w(D+'tags/item/fur.json',tag(["minecraft:rabbit_hide"])); w(D+'tags/item/cold_lining.json',tag(["minecraft:packed_ice","minecraft:blue_ice"]))
-# wool, fur or ice sewn into armour: one recipe for any armour, and one for each piece of leather that the recipe book can show
-w(D+'recipe/lining.json',{"type":"livingseasons:lining","category":"equipment"}); w(D+'recipe/take_lining_out.json',{"type":"livingseasons:take_lining_out","category":"equipment"})
-for kind,part,material in(("wool",{"tag":"minecraft:wool"},"minecraft:white_wool"),("fur",{"tag":"livingseasons:fur"},"minecraft:rabbit_hide"),("ice",{"tag":"livingseasons:cold_lining"},"minecraft:packed_ice")):
-    for piece,count in(("helmet",2),("chestplate",4),("leggings",3),("boots",2)):
-        name=f"leather_{piece}_with_{kind}"
-        w(D+f'recipe/{name}.json',{"type":"livingseasons:shown_lining","category":"equipment","group":"lined_"+piece,"ingredients":[{"item":"minecraft:leather_"+piece}]+[part]*count,
-          "result":{"id":"minecraft:leather_"+piece,"count":1,"components":{"livingseasons:lining":{"kind":kind,"material":material}}}})
-        unlock(name,"minecraft:leather_"+piece)
+# suits for below the armour, and what else helps against the heat
+w(D+'recipe/take_lining_out.json',{"type":"livingseasons:take_lining_out","category":"equipment"})
+recipe("wool_undersuit",["W W","WWW","W W"],WOOL,"#minecraft:wool")
+recipe("fur_undersuit",["F F"," S ","F F"],{"F":"#livingseasons:fur","S":"livingseasons:wool_undersuit"},"#livingseasons:fur")
+recipe("linen_undersuit",["S S","SSS","S S"],{"S":"minecraft:string"},"minecraft:string")
+recipe("ice_undersuit",["I I"," S ","I I"],{"I":"#livingseasons:cold_lining","S":"livingseasons:linen_undersuit"},"#livingseasons:cold_lining")
+recipe("all_season_undersuit",[" A ","WRI"," A "],{"A":"minecraft:amethyst_shard","R":"minecraft:redstone","W":"livingseasons:wool_undersuit","I":"livingseasons:ice_undersuit"},"livingseasons:ice_undersuit")
+recipe("flask",[" S ","LGL"," L "],{"S":"minecraft:string","L":"minecraft:leather","G":"minecraft:glass_bottle"},"minecraft:leather")
+recipe("fan",["PPP","PPP"," S "],{"P":"minecraft:paper","S":"minecraft:stick"},"minecraft:paper")
+shapeless("warped_juice",[{"item":"minecraft:glass_bottle"},{"item":"minecraft:warped_fungus"},{"item":"minecraft:warped_fungus"},{"item":"minecraft:twisting_vines"}],"minecraft:warped_fungus")
+for size in(32,64): w(f'resourcepacks/hd{size}/pack.mcmeta',{"pack":{"pack_format":34,"description":{"translate":"livingseasons.pack.about"}}})
+w(D+'tags/block/cold_fire.json',tag(["minecraft:soul_fire","minecraft:soul_campfire","minecraft:soul_torch","minecraft:soul_wall_torch","minecraft:soul_lantern"]))
+# enchantments
+def enchantment(name,items,slots,weight,cost,step,anvil):
+    w(D+f'enchantment/{name}.json',{"description":{"translate":"enchantment.livingseasons."+name},"supported_items":"#livingseasons:enchantable/"+items,"weight":weight,"max_level":3,
+      "min_cost":{"base":cost,"per_level_above_first":step},"max_cost":{"base":cost+25,"per_level_above_first":step},"anvil_cost":anvil,"slots":slots})
+enchantment("thermoregulation","temperature",["armor"],5,6,9,2); enchantment("dew","thirst",["head"],3,10,10,2)
+UNDERSUITS=tuple(k+"_undersuit" for k in("wool","fur","linen","ice","all_season"))
+w(D+'tags/item/enchantable/temperature.json',tag(["#minecraft:enchantable/armor"]+["livingseasons:"+n for n in DRESS+UNDERSUITS])); w(D+'tags/item/enchantable/thirst.json',tag(["#minecraft:enchantable/head_armor","livingseasons:warm_hat","livingseasons:straw_hat"]))
+for t in("in_enchanting_table","tradeable","on_random_loot","non_treasure"): w(f'data/minecraft/tags/enchantment/{t}.json',tag(["livingseasons:thermoregulation","livingseasons:dew"]))
 # icicles: a few under every eave, longer ones with the main one in the middle, so that it can go on in the block below
 def icicle(el,r,cx,cz,wide,length,tip=True):
     top=16.0; angle=r.choice((0,22.5,45,-22.5))
@@ -258,17 +270,18 @@ for n in range(1,5):
 w(A+'blockstates/icicle.json',{"variants":iv})
 w(D+'loot_table/blocks/icicle.json',{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"livingseasons:icicle"}],"conditions":[{"condition":"minecraft:inverted","term":{"condition":"minecraft:block_state_property","block":"livingseasons:icicle","properties":{"length":"1"}}}]}]})
 # the jar with fireflies: glass, a cork, some grass inside and, when it hangs, a wire
-def jar(up):
+def jar(up,kind):
     J="#jar"; box=lambda a,b,f: {"from":[a[0],a[1]+up,a[2]],"to":[b[0],b[1]+up,b[2]],"faces":f}
     side=lambda uv:{d:face(J,uv=uv) for d in("north","south","east","west")}
     el=[box((5,0,5),(11,7,11),dict(side([0,0,6,7]),up=face(J,uv=[6,0,12,6]),down=face(J,uv=[6,0,12,6]))),box((6,7,6),(10,9,10),dict(side([0,8,4,10]),up=face(J,uv=[4,8,8,12])))]
     for x0,z0,x1,z1 in((5.5,8,10.5,8),(8,5.5,8,10.5)):
         d=("north","south") if z0==z1 else ("east","west"); el.append({"from":[x0,up,z0],"to":[x1,up+5,z1],"shade":False,"faces":{k:face(J,uv=[8,7,13,12] if k in("north","east") else [13,7,8,12]) for k in d}})
     if up: el.append({"from":[6.5,10,8],"to":[9.5,16,8],"rotation":{"origin":[8,8,8],"axis":"y","angle":45},"shade":False,"faces":{k:face(J,uv=[13,0,16,6]) for k in("north","south")}})
-    return {"ambientocclusion":False,"textures":{"jar":B+"firefly_jar","particle":B+"firefly_jar"},"elements":el}
-w(M+'block/firefly_jar.json',jar(0)); w(M+'block/hanging_firefly_jar.json',jar(1))
-w(A+'blockstates/firefly_jar.json',{"variants":{"hanging=false":{"model":B+"firefly_jar"},"hanging=true":{"model":B+"hanging_firefly_jar"}}})
-w(D+'loot_table/blocks/firefly_jar.json',one("livingseasons:firefly_jar"))
+    return {"ambientocclusion":False,"textures":{"jar":B+kind+"_jar","particle":B+kind+"_jar"},"elements":el}
+for kind in("firefly","amber_firefly","blue_firefly","glowworm"):
+    w(M+f'block/{kind}_jar.json',jar(0,kind)); w(M+f'block/hanging_{kind}_jar.json',jar(1,kind))
+    w(A+f'blockstates/{kind}_jar.json',{"variants":{"hanging=false":{"model":B+kind+"_jar"},"hanging=true":{"model":B+"hanging_"+kind+"_jar"}}})
+    w(D+f'loot_table/blocks/{kind}_jar.json',one(f"livingseasons:{kind}_jar"))
 for name,textures in(("firefly",["firefly"]),("jar_firefly",["firefly"]),("butterfly",[f"butterfly_{i}" for i in range(6)]),("moth",["moth"])): w(A+f'particles/{name}.json',{"textures":["livingseasons:"+n for n in textures]})
 # sounds
 SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzard",1,16),"weather.hail":("weather/hail",1,16),"weather.sandstorm":("weather/sandstorm",1,16),"weather.tornado":("weather/tornado",1,160),
@@ -340,16 +353,25 @@ EN.update({"block.livingseasons.icicle":"Icicle","block.livingseasons.firefly_ja
 UK.update({"block.livingseasons.icicle":"Бурулька","block.livingseasons.firefly_jar":"Світлячки в банці","livingseasons.lining.wool":"Підкладка з вовни","livingseasons.lining.fur":"Підкладка з хутра","livingseasons.lining.ice":"Крижана підкладка",
 "livingseasons.message.nether":"Тут пекельна спека. Поможе чай із льодом, лід поруч, крижана підкладка, вибухова пляшка води чи вогнестійкість.","livingseasons.wardrobe.nether":"Пекельна спека",
 "death.attack.livingseasons.icicle":"%1$s гине під бурулькою","death.attack.livingseasons.icicle.player":"%1$s гине під бурулькою в бою з %2$s"})
+for k,a,b in(("block.livingseasons.firefly_jar","Fireflies in a Jar","Світлячки в банці"),("block.livingseasons.amber_firefly_jar","Amber Fireflies in a Jar","Бурштинові світлячки в банці"),("block.livingseasons.blue_firefly_jar","Blue Ghosts in a Jar","Сині привиди в банці"),("block.livingseasons.glowworm_jar","Glowworm in a Jar","Іванів хробачок у банці"),
+ ("item.livingseasons.wool_undersuit","Wool Undersuit","Вовняна піддівка"),("item.livingseasons.fur_undersuit","Fur Undersuit","Хутряна піддівка"),("item.livingseasons.linen_undersuit","Linen Undersuit","Лляна піддівка"),("item.livingseasons.ice_undersuit","Ice Undersuit","Крижана піддівка"),("item.livingseasons.all_season_undersuit","All-Season Undersuit","Всесезонна піддівка"),
+ ("livingseasons.clothes.wool_undersuit","Worn below the armour.","Носиться під бронею."),("livingseasons.clothes.fur_undersuit","The warmest thing below the armour.","Найтепліша з усіх, носиться під бронею."),("livingseasons.clothes.linen_undersuit","Thin linen below the armour.","Тонке полотно під броню."),("livingseasons.clothes.ice_undersuit","Made for the nether. Cold in winter.","Саме для Незеру. Узимку в ній холодно."),("livingseasons.clothes.all_season_undersuit","Below the armour, good in frost and heat.","Під броню, і в мороз, і в спеку."),
+ ("item.livingseasons.flask","Flask","Фляга"),("livingseasons.flask.sips","Sips: %s of %s","Ковтків: %s із %s"),("livingseasons.flask.fill","Fill it at water or a cauldron.","Наповнюй біля води або з казана."),("livingseasons.flask.pour","Sneak and use it to pour water over yourself.","Присядь і натисни, щоб облитися водою."),
+ ("item.livingseasons.fan","Fan","Віяло"),("livingseasons.fan","Hold to cool down slowly.","Тримай кнопку, щоб поволі охолонути."),("item.livingseasons.warped_juice","Warped Juice","Викривлений сік"),("livingseasons.tea.juice","Made of what grows in the nether.","З того, що росте в Незері."),
+ ("enchantment.livingseasons.thermoregulation","Thermoregulation","Терморегуляція"),("enchantment.livingseasons.dew","Dew","Роса"),
+ ("item.minecraft.potion.effect.coolness","Potion of Coolness","Зілля прохолоди"),("item.minecraft.splash_potion.effect.coolness","Splash Potion of Coolness","Вибухове зілля прохолоди"),("item.minecraft.lingering_potion.effect.coolness","Lingering Potion of Coolness","Осідне зілля прохолоди"),("item.minecraft.tipped_arrow.effect.coolness","Arrow of Coolness","Стріла прохолоди"),
+ ("livingseasons.message.nether","The heat down here is hellish. A linen or ice undersuit, a flask, a fan, soul fire or warped juice will help.","Тут пекельна спека. Поможуть лляна чи крижана піддівка, фляга, віяло, вогонь душ або викривлений сік."),
+ ("livingseasons.wardrobe.hardy","Used to: -%s/+%s","Звик: -%s/+%s"),("livingseasons.pack","Living Seasons %s×","Живі пори року %s×"),("livingseasons.pack.about","Sharper pictures for this mod","Чіткіші малюнки цього мода"),("tag.item.livingseasons.enchantable.temperature","Keeps Warm or Cool","Регулює температуру"),("tag.item.livingseasons.enchantable.thirst","Keeps Thirst Away","Вгамовує спрагу")): EN[k]=a; UK[k]=b
 # the settings screen: name in both languages, then what it does
 ST="livingseasons.settings."
 def both(key,a,b): EN[key]=a; UK[key]=b
 both("tag.item.livingseasons.warm_armor","Warm Armor","Тепла броня")
-both("tag.item.livingseasons.fur","Fur","Хутро"); both("tag.item.livingseasons.cold_lining","Ice for Lining","Лід для підкладки"); both("tag.item.livingseasons.cold_food","Cold Food","Холодна їжа"); both("tag.item.livingseasons.heatproof_armor","Heatproof Armor","Жаростійка броня")
+both("tag.item.livingseasons.fur","Fur","Хутро"); both("tag.item.livingseasons.cold_lining","Ice for Suits","Лід для піддівки"); both("tag.item.livingseasons.cold_food","Cold Food","Холодна їжа"); both("tag.item.livingseasons.heatproof_armor","Heatproof Armor","Жаростійка броня")
 both("tag.item.livingseasons.drinks","Drinks","Напої"); both("tag.item.livingseasons.juicy","Juicy Food","Соковита їжа"); both("tag.item.livingseasons.fruits","Fruit","Фрукти та ягоди")
 both("livingseasons.settings","Living Seasons","Живі пори року")
 for k,a,b in(("tab.now","Right Now","Погода зараз"),("tab.seasons","Seasons","Пори року"),("tab.snow","Snow & Ice","Сніг і лід"),("tab.disasters","Disasters","Стихії"),("tab.body","Body & Clothes","Тіло й одяг"),("tab.looks","Nature","Природа"),("tab.windows","Windows","Вікна"),("tab.sounds","Sounds","Звуки"),
  ("reset","Reset This Page","Скинути розділ"),("season","Season","Пора року"),("weather","Weather: pick a strength, then a kind","Погода: обери силу, потім вид"),("sky","In the Sky","У небі"),("time","Time of Day","Час доби"),
- ("time.day","Morning","Ранок"),("time.noon","Noon","День"),("time.night","Evening","Вечір"),("time.midnight","Midnight","Північ"),("auto","Automatic","Авто"),("dots","%s dots","%s точок"),("days","%s days","%s дн."),
+ ("time.day","Morning","Ранок"),("time.noon","Noon","День"),("time.night","Evening","Вечір"),("time.midnight","Midnight","Північ"),("auto","Automatic","Авто"),("dots","%s dots","%s точок"),("days","%s days","%s дн."),("times","%s×","%s×"),
  ("thirst.0","Off","Вимкнено"),("thirst.1","In the heat","У спеку"),("thirst.2","All year","Завжди"),
  ("prints.0","Pressed","Витиснуті"),("prints.1","Painted","Намальовані"),
  ("need_cheats","These buttons need cheats. In your own world: Esc, Open to LAN, Allow Cheats: ON.","Для цих кнопок потрібні чити. У своєму світі: Esc, «Відкрити для мережі», «Дозволити чити: Так»."),("need_world","Join a world to change its weather.","Зайди у світ, щоб міняти в ньому погоду."),("need_operator","Only operators of this server can change this.","На цьому сервері таке можуть міняти лише оператори.")): both(ST+k,a,b)
@@ -380,15 +402,17 @@ SET={
 "freezingPlayers":("Players Freeze","Гравці мерзнуть","In hard frost one cools down without a fire, warm clothes or hot tea.","На сильному морозі замерзаєш без вогню, теплого одягу чи гарячого чаю."),
 "coldStrength":("How Hard the Frost Is","Сила морозу","200% freezes players twice as fast.","200% означає, що гравці мерзнуть удвічі швидше."),
 "overheatingPlayers":("Players Overheat","Гравці перегріваються","In the blazing sun one gets a heatstroke without shade, water or light clothes.","На палючому сонці можна дістати удар. Рятують тінь, вода й легкий одяг."),
-"netherHeat":("The Nether Is Hot","Спека в Незері","Down there one overheats without iced tea, ice, armour lined with ice or fire resistance.","Там перегріваєшся без чаю з льодом, льоду поруч, крижаної підкладки чи вогнестійкості."),
+"netherHeat":("The Nether Is Hot","Спека в Незері","Down there one overheats without cool clothes, drinks, ice, soul fire or fire resistance.","Там перегріваєшся без прохолодного одягу, пиття, льоду, вогню душ чи вогнестійкості."),
 "heatStrength":("How Hard the Heat Is","Сила спеки","200% is twice as hard, for heat and thirst.","200% означає, що спека й спрага вдвічі сильніші."),
 "thirst":("Thirst","Спрага","Drops above the food. Drink from bottles, cauldrons or rivers with an empty hand.","Краплі над їжею. Пити можна з пляшки, казана або з річки порожньою рукою."),
+"hardening":("Getting Used to It","Загартування","Whoever spends much time in frost or heat stands up to six degrees more.","Хто довго буває на морозі чи в спеці, витримує до шести градусів більше."),
 "animalsSeekShade":("Animals Seek Shade","Тварини шукають тінь","On hot days they walk under trees and roofs.","У спеку вони йдуть під дерева й дахи."),
 "bodyIcon":("Body Icon","Значок тіла","A picture beside the hotbar that shows cold or heat. It only appears when it matters.","Малюнок біля панелі предметів показує холод або спеку. З'являється лише тоді, коли це важливо."),
 "showClothes":("Show Clothes","Показувати одяг","Hats, scarves, shirts and shoes can be seen on players.","Шапки, шарфи, вишиванки й взуття видно на гравцях."),
 "dressedVillagers":("Villagers Dress for the Season","Селяни вдягаються за погодою","Hats and scarves in winter, straw hats in summer.","Узимку шапки й шарфи, улітку солом'яні брилі."),
 "snowOnBodies":("Snow on Players and Animals","Сніг на гравцях і мобах","Snow settles on them and melts in the warmth.","Сніг осідає на них і тане в теплі."),
 "breath":("Breath and Smoke","Пара й дим","Breath in the cold, steam above fires, smoke from chimneys.","Пара з рота на морозі, пара над вогнем, дим із труб."),
+"textureDetail":("Texture Detail","Чіткість текстур","Pictures of this mod with 16, 32 or 64 dots. Automatic follows your resource pack.","Малюнки цього мода на 16, 32 або 64 точки. «Авто» підлаштовується під твій ресурспак."),
 "bushyLeaves":("Bushy Leaves","Пишне листя","Leaves stick out of their blocks. Switch off if forests lag.","Листя виступає за межі блоків. Вимкни, якщо в лісі гальмує."),
 "weatherClouds":("Clouds Follow the Weather","Хмари за погодою","They gather before bad weather and darken in a storm.","Збираються перед негодою й темніють у грозу."),
 "fireflies":("Fireflies","Світлячки","On warm summer nights, most of all near water. Catch them in a glass bottle.","Теплими літніми ночами, найбільше біля води. Їх можна ловити в скляну пляшку."),

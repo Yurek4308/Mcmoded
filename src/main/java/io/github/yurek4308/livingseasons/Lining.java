@@ -20,7 +20,8 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What has been sewn into a piece of armour: wool or fur against the frost, ice against the heat.
+ * What version 1.6 could sew into a piece of armour: wool or fur against the frost, ice against the heat. Suits below the armour
+ * have taken its place, because nobody wants to change enchanted armour with the weather. What exists goes on working.
  *
  * @param material the item it was made of, by name, so that armour survives when its mod is gone
  */
@@ -42,12 +43,6 @@ public record Lining(Kind kind, ResourceLocation material) {
 			this.id = id;
 			this.warmth = warmth;
 			this.airy = airy;
-		}
-
-		/** What kind of lining can be made of this item, or null. */
-		@Nullable
-		static Kind of(ItemStack stack) {
-			return stack.is(ItemTags.WOOL) ? WOOL : stack.is(SeasonTags.FUR) ? FUR : stack.is(SeasonTags.COLD_LINING) ? ICE : null;
 		}
 
 		@Override
@@ -74,7 +69,7 @@ public record Lining(Kind kind, ResourceLocation material) {
 		return armor.get(TYPE);
 	}
 
-	/** How many pieces of wool, fur or ice this armour takes, or 0 for anything that cannot be lined. */
+	/** How many pieces of wool, fur or ice are in such armour, or 0 for anything that is no armour. */
 	public static int needed(ItemStack armor) {
 		EquipmentSlot slot = armor.getItem() instanceof ArmorItem item ? item.getEquipmentSlot()
 				: armor.is(ItemTags.HEAD_ARMOR) ? EquipmentSlot.HEAD : armor.is(ItemTags.CHEST_ARMOR) ? EquipmentSlot.CHEST
@@ -85,16 +80,6 @@ public record Lining(Kind kind, ResourceLocation material) {
 			case CHEST -> 4;
 			default -> 0;
 		};
-	}
-
-	/** The same armour with this inside. Its colour, enchantments and wear stay. */
-	static ItemStack sew(ItemStack armor, ItemStack material) {
-		Kind kind = Kind.of(material);
-		ItemStack lined = armor.copyWithCount(1);
-		if (kind != null) {
-			lined.set(TYPE, new Lining(kind, BuiltInRegistries.ITEM.getKey(material.getItem())));
-		}
-		return lined;
 	}
 
 	public Item item() {

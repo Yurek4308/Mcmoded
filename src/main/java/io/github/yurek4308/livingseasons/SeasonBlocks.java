@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -64,10 +65,8 @@ public final class SeasonBlocks {
 			.strength(0.2F).sound(SoundType.GLASS).noOcclusion().noCollission().forceSolidOff().friction(0.98F).pushReaction(PushReaction.DESTROY)));
 	public static final Item ICICLE_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("icicle"), new BlockItem(ICICLE,
 			new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationModifier(0.0F).alwaysEdible().build())));
-	public static final Block FIREFLY_JAR = register("firefly_jar", new FireflyJarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
-			.strength(0.3F).sound(SoundType.GLASS).lightLevel(state -> 10).noOcclusion().pushReaction(PushReaction.DESTROY)));
-	public static final Item FIREFLY_JAR_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("firefly_jar"),
-			new BlockItem(FIREFLY_JAR, new Item.Properties()));
+	/** One jar for each colour of light, in the order of {@link Firefly.Glow}. */
+	public static final List<FireflyJarBlock> FIREFLY_JARS = Arrays.stream(Firefly.Glow.values()).map(SeasonBlocks::jar).toList();
 
 	/** Poplar fluff in early summer. */
 	public static final SimpleParticleType FLUFF_PARTICLE = particle("fluff");
@@ -99,6 +98,13 @@ public final class SeasonBlocks {
 		return SnowyPlants.all();
 	}
 
+	private static FireflyJarBlock jar(Firefly.Glow glow) {
+		FireflyJarBlock jar = register(glow.id + "_jar", new FireflyJarBlock(glow, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+				.strength(0.3F).sound(SoundType.GLASS).lightLevel(state -> 10).noOcclusion().pushReaction(PushReaction.DESTROY)));
+		Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id(glow.id + "_jar"), new BlockItem(jar, new Item.Properties()));
+		return jar;
+	}
+
 	private static SimpleParticleType particle(String name) {
 		return Registry.register(BuiltInRegistries.PARTICLE_TYPE, LivingSeasons.id(name), FabricParticleTypes.simple());
 	}
@@ -118,6 +124,6 @@ public final class SeasonBlocks {
 					entries.addAfter(Items.LILY_OF_THE_VALLEY, SNOWDROP_ITEM);
 				});
 		CompostingChanceRegistry.INSTANCE.add(SNOWDROP_ITEM, 0.65F);
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(Items.SOUL_LANTERN, FIREFLY_JAR_ITEM));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(Items.SOUL_LANTERN, FIREFLY_JARS.toArray(FireflyJarBlock[]::new)));
 	}
 }

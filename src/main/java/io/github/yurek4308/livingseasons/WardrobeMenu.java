@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Four places for warm clothes, next to the inventory. */
+/** The places for clothes, next to the inventory. */
 public final class WardrobeMenu extends AbstractContainerMenu {
 	public static final MenuType<WardrobeMenu> TYPE = Registry.register(BuiltInRegistries.MENU, LivingSeasons.id("wardrobe"),
 			new MenuType<>(WardrobeMenu::new, FeatureFlags.VANILLA_SET));
@@ -33,8 +33,8 @@ public final class WardrobeMenu extends AbstractContainerMenu {
 	private WardrobeMenu(int id, Inventory inventory, Container clothes) {
 		super(TYPE, id);
 		this.clothes = clothes;
-		for (Clothes kind : Clothes.values()) {
-			addSlot(new Slot(clothes, kind.ordinal(), SLOT_X, SLOT_Y + kind.ordinal() * SLOT_STEP) {
+		for (Clothes kind : Clothes.FROM_HEAD_TO_FOOT) {
+			addSlot(new Slot(clothes, kind.ordinal(), SLOT_X, SLOT_Y + Clothes.FROM_HEAD_TO_FOOT.indexOf(kind) * SLOT_STEP) {
 				@Override
 				public boolean mayPlace(ItemStack stack) {
 					return Clothes.of(stack) == kind;
@@ -48,11 +48,11 @@ public final class WardrobeMenu extends AbstractContainerMenu {
 		}
 		for (int row = 0; row < 3; row++) {
 			for (int column = 0; column < 9; column++) {
-				addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 102 + row * 18));
+				addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 120 + row * 18));
 			}
 		}
 		for (int column = 0; column < 9; column++) {
-			addSlot(new Slot(inventory, column, 8 + column * 18, 160));
+			addSlot(new Slot(inventory, column, 8 + column * 18, 178));
 		}
 	}
 

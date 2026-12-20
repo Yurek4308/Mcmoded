@@ -59,6 +59,9 @@ public final class Climate {
 		if (state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT)) {
 			return 0.0F;
 		}
+		if (state.is(SeasonTags.COLD_FIRE)) {
+			return 0.0F;
+		}
 		Block block = state.getBlock();
 		if (state.getFluidState().is(FluidTags.LAVA) || state.is(SeasonTags.HEAT_STRONG)
 				|| block instanceof BaseFireBlock || block instanceof CampfireBlock) {
@@ -67,7 +70,7 @@ public final class Climate {
 		if (state.is(SeasonTags.HEAT_MEDIUM) || block instanceof AbstractFurnaceBlock || block instanceof MagmaBlock) {
 			return 10.0F;
 		}
-		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && block != SeasonBlocks.FIREFLY_JAR
+		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && !(block instanceof FireflyJarBlock)
 				|| block instanceof BaseTorchBlock && !(block instanceof RedstoneTorchBlock)) {
 			return 8.0F;
 		}
@@ -95,13 +98,18 @@ public final class Climate {
 	}
 
 	private static float netherTemperature(Holder<Biome> biome) {
-		return biome.is(Biomes.BASALT_DELTAS) ? 47.0F : biome.is(Biomes.WARPED_FOREST) ? 37.0F : biome.is(Biomes.SOUL_SAND_VALLEY) ? 36.0F : 43.0F;
+		return biome.is(Biomes.BASALT_DELTAS) ? 45.0F : biome.is(Biomes.WARPED_FOREST) ? 34.0F : biome.is(Biomes.SOUL_SAND_VALLEY) ? 33.0F
+				: biome.is(Biomes.CRIMSON_FOREST) ? 39.0F : 41.0F;
 	}
 
-	/** How much cold a block gives off right next to it. */
-	private static float coldOf(BlockState state) {
+	/** How much cold a block gives off right next to it. The blue fire of souls burns without any warmth. */
+	public static float coldOf(BlockState state) {
+		if (state.is(SeasonTags.COLD_FIRE)) {
+			return state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT) ? 0.0F : state.getLightEmission() >= 10
+					&& !(state.getBlock() instanceof BaseTorchBlock) && !(state.getBlock() instanceof LanternBlock) ? 13.0F : 9.0F;
+		}
 		return state.is(Blocks.BLUE_ICE) ? 17.0F : state.is(Blocks.PACKED_ICE) ? 13.0F : state.is(SeasonTags.COLD) ? 10.0F
-				: state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(SeasonBlocks.RIVER_ICE) ? 7.0F : state.is(SeasonBlocks.ICICLE) ? 4.0F : 0.0F;
+				: state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(SeasonBlocks.RIVER_ICE) ? 7.0F : state.is(Blocks.POWDER_SNOW_CAULDRON) ? 8.0F : state.is(SeasonBlocks.ICICLE) || state.is(Blocks.WATER_CAULDRON) ? 4.0F : 0.0F;
 	}
 
 	/** How much ice nearby takes away from the heat, in degrees. */
@@ -256,6 +264,16 @@ public final class Climate {
 	private static boolean isCold(Level level, BlockPos pos) {
 		Biome biome = level.getBiome(pos).value();
 		return biome.coldEnoughToSnow(pos) || SeasonClock.isCold(biome, pos);
+	}
+
+	/** Ice or a soul lantern in the hand cools a little. */
+	public static float carriedCold(LivingEntity holder) {
+		float most = 0.0F;
+		for (ItemStack stack : holder.getHandSlots()) {
+			float cold = stack.getItem() instanceof BlockItem item ? coldOf(item.getBlock().defaultBlockState()) : stack.is(Items.SNOWBALL) ? 4.0F : 0.0F;
+			most = Math.max(most, cold >= 13.0F ? 3.0F : cold >= 7.0F ? 2.0F : cold > 0.0F ? 1.0F : 0.0F);
+		}
+		return most;
 	}
 
 	/** A torch or a lantern in the hand warms a little, a campfire or a bucket of lava a little more. */

@@ -16,11 +16,14 @@ import org.jetbrains.annotations.Nullable;
  * @param felt the temperature as it feels
  * @param comfort the lowest temperature that these clothes are good for
  * @param hottest the highest one
+ * @param hardyCold how used to the frost one is
+ * @param hardyHeat and to the heat
  */
-public record BodyPayload(float heat, float swelter, float water, float soaked, float sun, float felt, float comfort, float hottest)
+public record BodyPayload(float heat, float swelter, float water, float soaked, float sun, float felt, float comfort, float hottest,
+		float hardyCold, float hardyHeat)
 		implements CustomPacketPayload {
 	public static final Type<BodyPayload> TYPE = new Type<>(LivingSeasons.id("body"));
-	public static final BodyPayload FINE = new BodyPayload(1.0F, 0.0F, 1.0F, 0.0F, 0.0F, 15.0F, -7.0F, 35.0F);
+	public static final BodyPayload FINE = new BodyPayload(1.0F, 0.0F, 1.0F, 0.0F, 0.0F, 15.0F, -7.0F, 35.0F, 0.0F, 0.0F);
 	public static final StreamCodec<RegistryFriendlyByteBuf, BodyPayload> CODEC = StreamCodec.of((buffer, payload) -> {
 		buffer.writeFloat(payload.heat);
 		buffer.writeFloat(payload.swelter);
@@ -30,8 +33,10 @@ public record BodyPayload(float heat, float swelter, float water, float soaked, 
 		buffer.writeFloat(payload.felt);
 		buffer.writeFloat(payload.comfort);
 		buffer.writeFloat(payload.hottest);
+		buffer.writeFloat(payload.hardyCold);
+		buffer.writeFloat(payload.hardyHeat);
 	}, buffer -> new BodyPayload(buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
-			buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
+			buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat(), buffer.readFloat()));
 
 	boolean isWorthTelling(@Nullable BodyPayload before) {
 		return before == null || Math.abs(before.heat - heat) > 0.02F || Math.abs(before.swelter - swelter) > 0.02F

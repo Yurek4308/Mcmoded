@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "livingseasons:item/all_season_undersuit",
+    "layer1": "livingseasons:item/all_season_undersuit_trim"
+  }
+}

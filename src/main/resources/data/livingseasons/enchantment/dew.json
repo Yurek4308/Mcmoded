@@ -1,0 +1,20 @@
+{
+  "description": {
+    "translate": "enchantment.livingseasons.dew"
+  },
+  "supported_items": "#livingseasons:enchantable/thirst",
+  "weight": 3,
+  "max_level": 3,
+  "min_cost": {
+    "base": 10,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 35,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 2,
+  "slots": [
+    "head"
+  ]
+}

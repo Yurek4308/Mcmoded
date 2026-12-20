@@ -6,6 +6,7 @@ import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Canvas;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Clothes;
+import io.github.yurek4308.livingseasons.FlaskItem;
 import io.github.yurek4308.livingseasons.Floods;
 import io.github.yurek4308.livingseasons.HailstonesBlock;
 import io.github.yurek4308.livingseasons.IcicleBlock;
@@ -23,6 +24,7 @@ import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonData;
+import io.github.yurek4308.livingseasons.SeasonEnchantments;
 import io.github.yurek4308.livingseasons.SeasonEntities;
 import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.SeasonTicker;
@@ -42,13 +44,18 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -57,10 +64,14 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -146,7 +157,8 @@ public final class SeasonTests implements FabricGameTest {
 		seasonsHaveParts(helper, level);
 		warmClothesKeepOutTheCold(helper, level);
 		lightClothesAndDrinksHelpInTheHeat(helper, level);
-		armourCanBeLined(helper, level);
+		suitsGoBelowTheArmour(helper, level);
+		thereAreManyWaysToCoolDown(helper, level);
 		iciclesGrowAndFall(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
@@ -769,30 +781,73 @@ public final class SeasonTests implements FabricGameTest {
 		return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).map(found -> found.value().assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
 	}
 
-	private static void armourCanBeLined(GameTestHelper helper, ServerLevel level) {
-		ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
-		chest.setDamageValue(17);
-		ItemStack wool = new ItemStack(Items.RED_WOOL);
+	private static void suitsGoBelowTheArmour(GameTestHelper helper, ServerLevel level) {
 		ItemStack none = ItemStack.EMPTY;
-		ItemStack lined = craft(helper, level, CraftingInput.of(3, 2, List.of(wool, chest, wool, wool, none, wool)));
-		helper.assertTrue(lined.is(Items.IRON_CHESTPLATE) && Lining.in(lined) != null && Lining.in(lined).kind() == Lining.Kind.WOOL && lined.getDamageValue() == 17,
-				"wool should line an iron chestplate, found " + lined);
-		helper.assertTrue(Body.warmthOf(lined) > Body.warmthOf(chest), "the lining should warm");
-		helper.assertTrue(craft(helper, level, CraftingInput.of(3, 1, List.of(wool, chest, wool))).isEmpty(), "two pieces of wool should not be enough");
+		ItemStack wool = new ItemStack(Items.RED_WOOL);
+		ItemStack suit = craft(helper, level, CraftingInput.of(3, 3, List.of(wool, none, wool, wool, wool, wool, wool, none, wool)));
+		helper.assertTrue(suit.is(SeasonItems.WOOL_UNDERSUIT), "wool should become a suit, found " + suit);
+		for (String recipe : new String[] {"fur_undersuit", "linen_undersuit", "ice_undersuit", "all_season_undersuit", "flask", "fan", "warped_juice"}) {
+			helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id(recipe)).isPresent(), "no recipe for " + recipe);
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		float cold = Body.comfortOf(player, 0.0F);
+		float hot = Body.hottestOf(player, 0.0F);
+		Wardrobe.wear(player, Clothes.UNDER, suit);
+		player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+		helper.assertTrue(Body.comfortOf(player, 0.0F) < cold - 10.0F, "a wool suit should warm below armour");
+		Wardrobe.wear(player, Clothes.UNDER, new ItemStack(SeasonItems.ALL_SEASON_UNDERSUIT));
+		helper.assertTrue(Body.comfortOf(player, 0.0F) < cold - 8.0F && Body.hottestOf(player, 0.0F) > hot + 5.0F, "the all-season suit should help in both");
+		Wardrobe.wear(player, Clothes.UNDER, ItemStack.EMPTY);
+		player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+		Registry<Enchantment> enchantments = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+		Holder<Enchantment> regulates = enchantments.getHolderOrThrow(SeasonEnchantments.THERMOREGULATION);
+		ItemStack boots = new ItemStack(Items.IRON_BOOTS);
+		player.setItemSlot(EquipmentSlot.FEET, boots);
+		float plain = Body.hottestOf(player, 0.0F);
+		boots.enchant(regulates, 3);
+		boots.enchant(enchantments.getHolderOrThrow(Enchantments.FIRE_PROTECTION), 4);
+		helper.assertTrue(Math.abs(Body.hottestOf(player, 0.0F) - plain - 7.0F) < 0.01F && Math.abs(Body.comfortOf(player, 0.0F) - cold + 3.0F) < 0.01F,
+				"enchantments should regulate the temperature");
+		helper.assertTrue(regulates.value().canEnchant(new ItemStack(SeasonItems.SCARF)) && new ItemStack(SeasonItems.SCARF).isEnchantable(), "clothes should take enchantments");
+		helper.assertTrue(regulates.is(EnchantmentTags.IN_ENCHANTING_TABLE), "the enchanting table should know the new enchantment");
+		ItemStack lined = new ItemStack(Items.IRON_CHESTPLATE);
+		lined.set(Lining.TYPE, new Lining(Lining.Kind.WOOL, ResourceLocation.withDefaultNamespace("red_wool")));
 		CraftingInput open = CraftingInput.of(2, 1, List.of(lined, new ItemStack(Items.SHEARS)));
 		RecipeHolder<CraftingRecipe> taking = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, open, level).orElseThrow();
-		helper.assertTrue(Lining.in(taking.value().assemble(open, level.registryAccess())) == null, "shears should take the lining out");
-		helper.assertTrue(taking.value().getRemainingItems(open).get(0).is(Items.RED_WOOL) && taking.value().getRemainingItems(open).get(0).getCount() == 4,
-				"the wool should come back");
-		ItemStack hide = new ItemStack(Items.RABBIT_HIDE);
-		ItemStack cap = craft(helper, level, CraftingInput.of(2, 2, List.of(new ItemStack(Items.LEATHER_HELMET), hide, hide, none)));
-		helper.assertTrue(Lining.in(cap) != null && Math.abs(Body.warmthOf(cap) - 2.5F) < 0.01F, "a leather cap with fur should be warm, found " + cap);
-		helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id("leather_boots_with_ice")).isPresent(), "the recipe book should show linings");
+		helper.assertTrue(Lining.in(taking.value().assemble(open, level.registryAccess())) == null && taking.value().getRemainingItems(open).get(0).getCount() == 4,
+				"shears should still take old linings out");
+		level.getServer().getPlayerList().remove(player);
+	}
+
+	private static void thereAreManyWaysToCoolDown(GameTestHelper helper, ServerLevel level) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		Body.set(player, 0.8F, 0.2F);
+		ItemStack flask = new ItemStack(SeasonItems.FLASK);
+		flask.set(FlaskItem.SIPS, 3);
+		flask.finishUsingItem(level, player);
+		helper.assertTrue(FlaskItem.sips(flask) == 2 && Body.water(player) > 0.4F && Body.swelter(player) < 0.7F, "a sip from the flask should help");
+		Body.set(player, 0.8F, 0.2F);
+		new ItemStack(SeasonItems.WARPED_JUICE).finishUsingItem(level, player);
+		helper.assertTrue(Body.swelter(player) < 0.3F, "warped juice should cool");
+		player.removeAllEffects();
+		Body.set(player, 0.8F, 0.2F);
+		new ItemStack(SeasonBlocks.ICICLE_ITEM).finishUsingItem(level, player);
+		helper.assertTrue(Body.swelter(player) < 0.55F && player.hasEffect(SeasonItems.REFRESHED), "an icicle should cool");
+		player.removeAllEffects();
 		float plain = Body.hottestOf(player, 0.0F);
-		ItemStack ice = new ItemStack(Items.PACKED_ICE);
-		player.setItemSlot(EquipmentSlot.FEET, craft(helper, level, CraftingInput.of(3, 1, List.of(ice, new ItemStack(Items.IRON_BOOTS), ice))));
-		helper.assertTrue(Body.hottestOf(player, 0.0F) > plain + 2.0F, "ice in the boots should help in the heat");
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SOUL_LANTERN));
+		helper.assertTrue(Body.hottestOf(player, 0.0F) > plain, "a soul lantern in the hand should cool");
+		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+		Body.set(player, 0.8F, 0.2F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.FAN));
+		player.startUsingItem(InteractionHand.MAIN_HAND);
+		for (int left = 200; left > 0; left--) {
+			player.getMainHandItem().onUseTick(level, player, left);
+		}
+		helper.assertTrue(Body.swelter(player) < 0.6F && player.getMainHandItem().getDamageValue() > 0, "a fan should cool slowly and wear out");
+		helper.assertTrue(level.potionBrewing().hasMix(PotionContents.createItemStack(Items.POTION, Potions.AWKWARD), new ItemStack(Items.WARPED_FUNGUS)),
+				"a warped fungus should brew coolness");
 		level.getServer().getPlayerList().remove(player);
 		LivingSeasons.changeYear(level.getServer(), SUMMER);
 		clear(helper, Blocks.STONE);
@@ -800,6 +855,8 @@ public final class SeasonTests implements FabricGameTest {
 		float warm = Climate.feltTemperature(level, here);
 		helper.setBlock(new BlockPos(4, 2, 3), Blocks.BLUE_ICE);
 		helper.assertTrue(warm <= 21.0F || Climate.feltTemperature(level, here) < warm - 0.5F, "ice nearby should cool in summer, but it stays at " + warm);
+		helper.assertTrue(Climate.heatOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) == 0.0F && Climate.coldOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) > 10.0F
+				&& Climate.heatOf(Blocks.CAMPFIRE.defaultBlockState()) > 10.0F, "the fire of souls should be cold");
 	}
 
 	private static void iciclesGrowAndFall(GameTestHelper helper, ServerLevel level) {

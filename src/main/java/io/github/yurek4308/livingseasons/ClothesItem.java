@@ -58,9 +58,23 @@ public final class ClothesItem extends Item {
 	}
 
 	@Override
+	public boolean isEnchantable(ItemStack stack) {
+		return stack.getMaxStackSize() == 1;
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return 15;
+	}
+
+	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		lines.add(isLight() ? Component.translatable("livingseasons.clothes.airy", Math.round(airy)).withStyle(ChatFormatting.AQUA)
-				: Component.translatable("livingseasons.clothes.warmth", Math.round(warmth * Body.DEGREES_PER_WARMTH)).withStyle(ChatFormatting.GOLD));
+		if (warmth > 0.0F) {
+			lines.add(Component.translatable("livingseasons.clothes.warmth", Math.round(warmth * Body.DEGREES_PER_WARMTH)).withStyle(ChatFormatting.GOLD));
+		}
+		if (airy > 0.0F) {
+			lines.add(Component.translatable("livingseasons.clothes.airy", Math.round(airy)).withStyle(ChatFormatting.AQUA));
+		}
 		lines.add(Component.translatable("livingseasons.clothes." + id).withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("livingseasons.clothes.use").withStyle(ChatFormatting.DARK_GRAY));
 	}

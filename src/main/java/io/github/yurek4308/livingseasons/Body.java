@@ -25,11 +25,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -66,6 +68,14 @@ public final class Body {
 	private static final float PARCHED = 0.25F;
 	private static final int INTERVAL = 10;
 	private static final int TELL_INTERVAL = 40;
+	/** Each level of the enchantment and of fire protection helps this many degrees. */
+	private static final float ENCHANTED = 1.0F;
+	/** How much the body can get used to, in degrees, and how long that takes, in seconds. */
+	public static final float HARDY = 6.0F;
+	private static final float GETTING_USED = 2400.0F;
+	private static final float FORGETTING = 14400.0F;
+	/** The air of the nether is hot but dry, so it takes longer to heat up. */
+	private static final float NETHER_PACE = 0.7F;
 	/** What {@link SeasonConfig#thirst} means. */
 	public static final int THIRST_IN_HEAT = 1;
 	public static final int THIRST_ALWAYS = 2;
@@ -77,6 +87,10 @@ public final class Body {
 	@SuppressWarnings("deprecation")
 	private static final AttachmentType<Float> WATER = AttachmentRegistry.<Float>builder().persistent(Codec.FLOAT)
 			.buildAndRegister(LivingSeasons.id("water"));
+	/** How used to the frost and to the heat somebody is, each from 0 to 1. */
+	@SuppressWarnings("deprecation")
+	private static final AttachmentType<List<Float>> HARDINESS = AttachmentRegistry.<List<Float>>builder().persistent(Codec.FLOAT.listOf()).copyOnDeath()
+			.buildAndRegister(LivingSeasons.id("hardiness"));
 
 	/** The state of one player. All numbers but the temperatures go from 0 to 1. */
 	private static final class State {
@@ -90,6 +104,9 @@ public final class Body {
 		float hottest = BARE_HEAT;
 		float numbness;
 		float languor;
+		float hardyCold;
+		float hardyHeat;
+		boolean below;
 		BodyPayload told;
 	}
 
@@ -115,6 +132,11 @@ public final class Body {
 			State state = new State();
 			Float water = ((AttachmentTarget) player).getAttached(WATER);
 			state.water = water == null ? 1.0F : Mth.clamp(water, 0.0F, 1.0F);
+			List<Float> hardiness = ((AttachmentTarget) player).getAttached(HARDINESS);
+			if (hardiness != null && hardiness.size() == 2) {
+				state.hardyCold = Mth.clamp(hardiness.get(0), 0.0F, 1.0F);
+				state.hardyHeat = Mth.clamp(hardiness.get(1), 0.0F, 1.0F);
+			}
 			return state;
 		});
 	}
@@ -166,10 +188,13 @@ public final class Body {
 	public static void swallow(ServerPlayer player, ItemStack stack) {
 		if (stack.is(SeasonTags.COLD_FOOD)) {
 			State state = of(player);
-			state.swelter = Math.max(0.0F, state.swelter - 0.12F);
+			state.swelter = Math.max(0.0F, state.swelter - 0.3F);
 			state.heat = Math.max(0.0F, state.heat - 0.05F);
+			player.addEffect(new MobEffectInstance(SeasonItems.REFRESHED, 1200));
 		} else if (stack.is(SeasonTags.DRINKS)) {
-			cool(player, 0.06F);
+			cool(player, 0.15F);
+		} else if (stack.is(SeasonTags.JUICY)) {
+			cool(player, 0.08F);
 		}
 		drink(player, waterIn(stack));
 	}
@@ -197,6 +222,7 @@ public final class Body {
 
 	private static void remember(ServerPlayer player, State state) {
 		((AttachmentTarget) player).setAttached(WATER, state.water);
+		((AttachmentTarget) player).setAttached(HARDINESS, List.of(state.hardyCold, state.hardyHeat));
 	}
 
 	// Clothes ----------------------------------------------------------------------------------------
@@ -223,7 +249,8 @@ public final class Body {
 	/** The lowest temperature somebody can stand for as long as they like, in degrees Celsius. */
 	public static float comfortOf(LivingEntity entity, float soaked) {
 		float warmth = warmthOf(entity) * (1.0F - 0.75F * soaked) + (entity.hasEffect(SeasonItems.WARMED) ? TEA_WARMTH : 0.0F);
-		return BARE_COMFORT + 6.0F * soaked - DEGREES_PER_WARMTH * (warmth + 0.6F * Climate.carriedWarmth(entity));
+		return BARE_COMFORT + 6.0F * soaked - DEGREES_PER_WARMTH * (warmth + 0.6F * Climate.carriedWarmth(entity))
+				- ENCHANTED * SeasonEnchantments.worn(entity, SeasonEnchantments.THERMOREGULATION);
 	}
 
 	/** The highest temperature somebody can stand for as long as they like. Wool and armour make it worse, wet clothes help. */
@@ -237,8 +264,15 @@ public final class Body {
 			Lining lining = Lining.in(armor);
 			airy += lining == null ? 0.0F : lining.kind().airy;
 		}
-		return BARE_HEAT + airy + 8.0F * soaked + (entity.hasEffect(MobEffects.FIRE_RESISTANCE) ? FIREPROOF : 0.0F) + (entity.hasEffect(SeasonItems.REFRESHED) ? TEA_COOLNESS : 0.0F)
+		airy += ENCHANTED * (SeasonEnchantments.worn(entity, SeasonEnchantments.THERMOREGULATION) + SeasonEnchantments.worn(entity, Enchantments.FIRE_PROTECTION));
+		return BARE_HEAT + airy + Climate.carriedCold(entity) + 8.0F * soaked + (entity.hasEffect(MobEffects.FIRE_RESISTANCE) ? FIREPROOF : 0.0F) + refreshment(entity)
 				- (entity.hasEffect(SeasonItems.WARMED) ? TEA_COOLNESS : 0.0F);
+	}
+
+	/** Tea refreshes, and the potion of coolness does so twice. */
+	private static float refreshment(LivingEntity entity) {
+		MobEffectInstance effect = entity.getEffect(SeasonItems.REFRESHED);
+		return effect == null ? 0.0F : TEA_COOLNESS * (1 + effect.getAmplifier());
 	}
 
 	/** How much sun falls on somebody, 0 in the shade to 1 at noon. A straw hat is a little shade to carry along. */
@@ -270,8 +304,11 @@ public final class Body {
 			boolean sweats = mortal && config.overheatingPlayers;
 			if (player.tickCount % INTERVAL == 0) {
 				feel(player, state);
+				if (mortal) {
+					harden(state);
+				}
 				state.heat = freezes ? cooled(state) : 1.0F;
-				state.swelter = sweats ? heated(state) : 0.0F;
+				state.swelter = sweats ? heated(player, state) : 0.0F;
 				state.water = mortal && config.thirst > 0 ? dried(player, state, config.thirst) : 1.0F;
 				remember(player, state);
 				setNumbness(player, state, freezes ? numbnessOf(player, state) : 0.0F);
@@ -304,10 +341,22 @@ public final class Body {
 		}
 		boolean here = level.dimension() == Level.OVERWORLD;
 		state.sun = here ? sunOn(player) : 0.0F;
-		boolean below = level.dimension() == Level.NETHER;
-		state.felt = here || below && SeasonConfig.get().netherHeat ? feltBy(player) : below ? SWEATING : 20.0F;
-		state.comfort = comfortOf(player, state.soaked);
-		state.hottest = hottestOf(player, state.soaked);
+		state.below = level.dimension() == Level.NETHER;
+		state.felt = here || state.below && SeasonConfig.get().netherHeat ? feltBy(player) : state.below ? SWEATING : 20.0F;
+		state.comfort = comfortOf(player, state.soaked) - HARDY * state.hardyCold;
+		state.hottest = hottestOf(player, state.soaked) + HARDY * state.hardyHeat;
+	}
+
+	/** Whoever spends much time at the edge of what they can stand gets used to it, and slowly forgets it elsewhere. */
+	private static void harden(State state) {
+		if (!SeasonConfig.get().hardening) {
+			state.hardyCold = 0.0F;
+			state.hardyHeat = 0.0F;
+			return;
+		}
+		float seconds = INTERVAL / 20.0F;
+		state.hardyCold = Mth.clamp(state.hardyCold + (state.felt < state.comfort + 4.0F ? seconds / GETTING_USED : -seconds / FORGETTING), 0.0F, 1.0F);
+		state.hardyHeat = Mth.clamp(state.hardyHeat + (state.felt > state.hottest - 4.0F ? seconds / GETTING_USED : -seconds / FORGETTING), 0.0F, 1.0F);
 	}
 
 	private static float cooled(State state) {
@@ -317,10 +366,11 @@ public final class Body {
 		return Mth.clamp(state.heat + change * INTERVAL / 20.0F, 0.0F, 1.0F);
 	}
 
-	private static float heated(State state) {
+	private static float heated(ServerPlayer player, State state) {
 		float excess = state.felt - state.hottest;
-		// Whoever has nothing left to sweat heats up faster.
-		float change = excess > 0.0F ? excess / HEAT_STAMINA * (float) SeasonConfig.get().heatStrength * (state.water < PARCHED ? 1.6F : 1.0F)
+		float pace = (state.below ? NETHER_PACE : 1.0F) * (player.isSprinting() ? 1.3F : player.isCrouching() ? 0.7F : 1.0F);
+		// Whoever has nothing left to sweat heats up faster, and whoever runs does too.
+		float change = excess > 0.0F ? excess / HEAT_STAMINA * (float) SeasonConfig.get().heatStrength * pace * (state.water < PARCHED ? 1.6F : 1.0F)
 				: -Math.min(0.09F, 0.012F - excess * 0.0035F);
 		return Mth.clamp(state.swelter + change * INTERVAL / 20.0F, 0.0F, 1.0F);
 	}
@@ -334,7 +384,8 @@ public final class Body {
 			perSecond = -1.0F / 240.0F;
 		}
 		if (perSecond > 0.0F) {
-			perSecond *= (player.isSprinting() ? 1.7F : 1.0F) * (player.level().dimension() == Level.NETHER ? NETHER_THIRST : 1.0F) * (player.hasEffect(SeasonItems.REFRESHED) ? 0.5F : 1.0F);
+			perSecond *= (player.isSprinting() ? 1.7F : 1.0F) * (state.below ? NETHER_THIRST : 1.0F)
+					* (1.0F - 0.25F * Math.min(3, SeasonEnchantments.worn(player, SeasonEnchantments.DEW))) * (player.hasEffect(SeasonItems.REFRESHED) ? 0.5F : 1.0F);
 		}
 		return Mth.clamp(state.water - perSecond * INTERVAL / 20.0F, 0.0F, 1.0F);
 	}
@@ -355,16 +406,17 @@ public final class Body {
 			player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 140, 0, true, false, false));
 		}
 		ServerLevel level = player.serverLevel();
-		if (state.swelter >= 1.0F && player.tickCount % 40 == 0) {
+		// As with hunger, only the hard game lets anybody die of it.
+		Difficulty difficulty = level.getDifficulty();
+		float left = difficulty == Difficulty.HARD ? 0.0F : difficulty == Difficulty.NORMAL ? 1.0F : 10.0F;
+		if (difficulty == Difficulty.PEACEFUL || player.getHealth() <= left) {
+			return;
+		}
+		if (state.swelter >= 1.0F && player.tickCount % 60 == 0) {
 			player.hurt(level.damageSources().source(HEATSTROKE), 1.0F);
 		}
 		if (state.water <= 0.0F && player.tickCount % 80 == 0) {
-			// As with hunger, only the hard game lets anybody die of it.
-			Difficulty difficulty = level.getDifficulty();
-			float left = difficulty == Difficulty.HARD ? 0.0F : difficulty == Difficulty.NORMAL ? 1.0F : 10.0F;
-			if (difficulty != Difficulty.PEACEFUL && player.getHealth() > left) {
-				player.hurt(level.damageSources().source(THIRST), 1.0F);
-			}
+			player.hurt(level.damageSources().source(THIRST), 1.0F);
 		}
 	}
 
@@ -406,7 +458,8 @@ public final class Body {
 	}
 
 	private static void tell(ServerPlayer player, State state, boolean now) {
-		BodyPayload news = new BodyPayload(state.heat, state.swelter, state.water, state.soaked, state.sun, state.felt, state.comfort, state.hottest);
+		BodyPayload news = new BodyPayload(state.heat, state.swelter, state.water, state.soaked, state.sun, state.felt, state.comfort, state.hottest,
+				state.hardyCold, state.hardyHeat);
 		if (now || news.isWorthTelling(state.told) || player.tickCount % TELL_INTERVAL == 0 && !news.equals(state.told)) {
 			state.told = news;
 			if (ServerPlayNetworking.canSend(player, BodyPayload.TYPE)) {

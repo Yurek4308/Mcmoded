@@ -76,6 +76,8 @@ public final class SeasonConfig {
 	public boolean footprints = true;
 	/** Own sounds for rain and for steps in snow, mud, water and leaves. */
 	public boolean weatherSounds = true;
+	/** Dots per block for the pictures of this mod: 16, 32 or 64. 0 follows the resource pack. */
+	public int textureDetail = 0;
 	/** Bushier trees, with leaves that stick out of their blocks. Switch off if the game lags in forests. */
 	public boolean bushyLeaves = true;
 	/** Clouds that follow the weather. */
@@ -94,6 +96,8 @@ public final class SeasonConfig {
 	public boolean overheatingPlayers = true;
 	/** The nether is hot too. */
 	public boolean netherHeat = true;
+	/** Players slowly get used to frost and heat, up to six degrees. */
+	public boolean hardening = true;
 	/** How hard the heat is on players. 2 is twice as hard. */
 	public double heatStrength = 1.0;
 	/** 0 for no thirst, 1 for thirst in the heat only, 2 for thirst all year. Another mod with thirst of its own goes first. */
@@ -185,6 +189,7 @@ public final class SeasonConfig {
 		instance.coldStrength = Math.clamp(instance.coldStrength, 0.0, 20.0);
 		instance.heatStrength = Math.clamp(instance.heatStrength, 0.0, 20.0);
 		instance.thirst = Math.clamp(instance.thirst, 0, 2);
+		instance.textureDetail = instance.textureDetail <= 0 ? 0 : instance.textureDetail < 32 ? 16 : instance.textureDetail < 64 ? 32 : 64;
 		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);
 		instance.stepVolume = Math.clamp(instance.stepVolume, 0.0, 2.0);
 	}

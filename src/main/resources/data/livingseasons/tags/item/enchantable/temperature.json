@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:enchantable/armor",
+    "livingseasons:warm_hat",
+    "livingseasons:scarf",
+    "livingseasons:mittens",
+    "livingseasons:felt_boots",
+    "livingseasons:straw_hat",
+    "livingseasons:linen_shirt",
+    "livingseasons:sandals",
+    "livingseasons:wool_undersuit",
+    "livingseasons:fur_undersuit",
+    "livingseasons:linen_undersuit",
+    "livingseasons:ice_undersuit",
+    "livingseasons:all_season_undersuit"
+  ]
+}

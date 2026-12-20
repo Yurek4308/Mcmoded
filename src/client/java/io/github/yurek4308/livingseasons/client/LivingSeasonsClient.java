@@ -89,11 +89,15 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.MOTH_PARTICLE, sprites -> new ButterflyParticle.Provider(sprites, true));
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.SNOWDROP, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.ICICLE, RenderType.translucent());
-		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.FIREFLY_JAR, RenderType.cutout());
+		for (Block jar : SeasonBlocks.FIREFLY_JARS) {
+			BlockRenderLayerMap.INSTANCE.putBlock(jar, RenderType.cutout());
+		}
+		TextureDetail.register();
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ArmorTips.add(stack, lines));
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			ClothesLayer.bake(context.getModelSet());
 			LiningLayer.bake(context.getModelSet());
+			SuitModel.bake(context.getModelSet());
 			addLayers(renderer, helper);
 		});
 		ModelLoadingPlugin.register(SeasonModels::load);
@@ -103,6 +107,8 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		InstrumentHud.register();
 		Menus.register();
 		EntityModelLayerRegistry.registerModelLayer(ClothesModel.LAYER, ClothesModel::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(SuitModel.WIDE, () -> SuitModel.createLayer(false));
+		EntityModelLayerRegistry.registerModelLayer(SuitModel.SLIM, () -> SuitModel.createLayer(true));
 		EntityModelLayerRegistry.registerModelLayer(LiningLayer.LAYER, LiningLayer::createLayer);
 		EntityModelLayerRegistry.registerModelLayer(LightClothesModel.LAYER, LightClothesModel::createLayer);
 		ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 && stack.getItem() instanceof ClothesItem item
@@ -171,6 +177,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft client) {
+		TextureDetail.tick(client);
 		ClientLevel level = client.level;
 		if (level == null || client.player == null) {
 			return;

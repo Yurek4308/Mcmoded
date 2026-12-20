@@ -1,0 +1,202 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "jar": "livingseasons:block/glowworm_jar",
+    "particle": "livingseasons:block/glowworm_jar"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        7,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#jar",
+          "uv": [
+            6,
+            0,
+            12,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#jar",
+          "uv": [
+            6,
+            0,
+            12,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        7,
+        6
+      ],
+      "to": [
+        10,
+        9,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            8,
+            4,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            8,
+            4,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            8,
+            4,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#jar",
+          "uv": [
+            0,
+            8,
+            4,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#jar",
+          "uv": [
+            4,
+            8,
+            8,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        0,
+        8
+      ],
+      "to": [
+        10.5,
+        5,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#jar",
+          "uv": [
+            8,
+            7,
+            13,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#jar",
+          "uv": [
+            13,
+            7,
+            8,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        5.5
+      ],
+      "to": [
+        8,
+        5,
+        10.5
+      ],
+      "shade": false,
+      "faces": {
+        "east": {
+          "texture": "#jar",
+          "uv": [
+            8,
+            7,
+            13,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#jar",
+          "uv": [
+            13,
+            7,
+            8,
+            12
+          ]
+        }
+      }
+    }
+  ]
+}

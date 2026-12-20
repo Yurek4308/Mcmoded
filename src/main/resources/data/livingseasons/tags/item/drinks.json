@@ -8,6 +8,7 @@
     "livingseasons:cold_herb_tea",
     "livingseasons:cold_berry_tea",
     "livingseasons:iced_tea",
+    "livingseasons:warped_juice",
     {
       "id": "#c:drinks",
       "required": false

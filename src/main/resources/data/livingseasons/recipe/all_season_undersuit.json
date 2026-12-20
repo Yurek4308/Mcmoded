@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " A ",
+    "WRI",
+    " A "
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "W": {
+      "item": "livingseasons:wool_undersuit"
+    },
+    "I": {
+      "item": "livingseasons:ice_undersuit"
+    }
+  },
+  "result": {
+    "id": "livingseasons:all_season_undersuit",
+    "count": 1
+  }
+}

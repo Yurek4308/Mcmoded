@@ -3,6 +3,9 @@
   "values": [
     "livingseasons:river_ice",
     "livingseasons:icicle",
-    "livingseasons:firefly_jar"
+    "livingseasons:firefly_jar",
+    "livingseasons:amber_firefly_jar",
+    "livingseasons:blue_firefly_jar",
+    "livingseasons:glowworm_jar"
   ]
 }

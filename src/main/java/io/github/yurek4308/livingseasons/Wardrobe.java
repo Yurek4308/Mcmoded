@@ -16,13 +16,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Remembers what every player wears against frost and heat, and tells everybody who can see them. */
 public final class Wardrobe {
-	private static final List<ItemStack> NOTHING = List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+	private static final List<ItemStack> NOTHING = Collections.nCopies(Clothes.values().length, ItemStack.EMPTY);
 	@SuppressWarnings("deprecation")
 	private static final AttachmentType<List<ItemStack>> WORN = AttachmentRegistry.<List<ItemStack>>builder()
 			.persistent(ItemStack.OPTIONAL_CODEC.listOf()).copyOnDeath().buildAndRegister(LivingSeasons.id("worn"));
@@ -56,10 +57,21 @@ public final class Wardrobe {
 		});
 	}
 
-	/** Four stacks, in the order of {@link Clothes}. Do not change them. */
+	/** One stack for each place, in the order of {@link Clothes}. Do not change them. */
 	public static List<ItemStack> all(Entity entity) {
 		List<ItemStack> worn = entity.level().isClientSide ? SEEN.get(entity.getId()) : ((AttachmentTarget) entity).getAttached(WORN);
-		return worn == null || worn.size() != NOTHING.size() ? NOTHING : worn;
+		if (worn == null) {
+			return NOTHING;
+		}
+		if (worn.size() == NOTHING.size()) {
+			return worn;
+		}
+		// Worlds from before there were suits only know the first four places.
+		List<ItemStack> all = new ArrayList<>(NOTHING);
+		for (int i = 0; i < Math.min(worn.size(), all.size()); i++) {
+			all.set(i, worn.get(i));
+		}
+		return all;
 	}
 
 	public static ItemStack worn(Entity entity, Clothes kind) {

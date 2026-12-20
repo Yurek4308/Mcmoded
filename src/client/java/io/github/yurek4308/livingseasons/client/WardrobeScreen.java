@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.Level;
 
-/** Four places for clothes, with a mirror and what they are good for. */
+/** The places for clothes, with a mirror and what they are good for. */
 final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 	private static final ResourceLocation TEXTURE = LivingSeasons.id("textures/gui/wardrobe.png");
 	private static final int TEXT = 0xFF404040;
@@ -21,18 +21,18 @@ final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 	WardrobeScreen(WardrobeMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title);
 		imageWidth = 176;
-		imageHeight = 184;
-		inventoryLabelY = 91;
+		imageHeight = 202;
+		inventoryLabelY = 109;
 	}
 
 	@Override
 	protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
 		graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 		if (BodyHud.body().felt() > 18.0F) {
-			graphics.blit(TEXTURE, leftPos + 7, topPos + 17, imageWidth, 0, 67, 72);
+			graphics.blit(TEXTURE, leftPos + 7, topPos + 17, imageWidth, 0, 67, 90);
 		}
 		if (minecraft != null && minecraft.player != null) {
-			InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, leftPos + 9, topPos + 19, leftPos + 73, topPos + 88, 30, 0.0625F,
+			InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, leftPos + 9, topPos + 19, leftPos + 73, topPos + 106, 37, 0.0625F,
 					mouseX, mouseY, minecraft.player);
 		}
 	}
@@ -44,8 +44,8 @@ final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 			return;
 		}
 		BodyPayload body = BodyHud.body();
-		int coldest = Math.round(Body.comfortOf(minecraft.player, body.soaked()));
-		int hottest = Math.round(Body.hottestOf(minecraft.player, body.soaked()));
+		int coldest = Math.round(Body.comfortOf(minecraft.player, body.soaked()) - Body.HARDY * body.hardyCold());
+		int hottest = Math.round(Body.hottestOf(minecraft.player, body.soaked()) + Body.HARDY * body.hardyHeat());
 		int felt = Math.round(body.felt());
 		int x = 103;
 		graphics.drawString(font, Component.translatable("livingseasons.wardrobe.good_for"), x, 18, FAINT, false);
@@ -62,6 +62,11 @@ final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 		int soaked = Math.round(body.soaked() * 100.0F);
 		graphics.drawString(font, soaked < 5 ? Component.translatable("livingseasons.wardrobe.dry")
 				: Component.translatable("livingseasons.wardrobe.wet", soaked), x, 78, soaked < 5 ? FAINT : 0xFF2F6FC0, false);
+		int usedToCold = Math.round(Body.HARDY * body.hardyCold());
+		int usedToHeat = Math.round(Body.HARDY * body.hardyHeat());
+		if (usedToCold > 0 || usedToHeat > 0) {
+			graphics.drawString(font, Component.translatable("livingseasons.wardrobe.hardy", usedToCold, usedToHeat), x, 92, FAINT, false);
+		}
 	}
 
 	@Override
