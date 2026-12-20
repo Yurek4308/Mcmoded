@@ -44,9 +44,9 @@ public final class Forage {
 	/** One of so many chances is used, so that they come up one after another. */
 	private static final int RARITY = 12;
 	private static final int PATCH = 9;
-	private static final float PATCH_EDGE = 0.7F;
-	private static final float MUSHROOM_DENSITY = 0.13F;
-	private static final float BERRY_DENSITY = 0.2F;
+	private static final float PATCH_EDGE = 0.74F;
+	private static final float MUSHROOM_DENSITY = 0.08F;
+	private static final float BERRY_DENSITY = 0.14F;
 	private static final int PEOPLE = 5;
 
 	private static final Map<Wild, Block> PLANTS = new EnumMap<>(Wild.class);

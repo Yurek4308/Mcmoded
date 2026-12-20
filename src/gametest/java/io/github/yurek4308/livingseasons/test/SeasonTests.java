@@ -171,6 +171,7 @@ public final class SeasonTests implements FabricGameTest {
 		flasksFillAndPour(helper, level);
 		iciclesGrowAndFall(helper, level);
 		NatureTests.birchesGiveSap(helper, level);
+		NatureTests.someMorningsAreMisty(helper, level);
 		NatureTests.woodsGiveMushroomsAndBerries(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);

@@ -7,6 +7,7 @@ def build(k):
     mushrooms(k)
     berries(k)
     forest_food(k)
+    mist(k)
 
 def more(k,path,values):
     """Adds to a tag that another part of the tools has written."""
@@ -133,16 +134,16 @@ def mushroom(name,cx,cz,size):
     """One mushroom, size 1 for a grown one."""
     z=lambda v: round(v*size,2); out=[]
     stem=lambda a,b,w,e=0: out.append(stem_box(cx,cz,z(a),z(b),z(w),e)); cap=lambda a,b,w,p="rim": out.append(cap_box(cx,cz,z(a),z(b),z(w),p))
-    if name=="porcini": stem(0,2.4,4); stem(2.4,5,3); cap(4.4,6.4,8); cap(6.4,7.6,6,"top"); cap(7.6,8.2,3.4,"top")
-    elif name=="birch_bolete": stem(0,1.6,2.8); stem(1.6,7,2.2); cap(6.4,8.2,6.6); cap(8.2,9.4,4.6,"top")
-    elif name=="russula": stem(0,4,2.4); cap(3.8,5,7); cap(5,5.5,5.4,"top")
+    if name=="porcini": stem(0,2.2,3.8); stem(2.2,4.4,3); cap(4,6.6,7); cap(6.6,7.7,5,"top")
+    elif name=="birch_bolete": stem(0,6,2); cap(5.6,7.7,5.6); cap(7.7,8.6,3.8,"top")
+    elif name=="russula": stem(0,3.6,2.2); cap(3.4,4.8,6); cap(4.8,5.3,4.4,"top")
     elif name=="death_cap":
-        stem(0,1.5,3.4,4); stem(1.5,6.4,1.8); cap(6,7.3,6.6); cap(7.3,8.2,4.4,"top")
-        h=z(1.6); out.append(box((cx-h,z(4.2),cz-h),(cx+h,z(4.8),cz+h),"#all",{"side":(12,8,16,9),"up":(12,8,16,12),"down":(12,8,16,12)}))
+        stem(0,1.3,2.8,4); stem(1.3,5.6,1.5); cap(5.2,6.9,5.4); cap(6.9,7.8,3.6,"top")
+        h=z(1.35); out.append(box((cx-h,z(3.7),cz-h),(cx+h,z(4.2),cz+h),"#all",{"side":(12,8,16,9),"up":(12,8,16,12),"down":(12,8,16,12)}))
     else:   # the chanterelle widens upwards like a funnel and has a wavy rim
-        stem(0,1.6,1.8); stem(1.6,2.8,2.8); cap(2.8,3.8,4.6,"top"); cap(3.8,4.6,6.6,"top")
-        for dx,dz,a,b in((-2.4,-2.2,2,1.2),(2.2,-.6,1.4,3),(-.6,2.5,3,1)):
-            out.append(box((cx+z(dx-a/2),z(4.6),cz+z(dz-b/2)),(cx+z(dx+a/2),z(5.2),cz+z(dz+b/2)),"#all",{"side":(1,8,1+a,8.6),"up":(0,0,a,b),"down":(9,1,11,3)}))
+        stem(0,1.6,1.6); stem(1.6,2.6,2.4); cap(2.6,3.5,3.8,"top"); cap(3.5,4.2,5.4,"top")
+        for dx,dz,a,b in((-2,-1.8,1.6,1.2),(1.9,-.5,1.2,2.6),(-.5,2,2.6,1)):
+            out.append(box((cx+z(dx-a/2),z(4.2),cz+z(dz-b/2)),(cx+z(dx+a/2),z(4.8),cz+z(dz+b/2)),"#all",{"side":(1,8,1+a,8.6),"up":(0,0,a,b),"down":(9,1,11,3)}))
     return out
 
 GROUPS=([(8,8,1)],[(5.6,6.4,.95),(11.6,11.2,.6)],[(4.8,10.6,.7),(10.6,5.2,.9),(11.8,12,.5)])
@@ -218,7 +219,7 @@ def berries(k):
             for age,kind in enumerate(("","_flowers","_ripe")):
                 e=list(planes)
                 for x,y,z in SPOTS[name][i]:
-                    if age==1: e.append({"from":[x-1.2,y+1,z-1.2],"to":[x+1.2,y+1.5,z+1.2],"shade":False,"faces":{f:{"uv":[u,8,u+3,11] if f in("up","down") else [u,8,u+3,8.6],"texture":"#dots"} for f in("up","down","north","south","west","east")}})
+                    if age==1: e.append({"from":[x-.9,y+.4,z-.9],"to":[x+.9,y+1.8,z+.9],"shade":False,"faces":{f:{"uv":[u,8,u+3,11] if f in("up","down") else [u,8,u+3,10.4],"texture":"#dots"} for f in("up","down","north","south","west","east")}})
                     if age==2:
                         h=big[name]/2
                         e.append({"from":[x-h,y,z-h],"to":[x+h,y+h*2.1,z+h],"faces":{f:{"uv":[u,0,u+h*2,h*2] if f!="south" else [u+1,1,u+1+h*2,1+h*2],"texture":"#dots"} for f in("up","down","north","south","west","east")}})
@@ -285,3 +286,21 @@ def forest_food(k):
     k.both("livingseasons.death_cap.eaten","That was a death cap! Milk helps. Next time look at the stem","Це була бліда поганка! Допоможе молоко. Наступного разу глянь на ніжку")
     k.both("tag.item.livingseasons.forest_mushrooms","Forest Mushrooms","Лісові гриби"); k.both("tag.item.livingseasons.berries","Berries","Ягоди")
     setting(k,"forage","Mushrooms and Berries","Гриби та ягоди","After rain they come up in the woods, each kind in places of its own.","Після дощу з'являються в лісі, кожні у своєму місці.")
+
+# ---------------------------------------------------------------- morning mist
+def mist(k):
+    import numpy as np
+    for i in range(3):
+        r=np.random.default_rng(40+i); size=32; y,x=np.mgrid[0:size,0:size]/(size-1)*2-1
+        noise=np.zeros((size,size))
+        for cells,share in((4,.6),(8,.4)):
+            grid=r.random((cells+1,cells+1)); at=np.linspace(0,cells-1e-6,size); a=at.astype(int); f=at-a; f=f*f*(3-2*f)
+            rows=grid[a]*(1-f[:,None])+grid[a+1]*f[:,None]; noise+=share*(rows[:,a]*(1-f)+rows[:,a+1]*f)
+        soft=np.clip(1-(x**2*.95+(y*1.7)**2),0,1)**1.4*(.35+.9*noise)
+        out=np.zeros((size,size,4),np.uint8); out[...,:3]=255; out[...,3]=np.clip(soft*255,0,255)
+        Image.fromarray(out,'RGBA').save(k.TX+f'particle/mist_{i}.png')
+    k.w(k.A+'particles/mist.json',{"textures":[f"livingseasons:mist_{i}" for i in range(3)]})
+    k.both("livingseasons.mist.tomorrow","Mist in the morning","Уранці ляже туман")
+    k.both("livingseasons.command.mist","Mist is rising","Здіймається туман"); k.both("livingseasons.command.mist_off","The mist is gone","Туман розвіявся")
+    setting(k,"morningMist","Morning Mist","Ранковий туман","Some mornings are misty, more often after rain and near water.","Деякі ранки туманні, частіше після дощу й біля води.")
+    setting(k,"lightsInMist","Lights in the Mist","Вогні в тумані","Lamps, fires and windows glow through mist and fog.","Ліхтарі, вогнища й вікна світяться крізь туман.")

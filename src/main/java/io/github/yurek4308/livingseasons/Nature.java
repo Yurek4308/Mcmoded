@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
-/** What the woods and meadows give through the year: birch sap, mushrooms and berries. */
+/** What the woods and meadows give through the year: birch sap, mushrooms and berries, and misty mornings. */
 public final class Nature {
 	private static final int INTERVAL = 20;
 	private static final long DAY = 24000L;
@@ -17,7 +17,11 @@ public final class Nature {
 	static void init() {
 		BirchSap.init();
 		Forage.init();
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> lastTime = -1L);
+		MorningMist.init();
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			lastTime = -1L;
+			MorningMist.forget();
+		});
 		ServerTickEvents.END_SERVER_TICK.register(Nature::tick);
 	}
 
@@ -35,5 +39,6 @@ public final class Nature {
 			Forage.watchTheRain(data, Math.min(passed, DAY));
 		}
 		lastTime = now;
+		MorningMist.tick(server.overworld(), data, INTERVAL);
 	}
 }

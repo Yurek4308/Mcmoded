@@ -435,5 +435,12 @@
   "tag.item.livingseasons.forest_mushrooms": "Лісові гриби",
   "tag.item.livingseasons.berries": "Ягоди",
   "livingseasons.setting.forage": "Гриби та ягоди",
-  "livingseasons.setting.forage.about": "Після дощу з'являються в лісі, кожні у своєму місці."
+  "livingseasons.setting.forage.about": "Після дощу з'являються в лісі, кожні у своєму місці.",
+  "livingseasons.mist.tomorrow": "Уранці ляже туман",
+  "livingseasons.command.mist": "Здіймається туман",
+  "livingseasons.command.mist_off": "Туман розвіявся",
+  "livingseasons.setting.morningMist": "Ранковий туман",
+  "livingseasons.setting.morningMist.about": "Деякі ранки туманні, частіше після дощу й біля води.",
+  "livingseasons.setting.lightsInMist": "Вогні в тумані",
+  "livingseasons.setting.lightsInMist.about": "Ліхтарі, вогнища й вікна світяться крізь туман."
 }

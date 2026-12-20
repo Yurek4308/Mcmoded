@@ -4,6 +4,7 @@ import com.mojang.math.Axis;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Forecast;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.MorningMist;
 import io.github.yurek4308.livingseasons.Outlook;
 import io.github.yurek4308.livingseasons.Season;
 import io.github.yurek4308.livingseasons.SeasonClock;
@@ -283,6 +284,9 @@ final class InstrumentHud {
 				Component.translatable("livingseasons.direction." + SeasonClock.wind().getName()), Math.round(SeasonClock.windStrength() * 100.0F)));
 		float wetness = SeasonClock.wetness();
 		lines.add(Component.translatable("livingseasons.barometer.ground." + (wetness < 0.25F ? "dry" : wetness < 0.6F ? "damp" : "muddy")));
+		if (MorningMist.outlook() != null) {
+			lines.add(MorningMist.outlook());
+		}
 		List<Component> weather = new ArrayList<>();
 		List<Weather> icons = new ArrayList<>();
 		icons.add(SeasonClock.weather());

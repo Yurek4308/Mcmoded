@@ -44,6 +44,7 @@ public final class ClientWeather {
 		SummerLife.reset();
 		Clouds.reset();
 		sandiness = 0.0F;
+		MistView.reset();
 		SkyRenderer.reset();
 	}
 
@@ -65,7 +66,7 @@ public final class ClientWeather {
 	/** Mist, driving snow or sand all around, so that not even the sky is left. */
 	static boolean isClosedIn() {
 		Weather weather = SeasonClock.weather();
-		return fog > 0.05F && (sandiness > 0.05F || weather == Weather.FOG || weather == Weather.BLIZZARD);
+		return fog > 0.05F && (sandiness > 0.05F || MistView.thickness() > 0.45F || weather == Weather.FOG || weather == Weather.BLIZZARD);
 	}
 
 	/** How far one can see through it, in blocks. */
@@ -106,6 +107,13 @@ public final class ClientWeather {
 			case FOG -> 110.0F - 85.0F * severity;
 			default -> 90.0F;
 		};
+		// Morning mist adds to whatever the weather does to the view.
+		MistView.tick(client, level, eye, here);
+		float mist = MistView.thickness() * (outside ? 1.0F : 0.6F);
+		if (mist > 0.0F) {
+			distance = wanted > 0.0F ? Math.min(distance, MistView.distance()) : MistView.distance();
+			wanted = Math.max(wanted, Math.min(1.0F, mist * 1.8F));
+		}
 		previousFog = fog;
 		fog = Mth.approach(fog, wanted, 0.01F);
 		if (wanted > 0.0F) {

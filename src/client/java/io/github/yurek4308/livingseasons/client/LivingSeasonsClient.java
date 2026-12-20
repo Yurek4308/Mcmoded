@@ -141,8 +141,11 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			CanvasView.render(context.world(), camera, buffers);
 			TornadoRenderer.renderAll(context.world(), camera, context.tickCounter().getGameTimeDeltaPartialTick(false), buffers);
 		});
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> SkyRenderer.render(Minecraft.getInstance(), context.world(),
-				context.tickCounter().getGameTimeDeltaPartialTick(false)));
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
+			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
+			SkyRenderer.render(Minecraft.getInstance(), context.world(), partialTick);
+			MistLights.render(Minecraft.getInstance(), context.world(), context.camera(), partialTick);
+		});
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> AmbientSounds.follow(entity));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeasonColors.adoptOtherMods());
 

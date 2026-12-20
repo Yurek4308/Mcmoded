@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** What the woods remember: which birches have given their sap, and when it rained. Saved with the world. */
+/** What the woods remember: which birches have given their sap, when it rained, and whether the next morning is misty. Saved with the world. */
 public final class NatureData extends SavedData {
 	private static final Factory<NatureData> FACTORY = new Factory<>(NatureData::new, NatureData::load, null);
 
@@ -17,6 +17,9 @@ public final class NatureData extends SavedData {
 	private long sinceRain = 96000L;
 	/** Counts the rains, so that each brings mushrooms up in other spots. */
 	private int rains;
+	/** The morning that has been decided last, and how thick its mist is. */
+	private long mistDay = Long.MIN_VALUE;
+	private float mist;
 
 	public static NatureData get(ServerLevel level) {
 		return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, LivingSeasons.MOD_ID + "_nature");
@@ -33,6 +36,10 @@ public final class NatureData extends SavedData {
 			data.sinceRain = tag.getLong("SinceRain");
 			data.rains = tag.getInt("Rains");
 		}
+		if (tag.contains("MistDay")) {
+			data.mistDay = tag.getLong("MistDay");
+			data.mist = tag.getFloat("Mist");
+		}
 		return data;
 	}
 
@@ -47,6 +54,8 @@ public final class NatureData extends SavedData {
 		tag.putIntArray("SapGiven", given);
 		tag.putLong("SinceRain", sinceRain);
 		tag.putInt("Rains", rains);
+		tag.putLong("MistDay", mistDay);
+		tag.putFloat("Mist", mist);
 		return tag;
 	}
 
@@ -61,6 +70,20 @@ public final class NatureData extends SavedData {
 	public void setRain(long since, int count) {
 		sinceRain = since;
 		rains = count;
+		setDirty();
+	}
+
+	long mistDay() {
+		return mistDay;
+	}
+
+	float mist() {
+		return mist;
+	}
+
+	void setMist(long day, float thickness) {
+		mistDay = day;
+		mist = thickness;
 		setDirty();
 	}
 

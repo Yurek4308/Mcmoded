@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -26,11 +27,18 @@ final class NatureScenes {
 
 	static List<Extra> all() {
 		return List.of(
-				new Extra("50-sap-tap", 120).at(31, 1, -5, 12.0F, 14.0F).start(NatureScenes::tapBirch),
-				new Extra("50-mushrooms", 60).at(32, 0, 24, 0.0F, 38.0F).start(NatureScenes::lineUpMushrooms),
-				new Extra("50-berries", 60).at(32, 0, 23, 0.0F, 30.0F).start(NatureScenes::lineUpBerries),
+				new Extra("50-sap-tap", 120).at(31, 1, -3, 18.0F, 8.0F).start(NatureScenes::tapBirch),
+				new Extra("50-mushrooms", 60).at(32, 0, 24, 0.0F, 16.0F).start(NatureScenes::lineUpMushrooms),
+				new Extra("50-berries", 60).at(32, 0, 23, -3.0F, 9.0F).start(NatureScenes::lineUpBerries),
 				new Extra("50-wood-birch", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "birch_forest", "birch", 2.0F)),
-				new Extra("50-wood-taiga", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "taiga", "spruce", 1.6F)));
+				new Extra("50-wood-taiga", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "taiga", "spruce", 1.6F)),
+				new Extra("50-mist", 260).at(5, 2, -29, 8.0F, 4.0F).withShaders().start(stage -> misty(stage, 23150)),
+				new Extra("50-mist-dark", 220).at(-9, 1, -24, -28.0F, 2.0F).withShaders().start(stage -> misty(stage, 22300)),
+				new Extra("50-mist-hill", 220).at(10, 19, -40, 14.0F, 22.0F).withShaders().start(stage -> misty(stage, 23300)),
+				new Extra("50-clear", 200).at(5, 2, -29, 8.0F, 4.0F).withShaders().start(stage -> {
+					calm(stage, 2.4F, 23150);
+					stage.command("season mist off");
+				}));
 	}
 
 	private static void calm(Stage stage, float year, int time) {
@@ -57,6 +65,23 @@ final class NatureScenes {
 		}
 		set(stage, 30, 2, -1, BirchSap.SAP_TAP.defaultBlockState().setValue(SapTapBlock.LEVEL, 3).setValue(SapTapBlock.DRIPPING, true));
 		set(stage, 31, 2, 0, BirchSap.SAP_TAP.defaultBlockState().setValue(SapTapBlock.FACING, Direction.EAST));
+	}
+
+	/** The house by the river on a misty morning, with lamps, fires and lit windows. */
+	private static void misty(Stage stage, int time) {
+		calm(stage, 2.4F, time);
+		int[][] posts = {{-4, -7}, {5, -7}, {-14, -7}, {14, -20}, {-16, -21}, {20, -8}, {-3, -21}};
+		for (int[] post : posts) {
+			set(stage, post[0], 1, post[1], Blocks.SPRUCE_FENCE.defaultBlockState());
+			set(stage, post[0], 2, post[1], Blocks.LANTERN.defaultBlockState());
+		}
+		set(stage, -8, 1, -5, Blocks.CAMPFIRE.defaultBlockState());
+		set(stage, 10, 1, -20, Blocks.SOUL_LANTERN.defaultBlockState());
+		set(stage, -2, 3, -1, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.NORTH));
+		for (int x = -3; x <= 3; x += 3) {
+			stage.level().setBlockAndUpdate(stage.at(x, 1, 2), Blocks.LANTERN.defaultBlockState());
+		}
+		stage.command("season mist");
 	}
 
 	private static void lawn(Stage stage) {
@@ -105,7 +130,7 @@ final class NatureScenes {
 		}
 		NatureData data = NatureData.get(stage.level());
 		int found = 0;
-		for (int rain = 0; rain < 4; rain++) {
+		for (int rain = 0; rain < 1; rain++) {
 			data.setRain(30000L, rain);
 			for (int x = -41; x <= -13; x++) {
 				for (int z = 23; z <= 41; z++) {
@@ -121,7 +146,7 @@ final class NatureScenes {
 				}
 			}
 		}
-		LivingSeasons.LOGGER.info("SMOKE wood {}: {} mushrooms and berries on 551 blocks after 4 rains", biome, found);
+		LivingSeasons.LOGGER.info("SMOKE wood {}: {} mushrooms and berries on 551 blocks after a rain", biome, found);
 		SmokeRun.problem(found < 4, "hardly anything came up in the " + biome + ": " + found);
 	}
 }

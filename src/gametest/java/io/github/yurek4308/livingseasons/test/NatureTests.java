@@ -5,8 +5,11 @@ import io.github.yurek4308.livingseasons.BirchSap;
 import io.github.yurek4308.livingseasons.Forage;
 import io.github.yurek4308.livingseasons.GrowsWild;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.MorningMist;
 import io.github.yurek4308.livingseasons.NatureData;
+import io.github.yurek4308.livingseasons.Phase;
 import io.github.yurek4308.livingseasons.SapTapBlock;
+import io.github.yurek4308.livingseasons.Season;
 import io.github.yurek4308.livingseasons.Wild;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -111,6 +114,31 @@ final class NatureTests {
 		ItemStack kvass = SeasonTests.craft(helper, level, CraftingInput.of(3, 2, List.of(sap, sap, sap, new ItemStack(Items.BREAD), new ItemStack(Items.SUGAR), ItemStack.EMPTY)));
 		helper.assertTrue(kvass.is(BirchSap.KVASS) && kvass.getCount() == 3, "sap should become kvass, got " + kvass);
 		level.getServer().getPlayerList().remove(player);
+	}
+
+	static void someMorningsAreMisty(GameTestHelper helper, ServerLevel level) {
+		for (Phase phase : Phase.values()) {
+			float chance = MorningMist.chance(phase, 0.4F);
+			Season season = Season.at(phase.begins());
+			if (season == Season.SPRING || season == Season.AUTUMN) {
+				helper.assertTrue(chance > 0.2F && chance < 0.5F, "about one morning of three should be misty in " + phase.id + ", not " + chance);
+			} else if (season == Season.SUMMER) {
+				helper.assertTrue(chance > 0.0F && chance < 0.25F, "mist should be rare in " + phase.id + ", not " + chance);
+			}
+		}
+		helper.assertTrue(MorningMist.chance(Phase.SPRING, 1.0F) > MorningMist.chance(Phase.SPRING, 0.0F), "rain should bring mist");
+		helper.assertTrue(MorningMist.curve(6000L) == 0.0F && MorningMist.curve(18000L) == 0.0F && MorningMist.curve(24000L * 5 + 23500L) == 1.0F
+				&& MorningMist.curve(24000L * 5 + 200L) == 1.0F, "mist should lie at sunrise and nowhere near noon or midnight");
+		float before = 0.0F;
+		for (long time = 13000L; time < 37000L; time += 20L) {
+			float now = MorningMist.curve(time);
+			helper.assertTrue(Math.abs(now - before) < 0.02F, "mist should come and go smoothly");
+			before = now;
+		}
+		level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "season mist");
+		helper.assertTrue(MorningMist.now() == 1.0F, "the command should bring mist at once");
+		level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "season mist off");
+		helper.assertTrue(MorningMist.now() == 0.0F, "the command should take the mist away");
 	}
 
 	static void woodsGiveMushroomsAndBerries(GameTestHelper helper, ServerLevel level) {
