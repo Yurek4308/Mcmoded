@@ -208,8 +208,14 @@ final class NatureTests {
 			data.setRain(30000L, rain);
 			after += sprouts(helper, level, wood);
 		}
-		LivingSeasons.LOGGER.info("SMOKE {} mushrooms and berries came up on 64 blocks after 60 rains", after);
-		helper.assertTrue(after < 600, "the woods should not be full of mushrooms, there are " + after);
+		int spots = 0;
+		for (int x = 0; x < 256; x++) {
+			for (int z = 0; z < 256; z++) {
+				spots += Forage.choose(wood, x, z, 1) != null ? 1 : 0;
+			}
+		}
+		LivingSeasons.LOGGER.info("SMOKE {} mushrooms and berries came up on 64 blocks after 60 rains, {} in each chunk after one", after, spots / 256.0F);
+		helper.assertTrue(spots > 256 && spots < 256 * 8, "there should be a few mushrooms in a chunk, not " + spots / 256.0F);
 		helper.setBlock(new BlockPos(1, 2, 1), Blocks.TORCH);
 		for (int rain = 0; rain < 60; rain++) {
 			data.setRain(30000L, rain);

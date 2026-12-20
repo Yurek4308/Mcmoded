@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -155,17 +156,23 @@ public final class Forage {
 		return 1;
 	}
 
-	/** Every kind has patches of its own. After each rain other places in them bear. */
-	static Wild choose(Holder<Biome> biome, int x, int z, int rains) {
+	/** Every kind has patches of its own. After each rain, mushrooms come up in other places of them. */
+	@Nullable
+	public static Wild choose(Holder<Biome> biome, int x, int z, int rains) {
 		float year = SeasonClock.year();
+		Wild best = null;
+		float most = PATCH_EDGE;
 		for (Wild wild : Wild.values()) {
-			if (wild.isAbout(year) && biome.is(wild.biomes)
-					&& Noise.smooth(x, z, PATCH, 701 + wild.ordinal() * 37) > PATCH_EDGE
-					&& Noise.at(x, wild.berries ? wild.ordinal() : wild.ordinal() + 16 * rains, z) < (wild.berries ? BERRY_DENSITY : MUSHROOM_DENSITY)) {
-				return wild;
+			if (wild.isAbout(year) && biome.is(wild.biomes)) {
+				float here = Noise.smooth(x, z, PATCH, 701 + wild.ordinal() * 37);
+				if (here > most) {
+					most = here;
+					best = wild;
+				}
 			}
 		}
-		return null;
+		return best != null && Noise.at(x, best.berries ? best.ordinal() : best.ordinal() + 16 * rains, z) < (best.berries ? BERRY_DENSITY : MUSHROOM_DENSITY)
+				? best : null;
 	}
 
 	static boolean suits(ServerLevel level, BlockPos pos, Wild wild) {
