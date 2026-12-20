@@ -2,6 +2,7 @@ package io.github.yurek4308.livingseasons.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -96,12 +97,12 @@ final class ButterflyParticle extends TextureSheetParticle {
 			age = lifetime;
 		}
 		alpha = Mth.approach(alpha, leaving && age > lifetime + 40 ? 0.0F : 1.0F, 0.05F);
-		Player near = level.getNearestPlayer(x, y, z, FAR, false);
-		if (near == null || leaving && alpha <= 0.0F) {
+		if (leaving && alpha <= 0.0F || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) > FAR * FAR) {
 			remove();
 			return;
 		}
-		boolean startled = !moth && near.distanceToSqr(x, y, z) < SHY * SHY && (near.isSprinting() || near.distanceToSqr(x, y, z) < 1.4);
+		Player near = moth ? null : level.getNearestPlayer(x, y, z, SHY, false);
+		boolean startled = near != null && (near.isSprinting() || near.distanceToSqr(x, y, z) < 1.4);
 		if (resting > 0) {
 			resting--;
 			flap = 1.1F + 0.4F * Mth.sin(age * 0.07F + beat);

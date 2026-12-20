@@ -310,7 +310,8 @@ public final class SmokeRun implements ClientModInitializer {
 			}),
 			new Scene("10-buried", 300, SLOPE, true, level -> { }),
 			new Scene("10-buried-house", 60, BURIED, true, level -> { }),
-			new Scene("under-an-icicle", 30, null, false, level -> {
+			new Scene("to-the-house", 120, DOORSTEP, false, level -> { }),
+			new Scene("under-an-icicle", 45, null, false, level -> {
 				ServerPlayer player = player(level);
 				player.setGameMode(GameType.SURVIVAL);
 				for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -450,6 +451,9 @@ public final class SmokeRun implements ClientModInitializer {
 				}
 				ServerPlayer player = player(level);
 				player.getInventory().clearContent();
+				for (Clothes place : Clothes.values()) {
+					Wardrobe.wear(player, place, ItemStack.EMPTY);
+				}
 				player.setGameMode(GameType.SURVIVAL);
 				player.teleportTo(nether, 0.5, 64.0, 0.5, 0.0F, 10.0F);
 				Body.set(player, 0.2F, 0.8F);
