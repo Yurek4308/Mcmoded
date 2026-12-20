@@ -40,7 +40,7 @@ public final class SummerLife {
 	/** Lamps at least this bright attract moths. */
 	static final int BRIGHT = 10;
 	private static final int REACH = 22;
-	private static final int MOST_FIREFLIES = 90;
+	private static final int MOST_FIREFLIES = 140;
 	private static final int MOST_BUTTERFLIES = 12;
 	private static final int MOST_MOTHS = 6;
 	private static final int MOST_CRICKETS = 4;
@@ -157,7 +157,7 @@ public final class SummerLife {
 		if (abundance <= 0.0F || FireflyParticle.count() >= MOST_FIREFLIES * abundance) {
 			return;
 		}
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 6; i++) {
 			BlockPos pos = groundNear(level, eye, random, REACH);
 			if (Math.abs(pos.getY() - eye.getY()) > 14) {
 				continue;
@@ -195,7 +195,7 @@ public final class SummerLife {
 			}
 			return dice < 80 && crown > 3 ? Firefly.CANOPY : Firefly.GLOWWORM;
 		}
-		return dice < 55 ? Firefly.MEADOW : dice < 82 || !grass ? Firefly.DIPPER : Firefly.GLOWWORM;
+		return dice < 66 ? Firefly.MEADOW : dice < 88 || !grass ? Firefly.DIPPER : Firefly.GLOWWORM;
 	}
 
 	private static void releaseButterflies(ClientLevel level, BlockPos eye, RandomSource random) {

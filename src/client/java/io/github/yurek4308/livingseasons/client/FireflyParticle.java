@@ -51,7 +51,7 @@ final class FireflyParticle extends TextureSheetParticle {
 		startZ = z;
 		beat = random.nextFloat() * Mth.TWO_PI;
 		pause = switch (kind) {
-			case DIPPER -> 90 + random.nextInt(50);
+			case DIPPER -> 80 + random.nextInt(40);
 			case CANOPY -> 150 + random.nextInt(80);
 			default -> 60 + random.nextInt(50);
 		};
@@ -115,7 +115,7 @@ final class FireflyParticle extends TextureSheetParticle {
 		}
 		switch (kind) {
 			case DIPPER -> {
-				return flash(Math.floorMod(age + (int) (beat * 20.0F), pause), 16);
+				return flash(Math.floorMod(age + (int) (beat * 20.0F), pause), 24);
 			}
 			case CHOIR -> {
 				long time = Math.floorMod(level.getGameTime() - Math.round((x + z) * 0.35), (long) SONG);

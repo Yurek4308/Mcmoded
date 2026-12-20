@@ -74,6 +74,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,7 +120,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View RIVERSIDE = new View(0, 1, -19, 0.0F, 44.0F);
 	private static final View EAVES = new View(-3, 1, -5, -22.0F, -10.0F);
 	private static final View RIVER_AT_NIGHT = new View(-9, 2, -24, -14.0F, 6.0F);
-	private static final View WOODS_AT_NIGHT = new View(-18, 2, 4, -55.0F, 4.0F);
+	private static final View WOODS_AT_NIGHT = new View(12, 1, 1, -12.0F, 2.0F);
 	private static final View LAMP = new View(8, 1, -13, 0.0F, 6.0F);
 	private static final View MEADOW = new View(16, 1, -35, 0.0F, 24.0F);
 	private static final View WEST = new View(26, 6, -14, 90.0F, -12.0F);
@@ -676,6 +678,8 @@ public final class SmokeRun implements ClientModInitializer {
 	private void begin(Minecraft client, IntegratedServer server, int number) {
 		scene = number;
 		step = 0;
+		// Away from the middle, where it would only open tooltips.
+		GLFW.glfwSetCursorPos(client.getWindow().getWindow(), 3.0, 3.0);
 		lowestHealth = 20.0F;
 		if (client.player.containerMenu != client.player.inventoryMenu) {
 			client.player.closeContainer();
