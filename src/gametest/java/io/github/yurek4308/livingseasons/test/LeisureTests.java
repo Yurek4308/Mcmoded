@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -307,9 +308,11 @@ final class LeisureTests {
 		player.setShiftKeyDown(false);
 		player.setPos(water.add(0.0, 4.0, 0.0));
 		player.doTick();
-		player.setPos(water);
+		player.setPos(water.add(0.0, 1.3, 0.0));
 		player.setShiftKeyDown(curled);
 		player.fallDistance = from;
+		// More than a block at once, which is when the game forgets how high the fall was.
+		player.move(MoverType.PLAYER, new Vec3(0.0, -1.2, 0.0));
 		player.doTick();
 		player.setShiftKeyDown(false);
 		return boat.getDeltaMovement().horizontalDistance();

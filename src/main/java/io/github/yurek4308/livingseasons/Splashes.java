@@ -60,9 +60,9 @@ public final class Splashes {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LAST.clear());
 	}
 
-	/** Called when anything touches water after it has been dry. */
-	public static void enter(Entity entity) {
-		if (!(entity.level() instanceof ServerLevel level) || entity.fallDistance < LEAST_FALL || entity.isPassenger() || !SeasonConfig.get().splashes) {
+	/** Called when anything touches water after it has been dry, with the blocks it has fallen. */
+	public static void enter(Entity entity, float fallen) {
+		if (!(entity.level() instanceof ServerLevel level) || fallen < LEAST_FALL || entity.isPassenger() || !SeasonConfig.get().splashes) {
 			return;
 		}
 		float weight = weightOf(entity);
@@ -71,7 +71,7 @@ public final class Splashes {
 			return;
 		}
 		boolean cannonball = entity instanceof Player && entity.isShiftKeyDown();
-		splash(level, entity, new Vec3(entity.getX(), surface, entity.getZ()), sizeOf(entity.fallDistance, weight, cannonball), cannonball);
+		splash(level, entity, new Vec3(entity.getX(), surface, entity.getZ()), sizeOf(fallen, weight, cannonball), cannonball);
 		if (entity instanceof ServerPlayer player) {
 			Body.plunge(player);
 		}

@@ -2,7 +2,6 @@ package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.Leisure;
-import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.RingDesign;
 import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Splashes;
@@ -51,17 +50,14 @@ final class LeisureScenes {
 		scenes.add(splash("51-splash-ball-b", 2.2F, 16).withShaders());
 		scenes.add(splash("51-splash-ball-c", 2.2F, 32));
 		scenes.add(splash("51-splash-small", 0.45F, 6));
-		scenes.add(jump("51-splash-curl", 14, 30).posing());
-		scenes.add(jump("51-splash-jump", 10, 56).fromBehind());
+		scenes.add(jump("51-splash-curl", 14, 15).posing());
+		scenes.add(jump("51-splash-jump-a", 10, 24).fromBehind().withShaders());
+		scenes.add(jump("51-splash-jump-b", 10, 34).fromBehind());
 		scenes.add(new Extra("51-hammock", 60).at(-8, 3, -12, 0, 16).start(LeisureScenes::grove).withShaders());
 		scenes.add(lying("51-hammock-side", 0.0F, 28.0F, 60).fromBehind());
 		scenes.add(lying("51-hammock-other-side", 180.0F, 12.0F, 60).fromBehind());
 		scenes.add(lying("51-hammock-front", -90.0F, -22.0F, 60).posing());
 		scenes.add(lying("51-hammock-first", -80.0F, -5.0F, 60).withGui());
-		scenes.add(new Extra("51-hammock-asleep", 75).start(stage -> {
-			stage.level().setDayTime(13500L);
-			lie(stage, 0.0F, 28.0F);
-		}).fromBehind());
 		scenes.add(dressed("51-swim-trunks", SeasonItems.SWIM_TRUNKS, -1));
 		scenes.add(dressed("51-swimsuit", SeasonItems.SWIMSUIT, -1));
 		scenes.add(dressed("51-swim-trunks-dyed", SeasonItems.SWIM_TRUNKS, 0xF2B632));
@@ -73,6 +69,14 @@ final class LeisureScenes {
 				ring(stage, i, i - 2.0 + 0.5 * (i - 2), i % 2 == 0 ? -12.0 : -13.2);
 			}
 		}).withShaders());
+		scenes.add(new Extra("51-hammock-asleep", 75).start(stage -> {
+			stage.level().setDayTime(13500L);
+			lie(stage, 0.0F, 28.0F);
+		}).fromBehind());
+		scenes.add(new Extra("51-leisure-end", 10).noPhoto().start(stage -> {
+			stage.player().stopSleeping();
+			stage.level().setDayTime(5000L);
+		}));
 		return scenes;
 	}
 
@@ -92,12 +96,7 @@ final class LeisureScenes {
 	/** A real jump into the river, curled up like a cannonball. */
 	private static Extra jump(String name, int from, int ticks) {
 		return new Extra(name, ticks).at(0, from, -14, 200, 30).start(stage -> stage.player().setGameMode(GameType.SURVIVAL))
-				.everyTick((client, step) -> {
-					client.options.keyShift.setDown(true);
-					ServerPlayer player = client.getSingleplayerServer().getPlayerList().getPlayers().get(0);
-					LivingSeasons.LOGGER.info("SMOKE {} at step {}: height {}, fallen {}, in water {}, sneaking {}, particles {}", name, step,
-							String.format("%.2f", player.getY()), player.fallDistance, player.isInWater(), player.isShiftKeyDown(), client.particleEngine.countParticles());
-				}).check(client -> client.options.keyShift.setDown(false));
+				.everyTick((client, step) -> client.options.keyShift.setDown(true)).check(client -> client.options.keyShift.setDown(false));
 	}
 
 	/** Four small trees in a row with three hammocks between them, and a short one between fences. */

@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 final class WaterColumn extends WaterShape {
 	private static final int SIDES = 8;
 	/** How thick the column is, from the foot to the tip. */
-	private static final float[] PROFILE = {1.5F, 0.85F, 0.62F, 0.52F, 0.5F, 0.62F, 0.55F, 0.12F};
+	private static final float[] PROFILE = {1.5F, 0.85F, 0.6F, 0.48F, 0.5F, 0.72F, 0.74F, 0.2F};
 	private static final int TIP_DROPS = 14;
 
 	private final TextureAtlasSprite sprite = picture("splash_column");

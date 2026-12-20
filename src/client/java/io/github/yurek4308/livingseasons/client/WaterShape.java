@@ -8,6 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -98,6 +99,12 @@ abstract class WaterShape extends Particle {
 		float my = corner[1] + corner[7];
 		float mz = corner[2] + corner[8];
 		return -((ay * bz - az * by) * mx + (az * bx - ax * bz) * my + (ax * by - ay * bx) * mz);
+	}
+
+	/** As bright as the air above, because the water itself is darker. */
+	@Override
+	protected int getLightColor(float partialTick) {
+		return LevelRenderer.getLightColor(level, BlockPos.containing(x, y + 0.6, z));
 	}
 
 	/** From 0 to 1 over the life of this shape. */

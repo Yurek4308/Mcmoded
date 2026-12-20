@@ -39,6 +39,7 @@ final class HammockRenderer implements BlockEntityRenderer<HammockBlockEntity> {
 	private static final int STRIPS = 4;
 	private static final int ROPES = 5;
 	private static final float HALF = 0.4F;
+	private static final float STRIPES = 0.004F;
 
 	HammockRenderer(BlockEntityRendererProvider.Context context) {
 	}
@@ -70,9 +71,11 @@ final class HammockRenderer implements BlockEntityRenderer<HammockBlockEntity> {
 		poses.translate(0.0F, -HammockShape.TIED, 0.0F);
 		PoseStack.Pose pose = poses.last();
 		float time = level.getGameTime() % 24000L + partialTick;
-		cloth(pose, buffers.getBuffer(CLOTH), shape, 0xFF000000 | hammock.color(), light, overlay);
+		cloth(pose, buffers.getBuffer(CLOTH), shape, 0.0F, 0xFF000000 | hammock.color(), light, overlay);
 		VertexConsumer trim = buffers.getBuffer(TRIM);
-		cloth(pose, trim, shape, WHITE, light, overlay);
+		// The stripes lie on both sides of the cloth, because shader packs may draw the two in any order.
+		cloth(pose, trim, shape, STRIPES, WHITE, light, overlay);
+		cloth(pose, trim, shape, -STRIPES, WHITE, light, overlay);
 		fringes(pose, trim, shape, time, light, overlay);
 		for (int end = -1; end <= 1; end += 2) {
 			float bar = end * shape.cloth();
@@ -106,7 +109,7 @@ final class HammockRenderer implements BlockEntityRenderer<HammockBlockEntity> {
 		return shape.height(along) + edge * edge * (0.04F + 0.15F * shape.load() * Mth.sqrt(Math.max(0.0F, inside)));
 	}
 
-	private static void cloth(PoseStack.Pose pose, VertexConsumer buffer, HammockShape shape, int color, int light, int overlay) {
+	private static void cloth(PoseStack.Pose pose, VertexConsumer buffer, HammockShape shape, float lift, int color, int light, int overlay) {
 		float half = shape.cloth();
 		for (int i = 0; i < PIECES; i++) {
 			float z0 = half * (2.0F * i / PIECES - 1.0F);
@@ -114,19 +117,19 @@ final class HammockRenderer implements BlockEntityRenderer<HammockBlockEntity> {
 			for (int k = 0; k < STRIPS; k++) {
 				float x0 = HALF * (2.0F * k / STRIPS - 1.0F);
 				float x1 = HALF * (2.0F * (k + 1) / STRIPS - 1.0F);
-				clothCorner(pose, buffer, shape, x0, z0, color, light, overlay);
-				clothCorner(pose, buffer, shape, x0, z1, color, light, overlay);
-				clothCorner(pose, buffer, shape, x1, z1, color, light, overlay);
-				clothCorner(pose, buffer, shape, x1, z0, color, light, overlay);
+				clothCorner(pose, buffer, shape, lift, x0, z0, color, light, overlay);
+				clothCorner(pose, buffer, shape, lift, x0, z1, color, light, overlay);
+				clothCorner(pose, buffer, shape, lift, x1, z1, color, light, overlay);
+				clothCorner(pose, buffer, shape, lift, x1, z0, color, light, overlay);
 			}
 		}
 	}
 
-	private static void clothCorner(PoseStack.Pose pose, VertexConsumer buffer, HammockShape shape, float x, float z, int color, int light, int overlay) {
+	private static void clothCorner(PoseStack.Pose pose, VertexConsumer buffer, HammockShape shape, float lift, float x, float z, int color, int light, int overlay) {
 		float slopeX = (height(shape, x + 0.05F, z) - height(shape, x - 0.05F, z)) / 0.1F;
 		float slopeZ = (height(shape, x, z + 0.05F) - height(shape, x, z - 0.05F)) / 0.1F;
 		float size = Mth.sqrt(slopeX * slopeX + slopeZ * slopeZ + 1.0F);
-		corner(pose, buffer, x, height(shape, x, z), z, CLOTH_LONG / 2.0F + z * DOTS, (x / HALF + 1.0F) / 2.0F * CLOTH_WIDE, color, light, overlay,
+		corner(pose, buffer, x, height(shape, x, z) + lift, z, CLOTH_LONG / 2.0F + z * DOTS, (x / HALF + 1.0F) / 2.0F * CLOTH_WIDE, color, light, overlay,
 				-slopeX / size, 1.0F / size, -slopeZ / size);
 	}
 

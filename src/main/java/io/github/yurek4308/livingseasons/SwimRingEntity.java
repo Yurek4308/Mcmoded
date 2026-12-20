@@ -213,7 +213,7 @@ public final class SwimRingEntity extends Entity {
 	/** The hip hangs in the hole. */
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
-		return new Vec3(0.0, 0.2, 0.0);
+		return new Vec3(0.0, 0.27, 0.0);
 	}
 
 	@Override

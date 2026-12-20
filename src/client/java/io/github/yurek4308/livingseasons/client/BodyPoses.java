@@ -23,7 +23,7 @@ public final class BodyPoses {
 	private static final float HIP = 0.704F;
 	/** The game moves sleepers this much further than from their feet to their eyes. */
 	private static final float BED_SHIFT = 0.1F;
-	private static final float LEANING = 0.48F;
+	private static final float LEANING = 0.32F;
 	/** Blocks per tick from which on somebody who falls and sneaks curls up. */
 	private static final double CURLING = 0.36;
 
@@ -103,9 +103,8 @@ public final class BodyPoses {
 		model.leftLeg.zRot = -0.03F;
 		model.rightLeg.xRot = -bend - 0.2F;
 		model.rightLeg.zRot = -0.17F;
-		model.rightArm.xRot = -2.8F;
-		model.rightArm.zRot = -0.3F;
-		model.rightArm.yRot = 0.35F;
+		model.rightArm.xRot = -3.35F;
+		model.rightArm.zRot = 0.6F;
 		model.leftArm.xRot = -0.62F;
 		model.leftArm.yRot = 0.6F;
 		if (asleep) {
@@ -134,8 +133,8 @@ public final class BodyPoses {
 		model.leftArm.yRot = 0.0F;
 		model.rightArm.zRot = 0.85F + sway;
 		model.leftArm.zRot = -0.85F + sway;
-		model.rightLeg.xRot = -1.5F + sway;
-		model.leftLeg.xRot = -1.5F - sway;
+		model.rightLeg.xRot = -1.43F + sway;
+		model.leftLeg.xRot = -1.43F - sway;
 		model.rightLeg.yRot = 0.3F;
 		model.leftLeg.yRot = -0.3F;
 		model.head.xRot += LEANING * 0.8F * Mth.cos(model.head.yRot);
