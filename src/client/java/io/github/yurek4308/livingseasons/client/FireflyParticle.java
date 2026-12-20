@@ -41,7 +41,7 @@ final class FireflyParticle extends TextureSheetParticle {
 		startZ = z;
 		rhythm = 0.055F + random.nextFloat() * 0.05F;
 		beat = random.nextFloat() * Mth.TWO_PI;
-		fullSize = inJar ? 0.06F + random.nextFloat() * 0.02F : 0.20F + random.nextFloat() * 0.09F;
+		fullSize = inJar ? 0.06F + random.nextFloat() * 0.02F : (0.16F + random.nextFloat() * 0.08F) * (ShaderSupport.isActive() ? 0.65F : 1.0F);
 		lifetime = inJar ? 50 + random.nextInt(50) : 240 + random.nextInt(360);
 		height = 0.5 + random.nextDouble() * 1.9;
 		ground = Mth.floor(y);
