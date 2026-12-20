@@ -95,6 +95,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			Footprints.render(camera, buffers);
 			WindowPanes.render(client, context.world(), camera, buffers);
 			CanvasView.render(context.world(), camera, buffers);
+			TornadoRenderer.renderAll(context.world(), camera, context.tickCounter().getGameTimeDeltaPartialTick(false), buffers);
 		});
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> SkyRenderer.render(Minecraft.getInstance(), context.world(),
 				context.tickCounter().getGameTimeDeltaPartialTick(false)));

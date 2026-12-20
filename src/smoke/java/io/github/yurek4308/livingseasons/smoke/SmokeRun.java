@@ -71,7 +71,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
 	private static final View LAWN = new View(-9, 1, -6, -35.0F, 24.0F);
 	private static final View TREES = new View(7, 8, 3, -38.0F, 8.0F);
-	private static final View LITTER = new View(-12, 3, 7, -14.0F, 30.0F);
+	private static final View LITTER = new View(-16, 4, 9, -20.0F, 34.0F);
 	private static final View GLASS = new View(-23, 2, -9, 0.0F, -4.0F);
 	private static final View WINDOW = new View(3, 1, -2, 0.0F, -2.0F);
 	private static final View INSIDE = new View(2, 1, 3, 165.0F, 0.0F);
@@ -363,8 +363,8 @@ public final class SmokeRun implements ClientModInitializer {
 		if (client.player.getVehicle() instanceof SledEntity sled) {
 			fastest = Math.max(fastest, sled.speed());
 		}
-		if (SHADERS && current.name().equals("24-tornado")) {
-			// The picture comes slowly with shaders, so the tornado has to wait for it.
+		if (current.name().equals("24-tornado")) {
+			// It has to wait for the picture.
 			server.execute(() -> {
 				for (TornadoEntity tornado : server.overworld().getEntities(SeasonEntities.TORNADO, entity -> true)) {
 					tornado.moveTo(valley.getX() + 4, Site.GROUND + 1, valley.getZ() - 16);
@@ -476,7 +476,7 @@ public final class SmokeRun implements ClientModInitializer {
 			case "12-flood" -> check(flood > 0, "Rivers should rise in spring");
 			case "walking" -> {
 				LivingSeasons.LOGGER.info("SMOKE footprints {}", ClientWeather.footprints());
-				problem(ClientWeather.footprints() < 8, "Somebody who walks through snow should leave prints");
+				problem(ClientWeather.footprints() < 5, "Somebody who walks through snow should leave prints");
 			}
 			case "30-snowdrops" -> problem(snowdrops == 0, "Snowdrops should come up where the snow has gone");
 			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");

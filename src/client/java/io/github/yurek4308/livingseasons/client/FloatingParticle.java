@@ -16,7 +16,7 @@ final class FloatingParticle extends TextureSheetParticle {
 	/** How a kind of particle looks and moves. */
 	enum Kind {
 		FLUFF(0.05F, 0.05F, 260, -0.006F, 0.5F, 0.85F),
-		GOSSAMER(0.16F, 0.12F, 420, -0.002F, 0.4F, 0.75F),
+		GOSSAMER(0.12F, 0.08F, 420, -0.002F, 0.4F, 0.45F),
 		PETAL(0.06F, 0.04F, 200, -0.028F, 0.8F, 1.0F),
 		BREATH(0.05F, 0.02F, 24, 0.004F, 0.15F, 0.30F),
 		SAND(0.04F, 0.05F, 40, -0.02F, 1.0F, 0.9F);
