@@ -12,7 +12,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -55,9 +54,8 @@ final class EclipseSky {
 	static void tick(Minecraft client, ClientLevel level) {
 		SunPath.tick();
 		boolean total = Eclipse.covered(level, 0.0F) >= 1.0F;
-		if (total && !hushed && SeasonConfig.get().weatherSounds) {
-			client.getSoundManager().play(new SimpleSoundInstance(SeasonSounds.ECLIPSE, SoundSource.AMBIENT,
-					0.7F * (float) SeasonConfig.get().weatherVolume, 1.0F, level.getRandom(), client.player.blockPosition()));
+		if (total && !hushed) {
+			Wonders.play(client, SeasonSounds.ECLIPSE, SoundSource.AMBIENT, 0.7F, 1.0F);
 		}
 		hushed = total;
 	}

@@ -76,6 +76,7 @@ public final class Setting {
 		number(Page.WONDERS, true, "rareEvents", 0, 5, 0.25);
 		toggle(Page.WONDERS, true, "eclipses");
 		toggle(Page.WONDERS, true, "eclipseMonsters");
+		toggle(Page.WONDERS, true, "meteorites");
 	}
 
 	public final Page page;

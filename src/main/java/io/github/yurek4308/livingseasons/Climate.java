@@ -279,7 +279,7 @@ public final class Climate {
 
 	/** A torch or a lantern in the hand warms a little, a campfire or a bucket of lava a little more. */
 	public static int carriedWarmth(LivingEntity holder) {
-		int warmth = 0;
+		int warmth = WonderBlocks.hasEmber(holder) ? 2 : 0;
 		for (ItemStack stack : holder.getHandSlots()) {
 			float heat = stack.is(Items.LAVA_BUCKET) ? 14.0F
 					: stack.getItem() instanceof BlockItem item ? heatOf(item.getBlock().defaultBlockState()) : 0.0F;

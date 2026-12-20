@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "heat=1": [
+      {
+        "model": "livingseasons:block/hot_meteorite_1"
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_1",
+        "y": 270
+      }
+    ],
+    "heat=2": [
+      {
+        "model": "livingseasons:block/hot_meteorite_2"
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_2",
+        "y": 270
+      }
+    ],
+    "heat=3": [
+      {
+        "model": "livingseasons:block/hot_meteorite_3"
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_3",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_3",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/hot_meteorite_3",
+        "y": 270
+      }
+    ]
+  }
+}

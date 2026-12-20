@@ -406,6 +406,8 @@
   "livingseasons.setting.rareEvents.about": "Як часто бувають затемнення, метеорити й таке інше. 1 — раз на кілька ігрових тижнів, 0 — ніколи.",
   "livingseasons.setting.eclipses": "Сонячні затемнення",
   "livingseasons.setting.eclipses.about": "Часом опівдні місяць закриває сонце.",
+  "livingseasons.setting.meteorites": "Метеорити",
+  "livingseasons.setting.meteorites.about": "Вечорами з неба падає каміння — далеко від усього, що хтось збудував.",
   "livingseasons.setting.eclipseMonsters": "Чудовиська в затемнення",
   "livingseasons.setting.eclipseMonsters.about": "Щойно сонце гасне, вилазять чудовиська.",
   "livingseasons.subtitle.event.eclipse": "Сонце гасне",
@@ -425,5 +427,16 @@
   "livingseasons.command.event.no_eclipse": "Для затемнення потрібне сонце. Спершу напиши /time set noon",
   "livingseasons.command.event.eclipse_clouds": "За хмарами його ніхто не побачить. Спершу напиши /season weather clear",
   "livingseasons.command.event.stop": "Уже минає.",
-  "livingseasons.command.event.nothing": "Нічого такого зараз немає."
+  "livingseasons.command.event.nothing": "Нічого такого зараз немає.",
+  "block.livingseasons.meteorite": "Метеорит",
+  "block.livingseasons.hot_meteorite": "Розпечений метеорит",
+  "block.livingseasons.meteoric_ore": "Метеоритна руда",
+  "item.livingseasons.meteoric_iron": "Метеоритне залізо",
+  "item.livingseasons.ember_stone": "Жар-камінь",
+  "item.livingseasons.ember_stone.about": "Ніколи не холоне. Гріє тебе просто з торби.",
+  "livingseasons.message.meteor.falls": "Небом летить вогняна куля!",
+  "livingseasons.message.meteor.landed": "Метеорит упав, шукай його в напрямку на %s. Іди на дим!",
+  "livingseasons.command.event.meteor": "Уже летить. Дивись у небо!",
+  "livingseasons.command.event.meteor_burns": "Дикої місцини поруч немає, тож він згорить у небі.",
+  "livingseasons.command.event.overworld": "Таке буває лише у звичайному світі."
 }

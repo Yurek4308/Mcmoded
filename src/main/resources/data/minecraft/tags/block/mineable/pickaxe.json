@@ -6,6 +6,9 @@
     "livingseasons:firefly_jar",
     "livingseasons:amber_firefly_jar",
     "livingseasons:blue_firefly_jar",
-    "livingseasons:glowworm_jar"
+    "livingseasons:glowworm_jar",
+    "livingseasons:meteorite",
+    "livingseasons:hot_meteorite",
+    "livingseasons:meteoric_ore"
   ]
 }

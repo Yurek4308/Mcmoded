@@ -172,6 +172,7 @@ public final class SeasonTests implements FabricGameTest {
 		iciclesGrowAndFall(helper, level);
 		settingsTravel(helper, level);
 		WorldTests.theSunGoesDarkAndComesBack(helper, level);
+		WorldTests.meteoritesSpareWhatIsBuilt(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -233,7 +234,7 @@ public final class SeasonTests implements FabricGameTest {
 	}
 
 	/** Open ground away from the test area, which the game surrounds with high barriers. */
-	private static BlockPos openGround(GameTestHelper helper, ServerLevel level, int distance) {
+	static BlockPos openGround(GameTestHelper helper, ServerLevel level, int distance) {
 		BlockPos corner = helper.absolutePos(BlockPos.ZERO).offset(distance, 0, 0);
 		for (int x = -1; x <= 3; x++) {
 			for (int z = -1; z <= 3; z++) {

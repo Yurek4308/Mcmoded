@@ -1,10 +1,13 @@
 package io.github.yurek4308.livingseasons;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 /** The parts of /season that call rare events and the storms of the Nether and the End. */
 final class WonderCommand {
@@ -13,10 +16,11 @@ final class WonderCommand {
 	private WonderCommand() {
 	}
 
-	/** /season event eclipse|stop */
+	/** /season event eclipse|meteor|stop */
 	static LiteralArgumentBuilder<CommandSourceStack> event() {
 		return Commands.literal("event").requires(source -> source.hasPermission(OPERATOR))
 				.then(Commands.literal("eclipse").executes(context -> eclipse(context.getSource())))
+				.then(Commands.literal("meteor").executes(context -> meteor(context.getSource())))
 				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.ECLIPSE)));
 	}
 
@@ -30,6 +34,14 @@ final class WonderCommand {
 			return tell(source, "eclipse");
 		}
 		return fail(source, "eclipse_clouds");
+	}
+
+	private static int meteor(CommandSourceStack source) throws CommandSyntaxException {
+		ServerPlayer witness = source.getPlayerOrException();
+		if (witness.level().dimension() != Level.OVERWORLD) {
+			return fail(source, "overworld");
+		}
+		return tell(source, Meteors.fall(witness.serverLevel(), witness) ? "meteor" : "meteor_burns");
 	}
 
 	private static int stop(CommandSourceStack source, Happening happening) {

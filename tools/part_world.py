@@ -1,5 +1,10 @@
 """Rare events of the overworld, and the seasons of the Nether and the End."""
 import json
+import math
+import os
+import random
+
+from PIL import Image
 
 SOUNDS = {
     # event: (file, how many, how far, English, Ukrainian)
@@ -21,6 +26,7 @@ def settings(k):
     for name, (a, b, c, d) in {
         "rareEvents": ("Rare Events", "Рідкісні події", "How often eclipses, meteorites and the like come. 1 is every few weeks of the game, 0 is never.", "Як часто бувають затемнення, метеорити й таке інше. 1 — раз на кілька ігрових тижнів, 0 — ніколи."),
         "eclipses": ("Solar Eclipses", "Сонячні затемнення", "Now and then the moon covers the sun at noon.", "Часом опівдні місяць закриває сонце."),
+        "meteorites": ("Meteorites", "Метеорити", "Rocks fall from the evening sky, far from anything that somebody has built.", "Вечорами з неба падає каміння — далеко від усього, що хтось збудував."),
         "eclipseMonsters": ("Monsters in an Eclipse", "Чудовиська в затемнення", "Monsters come out when the sun goes dark.", "Щойно сонце гасне, вилазять чудовиська."),
     }.items():
         k.both("livingseasons.setting." + name, a, b)
@@ -48,7 +54,164 @@ def eclipse(k):
     k.both("livingseasons.command.event.nothing", "Nothing like that is going on.", "Нічого такого зараз немає.")
 
 
+def add_tag(k, path, values):
+    """Adds to a tag that another part may have written already."""
+    known = json.load(open(k.R + path, encoding='utf-8'))["values"] if os.path.exists(k.R + path) else []
+    k.w(path, k.tag(known + [v for v in values if v not in known]))
+
+
+def noise(seed, smooth=1):
+    """16 x 16 values from 0 to 1 that fit together at the edges."""
+    r = random.Random(seed)
+    a = [[r.random() for _ in range(16)] for _ in range(16)]
+    for _ in range(smooth):
+        a = [[(2 * a[y][x] + a[y][x - 1] + a[y][(x + 1) % 16] + a[y - 1][x] + a[(y + 1) % 16][x]) / 6 for x in range(16)] for y in range(16)]
+    low, high = min(map(min, a)), max(map(max, a))
+    return [[(v - low) / (high - low) for v in row] for row in a]
+
+
+def ramp(colors, value):
+    return colors[max(0, min(len(colors) - 1, int(value * len(colors))))]
+
+
+ROCK = [0x17151A, 0x211E24, 0x2B272E, 0x353038, 0x423C44, 0x514A51]
+
+
+def rock(seed):
+    """Dark stone with the thumb marks that melting leaves on a meteorite."""
+    a = noise(seed, 2)
+    im = [[0.25 + 0.5 * a[y][x] for x in range(16)] for y in range(16)]
+    for cx, cy, r in ((3, 3, 2.6), (10, 2, 2.0), (13, 8, 2.7), (6, 9, 3.0), (2, 13, 2.0), (11, 14, 2.4)):
+        for y in range(16):
+            for x in range(16):
+                dx, dy = (x - cx + 8) % 16 - 8, (y - cy + 8) % 16 - 8
+                d = math.hypot(dx, dy)
+                if d < r:
+                    im[y][x] -= 0.32 * (1 - d / r) + (0.10 if dy < 0 else -0.06)
+                elif d < r + 1 and dy > 0:
+                    im[y][x] += 0.18
+    return [[0.45 + 1.5 * (v - 0.42) for v in row] for row in im]
+
+
+def picture(k, name, at, size=16):
+    im = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    for y in range(size):
+        for x in range(size):
+            c = at(x, y)
+            if c is not None:
+                im.putpixel((x, y), c if isinstance(c, tuple) else k.hx(c))
+    path = k.TX + name + '.png'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im.save(path)
+    return im
+
+
+def cracks(seed):
+    """Thin lines that wander over the block and join at its edges."""
+    r = random.Random(seed)
+    heat = [[0.0] * 16 for _ in range(16)]
+    for x, y, dx, dy in ((2, 0, 0.35, 1), (11, 0, -0.45, 1), (0, 6, 1, 0.3), (0, 12, 1, -0.35)):
+        px, py = float(x), float(y)
+        for _ in range(17):
+            heat[int(py) % 16][int(px) % 16] = 1.0
+            px += dx + r.uniform(-0.6, 0.6) * (dx == 0.35 or dx == -0.45)
+            py += dy + r.uniform(-0.6, 0.6) * (dy == 0.3 or dy == -0.35)
+    near = [[max(heat[y][x], 0.5 * max(heat[y][x - 1], heat[y][(x + 1) % 16], heat[y - 1][x], heat[(y + 1) % 16][x])) for x in range(16)] for y in range(16)]
+    return near
+
+
+def simple_block(k, name, model=True):
+    if model:
+        k.w(k.M + f'block/{name}.json', {"parent": "minecraft:block/cube_all", "textures": {"all": k.B + name}})
+        k.w(k.A + f'blockstates/{name}.json', {"variants": {"": {"model": k.B + name}}})
+        k.w(k.M + f'item/{name}.json', {"parent": k.B + name})
+
+
+def meteorite(k):
+    stone = rock(41)
+    picture(k, 'block/meteorite', lambda x, y: ramp(ROCK, stone[y][x]))
+    lines = cracks(5)
+    glow = {1: [0x3A1A18, 0x6E2416, 0x9C3414], 2: [0x6E2416, 0xC4481A, 0xF08024], 3: [0xA83A14, 0xF58A28, 0xFFE07A]}
+    for heat in (1, 2, 3):
+        def hot(x, y):
+            h = lines[y][x] + (0.28 * (heat - 1) * stone[y][x] if heat > 1 else 0)
+            if h >= 0.95:
+                return glow[heat][2 if stone[y][x] > 0.22 else 1]
+            if h >= 0.45:
+                return glow[heat][1 if h > 0.62 else 0]
+            base = ramp(ROCK, stone[y][x])
+            return tuple(min(255, (base >> s & 255) + add * (heat - 1)) for s, add in ((16, 22), (8, 5), (0, 0))) + (255,)
+        picture(k, f'block/hot_meteorite_{heat}', hot)
+        k.w(k.M + f'block/hot_meteorite_{heat}.json', {"parent": "minecraft:block/cube_all", "textures": {"all": k.B + f'hot_meteorite_{heat}'}})
+    k.w(k.A + 'blockstates/hot_meteorite.json', {"variants": {f"heat={h}": [{"model": k.B + f'hot_meteorite_{h}', **({"y": y} if y else {})} for y in (0, 90, 180, 270)] for h in (1, 2, 3)}})
+    metal = {'a': 0x6E7C92, 'b': 0x9FB0C6, 'c': 0xD6E4F2, 'd': 0x4A5468, 'g': 0xE8C05A}
+    spots = {}
+    for ox, oy, rows in ((1, 2, (".bb.", "bcba", "abad", ".dd.")), (9, 1, ("bb.", "cbad", ".dd.")), (6, 7, (".bcb.", "bcbad", "ababd", ".ddd.")), (1, 11, ("bb.", "cbd", ".dd")), (11, 11, (".bb.", "bcad", "addd")), (12, 6, ("g", "g"))):
+        for y, row in enumerate(rows):
+            for x, c in enumerate(row):
+                if c != '.':
+                    spots[ox + x, oy + y] = metal[c]
+    picture(k, 'block/meteoric_ore', lambda x, y: spots.get((x, y), ramp(ROCK, stone[y][x])))
+    simple_block(k, 'meteorite')
+    simple_block(k, 'meteoric_ore')
+    k.pixels(["................", "................", "......oooo......", "....oobccboo....", "...obcccbbaao...", "...obccbbaaddo..", "..obccbbaadbado.", "..obcbbaddbbaao.",
+              "..oabbaadbcbado.", "..oaaaddabbaado.", "...oadabaaaddo..", "...ooddaaadddo..", ".....ooddddoo...", ".......oooo.....", "................", "................"],
+             {'o': 0x252A38, 'a': 0x6E7C92, 'b': 0x9FB0C6, 'c': 0xDCE9F5, 'd': 0x4A5468}).save(k.TX + 'item/meteoric_iron.png')
+    k.pixels(["................", "................", ".....oooooo.....", "....oaabbbao....", "...oabccrbbao...", "..oabcryyrcbao..", "..oabryhhyrbao..", "..obcryhwhyrbo..",
+              "..obbryhhyrcbo..", "..oabcryyrcbao..", "..oaabcrrcbbao..", "...oaabbbbaao...", "....oaaaaaao....", ".....oooooo.....", "................", "................"],
+             {'o': 0x1A171D, 'a': 0x38323C, 'b': 0x57505A, 'c': 0x7A4A3C, 'r': 0xC4401A, 'y': 0xF58A28, 'h': 0xFFC85A, 'w': 0xFFF6C8}).save(k.TX + 'item/ember_stone.png')
+    k.item('meteoric_iron')
+    k.item('ember_stone')
+    k.w(k.D + 'loot_table/blocks/meteorite.json', k.one("livingseasons:meteorite"))
+    k.w(k.D + 'loot_table/blocks/hot_meteorite.json', k.one("livingseasons:meteorite"))
+    silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+    def drop(item, low, high, chance=1.0, fortune=False):
+        functions = [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}]
+        if fortune:
+            functions.append({"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:uniform_bonus_count", "parameters": {"bonusMultiplier": 1}})
+        return {"rolls": 1, "entries": [{"type": "minecraft:item", "name": item, "functions": functions}],
+                "conditions": [{"condition": "minecraft:inverted", "term": silk}] + ([{"condition": "minecraft:random_chance", "chance": chance}] if chance < 1 else [])}
+    k.w(k.D + 'loot_table/blocks/meteoric_ore.json', {"type": "minecraft:block", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "livingseasons:meteoric_ore"}], "conditions": [silk]},
+        drop("livingseasons:meteoric_iron", 1, 1), drop("minecraft:raw_iron", 2, 4, fortune=True), drop("minecraft:raw_gold", 1, 2, 0.4), drop("minecraft:diamond", 1, 1, 0.08)]})
+    k.recipe("ember_stone", [" M ", "MBM"], {"M": "livingseasons:meteoric_iron", "B": "minecraft:blaze_powder"}, "livingseasons:meteoric_iron")
+    ours = ["livingseasons:meteorite", "livingseasons:hot_meteorite", "livingseasons:meteoric_ore"]
+    add_tag(k, k.T + 'mineable/pickaxe.json', ours)
+    add_tag(k, k.T + 'needs_iron_tool.json', ["livingseasons:meteoric_ore"])
+    add_tag(k, k.T + 'needs_stone_tool.json', ours[:2])
+    add_tag(k, k.TB + 'heat/medium.json', ["livingseasons:hot_meteorite"])
+    add_tag(k, 'data/c/tags/block/ores.json', ["livingseasons:meteoric_ore"])
+    k.w(k.TB + 'wild/ground.json', k.loose(["#minecraft:dirt", "#minecraft:sand", "#minecraft:base_stone_overworld", "#minecraft:badlands_terracotta", "#minecraft:coal_ores", "#minecraft:iron_ores", "#minecraft:copper_ores",
+        "minecraft:gravel", "minecraft:clay", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:calcite", "minecraft:snow_block", "minecraft:powder_snow", "minecraft:dripstone_block", "livingseasons:scorched_earth"], ["#c:ores"]))
+    k.w(k.TB + 'wild/growth.json', k.tag(["#minecraft:flowers", "#minecraft:saplings", "#minecraft:replaceable_by_trees", "#minecraft:snow", "minecraft:sweet_berry_bush", "minecraft:cactus", "minecraft:sugar_cane", "minecraft:bamboo", "minecraft:moss_carpet",
+        "minecraft:brown_mushroom_block", "minecraft:red_mushroom_block", "minecraft:mushroom_stem", "minecraft:bee_nest", "minecraft:vine", "minecraft:glow_lichen", "minecraft:hanging_roots", "minecraft:lily_pad", "minecraft:seagrass",
+        "minecraft:tall_seagrass", "minecraft:kelp", "minecraft:kelp_plant", "livingseasons:leaf_pile", "livingseasons:hailstones", "livingseasons:mud_puddle", "livingseasons:low_snow"]))
+    k.both("block.livingseasons.meteorite", "Meteorite", "Метеорит")
+    k.both("block.livingseasons.hot_meteorite", "Glowing Meteorite", "Розпечений метеорит")
+    k.both("block.livingseasons.meteoric_ore", "Meteoric Ore", "Метеоритна руда")
+    k.both("item.livingseasons.meteoric_iron", "Meteoric Iron", "Метеоритне залізо")
+    k.both("item.livingseasons.ember_stone", "Ember Stone", "Жар-камінь")
+    k.both("item.livingseasons.ember_stone.about", "Never cools down. Keeps you warm from inside your bag.", "Ніколи не холоне. Гріє тебе просто з торби.")
+    k.both("livingseasons.message.meteor.falls", "A fireball crosses the sky!", "Небом летить вогняна куля!")
+    k.both("livingseasons.message.meteor.landed", "A meteorite has come down in the %s. Follow the smoke!", "Метеорит упав, шукай його в напрямку на %s. Іди на дим!")
+    k.both("livingseasons.command.event.meteor", "It is on its way. Watch the sky!", "Уже летить. Дивись у небо!")
+    k.both("livingseasons.command.event.meteor_burns", "There is no wild place for it nearby, so it burns up in the air.", "Дикої місцини поруч немає, тож він згорить у небі.")
+    k.both("livingseasons.command.event.overworld", "This only happens in the overworld.", "Таке буває лише у звичайному світі.")
+
+
+def sheet(k, names, path):
+    """All of the textures side by side, to look at them."""
+    out = Image.new('RGB', (8 * 136, (len(names) + 7) // 8 * 136), (112, 130, 108))
+    for i, name in enumerate(names):
+        im = Image.open(k.TX + name + '.png').convert('RGBA')
+        im = im.crop((0, 0, im.width, im.width)).resize((128, 128), Image.NEAREST)
+        out.paste(im, (i % 8 * 136 + 4, i // 8 * 136 + 4), im)
+    out.save(path)
+
+
 def build(k):
     settings(k)
     sounds(k)
     eclipse(k)
+    meteorite(k)
+    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone'], '/tmp/world.png')

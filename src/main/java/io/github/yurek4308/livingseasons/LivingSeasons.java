@@ -55,6 +55,7 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonSounds.init();
 		SeasonBlocks.init();
 		SeasonItems.init();
+		WonderBlocks.init();
 		SeasonEntities.init();
 		WardrobeMenu.init();
 		Wardrobe.init();

@@ -27,13 +27,16 @@ public final class Happenings {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tell(handler.player));
 		ServerTickEvents.END_SERVER_TICK.register(Happenings::tick);
 		Eclipse.init();
+		Meteors.init();
 	}
 
 	private static void tick(MinecraftServer server) {
 		if (!server.tickRateManager().runsNormally() || !SeasonClock.isRunning()) {
 			return;
 		}
-		Eclipse.tick(server.overworld(), HappeningData.get(server.overworld()));
+		ServerLevel overworld = server.overworld();
+		Eclipse.tick(overworld, HappeningData.get(overworld));
+		Meteors.tick(overworld, HappeningData.get(overworld));
 	}
 
 	/** Back to a world where nothing happens. */

@@ -70,6 +70,8 @@ public final class SeasonConfig {
 	public boolean eclipses = true;
 	/** Monsters come out in the darkness of an eclipse. */
 	public boolean eclipseMonsters = false;
+	/** Rocks fall from the evening sky, far from anything that somebody has built. */
+	public boolean meteorites = true;
 	/** Tornadoes, the rarest and worst weather. */
 	public boolean tornadoes = true;
 	/** Drops, dust, frost, snow and leaves on windows. */

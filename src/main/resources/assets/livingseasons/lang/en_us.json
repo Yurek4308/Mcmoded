@@ -406,6 +406,8 @@
   "livingseasons.setting.rareEvents.about": "How often eclipses, meteorites and the like come. 1 is every few weeks of the game, 0 is never.",
   "livingseasons.setting.eclipses": "Solar Eclipses",
   "livingseasons.setting.eclipses.about": "Now and then the moon covers the sun at noon.",
+  "livingseasons.setting.meteorites": "Meteorites",
+  "livingseasons.setting.meteorites.about": "Rocks fall from the evening sky, far from anything that somebody has built.",
   "livingseasons.setting.eclipseMonsters": "Monsters in an Eclipse",
   "livingseasons.setting.eclipseMonsters.about": "Monsters come out when the sun goes dark.",
   "livingseasons.subtitle.event.eclipse": "The sun goes dark",
@@ -425,5 +427,16 @@
   "livingseasons.command.event.no_eclipse": "An eclipse needs the sun. Try /time set noon first.",
   "livingseasons.command.event.eclipse_clouds": "Nobody would see it behind the clouds. Try /season weather clear first.",
   "livingseasons.command.event.stop": "It is coming to an end.",
-  "livingseasons.command.event.nothing": "Nothing like that is going on."
+  "livingseasons.command.event.nothing": "Nothing like that is going on.",
+  "block.livingseasons.meteorite": "Meteorite",
+  "block.livingseasons.hot_meteorite": "Glowing Meteorite",
+  "block.livingseasons.meteoric_ore": "Meteoric Ore",
+  "item.livingseasons.meteoric_iron": "Meteoric Iron",
+  "item.livingseasons.ember_stone": "Ember Stone",
+  "item.livingseasons.ember_stone.about": "Never cools down. Keeps you warm from inside your bag.",
+  "livingseasons.message.meteor.falls": "A fireball crosses the sky!",
+  "livingseasons.message.meteor.landed": "A meteorite has come down in the %s. Follow the smoke!",
+  "livingseasons.command.event.meteor": "It is on its way. Watch the sky!",
+  "livingseasons.command.event.meteor_burns": "There is no wild place for it nearby, so it burns up in the air.",
+  "livingseasons.command.event.overworld": "This only happens in the overworld."
 }
