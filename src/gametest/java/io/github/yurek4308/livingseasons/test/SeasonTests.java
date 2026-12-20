@@ -10,9 +10,11 @@ import io.github.yurek4308.livingseasons.LeafKind;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.Mud;
 import io.github.yurek4308.livingseasons.Paintings;
+import io.github.yurek4308.livingseasons.Phase;
 import io.github.yurek4308.livingseasons.RiverIceBlock;
 import io.github.yurek4308.livingseasons.RoofSnowBlock;
 import io.github.yurek4308.livingseasons.Roofs;
+import io.github.yurek4308.livingseasons.Sandstorm;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonData;
@@ -115,6 +117,7 @@ public final class SeasonTests implements FabricGameTest {
 		sledRunsDownhill(helper, level);
 		windowsAreFound(helper, level);
 		drawingsStayUntilTheWeatherTakesThem(helper, level);
+		seasonsHaveParts(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -614,6 +617,25 @@ public final class SeasonTests implements FabricGameTest {
 		helper.assertTrue(data.weather() != Weather.BLIZZARD, "the weather should fit the season");
 		helper.assertTrue(LeafKind.of(Blocks.BIRCH_LEAVES) == LeafKind.YELLOW && LeafKind.of(OtherMod.MAPLE_LEAVES) == LeafKind.RED,
 				"trees should know the colour of their leaves");
+	}
+
+	private static void seasonsHaveParts(GameTestHelper helper, ServerLevel level) {
+		float before = -1.0F;
+		for (Phase phase : Phase.values()) {
+			helper.assertTrue(phase.begins() > before, phase + " should come after the phase before it");
+			helper.assertTrue(Phase.at(phase.begins() + 0.01F) == phase, phase + " should be found by its time");
+			before = phase.begins();
+		}
+		clear(helper, Blocks.GRASS_BLOCK);
+		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
+		LivingSeasons.changeYear(level.getServer(), 3.83F);
+		helper.assertFalse(SeasonClock.isCold(level.getBiome(here).value(), here), "the thaw should interrupt the frost");
+		LivingSeasons.changeYear(level.getServer(), 3.97F);
+		helper.assertTrue(SeasonClock.isCold(level.getBiome(here).value(), here), "the frost should come back after the thaw");
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		SeasonClock.setWeather(Weather.SANDSTORM, 1.0F, Direction.EAST, 1.0F);
+		boolean dusty = Sandstorm.isDusty(level.getBiome(here));
+		helper.assertTrue(Sandstorm.strengthAt(level, here) > 0.0F == dusty, "sandstorms should stay in the desert");
 	}
 
 	private static void windowsAreFound(GameTestHelper helper, ServerLevel level) {

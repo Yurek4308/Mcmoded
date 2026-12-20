@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -47,6 +48,7 @@ final class Site {
 				center.getX() + 44, GROUND + 30, center.getZ() - 10);
 		// The bank is broken by grass, so that the flood finds its way to the farm.
 		house(level, center);
+		chimney(level, center);
 		pavilion(level, center.offset(-10, 0, 6));
 		glassWall(level, center.offset(-22, 0, -4));
 		for (int x = 9; x <= 17; x++) {
@@ -117,6 +119,51 @@ final class Site {
 			}
 		}
 		level.setBlock(new BlockPos(center.getX(), GROUND + 7, center.getZ()), Blocks.SPRUCE_SLAB.defaultBlockState(), FLAGS);
+	}
+
+	/** A stove with a brick shaft through the roof. */
+	private static void chimney(ServerLevel level, BlockPos center) {
+		BlockPos stove = new BlockPos(center.getX() + 3, GROUND + 1, center.getZ() + 5);
+		level.setBlock(stove, Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.NORTH)
+				.setValue(AbstractFurnaceBlock.LIT, true), FLAGS);
+		for (int y = 1; y <= 9; y++) {
+			level.setBlock(stove.above(y), Blocks.AIR.defaultBlockState(), FLAGS);
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				level.setBlock(stove.above(y).relative(side), Blocks.BRICKS.defaultBlockState(), FLAGS);
+			}
+		}
+	}
+
+	/** A hut in the desert. */
+	static void buildDesert(ServerLevel level, BlockPos center) {
+		command(level.getServer(), "forceload add %d %d %d %d", center.getX() - 40, center.getZ() - 40, center.getX() + 40, center.getZ() + 40);
+		for (int x = -38; x <= 38; x++) {
+			for (int z = -38; z <= 38; z++) {
+				int height = GROUND + (int) Math.round(1.6 + 1.6 * Math.sin(x * 0.17) * Math.cos(z * 0.13));
+				for (int y = GROUND - 2; y <= GROUND + 26; y++) {
+					BlockState state = y > height ? Blocks.AIR.defaultBlockState() : y < height - 2 ? Blocks.SANDSTONE.defaultBlockState()
+							: Blocks.SAND.defaultBlockState();
+					level.setBlock(new BlockPos(center.getX() + x, y, center.getZ() + z), state, FLAGS);
+				}
+				if ((x * 31 + z * 17) % 97 == 0) {
+					for (int y = 1; y <= 3; y++) {
+						level.setBlock(new BlockPos(center.getX() + x, height + y, center.getZ() + z), Blocks.CACTUS.defaultBlockState(), FLAGS);
+					}
+				}
+			}
+		}
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -3; z <= 3; z++) {
+				for (int y = 2; y <= 7; y++) {
+					boolean wall = Math.abs(x) == 3 || Math.abs(z) == 3 || y == 7;
+					boolean window = y == 5 && x == 0;
+					level.setBlock(new BlockPos(center.getX() + x, GROUND + y, center.getZ() + z),
+							(wall ? window ? Blocks.GLASS : Blocks.CUT_SANDSTONE : Blocks.AIR).defaultBlockState(), FLAGS);
+				}
+			}
+		}
+		command(level.getServer(), "fillbiome %d %d %d %d %d %d minecraft:desert", center.getX() - 38, GROUND - 2, center.getZ() - 38,
+				center.getX() + 38, GROUND + 24, center.getZ() + 38);
 	}
 
 	/** Glass blocks, panes and stained glass side by side in a wooden frame. */

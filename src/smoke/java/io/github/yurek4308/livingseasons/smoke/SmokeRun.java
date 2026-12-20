@@ -75,6 +75,9 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View WINDOW = new View(3, 1, -2, 0.0F, -2.0F);
 	private static final View INSIDE = new View(2, 1, 3, 165.0F, 0.0F);
 	private static final View TRACKS = new View(-19, 5, -2, 0.0F, 48.0F);
+	private static final View DESERT = new View(-10, 5, -336, -28.0F, 8.0F);
+	private static final View SKY = new View(0, 12, -34, 0.0F, -22.0F);
+	private static final View HERD = new View(-19, 3, -3, 0.0F, 24.0F);
 	private static final View WALL = new View(-1, 1, -4, 0.0F, -2.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 	private static final View BURIED = new View(286, 10, 26, -152.0F, 18.0F);
@@ -87,7 +90,7 @@ public final class SmokeRun implements ClientModInitializer {
 	/** Pictures taken with a shader pack. The others would only take time. */
 	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "02-autumn", "02-autumn-trees", "03-leaf-fall", "04-winter", "06-snowy-house",
 			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado", "17-thunderstorm", "25-window-rain", "25-window-rain-close",
-			"26-window-frost", "27-animal-tracks", "28-drawing");
+			"26-window-frost", "27-animal-tracks", "28-drawing", "32-snowy-animals", "31-hoarfrost");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
 
@@ -97,6 +100,7 @@ public final class SmokeRun implements ClientModInitializer {
 				if (!SHADERS) {
 					Site.buildMountain(level, valley.offset(300, 0, 0));
 					Site.buildLake(level, valley.offset(-300, 0, 0));
+					Site.buildDesert(level, valley.offset(0, 0, -320));
 				}
 				year(level, 1.2F);
 			}),
@@ -108,7 +112,12 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("03-window-leaves", 260, GLASS, true, level -> { }),
 			new Scene("03-leaf-fall", 600, HOUSE, true, level -> year(level, 2.8F)),
 			new Scene("03-leaves-on-the-ground", 40, LITTER, true, level -> { }),
+			new Scene("31-hoarfrost", 400, VALLEY, true, level -> {
+				year(level, 2.74F);
+				level.setDayTime(23200L);
+			}),
 			new Scene("winter-at-normal-speed", 200, VALLEY, false, level -> {
+				level.setDayTime(4000L);
 				SeasonConfig.get().changeSpeed = 1.0;
 				year(level, 3.2F);
 			}),
@@ -144,6 +153,7 @@ public final class SmokeRun implements ClientModInitializer {
 					command(level, "summon minecraft:wolf %d %d %d".formatted(valley.getX() - 18 + i, Site.GROUND + 3, valley.getZ() + 3));
 				}
 			}),
+			new Scene("32-snowy-animals", 800, HERD, true, level -> command(level, "season weather snowfall extreme 20")),
 			new Scene("28-drawing", 60, WALL, true, level -> draw(level)),
 			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
 				level.setDayTime(4000L);
@@ -183,6 +193,7 @@ public final class SmokeRun implements ClientModInitializer {
 				SeasonConfig.get().changeSpeed = 10.0;
 				year(level, 0.12F);
 			}),
+			new Scene("30-first-thaw", 400, LAWN, true, level -> { }),
 			new Scene("12-flood", 900, FARM, true, level -> year(level, 0.5F)),
 			new Scene("12-lake-flood", 200, LAKE, true, level -> { }),
 			new Scene("22-mud", 900, HOUSE, true, level -> {
@@ -217,6 +228,7 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("16-hail", 700, HOUSE, true, level -> command(level, "season weather hail extreme 20")),
 			new Scene("16-hailstones", 60, LAWN, true, level -> { }),
 			new Scene("17-thunderstorm", 200, HOUSE, true, level -> command(level, "season weather thunderstorm extreme 20")),
+			new Scene("34-storm-clouds", 900, SKY, true, level -> { }),
 			new Scene("25-window-rain", 60, GLASS, true, level -> { }),
 			new Scene("25-window-rain-close", 40, WINDOW, true, level -> wipe(level)),
 			new Scene("25-window-rain-inside", 40, INSIDE, true, level -> { }),
@@ -226,8 +238,12 @@ public final class SmokeRun implements ClientModInitializer {
 				year(level, 1.85F);
 			}),
 			new Scene("25-window-dust", 80, GLASS, true, level -> command(level, "season windows dust 100")),
-			new Scene("14-grass-fire", 130, VALLEY, true, level ->
-					check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire")),
+			new Scene("34-fair-clouds", 900, SKY, true, level -> command(level, "season weather clear")),
+			new Scene("33-sandstorm", 260, DESERT, true, level -> command(level, "season weather sandstorm severe 10")),
+			new Scene("14-grass-fire", 130, VALLEY, true, level -> {
+				command(level, "season weather clear");
+				check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire");
+			}),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }),
 			new Scene("24-tornado", 200, STORM, true, level -> {
 				year(level, 1.5F);
@@ -395,6 +411,7 @@ public final class SmokeRun implements ClientModInitializer {
 		int flood = 0;
 		int burnt = 0;
 		int mud = 0;
+		int snowdrops = 0;
 		for (BlockPos pos : BlockPos.betweenClosed(valley.offset(-40, 0, -40), valley.offset(40, 16, 40))) {
 			BlockState state = client.level.getBlockState(pos);
 			snow += state.getBlock() instanceof SnowLayerBlock ? 1 : 0;
@@ -403,9 +420,10 @@ public final class SmokeRun implements ClientModInitializer {
 			flood += state.is(SeasonBlocks.FLOOD_WATER) ? 1 : 0;
 			burnt += state.is(SeasonBlocks.SCORCHED_EARTH) ? 1 : 0;
 			mud += state.is(SeasonBlocks.MUD_PUDDLE) ? 1 : 0;
+			snowdrops += state.is(SeasonBlocks.SNOWDROP) ? 1 : 0;
 		}
-		LivingSeasons.LOGGER.info("SMOKE {}: snow {} piles {} bare {} flood {} burnt {} mud {} frozen {} | mod {} us, worst {} us, tick {} ms",
-				current.name(), snow, piles, bare, flood, burnt, mud, client.player.getTicksFrozen(),
+		LivingSeasons.LOGGER.info("SMOKE {}: snow {} piles {} bare {} flood {} burnt {} mud {} snowdrops {} frozen {} | mod {} us, worst {} us, tick {} ms",
+				current.name(), snow, piles, bare, flood, burnt, mud, snowdrops, client.player.getTicksFrozen(),
 				seasonMicros / Math.max(1, seasonSamples), seasonWorstMicros, worstTickMillis);
 		if (current.photo()) {
 			Screenshot.grab(client.gameDirectory, current.name() + ".png", client.getMainRenderTarget(),
