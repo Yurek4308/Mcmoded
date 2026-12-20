@@ -747,8 +747,17 @@ def snow_cover(k):
     tone = np.where(grain > .985, 4, np.where(grain < .02, np.maximum(tone - 1, 0), tone))
     im = opaque(ramp(0xD8E3F0, 0xE4EDF7, 0xF0F6FC, 0xFBFDFF, 0xFFFFFF)[tone])
     thin_places = noise(n, n, 1.0 * k, rng) * .7 + noise(n, n, .5 * k, rng) * .3
-    im[thin_places < np.quantile(thin_places, (read('entity/snow_cover')[..., 3] < 200).mean()), 3] = 150
-    return im
+    im[thin_places < np.quantile(thin_places, (read('entity/snow_cover')[:64, :, 3] < 200).mean()), 3] = 150
+    # Upright sides only have clumps of flakes, each with a lit rim at the top and a thin edge.
+    clumps = noise(n, n, 2.3 * k, rng) * .6 + noise(n, n, 1.0 * k, rng) * .4
+    lowest = np.quantile(clumps, .72)
+    flakes = opaque(ramp(0xD8E3F0, 0xE8F0F8, 0xF6FAFD, 0xFFFFFF)[np.clip(np.round(1.4 + light * 1.6 + (clumps - lowest) * 16), 0, 3).astype(int)])
+    there = clumps > lowest
+    flakes[there & ~np.roll(there, 1, 0), :3] = 255
+    flakes[..., 3] = np.where(there, np.where(clumps > np.quantile(clumps, .79), 245, 185), 0)
+    loose = rng.random((n, n)) > 1 - .012 * 4 / k
+    flakes[loose & ~there] = (255, 255, 255, 215)
+    return np.concatenate([im, flakes])
 
 
 # ---------------------------------------------------------------- the sled

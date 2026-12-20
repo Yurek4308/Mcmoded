@@ -10,6 +10,7 @@ import io.github.yurek4308.livingseasons.Weather;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.VillagerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -179,9 +180,18 @@ public final class SnowCover {
 				// The fleece is drawn on its own, a good bit above the skin.
 				boolean woolly = entity instanceof Sheep sheep && !sheep.isSheared();
 				boolean bare = entity instanceof Slime || ClothesLayer.wearsWinterHat(entity);
+				List<ModelPart> see = model instanceof VillagerModel<?> villager ? brims(villager.root()) : List.of();
+				see.forEach(part -> part.visible = false);
 				cover(poses, buffers, light, amount, woolly ? 1.9F : 0.3F, woolly ? 1.75F : 0.0F, bare ? NO_HEAPS : BROAD, entity.getId(),
 						out -> model.renderToBuffer(poses, out, light, UNHURT, -1));
+				see.forEach(part -> part.visible = true);
 			}
+		}
+
+		/** The hat of a villager and its wide brim are there even when nobody can see them. */
+		private static List<ModelPart> brims(ModelPart root) {
+			ModelPart head = root.hasChild("head") ? root.getChild("head") : root;
+			return head.hasChild("hat") && head.getChild("hat").visible ? List.of(head.getChild("hat")) : List.of();
 		}
 
 		/** The upper layer of a skin is mostly air, so snow lies on the body and is thick enough to bury that layer. */
@@ -216,13 +226,19 @@ public final class SnowCover {
 		}
 	}
 
-	/** Passes a model on and hides everything that faces down or sideways. Flat places are kept for a heap. */
+	/** Passes a model on: covered with snow where it leans towards the sky, with clumps of flakes where it is upright, and bare below. */
 	private static final class Settling implements VertexConsumer {
+		private static final float DOTS = 16.0F;
+		/** The picture is this wide. Its upper half is closed snow, its lower half are flakes. */
+		private static final float WIDE = 64.0F;
+
 		private final VertexConsumer target;
 		private final float amount;
 		private final float upwards;
 		private final boolean heaps;
+		private final float[] quad = new float[12];
 		private int corner;
+		private int face;
 
 		Settling(VertexConsumer target, float amount, float upwards, boolean heaps) {
 			this.target = target;
@@ -236,11 +252,47 @@ public final class SnowCover {
 			if (heaps && ny * upwards > 0.78F) {
 				HEAP.corner(corner, x, y, z, nx, ny, nz);
 			}
+			quad[corner * 3] = x;
+			quad[corner * 3 + 1] = y;
+			quad[corner * 3 + 2] = z;
 			corner = corner + 1 & 3;
-			float up = Mth.clamp((ny * upwards - 0.25F) / 0.45F, 0.0F, 1.0F);
-			float side = Math.abs(ny) < 0.5F ? Math.max(0.0F, amount - 0.3F) * 0.5F : 0.0F;
-			float alpha = Math.min(1.0F, Math.max(up * Math.min(1.0F, amount * 1.8F), side));
-			target.addVertex(x, y, z, Math.round(alpha * 255.0F) << 24 | color & 0xFFFFFF, u, v, overlay, light, nx, ny, nz);
+			if (corner == 0) {
+				side(overlay, light, nx, ny, nz);
+				face++;
+			}
+		}
+
+		private void side(int overlay, int light, float nx, float ny, float nz) {
+			float slope = ny * upwards;
+			float closed = Mth.clamp((slope - 0.25F) / 0.45F, 0.0F, 1.0F) * Math.min(1.0F, amount * 1.8F);
+			boolean flakes = closed <= 0.0F;
+			float sticking = flakes && slope > -0.5F ? Mth.clamp((amount - 0.12F) * 1.3F, 0.0F, 1.0F) : 0.0F;
+			// The picture is laid on by the size of the face, so that a dot of snow is as large as a dot of the skin.
+			float wide = distance(0, 1) * DOTS;
+			float high = Math.min(distance(1, 2) * DOTS, WIDE);
+			float fromU = (face * 23 & 63) / WIDE;
+			float fromV = (flakes ? 0.5F : 0.0F) + (face * 37 % 64) / WIDE * (WIDE - high) / WIDE * 0.5F;
+			float top = -Float.MAX_VALUE;
+			float bottom = Float.MAX_VALUE;
+			for (int i = 0; i < 4; i++) {
+				top = Math.max(top, quad[i * 3 + 1] * upwards);
+				bottom = Math.min(bottom, quad[i * 3 + 1] * upwards);
+			}
+			for (int i = 0; i < 4; i++) {
+				// More of it sticks near the upper edge.
+				float height = top - bottom < 0.01F ? 1.0F : (quad[i * 3 + 1] * upwards - bottom) / (top - bottom);
+				float alpha = flakes ? sticking * Mth.lerp(height, 0.35F, 1.0F) : closed;
+				float u = fromU + (i == 1 || i == 2 ? wide / WIDE : 0.0F);
+				float v = fromV + (i >= 2 ? high / WIDE * 0.5F : 0.0F);
+				target.addVertex(quad[i * 3], quad[i * 3 + 1], quad[i * 3 + 2], Math.round(alpha * 255.0F) << 24 | 0xFFFFFF, u, v, overlay, light, nx, ny, nz);
+			}
+		}
+
+		private float distance(int from, int to) {
+			float dx = quad[from * 3] - quad[to * 3];
+			float dy = quad[from * 3 + 1] - quad[to * 3 + 1];
+			float dz = quad[from * 3 + 2] - quad[to * 3 + 2];
+			return Mth.sqrt(dx * dx + dy * dy + dz * dz);
 		}
 
 		@Override

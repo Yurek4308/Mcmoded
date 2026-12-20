@@ -873,6 +873,7 @@ public final class SeasonTests implements FabricGameTest {
 		clear(helper, Blocks.STONE);
 		long time = level.getDayTime();
 		level.setDayTime(6000L);
+		SeasonClock.setWeather(Weather.CLEAR, 0.0F, Direction.NORTH, 0.0F);
 		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
 		float warm = Climate.feltTemperature(level, here);
 		helper.setBlock(new BlockPos(4, 2, 3), Blocks.BLUE_ICE);

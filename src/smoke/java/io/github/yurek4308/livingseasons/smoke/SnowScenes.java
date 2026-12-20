@@ -22,9 +22,9 @@ final class SnowScenes {
 
 	static List<Extra> all() {
 		return List.of(
-				new Extra("56-snow-herd", 60).at(0, 2, -34, 0.0F, 14.0F).withShaders().start(stage -> {
+				new Extra("56-snow-herd", 60).at(0, 4, -33, 0.0F, 34.0F).withShaders().start(stage -> {
 					stage.year(3.3F);
-					stage.command("time set 3000");
+					stage.command("time set 6500");
 					stage.command("season weather clear");
 					for (int x = -14; x <= 14; x++) {
 						for (int z = -42; z <= -20; z++) {
@@ -37,18 +37,18 @@ final class SnowScenes {
 					}
 					line(stage, HERD, -29, 150);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
-				new Extra("56-snow-herd-begins", 40).at(0, 2, -34, 0.0F, 14.0F).everyTick((client, step) -> cover(client, 0.25F)),
-				new Extra("56-snow-herd-half", 40).at(0, 2, -34, 0.0F, 14.0F).everyTick((client, step) -> cover(client, 0.5F)),
-				new Extra("56-snow-crowd", 60).at(0, 2, -34, 0.0F, 10.0F).withShaders().start(stage -> {
-					stage.command("kill @e[tag=snowy]");
+				new Extra("56-snow-herd-begins", 40).at(0, 4, -33, 0.0F, 34.0F).everyTick((client, step) -> cover(client, 0.25F)),
+				new Extra("56-snow-herd-half", 40).at(0, 4, -33, 0.0F, 34.0F).everyTick((client, step) -> cover(client, 0.5F)),
+				new Extra("56-snow-crowd", 60).at(0, 4, -33, 0.0F, 30.0F).withShaders().start(stage -> {
+					stage.command("tp @e[tag=snowy] 0 -200 0");
 					line(stage, CROWD, -29, 200);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
 				new Extra("56-snow-player", 40).at(0, 2, -34, 180.0F, 8.0F).withShaders().posing().start(stage -> {
-					stage.command("kill @e[tag=snowy]");
+					stage.command("tp @e[tag=snowy] 0 -200 0");
 					stage.player().getInventory().clearContent();
 					stage.player().setGameMode(GameType.CREATIVE);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
-				new Extra("56-snow-player-from-behind", 40).at(0, 2, -34, 180.0F, 25.0F).withShaders().fromBehind()
+				new Extra("56-snow-player-from-behind", 40).at(0, 2, -34, 180.0F, 42.0F).withShaders().fromBehind()
 						.start(stage -> stage.player().setGameMode(GameType.CREATIVE)).everyTick((client, step) -> cover(client, 1.0F)));
 	}
 

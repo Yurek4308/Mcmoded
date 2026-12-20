@@ -706,10 +706,17 @@ S=dict(a=0xFFFFFF,b=0xD8D8D8)
 blob('sand_0',["........","........","..ab....","..bba...","........","....a...","........","........"],S)
 blob('sand_1',["........","..a.....","........","...ab...","....a...",".b......","........","........"],S)
 # snow on backs and heads: dense, with a ragged edge where it thins out
-random.seed(12); im=Image.new('RGBA',(64,64))
+random.seed(12); im=Image.new('RGBA',(64,128),(255,255,255,0))
 for y in range(64):
     for x in range(64):
         t=random.random(); im.putpixel((x,y),((255,255,255) if t<.6 else (240,246,252) if t<.88 else (222,232,244))+((255,) if random.random()<.86 else (150,)))
+# below it, for upright sides: flakes that stick to fur and cloth in clumps
+grid=[[random.random() for _ in range(64)] for _ in range(64)]
+soft=[[sum(grid[(y+b)%64][(x+a)%64]*k for a,b,k in((0,0,3),(1,0,2),(0,1,2),(1,1,1.5),(-1,0,1),(0,-1,1),(2,0,.7),(0,2,.7))) for x in range(64)] for y in range(64)]
+edge=sorted(v for r_ in soft for v in r_)[int(4096*.73)]; core=sorted(v for r_ in soft for v in r_)[int(4096*.83)]
+for y in range(64):
+    for x in range(64):
+        if soft[y][x]>edge: im.putpixel((x,64+y),((255,255,255) if soft[(y-1)%64][x]<=edge else (238,245,252) if random.random()<.7 else (224,234,246))+((245,) if soft[y][x]>core else (170,)))
 im.save(TX+'entity/snow_cover.png')
 # butterflies: one wing each, the body on the left and the head on top
 WING=["..hhhhh.","bhffffhh","bffsffhh","bfffffh.","bffffh..","bffsff..",".hffffh.","..hhhh.."]
