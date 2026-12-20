@@ -19,6 +19,9 @@ public final class SeasonTags {
 	public static final TagKey<Block> WINDOWS = tag("windows");
 	public static final TagKey<Block> NOT_WINDOWS = tag("not_windows");
 
+	/** Trunks that a tap for sap can hang on. */
+	public static final TagKey<Block> SAP_LOGS = tag("sap_logs");
+
 	/** Armour of other mods that keeps its wearer warm. */
 	public static final TagKey<Item> WARM_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("warm_armor"));
 

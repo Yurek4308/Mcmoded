@@ -170,6 +170,7 @@ public final class SeasonTests implements FabricGameTest {
 		thereAreManyWaysToCoolDown(helper, level);
 		flasksFillAndPour(helper, level);
 		iciclesGrowAndFall(helper, level);
+		NatureTests.birchesGiveSap(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
@@ -787,7 +788,7 @@ public final class SeasonTests implements FabricGameTest {
 		level.getServer().getPlayerList().remove(player);
 	}
 
-	private static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
+	static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
 		return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).map(found -> found.value().assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
 	}
 
@@ -1029,7 +1030,7 @@ public final class SeasonTests implements FabricGameTest {
 		tornado.discard();
 	}
 
-	private static void clear(GameTestHelper helper, Block floor) {
+	static void clear(GameTestHelper helper, Block floor) {
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
 				for (int y = 7; y >= 2; y--) {
@@ -1040,7 +1041,7 @@ public final class SeasonTests implements FabricGameTest {
 		}
 	}
 
-	private static void run(GameTestHelper helper, ServerLevel level, BlockPos... columns) {
+	static void run(GameTestHelper helper, ServerLevel level, BlockPos... columns) {
 		for (BlockPos column : columns) {
 			BlockPos pos = helper.absolutePos(column);
 			for (int i = 0; i < 200; i++) {
@@ -1049,7 +1050,7 @@ public final class SeasonTests implements FabricGameTest {
 		}
 	}
 
-	private static void expect(GameTestHelper helper, BlockPos pos, Block block) {
+	static void expect(GameTestHelper helper, BlockPos pos, Block block) {
 		BlockState state = helper.getBlockState(pos);
 		helper.assertTrue(state.is(block), "expected " + block + " at " + pos + " but found " + state);
 	}

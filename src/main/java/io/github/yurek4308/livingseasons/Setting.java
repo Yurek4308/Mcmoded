@@ -28,6 +28,7 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "winterStopsGrowth");
 		toggle(Page.SEASONS, true, "skyShows");
 		toggle(Page.SEASONS, true, "mud");
+		toggle(Page.SEASONS, true, "birchSap");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);
 		toggle(Page.SNOW, true, "freezeWater");

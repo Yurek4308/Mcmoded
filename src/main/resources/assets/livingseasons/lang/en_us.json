@@ -400,5 +400,18 @@
   "livingseasons.setting.weatherVolume": "Weather Volume",
   "livingseasons.setting.weatherVolume.about": "Wind, rain, hail, blizzards and tornadoes.",
   "livingseasons.setting.stepVolume": "Step Volume",
-  "livingseasons.setting.stepVolume.about": "Steps in snow, mud, water and leaves."
+  "livingseasons.setting.stepVolume.about": "Steps in snow, mud, water and leaves.",
+  "block.livingseasons.sap_tap": "Sap Tap",
+  "item.livingseasons.birch_sap": "Birch Sap",
+  "item.livingseasons.birch_kvass": "Birch Kvass",
+  "livingseasons.tea.sap": "Can be made into kvass, which helps longer",
+  "livingseasons.sap.runs": "The sap is running, drop by drop",
+  "livingseasons.sap.full": "The bucket is full. Bring a glass bottle",
+  "livingseasons.sap.crowded": "Too many taps on this birch, the sap hardly drips",
+  "livingseasons.sap.frozen": "The birch is still frozen. The sap will run once it thaws",
+  "livingseasons.sap.resting": "The birch is resting. Its sap runs from the first thaw until the blossom",
+  "livingseasons.sap.dry": "This birch has given all it had. Let it rest until next spring",
+  "livingseasons.sap.no_tree": "Only a living birch with a crown gives sap",
+  "livingseasons.setting.birchSap": "Birch Sap",
+  "livingseasons.setting.birchSap.about": "In spring birches give sap. Hang a tap on the trunk and bring a bottle."
 }

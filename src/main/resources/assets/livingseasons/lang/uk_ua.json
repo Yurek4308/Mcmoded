@@ -400,5 +400,18 @@
   "livingseasons.setting.weatherVolume": "Гучність погоди",
   "livingseasons.setting.weatherVolume.about": "Вітер, дощ, град, хуртовина й смерч.",
   "livingseasons.setting.stepVolume": "Гучність кроків",
-  "livingseasons.setting.stepVolume.about": "Кроки по снігу, болоту, воді й листю."
+  "livingseasons.setting.stepVolume.about": "Кроки по снігу, болоту, воді й листю.",
+  "block.livingseasons.sap_tap": "Жолобок для соку",
+  "item.livingseasons.birch_sap": "Березовий сік",
+  "item.livingseasons.birch_kvass": "Березовий квас",
+  "livingseasons.tea.sap": "З нього виходить квас, який помагає довше",
+  "livingseasons.sap.runs": "Сік капає, крапля за краплею",
+  "livingseasons.sap.full": "Відерце повне. Набери сік у пляшку",
+  "livingseasons.sap.crowded": "На цій березі забагато жолобків, сік ледь капає",
+  "livingseasons.sap.frozen": "Береза ще замерзла. Сік піде, щойно потеплішає",
+  "livingseasons.sap.resting": "Береза відпочиває. Сік тече від провесни до цвітіння",
+  "livingseasons.sap.dry": "Ця береза віддала весь сік. Дай їй відпочити до наступної весни",
+  "livingseasons.sap.no_tree": "Сік дає лише жива береза з кроною",
+  "livingseasons.setting.birchSap": "Березовий сік",
+  "livingseasons.setting.birchSap.about": "Навесні берези дають сік. Почепи на стовбур жолобок і неси пляшку."
 }

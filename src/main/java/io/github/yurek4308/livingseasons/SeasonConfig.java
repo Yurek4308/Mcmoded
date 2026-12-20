@@ -124,6 +124,9 @@ public final class SeasonConfig {
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
 	public boolean tornadoBreaksBlocks = false;
 
+	/** Birches give sap in spring. */
+	public boolean birchSap = true;
+
 	public static SeasonConfig get() {
 		return instance;
 	}

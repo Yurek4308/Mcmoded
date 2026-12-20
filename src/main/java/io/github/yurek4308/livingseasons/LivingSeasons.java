@@ -60,6 +60,7 @@ public final class LivingSeasons implements ModInitializer {
 		Wardrobe.init();
 		Body.init();
 		Lining.init();
+		Nature.init();
 		SeasonChunks.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CanvasPayload.TYPE, CanvasPayload.CODEC);

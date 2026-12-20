@@ -22,7 +22,8 @@ public final class TeaItem extends Item {
 	enum Kind {
 		HOT(0.0F), COLD(0.35F), ICED(0.7F),
 		/** Made of what grows in the nether, so nobody has to carry water down there. */
-		JUICE(0.5F);
+		JUICE(0.5F),
+		SAP(0.4F), KVASS(0.6F);
 
 		/** How much of the heat it takes away at once. */
 		final float cools;
@@ -95,6 +96,9 @@ public final class TeaItem extends Item {
 		lines.add(Component.translatable("livingseasons.tea.cool", minutes).withStyle(ChatFormatting.AQUA));
 		if (kind == Kind.JUICE) {
 			lines.add(Component.translatable("livingseasons.tea.juice").withStyle(ChatFormatting.GRAY));
+		}
+		if (kind == Kind.SAP) {
+			lines.add(Component.translatable("livingseasons.tea.sap").withStyle(ChatFormatting.GRAY));
 		}
 		if (kind == Kind.COLD) {
 			lines.add(Component.translatable("livingseasons.tea.cold").withStyle(ChatFormatting.GRAY));
