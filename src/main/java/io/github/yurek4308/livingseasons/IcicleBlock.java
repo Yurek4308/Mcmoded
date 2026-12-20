@@ -46,7 +46,7 @@ public class IcicleBlock extends Block implements Fallable {
 	private static final VoxelShape[] SHAPES = {box(11.0), box(6.0), box(0.0), box(0.0)};
 	private static final VoxelShape[] TAIL_SHAPES = {tail(11.0), tail(6.0), tail(1.0), tail(0.0)};
 	private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, LivingSeasons.id("icicle"));
-	private static final int MOST_DAMAGE = 10;
+	private static final int MOST_DAMAGE = 12;
 
 	public IcicleBlock(Properties properties) {
 		super(properties);
@@ -126,7 +126,8 @@ public class IcicleBlock extends Block implements Fallable {
 		FallingBlockEntity falling = FallingBlockEntity.fall(level, pos, state.setValue(LENGTH, Math.min(LONG, state.getValue(LENGTH))));
 		falling.disableDrop();
 		if (SeasonConfig.get().iciclesHurt) {
-			falling.setHurtsEntities(0.5F + 0.8F * state.getValue(LENGTH), MOST_DAMAGE);
+			// From the eaves of a low house there are only two blocks to fall.
+			falling.setHurtsEntities(1.5F + 1.2F * state.getValue(LENGTH), MOST_DAMAGE);
 		}
 	}
 
