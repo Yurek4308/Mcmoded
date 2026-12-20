@@ -34,16 +34,34 @@ jobs:
           count=$(grep -o '<testcase' build/gametest-report.xml | wc -l)
           echo "::notice title=Tests::In-game tests passed: $count"
           test "$count" -gt 0
+      # A commit that says [quick] is only built and tested, and one that says [scenes 50 51-hammock] photographs only
+      # the scenes whose names begin like that. The main branch always does everything.
+      - name: Choose what to photograph
+        id: choice
+        if: ${{ !cancelled() }}
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          photos=true; shaders=true; scenes=
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            scenes=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[scenes \([A-Za-z0-9 ,-]*\)\].*/\1/p' | head -1 | tr ' ' ',')
+            [ -n "$scenes" ] && shaders=false
+            case "$MESSAGE" in *'[quick]'*) photos=false; shaders=false;; esac
+            case "$MESSAGE" in *'[shaders]'*) shaders=true;; esac
+          fi
+          { echo "photos=$photos"; echo "shaders=$shaders"; echo "scenes=$scenes"; } | tee -a "$GITHUB_OUTPUT"
       - name: Photograph every season in the game
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.choice.outputs.photos == 'true' }}
         timeout-minutes: 45
+        env:
+          SCENES: ${{ steps.choice.outputs.scenes }}
         run: |
           set -o pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           mkdir -p build/smoke
           printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nlang:uk_ua\n' > build/smoke/options.txt
           export ALSOFT_DRIVERS=null
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke ${SCENES:+"-Pscenes=$SCENES"} 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
           ! grep -E '(WARN|ERROR).*livingseasons:' smoke.log
       - name: Report what happened in the game
@@ -52,7 +70,7 @@ jobs:
           python3 tools/report.py Scenes notice smoke.log
           python3 tools/report.py Tests notice test.log
       - name: Show the pictures of unfinished work
-        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/v') && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/v') && steps.build.outcome == 'success' && steps.choice.outputs.photos == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -61,9 +79,11 @@ jobs:
           gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Preview" --notes "Pictures from the automatic build of unfinished work. Please use the latest release instead."
           gh release upload "$tag" build/smoke/screenshots/*.png --clobber
       - name: Photograph the seasons with a shader pack
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.choice.outputs.shaders == 'true' }}
         continue-on-error: true
         timeout-minutes: 25
+        env:
+          SCENES: ${{ steps.choice.outputs.scenes }}
         run: |
           set -o pipefail
           mkdir -p build/smoke-iris/shaderpacks build/smoke-iris/config
@@ -77,7 +97,7 @@ jobs:
           mkdir -p build/iris-libs && unzip -qoj iris.jar 'META-INF/jars/*.jar' -x '*fabric-*' -d build/iris-libs && ls build/iris-libs
           printf 'enableShaders=true\nshaderPack=%s\n' "$name" > build/smoke-iris/config/iris.properties
           export ALSOFT_DRIVERS=null
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 22m xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris 2>&1 | tee iris.log || true
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 22m xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris ${SCENES:+"-Pscenes=$SCENES"} 2>&1 | tee iris.log || true
           echo "::notice title=Shader pack::$name"
           python3 tools/report.py Shaders notice iris.log
           mkdir -p build/smoke/screenshots
@@ -94,7 +114,7 @@ jobs:
             build/libs/*.jar
             build/smoke/screenshots/*.png
       - name: Add the pictures with a shader pack
-        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/v') && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/v') && steps.build.outcome == 'success' && steps.choice.outputs.shaders == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "preview-${GITHUB_REF_NAME#v}" build/smoke/screenshots/shaders-*.png --clobber

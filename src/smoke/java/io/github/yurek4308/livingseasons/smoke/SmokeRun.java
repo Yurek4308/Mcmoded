@@ -82,10 +82,14 @@ import org.lwjgl.glfw.GLFW;
 
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /** Starts a world by itself, plays through the year, photographs it and quits. Used only by the automatic build. */
 public final class SmokeRun implements ClientModInitializer {
@@ -136,6 +140,16 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final Set<String> WITH_SHADERS = Set.of("loading", "02-autumn-trees", "04-winter", "06-snowy-house", "walking", "27-footprints", "walking-animals", "27-tracks",
 			"in-warm-clothes", "35-dressed", "38-light-clothes", "39-icicles", "41-lined-armor", "41-snowed-over", "40-fireflies", "24-tornado", "25-window-rain-close", "28-drawing", "33-sandstorm");
 
+	/** Scenes of single parts of the mod, by name. They come after the others, before the storms. */
+	private static final Map<String, Extra> EXTRAS = new LinkedHashMap<>();
+	/** The beginnings of the names of the only scenes to show, or nothing to show all of them. */
+	private static final List<String> ONLY = Arrays.stream(System.getProperty("livingseasons.scenes", "").split("[ ,]+")).filter(name -> !name.isEmpty()).toList();
+
+	static {
+		Stream.of(NatureScenes.all(), WorldScenes.all(), GuideScenes.all()).flatMap(List::stream).forEach(extra -> EXTRAS.put(extra.name, extra));
+	}
+
+	private static volatile BlockPos place = BlockPos.ZERO;
 	private volatile BlockPos valley = BlockPos.ZERO;
 	private volatile String usualBiome = "minecraft:plains";
 
@@ -561,7 +575,9 @@ public final class SmokeRun implements ClientModInitializer {
 				}
 			}),
 			new Scene("24-after-the-tornado", 420, VALLEY, true, level -> { })).stream()
-			.filter(scene -> !SHADERS || WITH_SHADERS.contains(scene.name())).toList();
+			.flatMap(scene -> scene.name().equals("16-hail") ? Stream.concat(EXTRAS.values().stream().map(SmokeRun::scene), Stream.of(scene)) : Stream.of(scene))
+			.filter(scene -> !SHADERS || WITH_SHADERS.contains(scene.name()) || EXTRAS.containsKey(scene.name()) && EXTRAS.get(scene.name()).withShaders)
+			.filter(scene -> ONLY.isEmpty() || scene.name().equals("loading") || ONLY.stream().anyMatch(scene.name()::startsWith)).toList();
 
 	private boolean started;
 	private int scene = -1;
@@ -576,6 +592,11 @@ public final class SmokeRun implements ClientModInitializer {
 	private double fastest;
 	private float lowestHealth = 20.0F;
 	private final Set<String> heard = new TreeSet<>();
+
+	private static Scene scene(Extra extra) {
+		View view = extra.hasPlace ? new View(extra.x, extra.y, extra.z, extra.yaw, extra.pitch) : null;
+		return new Scene(extra.name, extra.ticks, view, extra.photo, level -> extra.start.accept(new Stage(level, place, player(level))));
+	}
 
 	@Override
 	public void onInitializeClient() {
@@ -637,6 +658,7 @@ public final class SmokeRun implements ClientModInitializer {
 			client.options.hideGui = true;
 			BlockPos spawn = client.player.blockPosition();
 			valley = new BlockPos(spawn.getX(), Site.GROUND, spawn.getZ());
+			place = valley;
 			server.execute(() -> {
 				ServerLevel level = server.overworld();
 				level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
@@ -652,6 +674,10 @@ public final class SmokeRun implements ClientModInitializer {
 		step++;
 		if (client.player.getVehicle() instanceof SledEntity sled) {
 			fastest = Math.max(fastest, sled.speed());
+		}
+		Extra extra = EXTRAS.get(current.name());
+		if (extra != null) {
+			extra.everyTick.accept(client, step);
 		}
 		if (current.name().startsWith("41-snowed-over")) {
 			client.level.entitiesForRendering().forEach(entity -> {
@@ -733,13 +759,17 @@ public final class SmokeRun implements ClientModInitializer {
 		boolean walking = next.name().equals("walking") || next.name().equals("walking-sand");
 		boolean posing = next.name().equals("35-dressed") || next.name().equals("38-light-clothes") || next.name().startsWith("41-") || next.name().equals("43-dressed-64")
 				|| next.name().startsWith("43-suit-") || next.name().equals("43-lined-armor-64");
+		Extra extra = EXTRAS.get(next.name());
+		if (extra != null) {
+			client.options.hideGui = !extra.gui;
+		}
 		if (next.name().startsWith("textures-")) {
 			SeasonConfig.get().textureDetail = next.name().equals("textures-64") ? 64 : 0;
 			TextureDetail.apply(client);
 		}
 		client.options.keyUse.setDown(next.name().equals("38-drinking") || next.name().equals("catching"));
 		client.options.keyUp.setDown(sledding || walking);
-		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : walking || posing ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+		client.options.setCameraType(extra != null ? extra.camera : sledding ? CameraType.THIRD_PERSON_BACK : walking || posing ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
 		if (next.view() == DOORSTEP && client.screen != null && client.screen.isPauseScreen()) {
 			// The world stands still behind a menu, so nobody has to be moved.
 			return;
@@ -785,6 +815,9 @@ public final class SmokeRun implements ClientModInitializer {
 		if (current.photo()) {
 			Screenshot.grab(client.gameDirectory, current.name() + ".png", client.getMainRenderTarget(),
 					message -> LivingSeasons.LOGGER.info(message.getString()));
+		}
+		if (EXTRAS.containsKey(current.name())) {
+			EXTRAS.get(current.name()).check.accept(client);
 		}
 		switch (current.name()) {
 			case "01-summer" -> check(snow == 0 && bare == 0, "Summer should be green");
@@ -1049,23 +1082,23 @@ public final class SmokeRun implements ClientModInitializer {
 	}
 
 	/** Something to look into, but no reason to stop taking pictures. */
-	private static void problem(boolean wrong, String message) {
+	static void problem(boolean wrong, String message) {
 		if (wrong) {
 			LivingSeasons.LOGGER.info("SMOKE PROBLEM {}", message);
 		}
 	}
 
-	private static void check(boolean condition, String message) {
+	static void check(boolean condition, String message) {
 		if (!condition) {
 			throw new IllegalStateException(message);
 		}
 	}
 
-	private static void year(ServerLevel level, float year) {
+	static void year(ServerLevel level, float year) {
 		LivingSeasons.changeYear(level.getServer(), year);
 	}
 
-	private static ServerPlayer player(ServerLevel level) {
+	static ServerPlayer player(ServerLevel level) {
 		return level.getServer().getPlayerList().getPlayers().get(0);
 	}
 }

@@ -47,6 +47,9 @@ loom {
 			client()
 			name 'Season Screenshots'
 			source sourceSets.smoke
+			if (project.hasProperty('scenes')) {
+				vmArg "-Dlivingseasons.scenes=${project.property('scenes')}"
+			}
 			if (project.hasProperty('withIris')) {
 				vmArg '-Dlivingseasons.shaders=true'
 				runDir 'build/smoke-iris'

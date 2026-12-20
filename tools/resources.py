@@ -978,6 +978,14 @@ for r_ in range(3):
     for c_ in range(9): slot(7+c_*18,119+r_*18)
 for c_ in range(9): slot(7+c_*18,177)
 gui.save(TX+'gui/wardrobe.png')
+# Newer parts of the mod draw and write their own things, each in a file of its own.
+import glob,sys
+from types import SimpleNamespace
+sys.path.insert(0,'tools')
+api=SimpleNamespace(R=R,A=A,D=D,M=M,B=B,T=T,TB=TB,TX=TX,EN=EN,UK=UK,w=w,tag=tag,loose=loose,one=one,face=face,item=item,recipe=recipe,shapeless=shapeless,unlock=unlock,both=both,pixels=pixels,bottle=bottle,hx=hx)
+for part in sorted(glob.glob('tools/part_*.py')):
+    random.seed(7); __import__(os.path.basename(part)[:-3]).build(api)
+w(A+'lang/en_us.json',EN); w(A+'lang/uk_ua.json',UK)
 # everything at a glance
 names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in["icicle","firefly_jar","sandals","iced_tea","cold_berry_tea"]+[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
 sheet=Image.new('RGBA',(12*20+4,20*5+54),(106,134,66,255))
