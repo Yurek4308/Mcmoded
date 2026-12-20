@@ -377,5 +377,33 @@
         "name": "livingseasons:step/leaves_soft_3"
       }
     ]
+  },
+  "entity.splash.small": {
+    "subtitle": "livingseasons.subtitle.entity.splash.small",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/splash_small_0"
+      },
+      {
+        "name": "livingseasons:entity/splash_small_1"
+      },
+      {
+        "name": "livingseasons:entity/splash_small_2"
+      }
+    ]
+  },
+  "entity.splash.big": {
+    "subtitle": "livingseasons.subtitle.entity.splash.big",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/splash_big_0"
+      },
+      {
+        "name": "livingseasons:entity/splash_big_1"
+      },
+      {
+        "name": "livingseasons:entity/splash_big_2"
+      }
+    ]
   }
 }

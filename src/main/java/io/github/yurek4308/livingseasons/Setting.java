@@ -52,6 +52,7 @@ public final class Setting {
 		choice(Page.BODY, true, "thirst", 0, 1, 2);
 		toggle(Page.BODY, true, "hardening");
 		toggle(Page.BODY, true, "animalsSeekShade");
+		toggle(Page.BODY, true, "splashes");
 		toggle(Page.BODY, false, "bodyIcon");
 		toggle(Page.BODY, false, "showClothes");
 		toggle(Page.BODY, false, "dressedVillagers");

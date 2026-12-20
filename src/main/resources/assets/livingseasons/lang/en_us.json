@@ -400,5 +400,9 @@
   "livingseasons.setting.weatherVolume": "Weather Volume",
   "livingseasons.setting.weatherVolume.about": "Wind, rain, hail, blizzards and tornadoes.",
   "livingseasons.setting.stepVolume": "Step Volume",
-  "livingseasons.setting.stepVolume.about": "Steps in snow, mud, water and leaves."
+  "livingseasons.setting.stepVolume.about": "Steps in snow, mud, water and leaves.",
+  "livingseasons.subtitle.entity.splash.small": "Splash",
+  "livingseasons.subtitle.entity.splash.big": "Big splash",
+  "livingseasons.setting.splashes": "Splashes",
+  "livingseasons.setting.splashes.about": "Jumping into water makes a splash. Sneak while falling for a cannonball that rocks boats and soaks friends."
 }

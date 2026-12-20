@@ -1,0 +1,87 @@
+"""Makes the sounds of bathing and resting. Run it from the root of the project: python3 tools/sounds_leisure.py"""
+import os
+import subprocess
+
+import numpy as np
+from scipy import signal
+
+RATE = 44100
+OUT = 'src/main/resources/assets/livingseasons/sounds/'
+rng = np.random.default_rng(51)
+
+
+def band(x, low, high):
+    return signal.sosfiltfilt(signal.butter(2, (low, high), 'band', fs=RATE, output='sos'), x)
+
+
+def time(seconds):
+    return np.arange(int(seconds * RATE)) / RATE
+
+
+def noise(seconds):
+    return rng.standard_normal(int(seconds * RATE))
+
+
+def place(target, piece, at, gain=1.0):
+    i = int(at * RATE)
+    n = min(len(piece), len(target) - i)
+    if n > 0:
+        target[i:i + n] += piece[:n] * gain
+
+
+def bubble(low, seconds):
+    """Air that closes under water: a tone that climbs while it fades."""
+    t = time(seconds)
+    pitch = low * (1 + 1.4 * (t / seconds) ** 1.5)
+    return np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * np.exp(-t * 5 / seconds) * np.clip(t / 0.004, 0, 1)
+
+
+def save(name, x, peak=0.85):
+    tail = int(0.12 * RATE)
+    x[-tail:] *= np.linspace(1, 0, tail)
+    x = x * peak / np.abs(x).max()
+    path = OUT + name + '.ogg'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    raw = (np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-',
+                    '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', '3', path],
+                   input=raw, check=True)
+    print(f'{name:26s} {len(x) / RATE:4.1f} s  rms {np.sqrt(np.mean(x ** 2)):.3f}  {os.path.getsize(path) // 1024} kB')
+
+
+def patter(x, start, end, count, gain):
+    """Drops that fall back one by one."""
+    for _ in range(count):
+        at = start + (end - start) * rng.random() ** 1.6
+        place(x, bubble(rng.uniform(700, 2100), rng.uniform(0.02, 0.05)), at, gain * rng.uniform(0.2, 1.0) * (1 - 0.6 * at / end))
+
+
+def splash_small():
+    x = np.zeros(int(0.75 * RATE))
+    t = time(0.6)
+    place(x, band(noise(0.6), 700, 7500) * np.exp(-t * 13) * np.clip(t / 0.006, 0, 1), 0.0, 0.9)
+    place(x, band(noise(0.6), 180, 900) * np.exp(-t * 17), 0.005, 1.1)
+    place(x, bubble(rng.uniform(260, 420), 0.14), 0.07, 0.9)
+    place(x, bubble(rng.uniform(430, 640), 0.09), 0.13, 0.5)
+    patter(x, 0.12, 0.6, 16, 0.22)
+    return x
+
+
+def splash_big():
+    x = np.zeros(int(1.9 * RATE))
+    t = time(1.8)
+    # The slap, the thump of the hole, then the water that closes above it.
+    place(x, band(noise(1.8), 900, 9500) * np.exp(-t * 15) * np.clip(t / 0.004, 0, 1), 0.0, 1.0)
+    place(x, np.sin(2 * np.pi * np.cumsum(105 * np.exp(-t * 4) + 42) / RATE) * np.exp(-t * 11), 0.004, 1.5)
+    rush = np.clip((t - 0.02) / 0.16, 0, 1) * np.exp(-np.clip(t - 0.18, 0, None) * 3.9)
+    place(x, band(noise(1.8), 260, 2600) * rush, 0.02, 1.15)
+    place(x, band(noise(1.8), 2400, 9000) * rush * np.exp(-t * 0.8), 0.06, 0.55)
+    for low, at in ((rng.uniform(110, 170), 0.2), (rng.uniform(190, 260), 0.27), (rng.uniform(280, 380), 0.36)):
+        place(x, bubble(low, 0.22), at, 1.0)
+    patter(x, 0.4, 1.6, 60, 0.3)
+    return x
+
+
+for i in range(3):
+    save(f'entity/splash_small_{i}', splash_small(), 0.7)
+    save(f'entity/splash_big_{i}', splash_big(), 0.9)

@@ -400,5 +400,9 @@
   "livingseasons.setting.weatherVolume": "Гучність погоди",
   "livingseasons.setting.weatherVolume.about": "Вітер, дощ, град, хуртовина й смерч.",
   "livingseasons.setting.stepVolume": "Гучність кроків",
-  "livingseasons.setting.stepVolume.about": "Кроки по снігу, болоту, воді й листю."
+  "livingseasons.setting.stepVolume.about": "Кроки по снігу, болоту, воді й листю.",
+  "livingseasons.subtitle.entity.splash.small": "Хлюпає вода",
+  "livingseasons.subtitle.entity.splash.big": "Гучний сплеск",
+  "livingseasons.setting.splashes": "Сплески",
+  "livingseasons.setting.splashes.about": "Стрибок у воду здіймає бризки. Присядь у польоті, і вийде «бомбочка»: хвиля гойдне човни й обіллє друзів."
 }

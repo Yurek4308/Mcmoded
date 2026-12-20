@@ -5,6 +5,7 @@
   "mixins": [
     "BiomeMixin",
     "BlockStateBaseMixin",
+    "EntityMixin",
     "ExplosionMixin",
     "ItemStackMixin",
     "MobAccessor",

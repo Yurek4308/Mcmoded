@@ -171,6 +171,7 @@ public final class SeasonTests implements FabricGameTest {
 		flasksFillAndPour(helper, level);
 		iciclesGrowAndFall(helper, level);
 		settingsTravel(helper, level);
+		LeisureTests.all(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -787,7 +788,7 @@ public final class SeasonTests implements FabricGameTest {
 		level.getServer().getPlayerList().remove(player);
 	}
 
-	private static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
+	static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
 		return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).map(found -> found.value().assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
 	}
 
@@ -1029,7 +1030,7 @@ public final class SeasonTests implements FabricGameTest {
 		tornado.discard();
 	}
 
-	private static void clear(GameTestHelper helper, Block floor) {
+	static void clear(GameTestHelper helper, Block floor) {
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
 				for (int y = 7; y >= 2; y--) {
