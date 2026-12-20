@@ -34,6 +34,9 @@ public final class SeasonTags {
 	/** Armour that does not get hotter inside. */
 	public static final TagKey<Item> HEATPROOF_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("heatproof_armor"));
 
+	/** What a hammock can be tied to, besides anything with a firm side. */
+	public static final TagKey<Block> HAMMOCK_POSTS = tag("hammock_posts");
+
 	private SeasonTags() {
 	}
 

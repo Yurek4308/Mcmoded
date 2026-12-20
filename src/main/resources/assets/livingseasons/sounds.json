@@ -405,5 +405,19 @@
         "name": "livingseasons:entity/splash_big_2"
       }
     ]
+  },
+  "block.hammock.creak": {
+    "subtitle": "livingseasons.subtitle.block.hammock.creak",
+    "sounds": [
+      {
+        "name": "livingseasons:block/hammock_0"
+      },
+      {
+        "name": "livingseasons:block/hammock_1"
+      },
+      {
+        "name": "livingseasons:block/hammock_2"
+      }
+    ]
   }
 }

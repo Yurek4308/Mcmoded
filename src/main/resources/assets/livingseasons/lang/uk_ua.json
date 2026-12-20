@@ -403,6 +403,20 @@
   "livingseasons.setting.stepVolume.about": "Кроки по снігу, болоту, воді й листю.",
   "livingseasons.subtitle.entity.splash.small": "Хлюпає вода",
   "livingseasons.subtitle.entity.splash.big": "Гучний сплеск",
+  "livingseasons.subtitle.block.hammock.creak": "Рипить гамак",
   "livingseasons.setting.splashes": "Сплески",
-  "livingseasons.setting.splashes.about": "Стрибок у воду здіймає бризки. Присядь у польоті, і вийде «бомбочка»: хвиля гойдне човни й обіллє друзів."
+  "livingseasons.setting.splashes.about": "Стрибок у воду здіймає бризки. Присядь у польоті, і вийде «бомбочка»: хвиля гойдне човни й обіллє друзів.",
+  "block.livingseasons.hammock": "Гамак",
+  "entity.livingseasons.hammock_seat": "Гамак",
+  "livingseasons.hammock.about": "Висить між двома стовпами, між якими 2 або 3 блоки",
+  "livingseasons.hammock.no_post": "Гамаку потрібен другий стовп навпроти: колода, паркан чи стіна, а між ними 2 або 3 вільні блоки.",
+  "livingseasons.hammock.too_near": "Затісно: лиши між стовпами 2 або 3 вільні блоки.",
+  "livingseasons.hammock.too_far": "Мотузки закороткі: між стовпами має бути не більше ніж 3 блоки.",
+  "livingseasons.hammock.in_the_way": "Тут щось заважає.",
+  "livingseasons.hammock.taken": "Тут уже хтось відпочиває.",
+  "livingseasons.hammock.not_here": "Тут краще не дрімати.",
+  "livingseasons.hammock.rested": "Оце подрімав! Спека минула, вже й вечір близько.",
+  "livingseasons.hammock.sunset": "Сонце сідає, повіяло прохолодою. Добре спалося!",
+  "livingseasons.setting.hammockNaps": "Денний сон у гамаку",
+  "livingseasons.setting.hammockNaps.about": "Подрімаєш удень, і вже надвечір, а спека минула."
 }

@@ -84,7 +84,7 @@ final class FoamRing extends WaterShape {
 		// Fast at first, then slower and slower.
 		float spread = 1.0F - (1.0F - lived) * (1.0F - lived);
 		float middle = Mth.lerp(spread, from, to);
-		float wide = (0.1F + 0.16F * to) * (0.5F + 0.5F * spread);
+		float wide = (0.07F + 0.085F * to) * (0.5F + 0.5F * spread);
 		return patch ? outer ? middle : 0.0F : Math.max(0.0F, outer ? middle + wide : middle - wide);
 	}
 
@@ -94,7 +94,7 @@ final class FoamRing extends WaterShape {
 			return;
 		}
 		float lived = lived(partialTick);
-		float alpha = (patch ? 0.85F : 0.8F) * Math.min(1.0F, (1.0F - lived) * 1.8F) * Math.min(1.0F, lived * 12.0F);
+		float alpha = (patch ? 0.8F : 0.75F) * Math.min(1.0F, (1.0F - lived) * 1.3F) * Math.min(1.0F, lived * 12.0F);
 		if (alpha < 0.02F) {
 			return;
 		}

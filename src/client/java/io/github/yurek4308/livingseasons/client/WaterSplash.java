@@ -31,10 +31,10 @@ final class WaterSplash {
 		if (size >= WITH_COLUMN) {
 			client.particleEngine.add(new WaterColumn(level, x, y, z, size, COLUMN_DELAY));
 		}
-		client.particleEngine.add(new FoamRing(level, x, y, z, 0.0F, 0.45F + 0.75F * size, 0, 34 + Math.round(22.0F * size), true));
+		client.particleEngine.add(new FoamRing(level, x, y, z, 0.0F, 0.35F + 0.55F * size, 0, 34 + Math.round(22.0F * size), true));
 		int rings = size < 0.4F ? 1 : size < 1.2F ? 2 : 3;
 		for (int i = 0; i < rings; i++) {
-			client.particleEngine.add(new FoamRing(level, x, y, z, 0.3F * size, (1.3F + 1.9F * size) * (1.0F - 0.22F * i), 1 + i * 7,
+			client.particleEngine.add(new FoamRing(level, x, y, z, 0.3F * size, (1.2F + 1.35F * size) * (1.0F - 0.24F * i), 1 + i * 7,
 					28 + Math.round(16.0F * size), false));
 		}
 		ParticleStatus amount = client.options.particles().get();

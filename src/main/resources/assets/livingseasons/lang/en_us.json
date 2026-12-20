@@ -403,6 +403,20 @@
   "livingseasons.setting.stepVolume.about": "Steps in snow, mud, water and leaves.",
   "livingseasons.subtitle.entity.splash.small": "Splash",
   "livingseasons.subtitle.entity.splash.big": "Big splash",
+  "livingseasons.subtitle.block.hammock.creak": "Hammock creaks",
   "livingseasons.setting.splashes": "Splashes",
-  "livingseasons.setting.splashes.about": "Jumping into water makes a splash. Sneak while falling for a cannonball that rocks boats and soaks friends."
+  "livingseasons.setting.splashes.about": "Jumping into water makes a splash. Sneak while falling for a cannonball that rocks boats and soaks friends.",
+  "block.livingseasons.hammock": "Hammock",
+  "entity.livingseasons.hammock_seat": "Hammock",
+  "livingseasons.hammock.about": "Hangs between two posts, 2 or 3 blocks apart",
+  "livingseasons.hammock.no_post": "A hammock needs a second post opposite, such as a log or a fence, with 2 or 3 free blocks between.",
+  "livingseasons.hammock.too_near": "Too little room: leave 2 or 3 free blocks between the posts.",
+  "livingseasons.hammock.too_far": "The ropes are too short: no more than 3 blocks between the posts.",
+  "livingseasons.hammock.in_the_way": "Something is in the way here.",
+  "livingseasons.hammock.taken": "Somebody is lying here already.",
+  "livingseasons.hammock.not_here": "This is no place to doze off.",
+  "livingseasons.hammock.rested": "What a nap! The heat is gone, and evening is near.",
+  "livingseasons.hammock.sunset": "You have slept until sunset. How cool it is!",
+  "livingseasons.setting.hammockNaps": "Naps in the Hammock",
+  "livingseasons.setting.hammockNaps.about": "A nap by day moves time on to the late afternoon and takes away the heat."
 }

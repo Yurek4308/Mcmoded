@@ -16,6 +16,7 @@ final class WaterColumn extends WaterShape {
 
 	private final TextureAtlasSprite sprite = picture("splash_column");
 	private final float size;
+	private final float seed = random.nextFloat() * Mth.TWO_PI;
 	private int delay;
 	private boolean broken;
 
@@ -24,7 +25,7 @@ final class WaterColumn extends WaterShape {
 		this.size = size;
 		this.delay = delay;
 		lifetime = 14 + Math.round(7.0F * size);
-		tint(0.6F);
+		tint(0.72F);
 	}
 
 	@Override
@@ -66,18 +67,22 @@ final class WaterColumn extends WaterShape {
 		// The near half covers the far one, so the far one can be left out.
 		for (int side = far + SIDES / 4; side < far + SIDES * 3 / 4 + 1; side++) {
 			for (int step = 0; step < PROFILE.length - 1; step++) {
-				corner(buffer, x, y, z, side, step, 0, thick, height, alpha, light);
-				corner(buffer, x, y, z, side, step + 1, 0, thick, height, alpha, light);
-				corner(buffer, x, y, z, side + 1, step + 1, 1, thick, height, alpha, light);
-				corner(buffer, x, y, z, side + 1, step, 1, thick, height, alpha, light);
+				corner(buffer, x, y, z, side, step, 0, thick, height, age + partialTick, alpha, light);
+				corner(buffer, x, y, z, side, step + 1, 0, thick, height, age + partialTick, alpha, light);
+				corner(buffer, x, y, z, side + 1, step + 1, 1, thick, height, age + partialTick, alpha, light);
+				corner(buffer, x, y, z, side + 1, step, 1, thick, height, age + partialTick, alpha, light);
 			}
 		}
 	}
 
-	private void corner(VertexConsumer buffer, float x, float y, float z, int side, int step, int edge, float thick, float height, float alpha, int light) {
+	private void corner(VertexConsumer buffer, float x, float y, float z, int side, int step, int edge, float thick, float height, float time, float alpha, int light) {
 		float angle = side * Mth.TWO_PI / SIDES;
 		float up = (float) step / (PROFILE.length - 1);
-		float radius = thick * PROFILE[step];
+		// It wobbles and bends a little on its way up.
+		float wobble = seed + step * 2.1F - time * 0.55F;
+		float radius = thick * PROFILE[step] * (1.0F + 0.28F * up * Mth.sin(wobble));
+		x += 0.35F * thick * up * Mth.sin(wobble * 0.5F);
+		z += 0.35F * thick * up * Mth.cos(wobble * 0.43F);
 		int piece = Math.floorMod(side - edge, 4);
 		corner(buffer, x + Mth.cos(angle) * radius, y + height * up - 0.02F, z + Mth.sin(angle) * radius, sprite.getU((piece + edge) / 4.0F), sprite.getV(1.0F - up),
 				alpha, light);

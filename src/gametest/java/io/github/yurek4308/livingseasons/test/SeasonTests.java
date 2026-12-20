@@ -1050,7 +1050,7 @@ public final class SeasonTests implements FabricGameTest {
 		}
 	}
 
-	private static void expect(GameTestHelper helper, BlockPos pos, Block block) {
+	static void expect(GameTestHelper helper, BlockPos pos, Block block) {
 		BlockState state = helper.getBlockState(pos);
 		helper.assertTrue(state.is(block), "expected " + block + " at " + pos + " but found " + state);
 	}

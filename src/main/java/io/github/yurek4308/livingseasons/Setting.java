@@ -53,6 +53,7 @@ public final class Setting {
 		toggle(Page.BODY, true, "hardening");
 		toggle(Page.BODY, true, "animalsSeekShade");
 		toggle(Page.BODY, true, "splashes");
+		toggle(Page.BODY, true, "hammockNaps");
 		toggle(Page.BODY, false, "bodyIcon");
 		toggle(Page.BODY, false, "showClothes");
 		toggle(Page.BODY, false, "dressedVillagers");

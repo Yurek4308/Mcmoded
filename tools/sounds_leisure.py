@@ -82,6 +82,25 @@ def splash_big():
     return x
 
 
-for i in range(3):
-    save(f'entity/splash_small_{i}', splash_small(), 0.7)
-    save(f'entity/splash_big_{i}', splash_big(), 0.9)
+def hammock():
+    """Ropes that stick and slip around wood, twice: as the weight comes and as it settles."""
+    x = np.zeros(int(1.1 * RATE))
+    at = 0.02
+    while at < 0.85:
+        strength = np.exp(-((at - 0.2) / 0.13) ** 2) + 0.6 * np.exp(-((at - 0.62) / 0.12) ** 2)
+        t = time(0.05)
+        tone = rng.uniform(0.95, 1.05) * (1 + 0.25 * strength)
+        slip = sum(g * np.sin(2 * np.pi * f * tone * t) * np.exp(-t * d) for f, g, d in ((310, 1.0, 90), (720, 0.7, 120), (1450, 0.35, 170)))
+        place(x, slip + 0.5 * band(noise(0.05), 500, 3500) * np.exp(-t * 160), at, strength)
+        at += rng.uniform(0.018, 0.034)
+    t = time(1.0)
+    x[:len(t)] += 0.12 * band(noise(1.0), 1200, 6000) * np.exp(-((t - 0.22) / 0.14) ** 2)
+    return x
+
+
+# Every sound has a seed of its own, so that new ones do not change the others.
+MADE = {'entity/splash_small': (splash_small, 0.7), 'entity/splash_big': (splash_big, 0.9), 'block/hammock': (hammock, 0.6)}
+for name, (make, loudest) in MADE.items():
+    for i in range(3):
+        rng = np.random.default_rng([ord(c) for c in name] + [i])
+        save(f'{name}_{i}', make(), loudest)

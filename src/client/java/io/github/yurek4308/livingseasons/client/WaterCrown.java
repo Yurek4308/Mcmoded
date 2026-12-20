@@ -32,7 +32,7 @@ final class WaterCrown extends WaterShape {
 		}
 		// A picture is about as wide as a block.
 		shared = Mth.clamp(Math.round(SIDES / (size * 5.0F)), 2, 7);
-		tint(0.5F);
+		tint(0.7F);
 	}
 
 	@Override

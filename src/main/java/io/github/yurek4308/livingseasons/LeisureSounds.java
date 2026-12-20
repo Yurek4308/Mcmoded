@@ -10,6 +10,9 @@ public final class LeisureSounds {
 	public static final SoundEvent SPLASH_SMALL = register("entity.splash.small");
 	public static final SoundEvent SPLASH_BIG = register("entity.splash.big");
 
+	/** Ropes that take a weight. */
+	public static final SoundEvent HAMMOCK = register("block.hammock.creak");
+
 	private LeisureSounds() {
 	}
 

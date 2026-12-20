@@ -10,6 +10,7 @@
     "ItemStackMixin",
     "MobAccessor",
     "PlayerMixin",
+    "PlayerPoseMixin",
     "SnowLayerBlockMixin",
     "SnowballMixin",
     "SnowyDirtBlockMixin",

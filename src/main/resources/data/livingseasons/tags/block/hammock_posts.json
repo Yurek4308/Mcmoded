@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:logs",
+    "#minecraft:fences",
+    "#minecraft:walls",
+    "minecraft:bamboo_block",
+    "minecraft:stripped_bamboo_block"
+  ]
+}

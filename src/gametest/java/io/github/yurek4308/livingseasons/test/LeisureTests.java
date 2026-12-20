@@ -1,23 +1,164 @@
 package io.github.yurek4308.livingseasons.test;
 
 import io.github.yurek4308.livingseasons.Body;
+import io.github.yurek4308.livingseasons.HammockSeat;
+import io.github.yurek4308.livingseasons.Leisure;
+import io.github.yurek4308.livingseasons.SeasonData;
 import io.github.yurek4308.livingseasons.Splashes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /** Bathing and resting. */
 final class LeisureTests {
+	private static final int BLUE = 0x3355DD;
+
 	private LeisureTests() {
 	}
 
 	static void all(GameTestHelper helper, ServerLevel level) {
 		cannonballsMakeWaves(helper, level);
+		hammocksHangBetweenPosts(helper, level);
+		napsTakeTheHeatAway(helper, level);
+	}
+
+	/** Two posts with room for a hammock that is this long. Returns the first block between them. */
+	private static BlockPos posts(GameTestHelper helper, int length, Block post) {
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
+		helper.setBlock(new BlockPos(1, 2, 3), post);
+		helper.setBlock(new BlockPos(2 + length, 2, 3), post);
+		return new BlockPos(2, 2, 3);
+	}
+
+	/** Uses a hammock on the side of the first post. */
+	private static void hang(GameTestHelper helper, ServerPlayer player, ItemStack hammock) {
+		BlockPos post = helper.absolutePos(new BlockPos(1, 2, 3));
+		player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 2, 1))));
+		player.setItemInHand(InteractionHand.MAIN_HAND, hammock);
+		hammock.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(post).add(0.5, 0.0, 0.0), Direction.EAST, post, false)));
+	}
+
+	/** Everything that lies around, which is taken away. */
+	private static List<ItemStack> dropped(GameTestHelper helper, ServerLevel level) {
+		List<ItemEntity> found = level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(new BlockPos(3, 3, 3))).inflate(6.0));
+		List<ItemStack> stacks = found.stream().map(ItemEntity::getItem).toList();
+		found.forEach(ItemEntity::discard);
+		return stacks;
+	}
+
+	private static void expectOneHammock(GameTestHelper helper, ServerLevel level, String when) {
+		List<ItemStack> drops = dropped(helper, level);
+		helper.assertTrue(drops.size() == 1 && drops.get(0).is(Leisure.HAMMOCK_ITEM) && drops.get(0).getCount() == 1, when + " one hammock should drop, not " + drops);
+		helper.assertTrue(DyedItemColor.getOrDefault(drops.get(0), 0) == BLUE, when + " a hammock should keep its colour");
+		for (int x = 2; x <= 4; x++) {
+			SeasonTests.expect(helper, new BlockPos(x, 2, 3), Blocks.AIR);
+		}
+	}
+
+	private static void hammocksHangBetweenPosts(GameTestHelper helper, ServerLevel level) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		ItemStack blue = new ItemStack(Leisure.HAMMOCK_ITEM, 2);
+		blue.set(DataComponents.DYED_COLOR, new DyedItemColor(BLUE, true));
+		dropped(helper, level);
+		for (int length : new int[] {1, 4}) {
+			BlockPos first = posts(helper, length, Blocks.OAK_LOG);
+			hang(helper, player, blue);
+			SeasonTests.expect(helper, first, Blocks.AIR);
+		}
+		posts(helper, 3, Blocks.OAK_LOG);
+		helper.setBlock(new BlockPos(5, 2, 3), Blocks.AIR);
+		hang(helper, player, blue);
+		helper.assertTrue(blue.getCount() == 2, "a hammock that does not fit should stay in the hand");
+		for (int part = 0; part < 3; part++) {
+			BlockPos first = posts(helper, 3, part == 0 ? Blocks.OAK_FENCE : part == 1 ? Blocks.OAK_LOG : Blocks.COBBLESTONE_WALL);
+			ItemStack one = blue.copyWithCount(1);
+			hang(helper, player, one);
+			helper.assertTrue(one.isEmpty(), "hanging up a hammock should use it up");
+			for (int i = 0; i < 3; i++) {
+				SeasonTests.expect(helper, first.offset(i, 0, 0), Leisure.HAMMOCK);
+			}
+			player.gameMode.destroyBlock(helper.absolutePos(first.offset(part, 0, 0)));
+			expectOneHammock(helper, level, "Broken at part " + part);
+		}
+		for (int post : new int[] {1, 4}) {
+			posts(helper, 2, Blocks.OAK_LOG);
+			hang(helper, player, blue.copyWithCount(1));
+			SeasonTests.expect(helper, new BlockPos(3, 2, 3), Leisure.HAMMOCK);
+			level.setBlockAndUpdate(helper.absolutePos(new BlockPos(post, 2, 3)), Blocks.AIR.defaultBlockState());
+			expectOneHammock(helper, level, "Without post " + post);
+		}
+		level.getServer().getPlayerList().remove(player);
+	}
+
+	/** Lets somebody lie in the hammock for some ticks. */
+	private static void lie(GameTestHelper helper, ServerLevel level, ServerPlayer player, BlockPos part, int ticks) {
+		BlockPos pos = helper.absolutePos(part);
+		level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+		Entity seat = player.getVehicle();
+		helper.assertTrue(seat instanceof HammockSeat, "a click should lay the player into the hammock");
+		for (int i = 0; i < ticks && player.getVehicle() == seat; i++) {
+			seat.tickCount++;
+			seat.tick();
+		}
+	}
+
+	private static void napsTakeTheHeatAway(GameTestHelper helper, ServerLevel level) {
+		long before = level.getDayTime();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos first = posts(helper, 3, Blocks.OAK_LOG);
+		hang(helper, player, new ItemStack(Leisure.HAMMOCK_ITEM));
+		long noon = before - Math.floorMod(before, 24000L) + 24000L + 6000L;
+		level.setDayTime(noon);
+		SeasonData data = SeasonData.get(level);
+		data.advance(noon, 8.0);
+		Body.set(player, 0.9F, 1.0F);
+
+		ServerPlayer awake = helper.makeMockServerPlayerInLevel();
+		awake.setGameMode(GameType.SURVIVAL);
+		lie(helper, level, player, first.east(), 130);
+		helper.assertTrue(level.getDayTime() == noon && player.isPassenger(), "time should wait while others are awake");
+		level.getServer().getPlayerList().remove(awake);
+		Entity seat = player.getVehicle();
+		for (int i = 0; i < 20 && player.isPassenger(); i++) {
+			seat.tickCount++;
+			seat.tick();
+		}
+		helper.assertTrue(level.getDayTime() == noon + 4000L, "a nap at noon should last until late afternoon, but it is " + Math.floorMod(level.getDayTime(), 24000L));
+		helper.assertTrue(!player.isPassenger() && Body.swelter(player) == 0.0F && Body.water(player) > 0.8F, "the heat should be gone after a nap");
+		helper.assertTrue(data.advance(level.getDayTime(), 8.0) == 4000L, "the year should move on by the length of the nap");
+
+		level.setDayTime(noon + 12000L);
+		for (int i = 0; i < 40; i++) {
+			level.updateSkyBrightness();
+		}
+		lie(helper, level, player, first, 60);
+		helper.assertTrue(player.isSleeping(), "at night the hammock should be slept in");
+		helper.assertTrue(player.getRespawnPosition() == null, "a hammock should not become the place to come back to");
+		player.stopSleeping();
+		level.setDayTime(before);
+		level.updateSkyBrightness();
+		level.getServer().getPlayerList().remove(player);
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
 	}
 
 	/** A pool two blocks deep with a stone rim. */

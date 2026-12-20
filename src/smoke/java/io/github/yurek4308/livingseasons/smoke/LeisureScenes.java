@@ -1,8 +1,19 @@
 package io.github.yurek4308.livingseasons.smoke;
 
+import io.github.yurek4308.livingseasons.Leisure;
 import io.github.yurek4308.livingseasons.Splashes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -31,7 +42,17 @@ final class LeisureScenes {
 		scenes.add(splash("51-splash-ball-b", 2.2F, 16).withShaders());
 		scenes.add(splash("51-splash-ball-c", 2.2F, 32));
 		scenes.add(splash("51-splash-small", 0.45F, 6));
-		scenes.add(new Extra("51-splash-jump", 46).at(0, 10, -14, 200, 35).fromBehind().start(stage -> stage.player().setGameMode(GameType.SURVIVAL)));
+		scenes.add(jump("51-splash-curl", 14, 30).posing());
+		scenes.add(jump("51-splash-jump", 10, 56).fromBehind());
+		scenes.add(new Extra("51-hammock", 60).at(-8, 3, -12, 0, 16).start(LeisureScenes::grove).withShaders());
+		scenes.add(lying("51-hammock-side", 0.0F, 28.0F, 60).fromBehind());
+		scenes.add(lying("51-hammock-other-side", 180.0F, 12.0F, 60).fromBehind());
+		scenes.add(lying("51-hammock-front", -90.0F, -22.0F, 60).posing());
+		scenes.add(lying("51-hammock-first", -80.0F, -5.0F, 60).withGui());
+		scenes.add(new Extra("51-hammock-asleep", 75).start(stage -> {
+			stage.level().setDayTime(13500L);
+			lie(stage, 0.0F, 28.0F);
+		}).fromBehind());
 		return scenes;
 	}
 
@@ -46,5 +67,54 @@ final class LeisureScenes {
 				});
 			}
 		});
+	}
+
+	/** A real jump into the river, curled up like a cannonball. */
+	private static Extra jump(String name, int from, int ticks) {
+		return new Extra(name, ticks).at(0, from, -14, 200, 30).start(stage -> stage.player().setGameMode(GameType.SURVIVAL))
+				.everyTick((client, step) -> client.options.keyShift.setDown(true)).check(client -> client.options.keyShift.setDown(false));
+	}
+
+	/** Four small trees in a row with three hammocks between them, and a short one between fences. */
+	private static void grove(Stage stage) {
+		for (int i = 0; i < 4; i++) {
+			BlockPos foot = stage.at(-14 + i * 4, 1, -5);
+			for (int y = 0; y < 5; y++) {
+				stage.level().setBlockAndUpdate(foot.above(y), (i % 2 == 0 ? Blocks.OAK_LOG : Blocks.BIRCH_LOG).defaultBlockState());
+			}
+			for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-1, 4, -1), foot.offset(1, 6, 1))) {
+				if (stage.level().isEmptyBlock(pos) && (pos.getY() < foot.getY() + 6 || pos.getX() == foot.getX() || pos.getZ() == foot.getZ())) {
+					stage.level().setBlockAndUpdate(pos, (i % 2 == 0 ? Blocks.OAK_LEAVES : Blocks.BIRCH_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+		for (int i = 0; i < 3; i++) {
+			hang(stage, stage.at(-14 + i * 4, 1, -5), new int[] {-1, 0x3C6FC4, 0x5FA04A}[i]);
+		}
+		stage.level().setBlockAndUpdate(stage.at(-8, 1, -8), Blocks.OAK_FENCE.defaultBlockState());
+		stage.level().setBlockAndUpdate(stage.at(-5, 1, -8), Blocks.OAK_FENCE.defaultBlockState());
+		hang(stage, stage.at(-8, 1, -8), 0xD86A9A);
+	}
+
+	private static void hang(Stage stage, BlockPos post, int color) {
+		ItemStack hammock = new ItemStack(Leisure.HAMMOCK_ITEM);
+		if (color >= 0) {
+			hammock.set(DataComponents.DYED_COLOR, new DyedItemColor(color, true));
+		}
+		hammock.useOn(new UseOnContext(stage.level(), stage.player(), InteractionHand.MAIN_HAND, hammock,
+				new BlockHitResult(Vec3.atCenterOf(post).add(0.5, 0.0, 0.0), Direction.EAST, post, false)));
+	}
+
+	/** The player lies in the second hammock and looks this way. */
+	private static Extra lying(String name, float yaw, float pitch, int ticks) {
+		return new Extra(name, ticks).start(stage -> lie(stage, yaw, pitch));
+	}
+
+	private static void lie(Stage stage, float yaw, float pitch) {
+		BlockPos hammock = stage.at(-8, 1, -5);
+		ServerPlayer player = stage.player();
+		player.setGameMode(GameType.SURVIVAL);
+		player.teleportTo(stage.level(), hammock.getX() + 0.5, hammock.getY() + 1.0, hammock.getZ() + 0.5, yaw, pitch);
+		stage.level().getBlockState(hammock).useWithoutItem(stage.level(), player, new BlockHitResult(Vec3.atCenterOf(hammock), Direction.UP, hammock, false));
 	}
 }
