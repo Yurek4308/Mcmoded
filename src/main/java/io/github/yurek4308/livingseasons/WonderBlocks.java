@@ -1,7 +1,9 @@
 package io.github.yurek4308.livingseasons;
 
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 /** Blocks and items that come with rare events and with the seasons of the Nether and the End. */
 public final class WonderBlocks {
@@ -24,17 +27,33 @@ public final class WonderBlocks {
 	public static final Block METEORIC_ORE = register("meteoric_ore", new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
 			.requiresCorrectToolForDrops().strength(5.0F, 9.0F).sound(SoundType.ANCIENT_DEBRIS).lightLevel(state -> 3)));
 
+	public static final Block ASH = register("ash", new AshBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).replaceable().strength(0.1F)
+			.sound(SoundType.SOUL_SOIL).noCollission().noOcclusion().forceSolidOff().pushReaction(PushReaction.DESTROY)));
+	public static final Item ASH_ITEM = item("ash", new AshItem(ASH, new Item.Properties()));
+
 	public static final Item METEORITE_ITEM = item("meteorite", new BlockItem(METEORITE, new Item.Properties()));
 	public static final Item METEORIC_ORE_ITEM = item("meteoric_ore", new BlockItem(METEORIC_ORE, new Item.Properties()));
 	public static final Item METEORIC_IRON = item("meteoric_iron", new Item(new Item.Properties()));
 	/** A stone that never cools down. It warms whoever carries it, wherever it is in the bag. */
 	public static final Item EMBER_STONE = item("ember_stone", new TipItem(new Item.Properties().stacksTo(1).fireResistant()));
 
+	public static final SimpleParticleType ASH_PARTICLE = particle("ash_flake");
+	/** A glowing crumb that rises in the great heat. */
+	public static final SimpleParticleType EMBER_PARTICLE = particle("ember");
+	/** A glowing spore. The first number is its colour instead of a speed. */
+	public static final SimpleParticleType SPORE_PARTICLE = particle("spore");
+	public static final SimpleParticleType FROST_PARTICLE = particle("frost");
+	public static final SimpleParticleType GLITTER_PARTICLE = particle("glitter");
+
 	private WonderBlocks() {
 	}
 
 	private static Block register(String name, Block block) {
 		return Registry.register(BuiltInRegistries.BLOCK, LivingSeasons.id(name), block);
+	}
+
+	private static SimpleParticleType particle(String name) {
+		return Registry.register(BuiltInRegistries.PARTICLE_TYPE, LivingSeasons.id(name), FabricParticleTypes.simple());
 	}
 
 	private static Item item(String name, Item item) {
@@ -48,7 +67,7 @@ public final class WonderBlocks {
 
 	static void init() {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries ->
-				entries.addAfter(Items.ANCIENT_DEBRIS, METEORITE_ITEM, METEORIC_ORE_ITEM));
+				entries.addAfter(Items.ANCIENT_DEBRIS, METEORITE_ITEM, METEORIC_ORE_ITEM, ASH_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> entries.addAfter(Items.RAW_GOLD, METEORIC_IRON));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(EMBER_STONE));
 	}

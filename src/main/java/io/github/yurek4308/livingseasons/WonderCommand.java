@@ -24,6 +24,20 @@ final class WonderCommand {
 				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.ECLIPSE)));
 	}
 
+	/** /season nether ash_storm|stop */
+	static LiteralArgumentBuilder<CommandSourceStack> nether() {
+		return Commands.literal("nether").requires(source -> source.hasPermission(OPERATOR))
+				.then(Commands.literal("ash_storm").executes(context -> {
+					ServerLevel nether = context.getSource().getServer().getLevel(Level.NETHER);
+					if (nether == null || !NetherTime.isHere(nether)) {
+						return fail(context.getSource(), "nether_off");
+					}
+					NetherLife.startStorm(nether);
+					return tell(context.getSource(), "ash_storm");
+				}))
+				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.ASH_STORM)));
+	}
+
 	private static int eclipse(CommandSourceStack source) {
 		ServerLevel level = source.getServer().overworld();
 		if (!Eclipse.isDaytime(level)) {

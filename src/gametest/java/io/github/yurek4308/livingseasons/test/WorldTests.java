@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.test;
 
+import io.github.yurek4308.livingseasons.AshBlock;
 import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Crater;
@@ -7,6 +8,7 @@ import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.HotMeteoriteBlock;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.NetherLife;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.WonderBlocks;
 import net.minecraft.core.BlockPos;
@@ -16,6 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -123,6 +127,61 @@ final class WorldTests {
 		player.getInventory().setItem(20, new ItemStack(WonderBlocks.EMBER_STONE));
 		helper.assertTrue(Body.comfortOf(player, 0.0F) < before - 1.0F, "an ember stone should warm from inside the bag");
 		player.discard();
+	}
+
+	static void ashComesAndGoes(GameTestHelper helper, ServerLevel overworld) {
+		ServerLevel nether = overworld.getServer().getLevel(Level.NETHER);
+		BlockPos corner = new BlockPos(1600, 60, 1600);
+		// Open ground on one side, a fortress floor in the middle, and a low ceiling over the other side.
+		for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(15, 24, 15))) {
+			int x = pos.getX() - corner.getX();
+			int y = pos.getY() - corner.getY();
+			boolean solid = y == 0 || y == 5 && x > 10;
+			nether.setBlock(pos, (!solid ? Blocks.AIR : x > 5 && x < 9 ? Blocks.NETHER_BRICKS : Blocks.NETHERRACK).defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		BlockPos open = corner.offset(3, 1, 3);
+		LivingSeasons.changeYear(overworld.getServer(), 1.5F);
+		float hot = Climate.temperature(nether, open);
+		LivingSeasons.changeYear(overworld.getServer(), 3.5F);
+		float cool = Climate.temperature(nether, open);
+		helper.assertTrue(cool < hot - 12.0F, "the Nether should be milder in winter, but it went from " + hot + " to " + cool);
+		LivingSeasons.changeYear(overworld.getServer(), 2.5F);
+		long now = nether.getGameTime();
+		Happening.ASH_STORM.set(now - 2000L, now + 4000L);
+		for (int i = 0; i < 2600; i++) {
+			NetherLife.settle(nether, corner.offset(nether.getRandom().nextInt(16), 18, nether.getRandom().nextInt(16)), nether.getRandom());
+		}
+		int[] ash = new int[16];
+		for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(15, 24, 15))) {
+			ash[pos.getX() - corner.getX()] += nether.getBlockState(pos).is(WonderBlocks.ASH) ? 1 : 0;
+		}
+		helper.assertTrue(ash[3] > 8, "ash should settle in the open, but only " + ash[3] + " of 16 places have any");
+		helper.assertTrue(ash[7] == 0, "ash should not lie on a fortress");
+		int below = 0;
+		for (int x = 12; x < 16; x++) {
+			for (int z = 0; z < 16; z++) {
+				below += nether.getBlockState(corner.offset(x, 1, z)).is(WonderBlocks.ASH) ? 1 : 0;
+			}
+		}
+		helper.assertTrue(below == 0, "ash should not fall through a ceiling");
+		BlockPos own = corner.offset(1, 1, 1);
+		nether.setBlockAndUpdate(own, WonderBlocks.ASH.defaultBlockState().setValue(AshBlock.LAYERS, 3));
+		Happenings.forget();
+		int left = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(15, 24, 15))) {
+			for (int i = 0; i < AshBlock.MOST && nether.getBlockState(pos).is(WonderBlocks.ASH); i++) {
+				if (nether.getBlockState(pos).isRandomlyTicking()) {
+					nether.getBlockState(pos).randomTick(nether, pos.immutable(), nether.getRandom());
+				}
+			}
+			left += nether.getBlockState(pos).is(WonderBlocks.ASH) ? 1 : 0;
+		}
+		helper.assertTrue(left == 1 && nether.getBlockState(own).is(WonderBlocks.ASH), "ash should blow away, except where a player has put it, but " + left + " are left");
+		int given = Block.getDrops(nether.getBlockState(own), nether, own, null).stream().mapToInt(ItemStack::getCount).sum();
+		helper.assertTrue(given == 3, "three layers should give three handfuls back, not " + given);
+		ItemStack dye = SeasonTests.craft(helper, overworld, CraftingInput.of(3, 1, List.of(new ItemStack(WonderBlocks.ASH_ITEM), new ItemStack(WonderBlocks.ASH_ITEM), new ItemStack(WonderBlocks.ASH_ITEM))));
+		helper.assertTrue(dye.is(Items.GRAY_DYE) && dye.getCount() == 1, "ash should make grey dye, not " + dye);
+		LivingSeasons.changeYear(overworld.getServer(), SUMMER);
 	}
 
 	private static int countDark(ServerLevel level, BlockPos pos) {

@@ -206,7 +206,7 @@ public final class SeasonTicker {
 	/** Burnt ground turns green again in spring, and now and then a tree takes root in the ashes. */
 	private static int regrow(ServerLevel level, BlockPos pos, BlockState above, RandomSource random) {
 		if (SeasonClock.season() != Season.SPRING && SeasonClock.season() != Season.SUMMER
-				|| Wildfires.isDrySeason() || above.getBlock() instanceof SaplingBlock) {
+				|| Wildfires.isDrySeason() || above.getBlock() instanceof SaplingBlock || Meteors.smokesNear(level, pos)) {
 			return 0;
 		}
 		if (above.isAir() && random.nextInt(60) == 0) {

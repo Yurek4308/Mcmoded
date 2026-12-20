@@ -27,6 +27,8 @@ def settings(k):
         "rareEvents": ("Rare Events", "Рідкісні події", "How often eclipses, meteorites and the like come. 1 is every few weeks of the game, 0 is never.", "Як часто бувають затемнення, метеорити й таке інше. 1 — раз на кілька ігрових тижнів, 0 — ніколи."),
         "eclipses": ("Solar Eclipses", "Сонячні затемнення", "Now and then the moon covers the sun at noon.", "Часом опівдні місяць закриває сонце."),
         "meteorites": ("Meteorites", "Метеорити", "Rocks fall from the evening sky, far from anything that somebody has built.", "Вечорами з неба падає каміння — далеко від усього, що хтось збудував."),
+        "netherSeasons": ("Seasons of the Nether", "Пори року в Незері", "Spores in spring, great heat in summer, ash in autumn and cool days in winter.", "Навесні спори, улітку велика спека, восени попіл, а взимку прохолодні дні."),
+        "ashStorms": ("Ash Storms", "Попільні бурі", "Thick ash flies through the Nether, most often in autumn.", "Незером летить густий попіл, найчастіше восени."),
         "eclipseMonsters": ("Monsters in an Eclipse", "Чудовиська в затемнення", "Monsters come out when the sun goes dark.", "Щойно сонце гасне, вилазять чудовиська."),
     }.items():
         k.both("livingseasons.setting." + name, a, b)
@@ -199,6 +201,63 @@ def meteorite(k):
     k.both("livingseasons.command.event.overworld", "This only happens in the overworld.", "Таке буває лише у звичайному світі.")
 
 
+def nether(k):
+    soft = noise(77, 1)
+    ash = [0x6B6664, 0x757070, 0x7F7A78, 0x888381, 0x938E8B]
+    picture(k, 'block/ash', lambda x, y: 0x55504E if soft[y][x] < 0.06 else 0xA7A19D if soft[y][x] > 0.95 else ramp(ash, soft[y][x]))
+    top = {"parent": "minecraft:block/thin_block", "textures": {"ash": k.B + "ash", "particle": k.B + "ash"}}
+    for n in range(1, 5):
+        h = n * 2
+        side = {"texture": "#ash", "uv": [0, 16 - h, 16, 16]}
+        k.w(k.M + f'block/ash_{n}.json', {**top, "elements": [{"from": [0, 0, 0], "to": [16, h, 16], "faces": {
+            "down": {"texture": "#ash", "cullface": "down"}, "up": {"texture": "#ash"}, **{d: {**side, "cullface": d} for d in ("north", "south", "west", "east")}}}]})
+    k.w(k.A + 'blockstates/ash.json', {"variants": {f"blown={b},layers={n}": [{"model": k.B + f"ash_{n}", **({"y": y} if y else {})} for y in (0, 90, 180, 270)] for b in ("false", "true") for n in range(1, 5)}})
+    k.pixels(["................", "................", "................", "................", "........c.......", "......cdcc......", ".....bccdcb.....", "....bcdccbcb....",
+              "....bbccdcbba...", "...abcbccbdcba..", "...abbcdcbbcba..", "..oaabbcbbabbao.", "..oaaabbaabaaao.", "...ooaaoaaaooo..", "......oo.oo.....", "................"],
+             {'o': 0x3E3A39, 'a': 0x5F5A58, 'b': 0x78726F, 'c': 0x928C88, 'd': 0xB3ADA8}).save(k.TX + 'item/ash.png')
+    k.item('ash')
+    k.w(k.D + 'loot_table/blocks/ash.json', {"type": "minecraft:block", "pools": [{"rolls": 1, "conditions": [{"condition": "minecraft:survives_explosion"}], "entries": [{"type": "minecraft:item", "name": "livingseasons:ash",
+        "functions": [{"function": "minecraft:set_count", "count": n, "conditions": [{"condition": "minecraft:block_state_property", "block": "livingseasons:ash", "properties": {"layers": str(n)}}]} for n in (2, 3, 4)]}]}]})
+    k.w(k.D + 'recipe/gray_dye_from_ash.json', {"type": "minecraft:crafting_shapeless", "category": "misc", "group": "gray_dye", "ingredients": [{"item": "livingseasons:ash"}] * 3, "result": {"id": "minecraft:gray_dye", "count": 1}})
+    k.unlock("gray_dye_from_ash", "livingseasons:ash")
+    add_tag(k, k.T + 'mineable/shovel.json', ["livingseasons:ash"])
+    k.w(k.TB + 'ash_settles.json', k.loose(["#minecraft:nylium", "#minecraft:base_stone_nether", "#minecraft:soul_fire_base_blocks", "#minecraft:wart_blocks", "minecraft:gravel", "minecraft:bone_block"], ["#c:netherracks"]))
+    for name, count, rows in (
+            ("ash_flake", 3, (("........", "..ww....", ".wwww...", ".wwwww..", "..wwww..", "...ww...", "........", "........"),
+                              ("........", "........", "..www...", ".wwwww..", "..wwwww.", "....ww..", "........", "........"),
+                              ("........", "........", "...w....", "..www...", "..wwww..", "...w....", "........", "........"))),
+            ("ember", 2, (("........", "........", "...oo...", "..owwo..", "..owwo..", "...oo...", "........", "........"),
+                          ("........", "........", "...o....", "..owo...", "..oww...", "...o....", "........", "........"))),
+            ("spore", 2, (("........", "..1221..", ".123321.", ".23ww32.", ".23ww32.", ".123321.", "..1221..", "........"),
+                          ("........", "........", "..1221..", "..2ww2..", "..2ww2..", "..1221..", "........", "........"))),
+            ("frost", 2, (("........", "...w....", ".w.w.w..", "..www...", ".wwwww..", "..www...", ".w.w.w..", "...w...."),
+                          ("........", "........", "...w....", "..www...", "...w....", "........", "........", "........"))),
+            ("glitter", 2, (("...2....", "...3....", "...w....", "23www32.", "...w....", "...3....", "...2....", "........"),
+                            ("........", "........", "...3....", "..3w3...", "...3....", "........", "........", "........")))):
+        for i, sprite in enumerate(sprites for sprites in rows):
+            im = Image.new('RGBA', (8, 8), (0, 0, 0, 0))
+            for y, row in enumerate(sprite):
+                for x, c in enumerate(row):
+                    if c != '.':
+                        im.putpixel((x, y), {'w': (255, 255, 255, 255), 'o': (255, 235, 220, 150), '1': (255, 255, 255, 34), '2': (255, 255, 255, 80), '3': (255, 255, 255, 170)}[c])
+            im.save(k.TX + f'particle/{name}_{i}.png')
+        k.w(k.A + f'particles/{name}.json', {"textures": [f"livingseasons:{name}_{i}" for i in range(count)]})
+    k.both("block.livingseasons.ash", "Ash", "Попіл")
+    k.both("item.livingseasons.ash.about", "Feeds plants, though not every handful helps.", "Підживлює рослини, хоч і не кожна жменя.")
+    for name, en, uk, hello_en, hello_uk in (
+            ("spores", "Time of spores", "Пора спор", "The Nether is in its time of spores. The fungi grow and glow.", "У Незері пора спор. Гриби ростуть і світяться."),
+            ("heat", "Great heat", "Велика спека", "The great heat lies over the Nether. Take something cold along.", "У Незері велика спека. Візьми із собою щось холодне."),
+            ("ash", "Time of ash", "Пора попелу", "The time of ash has come to the Nether. Listen for storms.", "У Незері пора попелу. Прислухайся, чи не йде буря."),
+            ("cool", "Cool days", "Прохолодні дні", "The Nether has cooled down. Good days for long ways.", "Незер охолов. Саме час для далеких мандрівок.")):
+        k.both("livingseasons.nether." + name, en, uk)
+        k.both("livingseasons.message.nether." + name, hello_en, hello_uk)
+    k.both("livingseasons.message.ash_storm.begins", "The air turns grey, and something rumbles far away. An ash storm is coming!", "Повітря сіріє, десь далеко гуркоче. Іде попільна буря!")
+    k.both("livingseasons.command.event.ash_storm", "The first flakes are falling in the Nether.", "У Незері падає перший попіл.")
+    k.both("livingseasons.command.event.nether_off", "The seasons of the Nether are switched off.", "Пори року в Незері вимкнено.")
+    for stage, en, uk in (("quiet", "No storm in sight", "Бурі не видно"), ("comes", "Ash storm is coming!", "Іде попільна буря!"), ("rages", "Ash storm", "Попільна буря"), ("ends", "The storm is passing", "Буря минає")):
+        k.both("livingseasons.instrument.ash_storm." + stage, en, uk)
+
+
 def sheet(k, names, path):
     """All of the textures side by side, to look at them."""
     out = Image.new('RGB', (8 * 136, (len(names) + 7) // 8 * 136), (112, 130, 108))
@@ -214,4 +273,5 @@ def build(k):
     sounds(k)
     eclipse(k)
     meteorite(k)
-    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone'], '/tmp/world.png')
+    nether(k)
+    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone', 'block/ash', 'item/ash', 'particle/ash_flake_0', 'particle/ember_0', 'particle/spore_0', 'particle/frost_0', 'particle/glitter_0'], '/tmp/world.png')

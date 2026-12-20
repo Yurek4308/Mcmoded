@@ -37,7 +37,9 @@ public final class Meteors {
 	private static final double START_DISTANCE = 330.0;
 	private static final double BURNS_UP_AT = 95.0;
 	private static final int SMOKE_TICKS = 24000;
-	private static final int SMOKE_INTERVAL = 6;
+	private static final int SMOKE_INTERVAL = 4;
+	private static final int PUFFS = 2;
+	private static final int SMOKE_REACH = 14;
 	private static final int SMOKE_VISIBLE = 288;
 	private static final float CLOUDY = 0.8F;
 
@@ -148,11 +150,23 @@ public final class Meteors {
 		for (HappeningData.Smoke smoke : data.smokes()) {
 			for (ServerPlayer player : level.players()) {
 				if (player.blockPosition().closerThan(smoke.pos(), SMOKE_VISIBLE)) {
-					level.sendParticles(player, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, smoke.pos().getX() + random.nextDouble(), smoke.pos().getY() + 1.0,
-							smoke.pos().getZ() + random.nextDouble(), 0, 0.0, 0.11 + 0.04 * random.nextDouble(), 0.0, 1.0);
+					for (int i = 0; i < PUFFS; i++) {
+						level.sendParticles(player, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, smoke.pos().getX() + 0.5 + random.nextGaussian() * 0.8, smoke.pos().getY() + 1.0,
+								smoke.pos().getZ() + 0.5 + random.nextGaussian() * 0.8, 0, 0.0, 0.09 + 0.07 * random.nextDouble(), 0.0, 1.0);
+					}
 				}
 			}
 		}
+	}
+
+	/** Nothing grows at a crater as long as it smokes. */
+	static boolean smokesNear(ServerLevel level, BlockPos pos) {
+		for (HappeningData.Smoke smoke : HappeningData.get(level).smokes()) {
+			if (smoke.pos().closerThan(pos, SMOKE_REACH)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean hasRock(ServerLevel level, BlockPos top) {

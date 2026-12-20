@@ -3,7 +3,10 @@ package io.github.yurek4308.livingseasons.smoke;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.Meteors;
+import io.github.yurek4308.livingseasons.SeasonConfig;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
 
@@ -20,16 +23,34 @@ final class WorldScenes {
 				eclipse("53-eclipse-1-begins", 800),
 				eclipse("53-eclipse-2-nearly", 1400),
 				eclipse("53-eclipse-3-corona", 1700),
-				new Extra("53-meteor-1-sky", 104).at(20, 4, 10, 118.0F, -24.0F).withShaders().start(stage -> {
+				new Extra("53-meteor-1-sky", 104).at(22, 4, -25, 132.0F, -24.0F).withShaders().start(stage -> {
 					Happenings.forget();
 					stage.year(EARLY_SUMMER);
 					stage.command("season weather clear");
 					stage.command("time set 14500");
-					Meteors.fallTo(stage.level(), stage.at(-20, 1, -32), Mth.PI);
+					Meteors.fallTo(stage.level(), stage.at(-20, 1, -32), -Mth.HALF_PI);
 				}),
 				new Extra("53-meteor-2-crater-night", 130).at(-33, 7, -22, -130.0F, 30.0F).withShaders(),
-				new Extra("53-meteor-3-smoke", 300).at(12, 9, 14, 145.0F, -8.0F).start(stage -> stage.command("time set 3000")),
-				new Extra("53-meteor-4-crater-day", 40).at(-29, 6, -23, -135.0F, 33.0F));
+				new Extra("53-meteor-3-smoke", 300).at(24, 5, -22, 104.0F, -14.0F).start(stage -> stage.command("time set 3000")),
+				new Extra("53-meteor-4-crater-day", 40).at(-29, 6, -23, -135.0F, 33.0F),
+				nether("52-nether-0-none", 130, 0.5F, 0L, 0L).start(stage -> {
+					OtherWorldSites.buildNether(stage.level().getServer());
+					SeasonConfig.get().netherSeasons = false;
+					inNether(stage, 0.5F, 0L, 0L);
+				}),
+				new Extra("52-nether-1-spores", 200).start(stage -> {
+					SeasonConfig.get().netherSeasons = true;
+					inNether(stage, 0.5F, 0L, 0L);
+				}),
+				nether("52-nether-2-heat", 140, 1.5F, 0L, 0L),
+				nether("52-nether-3-ash", 140, 2.5F, 0L, 0L),
+				nether("52-storm-1-coming", 60, 2.5F, 560L, 4000L).withShaders(),
+				nether("52-storm-2-rages", 160, 2.5F, 2000L, 4000L).withShaders(),
+				nether("52-storm-3-after", 260, 2.5F, 0L, 0L).start(stage -> {
+					OtherWorldSites.scatterAsh(stage.level().getServer());
+					inNether(stage, 2.5F, 0L, 0L);
+				}),
+				nether("52-nether-4-cool", 140, 3.5F, 0L, 0L).withShaders());
 	}
 
 	/** The sun stands low in the east, so that the valley is in the picture too. */
@@ -41,5 +62,22 @@ final class WorldScenes {
 			long begin = stage.level().getGameTime() - age;
 			Happening.ECLIPSE.set(begin, begin + 3900L);
 		});
+	}
+
+	/** Always the same place in the Nether, with a storm that began some ticks ago and lasts some more. */
+	private static Extra nether(String name, int ticks, float year, long began, long lasts) {
+		return new Extra(name, ticks).start(stage -> inNether(stage, year, began, lasts));
+	}
+
+	private static void inNether(Stage stage, float year, long began, long lasts) {
+		stage.year(year);
+		long now = stage.level().getGameTime();
+		if (lasts > 0L) {
+			Happening.ASH_STORM.set(now - began, now + lasts);
+		} else {
+			Happenings.forget();
+		}
+		ServerLevel nether = stage.level().getServer().getLevel(Level.NETHER);
+		stage.player().teleportTo(nether, OtherWorldSites.NETHER.getX() + 0.5, OtherWorldSites.NETHER.getY() + 7, OtherWorldSites.NETHER.getZ() + 27.5, 180.0F, 6.0F);
 	}
 }

@@ -4,9 +4,11 @@ import io.github.yurek4308.livingseasons.HappeningPayload;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.MeteorPayload;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.WonderBlocks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -22,6 +24,15 @@ final class Wonders {
 	}
 
 	static void register() {
+		for (MoteParticle.Kind kind : MoteParticle.Kind.values()) {
+			ParticleFactoryRegistry.getInstance().register(switch (kind) {
+				case ASH -> WonderBlocks.ASH_PARTICLE;
+				case EMBER -> WonderBlocks.EMBER_PARTICLE;
+				case SPORE -> WonderBlocks.SPORE_PARTICLE;
+				case FROST -> WonderBlocks.FROST_PARTICLE;
+				case GLITTER -> WonderBlocks.GLITTER_PARTICLE;
+			}, sprites -> new MoteParticle.Provider(sprites, kind));
+		}
 		ClientPlayNetworking.registerGlobalReceiver(HappeningPayload.TYPE, (payload, context) -> context.client().execute(() -> {
 			// In a world of one's own the server runs in the same game and has set the times already.
 			if (context.client().getSingleplayerServer() == null) {
@@ -35,6 +46,7 @@ final class Wonders {
 			}
 			EclipseSky.reset();
 			MeteorView.reset();
+			NetherAir.reset();
 		}));
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
 			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
@@ -60,5 +72,6 @@ final class Wonders {
 		}
 		EclipseSky.tick(client, level);
 		MeteorView.tick(client, level);
+		NetherAir.tick(client, level);
 	}
 }

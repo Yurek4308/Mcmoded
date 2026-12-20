@@ -36,4 +36,15 @@ abstract class AirMixin {
 			RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0.0F);
 		}
 	}
+
+	@Inject(method = "setupFog", at = @At("TAIL"))
+	private static void livingseasons$closeIn(Camera camera, FogRenderer.FogMode mode, float farPlane, boolean thick, float partialTick, CallbackInfo ci) {
+		if (camera.getFluidInCamera() != FogType.NONE || !(camera.getEntity() != null && camera.getEntity().level() instanceof ClientLevel level)) {
+			return;
+		}
+		float[] reach = {RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()};
+		Air.closeIn(level, partialTick, reach);
+		RenderSystem.setShaderFogStart(reach[0]);
+		RenderSystem.setShaderFogEnd(reach[1]);
+	}
 }

@@ -173,6 +173,7 @@ public final class SeasonTests implements FabricGameTest {
 		settingsTravel(helper, level);
 		WorldTests.theSunGoesDarkAndComesBack(helper, level);
 		WorldTests.meteoritesSpareWhatIsBuilt(helper, level);
+		WorldTests.ashComesAndGoes(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -789,7 +790,7 @@ public final class SeasonTests implements FabricGameTest {
 		level.getServer().getPlayerList().remove(player);
 	}
 
-	private static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
+	static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
 		return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).map(found -> found.value().assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
 	}
 

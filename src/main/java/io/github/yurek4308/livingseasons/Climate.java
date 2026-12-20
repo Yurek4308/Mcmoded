@@ -138,7 +138,7 @@ public final class Climate {
 	public static float temperature(Level level, BlockPos pos) {
 		float heat = Math.max(0.0F, warmth(level, pos) - 2.0F) * 2.5F;
 		if (level.dimension() == Level.NETHER) {
-			return netherTemperature(level.getBiome(pos)) + Math.min(heat, MOST_NETHER_HEAT);
+			return netherTemperature(level.getBiome(pos)) + NetherTime.warmth() + Math.min(heat, MOST_NETHER_HEAT);
 		}
 		if (level.dimension() == Level.END) {
 			return -18.0F + heat;

@@ -138,15 +138,29 @@ final class EclipseSky {
 		int packed = Mth.floor(Mth.clamp(color.x, 0.0, 1.0) * 255.0) << 16 | Mth.floor(Mth.clamp(color.y, 0.0, 1.0) * 255.0) << 8
 				| Mth.floor(Mth.clamp(color.z, 0.0, 1.0) * 255.0);
 		for (int row = -half; row < half; row++) {
+			float z = (row + 0.5F) * size;
+			if (!soft) {
+				// Whole rows that overlap a little, so that no light shines through between the dots.
+				float reach = Math.round(Mth.sqrt(Math.max(0.0F, radius * radius - z * z)) / size) * size;
+				SkyRenderer.vertex(buffer, at(distance, -reach, z + offset - size * 0.52F), packed, alpha);
+				SkyRenderer.vertex(buffer, at(distance, -reach, z + offset + size * 0.52F), packed, alpha);
+				SkyRenderer.vertex(buffer, at(distance, reach, z + offset + size * 0.52F), packed, alpha);
+				SkyRenderer.vertex(buffer, at(distance, reach, z + offset - size * 0.52F), packed, alpha);
+				continue;
+			}
 			for (int column = -half; column < half; column++) {
 				float x = (column + 0.5F) * size;
-				float z = (row + 0.5F) * size;
 				float away = Mth.sqrt(x * x + z * z) / radius;
 				if (away < 1.0F) {
-					dot(buffer, distance, x, z + offset, size, packed, soft ? alpha * Math.min(1.0F, (1.0F - away) * 3.0F) : alpha);
+					dot(buffer, distance, x, z + offset, size, packed, alpha * Math.min(1.0F, (1.0F - away) * 3.0F));
 				}
 			}
 		}
+	}
+
+	private static Vec3 at(float distance, float x, float z) {
+		float scale = distance / SUN_DISTANCE;
+		return towards.scale(distance).add(beside.scale(x * scale)).add(along.scale(z * scale));
 	}
 
 	private static void corona(VertexConsumer buffer, float distance, float way, float time, float strength) {
@@ -193,8 +207,7 @@ final class EclipseSky {
 	}
 
 	private static void corner(VertexConsumer buffer, float distance, float x, float z, int color, float alpha) {
-		float scale = distance / SUN_DISTANCE;
-		SkyRenderer.vertex(buffer, towards.scale(distance).add(beside.scale(x * scale)).add(along.scale(z * scale)), color, alpha);
+		SkyRenderer.vertex(buffer, at(distance, x, z), color, alpha);
 	}
 
 	/** During an eclipse it is evening in every direction. */

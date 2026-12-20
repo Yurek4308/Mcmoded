@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:nylium",
+    "#minecraft:base_stone_nether",
+    "#minecraft:soul_fire_base_blocks",
+    "#minecraft:wart_blocks",
+    "minecraft:gravel",
+    "minecraft:bone_block",
+    {
+      "id": "#c:netherracks",
+      "required": false
+    }
+  ]
+}

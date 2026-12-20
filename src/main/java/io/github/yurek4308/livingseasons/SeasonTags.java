@@ -34,6 +34,9 @@ public final class SeasonTags {
 	/** Armour that does not get hotter inside. */
 	public static final TagKey<Item> HEATPROOF_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("heatproof_armor"));
 
+	/** Wild ground of the Nether on which ash stays lying. */
+	public static final TagKey<Block> ASH_SETTLES = tag("ash_settles");
+
 	private SeasonTags() {
 	}
 

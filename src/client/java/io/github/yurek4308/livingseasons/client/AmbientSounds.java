@@ -79,6 +79,7 @@ final class AmbientSounds {
 		CHANNELS.add(new Channel(SeasonSounds.RAIN_LEAVES, SoundSource.WEATHER, () -> (0.2F + 0.45F * rain) * leaves * Math.min(1.0F, rain * 8.0F), () -> 1.0F));
 		CHANNELS.add(new Channel(SeasonSounds.CICADAS, SoundSource.AMBIENT, () -> cicadas * 0.3F * exposure, () -> 1.0F));
 		CHANNELS.add(new Channel(SeasonSounds.CRICKETS, SoundSource.AMBIENT, () -> crickets * 0.34F * exposure, () -> cricketTempo));
+		CHANNELS.add(new Channel(SeasonSounds.ASH_STORM, SoundSource.WEATHER, NetherAir::wind, () -> 0.9F + 0.15F * NetherAir.wind()));
 		CHANNELS.add(new Channel(SeasonSounds.AURORA, SoundSource.AMBIENT, () -> aurora * 0.35F * exposure, () -> 1.0F));
 	}
 
@@ -111,7 +112,7 @@ final class AmbientSounds {
 		listenToRain(level, ear, outside);
 		sand = Mth.approach(sand, here ? Sandstorm.strengthAt(level, ear) : 0.0F, 0.01F);
 		for (Channel channel : CHANNELS) {
-			float wanted = here ? channel.loudness.get() * (float) SeasonConfig.get().weatherVolume : 0.0F;
+			float wanted = here || channel.sound == SeasonSounds.ASH_STORM ? channel.loudness.get() * (float) SeasonConfig.get().weatherVolume : 0.0F;
 			if (channel.playing != null && channel.playing.isStopped()) {
 				channel.playing = null;
 			}

@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 
 /** Lets rare events begin and end, and tells everybody about them. */
 public final class Happenings {
@@ -28,6 +29,7 @@ public final class Happenings {
 		ServerTickEvents.END_SERVER_TICK.register(Happenings::tick);
 		Eclipse.init();
 		Meteors.init();
+		NetherLife.init();
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -37,6 +39,7 @@ public final class Happenings {
 		ServerLevel overworld = server.overworld();
 		Eclipse.tick(overworld, HappeningData.get(overworld));
 		Meteors.tick(overworld, HappeningData.get(overworld));
+		NetherLife.tick(server.getLevel(Level.NETHER));
 	}
 
 	/** Back to a world where nothing happens. */
