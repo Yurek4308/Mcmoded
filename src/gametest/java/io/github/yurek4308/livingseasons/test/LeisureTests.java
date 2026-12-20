@@ -67,7 +67,7 @@ final class LeisureTests {
 	private static void expectOneHammock(GameTestHelper helper, ServerLevel level, String when) {
 		List<ItemStack> drops = dropped(helper, level);
 		helper.assertTrue(drops.size() == 1 && drops.get(0).is(Leisure.HAMMOCK_ITEM) && drops.get(0).getCount() == 1, when + " one hammock should drop, not " + drops);
-		helper.assertTrue(DyedItemColor.getOrDefault(drops.get(0), 0) == BLUE, when + " a hammock should keep its colour");
+		helper.assertTrue((DyedItemColor.getOrDefault(drops.get(0), 0) & 0xFFFFFF) == BLUE, when + " a hammock should keep its colour");
 		for (int x = 2; x <= 4; x++) {
 			SeasonTests.expect(helper, new BlockPos(x, 2, 3), Blocks.AIR);
 		}
