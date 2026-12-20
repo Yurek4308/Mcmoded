@@ -3,15 +3,17 @@ package io.github.yurek4308.livingseasons.client;
 /** Paints the sheet of clouds for any cover between a clear sky and a closed one. It repeats at the edges. */
 final class CloudArt {
 	static final int SIZE = 256;
-	private static final int WHITE = 0xFFFFFFFF;
 
 	/** For every spot, how closed the sky has to be for a cloud to stand there. */
 	private final float[] needs = new float[SIZE * SIZE];
+	/** Some parts of a cloud are thicker than others. */
+	private final float[] thickness = new float[SIZE * SIZE];
 
 	CloudArt() {
 		float[] height = new float[SIZE * SIZE];
 		for (int y = 0; y < SIZE; y++) {
 			for (int x = 0; x < SIZE; x++) {
+				thickness[y * SIZE + x] = 0.65F * noise(x, y, 23, 4) + 0.35F * noise(x, y, 64, 5);
 				height[y * SIZE + x] = 0.55F * noise(x, y, 11, 1) + 0.28F * noise(x, y, 27, 2) + 0.17F * noise(x, y, 64, 3);
 			}
 		}
@@ -27,7 +29,15 @@ final class CloudArt {
 	int[] paint(float cover) {
 		int[] pixels = new int[SIZE * SIZE];
 		for (int i = 0; i < pixels.length; i++) {
-			pixels[i] = needs[i] < cover ? WHITE : 0x00FFFFFF;
+			float depth = cover - needs[i];
+			if (depth <= 0.0F) {
+				pixels[i] = 0x00FFFFFF;
+				continue;
+			}
+			// Little light comes through the middle of a big cloud.
+			float shade = 1.0F - Math.min(0.5F, depth * 0.75F) * (0.25F + 0.95F * thickness[i]);
+			int tone = Math.round(255.0F * shade);
+			pixels[i] = 0xFF000000 | tone << 16 | tone << 8 | tone;
 		}
 		return pixels;
 	}

@@ -149,7 +149,7 @@ public final class SeasonTicker {
 				return 0;
 			}
 			int melted = Snow.remove(level, x, z, 1);
-			if (SeasonClock.phase() == Phase.FIRST_THAW && random.nextInt(22) == 0 && Snow.depth(level, x, z) == 0
+			if (SeasonClock.year() < 0.7F && random.nextInt(22) == 0 && Snow.depth(level, x, z) == 0
 					&& level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK)) {
 				// Where the last snow has gone, the first flower comes up.
 				level.setBlockAndUpdate(pos, SeasonBlocks.SNOWDROP.defaultBlockState());

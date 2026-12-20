@@ -40,6 +40,8 @@ public class TornadoEntity extends Entity {
 			SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Boolean> ENDING =
 			SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Float> POWER =
+			SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.FLOAT);
 	private static final int GROWING_TICKS = 100;
 	private static final int ENDING_TICKS = 100;
 	private static final int FARTHEST = 220;
@@ -66,6 +68,7 @@ public class TornadoEntity extends Entity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(SEVERITY, 0.5F);
 		builder.define(ENDING, false);
+		builder.define(POWER, 0.0F);
 	}
 
 	/** During its weather, one tornado is always somewhere around the players. */
@@ -136,6 +139,9 @@ public class TornadoEntity extends Entity {
 		boolean over = entityData.get(ENDING);
 		power = over ? Math.max(0.0F, power - 1.0F / ENDING_TICKS) : Math.min(1.0F, power + 1.0F / GROWING_TICKS);
 		if (level() instanceof ServerLevel server) {
+			if (tickCount % 10 == 0) {
+				entityData.set(POWER, power);
+			}
 			if (tickCount > lifetime || tickCount > 40 && SeasonClock.weather() != Weather.TORNADO) {
 				end();
 			}
@@ -149,6 +155,10 @@ public class TornadoEntity extends Entity {
 			}
 			ravage(server);
 		} else {
+			if (!over && power < entityData.get(POWER)) {
+				// Somebody who meets it on its way sees it in full strength at once.
+				power = entityData.get(POWER);
+			}
 			if (lerpSteps > 0) {
 				setPos(position().add(lerpTarget.subtract(position()).scale(1.0 / lerpSteps--)));
 			}
