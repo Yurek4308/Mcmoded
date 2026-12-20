@@ -171,7 +171,8 @@ public final class SummerLife {
 				water = level.getFluidState(pos.offset(random.nextInt(11) - 5, -1 - random.nextInt(2), random.nextInt(11) - 5)).is(FluidTags.WATER);
 			}
 			boolean grass = level.getBlockState(pos).getBlock() instanceof BushBlock;
-			float likely = water ? 0.9F : grass ? 0.5F : 0.16F;
+			boolean woods = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) - pos.getY() > 2;
+			float likely = water ? 0.9F : grass ? 0.5F : woods ? 0.4F : 0.16F;
 			if (random.nextFloat() < likely * abundance) {
 				Firefly kind = kindAt(level, pos, grass, random);
 				level.addParticle(SeasonBlocks.FIREFLY_PARTICLE, pos.getX() + random.nextDouble(), pos.getY() + Mth.lerp(random.nextFloat(), kind.lowest, kind.highest),

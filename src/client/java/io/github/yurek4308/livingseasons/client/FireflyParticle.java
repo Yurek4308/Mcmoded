@@ -155,6 +155,11 @@ final class FireflyParticle extends TextureSheetParticle {
 		float glow = glow();
 		alpha = (inJar ? 0.15F + 0.85F * glow : glow) * Mth.clamp(Math.min(age, lifetime - age) / 14.0F, 0.0F, 1.0F);
 		quadSize = fullSize * (0.65F + 0.45F * glow);
+		if (!inJar) {
+			// Right before the eyes it would be nothing but a large bright square.
+			Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+			alpha *= (float) Mth.clamp(Math.sqrt(eye.distanceToSqr(x, y, z)) - 0.7, 0.0, 1.0);
+		}
 		if (inJar) {
 			xd = Mth.lerp(0.1, xd, (random.nextDouble() - 0.5) * 0.02 - (x - startX) * 0.02 / JAR);
 			zd = Mth.lerp(0.1, zd, (random.nextDouble() - 0.5) * 0.02 - (z - startZ) * 0.02 / JAR);

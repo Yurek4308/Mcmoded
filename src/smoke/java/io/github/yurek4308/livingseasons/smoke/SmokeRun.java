@@ -141,6 +141,8 @@ public final class SmokeRun implements ClientModInitializer {
 
 	private final List<Scene> scenes = List.of(
 			new Scene("loading", 500, VALLEY, false, level -> {
+				// A fire that breaks out by chance would burn what later scenes need.
+				SeasonConfig.get().wildfires = false;
 				Site.buildValley(level, valley);
 				if (!SHADERS) {
 					Site.buildMountain(level, valley.offset(300, 0, 0));
