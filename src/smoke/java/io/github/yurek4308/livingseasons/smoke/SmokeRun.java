@@ -15,6 +15,7 @@ import io.github.yurek4308.livingseasons.SnowyPlantBlock;
 import io.github.yurek4308.livingseasons.StrokePayload;
 import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Wildfires;
+import io.github.yurek4308.livingseasons.client.ClientWeather;
 import io.github.yurek4308.livingseasons.client.ShaderSupport;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -69,7 +70,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View FIELD = new View(7, 4, -10, -48.0F, 27.0F);
 	private static final View DOORSTEP = new View(0, 2, -8, 0.0F, 4.0F);
 	private static final View LAWN = new View(-9, 1, -6, -35.0F, 24.0F);
-	private static final View TREES = new View(3, 7, 4, -38.0F, 4.0F);
+	private static final View TREES = new View(7, 8, 3, -38.0F, 8.0F);
 	private static final View LITTER = new View(-12, 3, 7, -14.0F, 30.0F);
 	private static final View GLASS = new View(-23, 2, -9, 0.0F, -4.0F);
 	private static final View WINDOW = new View(3, 1, -2, 0.0F, -2.0F);
@@ -145,7 +146,7 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("walking", 70, null, false, level -> {
 				level.setDayTime(4000L);
 				ServerPlayer player = player(level);
-				player.setGameMode(GameType.CREATIVE);
+				player.setGameMode(GameType.SURVIVAL);
 				player.teleportTo(level, valley.getX() - 12.5, Site.GROUND + 3.0, valley.getZ() - 30.5, -90.0F, 24.0F);
 			}),
 			new Scene("27-footprints", 30, TRAIL, true, level -> { }),
@@ -399,7 +400,7 @@ public final class SmokeRun implements ClientModInitializer {
 		seasonWorstMicros = 0;
 		seasonSamples = 0;
 		Scene next = scenes.get(number);
-		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("23");
+		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("23") && !(SHADERS && next.name().contains("sandstorm"));
 		boolean sledding = next.name().contains("sled");
 		boolean walking = next.name().equals("walking");
 		client.options.keyUp.setDown(sledding || walking);
@@ -473,6 +474,10 @@ public final class SmokeRun implements ClientModInitializer {
 				check(total / count >= 4, "A big avalanche should bury the house up to the roof");
 			}
 			case "12-flood" -> check(flood > 0, "Rivers should rise in spring");
+			case "walking" -> {
+				LivingSeasons.LOGGER.info("SMOKE footprints {}", ClientWeather.footprints());
+				problem(ClientWeather.footprints() < 8, "Somebody who walks through snow should leave prints");
+			}
 			case "30-snowdrops" -> problem(snowdrops == 0, "Snowdrops should come up where the snow has gone");
 			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");
 			default -> { }

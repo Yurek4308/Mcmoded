@@ -103,10 +103,10 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(SeasonPayload.TYPE,
 				(payload, context) -> context.client().execute(() -> {
-					boolean first = !SeasonClock.isRunning();
-					SeasonClock.receive(payload);
-					if (first) {
-						Clouds.settle();
+					// In a world of one's own the server runs in the same game and has set the clock already.
+					// News that come late must not turn it back.
+					if (context.client().getSingleplayerServer() == null) {
+						SeasonClock.receive(payload);
 					}
 				}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {

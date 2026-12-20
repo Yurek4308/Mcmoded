@@ -50,9 +50,20 @@ public final class ClientWeather {
 		return Mth.lerp(partialTick, previousFog, fog);
 	}
 
+	/** How many footprints can be seen around here. */
+	public static int footprints() {
+		return Footprints.count();
+	}
+
 	/** How much the fog consists of sand, 0 to 1. */
 	public static float sandiness() {
 		return sandiness * fog;
+	}
+
+	/** Mist, driving snow or sand all around, so that not even the sky is left. */
+	static boolean isClosedIn() {
+		Weather weather = SeasonClock.weather();
+		return fog > 0.05F && (sandiness > 0.05F || weather == Weather.FOG || weather == Weather.BLIZZARD);
 	}
 
 	/** How far one can see through it, in blocks. */

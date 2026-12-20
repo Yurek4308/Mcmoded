@@ -5,6 +5,7 @@
   "client": [
     "CloudColorMixin",
     "CloudHeightMixin",
+    "CloudReachMixin",
     "FogRendererMixin",
     "LevelMixin"
   ],
