@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "livingseasons:forest_mushrooms"
+    },
+    {
+      "tag": "livingseasons:forest_mushrooms"
+    },
+    {
+      "tag": "livingseasons:forest_mushrooms"
+    },
+    {
+      "item": "minecraft:potato"
+    },
+    {
+      "item": "minecraft:carrot"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "id": "livingseasons:forest_soup",
+    "count": 1
+  }
+}

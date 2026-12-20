@@ -92,6 +92,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		for (Block jar : SeasonBlocks.FIREFLY_JARS) {
 			BlockRenderLayerMap.INSTANCE.putBlock(jar, RenderType.cutout());
 		}
+		NatureClient.init();
 		TextureDetail.register();
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ArmorTips.add(stack, lines));
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {

@@ -51,6 +51,7 @@ public final class SeasonTicker {
 		changes += rot(level, ground);
 		changes += Icicles.tickColumn(level, ground, random, SeasonClock.isCold(biome, ground));
 		int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		changes += Forage.tickColumn(level, new BlockPos(x, floor, z), holder, random);
 		if (floor < ground.getY()) {
 			changes += tickUnderLeaves(level, new BlockPos(x, floor, z), holder, random);
 		}

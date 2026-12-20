@@ -22,6 +22,10 @@ public final class SeasonTags {
 	/** Trunks that a tap for sap can hang on. */
 	public static final TagKey<Block> SAP_LOGS = tag("sap_logs");
 
+	/** Where mushrooms and berries come up by themselves, and what tells that people live near. */
+	public static final TagKey<Block> FORAGE_GROUND = tag("forage_ground");
+	public static final TagKey<Block> SETTLED = tag("settled");
+
 	/** Armour of other mods that keeps its wearer warm. */
 	public static final TagKey<Item> WARM_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("warm_armor"));
 

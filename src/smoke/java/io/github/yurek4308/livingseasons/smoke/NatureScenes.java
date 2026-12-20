@@ -1,13 +1,127 @@
 package io.github.yurek4308.livingseasons.smoke;
 
+import io.github.yurek4308.livingseasons.BerryBushBlock;
+import io.github.yurek4308.livingseasons.BirchSap;
+import io.github.yurek4308.livingseasons.Forage;
+import io.github.yurek4308.livingseasons.GrowsWild;
+import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.NatureData;
+import io.github.yurek4308.livingseasons.SapTapBlock;
+import io.github.yurek4308.livingseasons.Wild;
+import io.github.yurek4308.livingseasons.WildMushroomBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+
 import java.util.List;
 
-/** Pictures of what came with 1.8. */
+/** Birch sap, mushrooms and berries, morning mist and honey. */
 final class NatureScenes {
 	private NatureScenes() {
 	}
 
 	static List<Extra> all() {
-		return List.of();
+		return List.of(
+				new Extra("50-sap-tap", 120).at(31, 1, -5, 12.0F, 14.0F).start(NatureScenes::tapBirch),
+				new Extra("50-mushrooms", 60).at(32, 0, 24, 0.0F, 38.0F).start(NatureScenes::lineUpMushrooms),
+				new Extra("50-berries", 60).at(32, 0, 23, 0.0F, 30.0F).start(NatureScenes::lineUpBerries),
+				new Extra("50-wood-birch", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "birch_forest", "birch", 2.0F)),
+				new Extra("50-wood-taiga", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "taiga", "spruce", 1.6F)));
+	}
+
+	private static void calm(Stage stage, float year, int time) {
+		stage.year(year);
+		stage.command("season weather clear");
+		stage.command("time set " + time);
+	}
+
+	private static void set(Stage stage, int x, int y, int z, BlockState state) {
+		stage.level().setBlock(stage.at(x, y, z), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+	}
+
+	private static void tapBirch(Stage stage) {
+		calm(stage, 0.5F, 4000);
+		for (int y = 1; y <= 7; y++) {
+			set(stage, 30, y, 0, Blocks.BIRCH_LOG.defaultBlockState());
+			for (int x = -2; y >= 5 && x <= 2; x++) {
+				for (int z = -2; z <= 2; z++) {
+					if (x != 0 || z != 0) {
+						set(stage, 30 + x, y, z, Blocks.BIRCH_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 2));
+					}
+				}
+			}
+		}
+		set(stage, 30, 2, -1, BirchSap.SAP_TAP.defaultBlockState().setValue(SapTapBlock.LEVEL, 3).setValue(SapTapBlock.DRIPPING, true));
+		set(stage, 31, 2, 0, BirchSap.SAP_TAP.defaultBlockState().setValue(SapTapBlock.FACING, Direction.EAST));
+	}
+
+	private static void lawn(Stage stage) {
+		stage.command("season wind east 0");
+		for (int x = 24; x <= 40; x++) {
+			for (int z = 20; z <= 32; z++) {
+				set(stage, x, 0, z, Blocks.GRASS_BLOCK.defaultBlockState());
+				set(stage, x, 1, z, Blocks.AIR.defaultBlockState());
+				set(stage, x, 2, z, Blocks.AIR.defaultBlockState());
+			}
+		}
+	}
+
+	private static void lineUpMushrooms(Stage stage) {
+		calm(stage, 2.0F, 5000);
+		lawn(stage);
+		Wild[] kinds = {Wild.PORCINI, Wild.CHANTERELLE, Wild.BIRCH_BOLETE, Wild.RUSSULA, Wild.DEATH_CAP};
+		for (int i = 0; i < kinds.length; i++) {
+			for (int row = 0; row < 3; row++) {
+				set(stage, 34 - i, 1, 26 + row, Forage.plant(kinds[i]).defaultBlockState().setValue(WildMushroomBlock.AGE, row == 0 ? 1 : 2 - row));
+			}
+		}
+	}
+
+	private static void lineUpBerries(Stage stage) {
+		calm(stage, 1.5F, 5000);
+		lawn(stage);
+		Wild[] kinds = {Wild.WILD_STRAWBERRY, Wild.BLUEBERRY, Wild.RASPBERRY, Wild.BLACKBERRY};
+		for (int i = 0; i < kinds.length; i++) {
+			for (int row = 0; row < 3; row++) {
+				set(stage, 34 - i, 1, 26 + row, Forage.plant(kinds[i]).defaultBlockState().setValue(BerryBushBlock.AGE, BerryBushBlock.RIPE - row));
+			}
+		}
+	}
+
+	/** A small wood, with whatever comes up there by itself after a few rains. */
+	private static void wood(Stage stage, String biome, String tree, float year) {
+		calm(stage, year, 4000);
+		BlockPos corner = stage.at(-42, 0, 22);
+		BlockPos end = stage.at(-12, 30, 42);
+		stage.command("fill %d %d %d %d %d %d air".formatted(corner.getX(), corner.getY() + 1, corner.getZ(), end.getX(), end.getY(), end.getZ()));
+		stage.command("fillbiome %d %d %d %d %d %d minecraft:%s".formatted(corner.getX(), corner.getY() - 4, corner.getZ(), end.getX(), end.getY(), end.getZ(), biome));
+		for (int i = 0; i < 12; i++) {
+			BlockPos at = stage.at(-39 + i % 4 * 8 + i / 4 * 2, 1, 28 + i / 4 * 5 + i % 2);
+			stage.command("place feature minecraft:%s %d %d %d".formatted(tree, at.getX(), at.getY(), at.getZ()));
+		}
+		NatureData data = NatureData.get(stage.level());
+		int found = 0;
+		for (int rain = 0; rain < 4; rain++) {
+			data.setRain(30000L, rain);
+			for (int x = -41; x <= -13; x++) {
+				for (int z = 23; z <= 41; z++) {
+					BlockPos pos = stage.at(x, 1, z);
+					BlockPos floor = pos.atY(stage.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()));
+					for (int i = 0; i < 60; i++) {
+						found += Forage.tickColumn(stage.level(), floor, stage.level().getBiome(floor), stage.level().getRandom());
+					}
+					BlockState state = stage.level().getBlockState(floor);
+					if (state.hasProperty(GrowsWild.WILD) && state.getBlock() instanceof BerryBushBlock) {
+						stage.level().setBlockAndUpdate(floor, state.setValue(BerryBushBlock.AGE, BerryBushBlock.RIPE));
+					}
+				}
+			}
+		}
+		LivingSeasons.LOGGER.info("SMOKE wood {}: {} mushrooms and berries on 551 blocks after 4 rains", biome, found);
+		SmokeRun.problem(found < 4, "hardly anything came up in the " + biome + ": " + found);
 	}
 }

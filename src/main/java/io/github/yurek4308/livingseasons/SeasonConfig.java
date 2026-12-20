@@ -126,6 +126,8 @@ public final class SeasonConfig {
 
 	/** Birches give sap in spring. */
 	public boolean birchSap = true;
+	/** Mushrooms and berries come up in the woods after rain. */
+	public boolean forage = true;
 
 	public static SeasonConfig get() {
 		return instance;

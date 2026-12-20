@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "livingseasons:forest_mushrooms"
+    },
+    {
+      "tag": "livingseasons:forest_mushrooms"
+    },
+    {
+      "tag": "livingseasons:forest_mushrooms"
+    },
+    {
+      "item": "minecraft:stick"
+    }
+  ],
+  "result": {
+    "id": "livingseasons:mushroom_skewer",
+    "count": 1
+  }
+}

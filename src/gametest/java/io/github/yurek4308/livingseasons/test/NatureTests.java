@@ -1,19 +1,30 @@
 package io.github.yurek4308.livingseasons.test;
 
+import io.github.yurek4308.livingseasons.BerryBushBlock;
 import io.github.yurek4308.livingseasons.BirchSap;
+import io.github.yurek4308.livingseasons.Forage;
+import io.github.yurek4308.livingseasons.GrowsWild;
 import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.NatureData;
 import io.github.yurek4308.livingseasons.SapTapBlock;
+import io.github.yurek4308.livingseasons.Wild;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -100,5 +111,118 @@ final class NatureTests {
 		ItemStack kvass = SeasonTests.craft(helper, level, CraftingInput.of(3, 2, List.of(sap, sap, sap, new ItemStack(Items.BREAD), new ItemStack(Items.SUGAR), ItemStack.EMPTY)));
 		helper.assertTrue(kvass.is(BirchSap.KVASS) && kvass.getCount() == 3, "sap should become kvass, got " + kvass);
 		level.getServer().getPlayerList().remove(player);
+	}
+
+	static void woodsGiveMushroomsAndBerries(GameTestHelper helper, ServerLevel level) {
+		LivingSeasons.changeYear(level.getServer(), 2.0F);
+		NatureData data = NatureData.get(level);
+		BlockPos ground = new BlockPos(5, 2, 5);
+		for (Wild wild : Wild.values()) {
+			plantBirch(helper);
+			BlockPos pos = helper.absolutePos(ground);
+			Block plant = Forage.plant(wild);
+			LivingSeasons.changeYear(level.getServer(), (wild.begins + wild.ends) / 2.0F);
+			data.setRain(30000L, 1);
+			helper.setBlock(ground, plant.defaultBlockState().setValue(GrowsWild.WILD, true));
+			if (wild.berries) {
+				for (int harvest = 0; harvest < 2; harvest++) {
+					grow(helper, level, ground, 400);
+					BlockState ripe = helper.getBlockState(ground);
+					helper.assertTrue(ripe.is(plant) && ripe.getValue(BerryBushBlock.AGE) == BerryBushBlock.RIPE, wild.id + " should bear in its season, not " + ripe);
+					ServerPlayer player = helper.makeMockServerPlayerInLevel();
+					ripe.useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+					level.getServer().getPlayerList().remove(player);
+					helper.assertTrue(collect(level, pos, Forage.fruit(wild)) >= 2, wild.id + " should give berries");
+					helper.assertTrue(helper.getBlockState(ground).is(plant), "a " + wild.id + " bush should stay after picking");
+				}
+			} else {
+				ServerPlayer player = helper.makeMockServerPlayerInLevel();
+				helper.getBlockState(ground).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+				level.getServer().getPlayerList().remove(player);
+				helper.assertTrue(collect(level, pos, Forage.fruit(wild)) == 1 && helper.getBlockState(ground).isAir(), wild.id + " should be picked by hand once");
+				helper.setBlock(ground, plant.defaultBlockState().setValue(GrowsWild.WILD, true));
+				grow(helper, level, ground, 600);
+				helper.assertTrue(helper.getBlockState(ground).isAir(), "an old " + wild.id + " should fall apart");
+			}
+			// What a player has planted stays through drought and winter. What grew by itself goes.
+			data.setRain(200000L, 1);
+			helper.setBlock(ground, plant.defaultBlockState());
+			grow(helper, level, ground, 400);
+			helper.assertTrue(helper.getBlockState(ground).is(plant), "a planted " + wild.id + " should stay");
+			helper.setBlock(ground, plant.defaultBlockState().setValue(GrowsWild.WILD, true));
+			grow(helper, level, ground, 50);
+			helper.assertTrue(helper.getBlockState(ground).isAir(), "a drought should take " + wild.id);
+			collect(level, pos, Forage.fruit(wild));
+		}
+		comeUpAfterRainOnly(helper, level, data);
+
+		ItemStack porcini = new ItemStack(Forage.fruit(Wild.PORCINI));
+		ItemStack stick = new ItemStack(Items.STICK);
+		ItemStack skewer = SeasonTests.craft(helper, level, CraftingInput.of(2, 2, List.of(porcini, new ItemStack(Forage.fruit(Wild.CHANTERELLE)), porcini, stick)));
+		helper.assertTrue(skewer.is(Forage.MUSHROOM_SKEWER), "mushrooms and a stick should make a skewer, got " + skewer);
+		ItemStack bad = SeasonTests.craft(helper, level, CraftingInput.of(2, 2, List.of(porcini, new ItemStack(Forage.fruit(Wild.DEATH_CAP)), porcini, stick)));
+		helper.assertTrue(bad.isEmpty(), "a death cap should not go on a skewer");
+		ItemStack soup = SeasonTests.craft(helper, level, CraftingInput.of(3, 2, List.of(porcini, porcini, porcini, new ItemStack(Items.POTATO), new ItemStack(Items.CARROT), new ItemStack(Items.BOWL))));
+		helper.assertTrue(soup.is(Forage.MUSHROOM_SOUP), "there should be mushroom soup, got " + soup);
+	}
+
+	/** In a birch wood of its own: nothing grows before the rain, something after it, and nothing beside a torch. */
+	private static void comeUpAfterRainOnly(GameTestHelper helper, ServerLevel level, NatureData data) {
+		LivingSeasons.changeYear(level.getServer(), 2.0F);
+		Holder<Biome> wood = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.BIRCH_FOREST);
+		plantBirch(helper);
+		data.setRain(200000L, 3);
+		helper.assertTrue(sprouts(helper, level, wood) == 0, "nothing should come up in a drought");
+		data.setRain(1000L, 3);
+		helper.assertTrue(sprouts(helper, level, wood) == 0, "nothing should come up while it still drips");
+		int after = 0;
+		for (int rain = 0; rain < 60; rain++) {
+			data.setRain(30000L, rain);
+			after += sprouts(helper, level, wood);
+		}
+		LivingSeasons.LOGGER.info("SMOKE {} mushrooms and berries came up on 64 blocks after 60 rains", after);
+		helper.assertTrue(after < 600, "the woods should not be full of mushrooms, there are " + after);
+		helper.setBlock(new BlockPos(1, 2, 1), Blocks.TORCH);
+		for (int rain = 0; rain < 60; rain++) {
+			data.setRain(30000L, rain);
+			helper.assertTrue(sprouts(helper, level, wood, 5) == 0, "nothing should come up near people");
+		}
+		data.setRain(96000L, 0);
+	}
+
+	private static int sprouts(GameTestHelper helper, ServerLevel level, Holder<Biome> biome) {
+		return sprouts(helper, level, biome, 8);
+	}
+
+	private static int sprouts(GameTestHelper helper, ServerLevel level, Holder<Biome> biome, int size) {
+		int found = 0;
+		for (int x = 0; x < size; x++) {
+			for (int z = 0; z < size; z++) {
+				BlockPos pos = new BlockPos(x, 2, z);
+				for (int i = 0; i < 60 && helper.getBlockState(pos).isAir(); i++) {
+					found += Forage.tickColumn(level, helper.absolutePos(pos), biome, level.getRandom());
+				}
+				if (helper.getBlockState(pos).getBlock() instanceof GrowsWild) {
+					helper.setBlock(pos, Blocks.AIR);
+				}
+			}
+		}
+		return found;
+	}
+
+	private static void grow(GameTestHelper helper, ServerLevel level, BlockPos pos, int ticks) {
+		for (int i = 0; i < ticks && !helper.getBlockState(pos).isAir(); i++) {
+			helper.getBlockState(pos).randomTick(level, helper.absolutePos(pos), level.getRandom());
+		}
+	}
+
+	/** Takes everything of a kind that lies around. */
+	private static int collect(ServerLevel level, BlockPos pos, Item item) {
+		int count = 0;
+		for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3.0), found -> found.getItem().is(item))) {
+			count += entity.getItem().getCount();
+			entity.discard();
+		}
+		return count;
 	}
 }

@@ -1,0 +1,145 @@
+{
+  "variants": {
+    "age=0": [
+      {
+        "model": "livingseasons:block/blackberry_bush_0"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_1"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_2"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_2",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_0"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_1"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_2"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_flowers_2",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_0"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_1"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_2"
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/blackberry_bush_ripe_2",
+        "y": 270
+      }
+    ]
+  }
+}
