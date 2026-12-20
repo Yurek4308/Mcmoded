@@ -721,9 +721,13 @@ for x in range(4):
 for x,y,c in((8,11,0x4E8A34),(8,10,0x5E9A3C),(9,11,0x5E9A3C),(9,10,0x7FB858),(9,9,0x7FB858),(10,11,0x4E8A34),(11,11,0x5E9A3C),(11,10,0x5E9A3C),(12,11,0x4E8A34),(12,10,0x7FB858),(12,9,0x5E9A3C),(10,8,0xF4FF8A),(11,8,0xC8E850),(8,8,0xE0F870)): im.putpixel((x,y),hx(c))
 for y in range(6): im.putpixel((14,y),hx(0x6A6E74 if y%2 else 0x9A9EA4))
 im.putpixel((13,5),hx(0x6A6E74)); im.putpixel((15,5),hx(0x6A6E74))
-im.save(TX+'block/firefly_jar.png')
-pixels(["................",".....kkkkkk.....",".....kKKKKk.....",".....eeeeee.....","....ewggggge....","...ewgggggge....","...ewggyggge....","...egggYyggye...","...eggggggyYe...","...egygggggge...","...eyYyggggge...","...egygLggLge...","...eLglLgLLge...","...eLLlLlLLLe...","....eeeeeeee....","................"],
- dict(k=0x8A6240,K=0xC2945F,e=0x6E8C98,g=0x2E4A4C,w=0xE8F6FA,y=0xC8E850,Y=0xFBFFC0,L=0x4E8A34,l=0x7FB858)).save(TX+'item/firefly_jar.png')
+GLOWS=dict(firefly=(0xC8E850,0xF4FF8A,0xE0F870),amber_firefly=(0xF0962C,0xFFD890,0xF8B858),blue_firefly=(0x58A8F8,0xD8F4FF,0x98D0FF),glowworm=(0x3CE08C,0xD0FFE0,0x84F4B4))
+for kind,(deep,bright,mid) in GLOWS.items():
+    for (x,y),c in(((10,8),bright),((11,8),deep),((8,8),mid)): im.putpixel((x,y),hx(c))
+    im.save(TX+f'block/{kind}_jar.png')
+for kind,(deep,bright,mid) in GLOWS.items():
+    pixels(["................",".....kkkkkk.....",".....kKKKKk.....",".....eeeeee.....","....ewggggge....","...ewgggggge....","...ewggyggge....","...egggYyggye...","...eggggggyYe...","...egygggggge...","...eyYyggggge...","...egygLggLge...","...eLglLgLLge...","...eLLlLlLLLe...","....eeeeeeee....","................"],
+     dict(k=0x8A6240,K=0xC2945F,e=0x6E8C98,g=0x2E4A4C,w=0xE8F6FA,y=deep,Y=bright,L=0x4E8A34,l=0x7FB858)).save(TX+f'item/{kind}_jar.png')
 # warm clothes as they are worn: grey where dye goes, with the fur in its own colour
 def wool(im,x0,y0,wide,high,base,rib=0,seed=1):
     r=random.Random(seed*977+x0*31+y0)
@@ -831,6 +835,44 @@ def bottle(name,c,steam):
     if steam: rows=["....s....t......",".....s..t.......","....t...s.......",".....t..t.......","......kk........","....eeeeeee.....","...eggggggge....","..eaaaaaaaaae...","..ehbbbbbbbde...","..ehbbbbbbbde...","..ehbbabbbbde...","..ebbbbbabbde...","..ebbbbbbbdde...","...ebbbbddde....","....eeeeeee.....","................"]
     pixels(rows,tea).save(TX+f'item/{name}.png')
 for tea,c in(("herb_tea",(0xE8C860,0xD0A23C,0x9C7424)),("berry_tea",(0xE87C6C,0xC8463E,0x8C2A2C))): bottle("cold_"+tea,c,False); bottle(tea,c,True)
+# what is worn under the armour: the same cut, with a collar, cuffs and fastenings of its own
+SUIT=["................","....eeeeeeee....","..eeabbbbbbcee..",".eabbabbbbbcbce.",".eabeabbbbceace.",".eabeabbbbceace.",".eabeabbbbceace.",".eddeabbbbcedde.","....eabbbbce....","....eabbbbce....","....eabeebce....","....eabeebce....","....eabeebce....","....eabeebce....","....eddeedde....","....eeeeeeee...."]
+SUITS=dict(wool=(0xCDB89C,{(5,2):0xF4EEE2,(6,2):0xE6DCCA,(7,2):0xF4EEE2,(8,2):0xE6DCCA,(9,2):0xF4EEE2,(10,2):0xE6DCCA,(7,4):0x7A4A2A,(7,6):0x7A4A2A,(7,8):0x7A4A2A},0xE6DCCA),
+ fur=(0x9A6A44,{(4,2):0xE4D2B4,(5,2):0xF2E6D0,(6,2):0xD8C2A0,(7,2):0xF2E6D0,(8,2):0xE4D2B4,(9,2):0xF2E6D0,(10,2):0xD8C2A0,(11,2):0xE4D2B4,(6,3):0xE4D2B4,(9,3):0xD8C2A0,(7,5):0xC8AE88,(8,9):0xC8AE88,(6,7):0xC8AE88},0xF2E6D0),
+ linen=(0xEFE6D2,{(6,2):0xB8323A,(7,2):0x2A2622,(8,2):0xB8323A,(9,2):0x2A2622,(7,3):0xB8323A,(8,3):0xB8323A,(7,5):0xC9BB9C,(8,6):0xC9BB9C,(7,7):0xC9BB9C},0xC9BB9C),
+ ice=(0xB4DCF4,{(5,2):0xF2FCFF,(8,2):0xF2FCFF,(10,2):0x7CC0EA,(7,4):0xFFFFFF,(6,5):0xE2F6FF,(7,5):0x5AA6DC,(8,5):0xE2F6FF,(7,6):0xFFFFFF,(9,8):0xFFFFFF,(6,8):0x7CC0EA,(5,11):0xF2FCFF,(10,12):0xF2FCFF},0x7CC0EA),
+ all_season=(0x64788A,{(5,2):0xF0A03C,(6,2):0xF0A03C,(7,2):0xE8D48A,(8,2):0xE8D48A,(9,2):0x58B8E8,(10,2):0x58B8E8,(7,4):0xE8D48A,(8,4):0xC8AE5A,(7,6):0xE8D48A,(8,6):0xC8AE5A,(5,5):0xF0A03C,(5,6):0xF0A03C,(10,5):0x58B8E8,(10,6):0x58B8E8},0xE8D48A))
+for kind,(base,marks,cuff) in SUITS.items():
+    pixels(SUIT,dict(a=0xFFFFFF,b=0xE4E4E4,c=0xC2C2C2,d=0xB0B0B0,e=0x5E5E5E)).save(TX+f'item/{kind}_undersuit.png')
+    im=Image.new('RGBA',(16,16),(0,0,0,0))
+    for (x,y),c in marks.items(): im.putpixel((x,y),hx(c))
+    for y,xs in((7,(2,3,12,13)),(14,(5,6,9,10))):
+        for x in xs: im.putpixel((x,y),hx(cuff if x%2 else (cuff>>1&0x7F7F7F)+0x484848 if kind!='linen' else cuff))
+    im.save(TX+f'item/{kind}_undersuit_trim.png')
+    # as it is worn, laid out like the skin of a player: grey for the dye, and what keeps its colour
+    grey=Image.new('RGBA',(64,64),(0,0,0,0)); over=Image.new('RGBA',(64,64),(0,0,0,0)); r_=random.Random(len(kind)*97)
+    limbs=((16,16,8,12,4),(40,16,4,12,4),(32,48,4,12,4),(0,16,4,12,4),(16,48,4,12,4))
+    for part,(u,v,wi,he,de) in enumerate(limbs):
+        for side,(x0,y0,a,b) in enumerate(faces(u,v,wi,he,de)):
+            for y in range(b):
+                for x in range(a):
+                    rib={'wool':(-16 if x%2 else 0),'fur':r_.choice((-26,-12,0,8)),'linen':(-8 if (x+y)%2 else 0),'ice':(-14 if (x+y)%4==0 else 10 if (x-y)%5==0 else 0),'all_season':(-18 if y%4==3 else 0)}[kind]
+                    c=max(0,min(255,232+rib+r_.choice((-6,-2,0,3,6))-(10 if side==5 else 0))); grey.putpixel((x0+x,y0+y),(c,c,c,255))
+                    end=side>1 and y>=b-2 and part>0; neck=side>1 and part==0 and y<1
+                    if end or neck or side==0 and part==0 and kind=='fur':
+                        t=hx(cuff); k=r_.uniform(.84,1.06); over.putpixel((x0+x,y0+y),tuple(min(255,int(q*k)) for q in t[:3])+(255,))
+                    if part==0 and side==3:
+                        if kind in('wool','all_season') and x==3 and y in(2,5,8): over.putpixel((x0+x,y0+y),hx(0x7A4A2A if kind=='wool' else 0xE8D48A))
+                        if kind=='linen' and y<6 and x in(3,4): over.putpixel((x0+x,y0+y),hx(0xB8323A if (x+y)%2 else 0x2A2622))
+                    if kind=='ice' and side>1 and r_.random()<.10: over.putpixel((x0+x,y0+y),hx(r_.choice((0xFFFFFF,0x8CCBF0,0x5AA6DC))))
+                    if kind=='all_season' and side>1 and part>0 and not end and y%4==1: over.putpixel((x0+x,y0+y),hx(0xF0A03C if part in(1,3) else 0x58B8E8))
+    grey.save(TX+f'entity/{kind}_undersuit.png'); over.save(TX+f'entity/{kind}_undersuit_trim.png')
+# a leather flask, a fan of paper, and juice from the nether
+pixels(["................",".....kk.........","....kKKk........","....eKKe.ss.....","...eeeeee..s....","..eabbbbce..s...",".eabbaabbce.s...",".eabaabbbbce....",".eabaabbbbce....",".ebbbbbbbbce....",".ebbbbbbbcce....",".ecbbbbbccde....","..ecbbbccde.....","...edcccde......","....eeeee.......","................"],
+ dict(k=0x8A6240,K=0xC2945F,e=0x3C2415,a=0xC08A58,b=0x9A6238,c=0x7C4C2A,d=0x5E3820,s=0x4A2E1A)).save(TX+'item/flask.png')
+pixels(["................","......eeee......","...eepwpprpee...","..ewprpwpwprwe..",".eprwpwprpwpwpe.",".ewpwprpwpwprwe.","eprpwpwpwprpwpwe","ewpwprpwpwpwprpe",".eewpwpwprpwpee.","...eewpwpwpee...",".....ebppbe.....","......ebbe......",".......bB.......",".......bB.......",".......ee.......","................"],
+ dict(e=0x6B4A2B,p=0xF4E2C0,w=0xFFF8E4,r=0xD8604A,b=0xA67E48,B=0x8A6240)).save(TX+'item/fan.png')
+bottle("warped_juice",(0x6CE8D4,0x22A898,0x14685E),False)
 def light_clothing(name,rows):
     pixels(rows,dict(a=0xFFFFFF,b=0xE4E4E4,c=0xC2C2C2,d=0x8E8E8E,e=0x5E5E5E)).save(TX+f'item/{name}.png'); pixels(rows,dict(r=0xC22A2A,k=0x26201F)).save(TX+f'item/{name}_trim.png')
 light_clothing("straw_hat",["................","................",".....eeeeee.....","....eabababe....","...eabababbce...","...ebababbbce...","...eabababbce...","...krrrrrrrrk...",".eeekrrrrrrkeee.","eababeeeeeebabce","ebababababababce","ecbabababababcde",".edcbcbcbcbcdde.","..eeeeeeeeeeee..","................","................"])
@@ -875,39 +917,39 @@ gui=Image.new('RGBA',(256,256),(0,0,0,0))
 def rect(x0,y0,x1,y1,c):
     for y in range(y0,y1):
         for x in range(x0,x1): gui.putpixel((x,y),hx(c))
-rect(2,0,174,184,0x000000); rect(0,2,176,182,0x000000); rect(1,1,175,183,0x000000)
-rect(2,1,173,181,0xFFFFFF); rect(1,2,174,180,0xFFFFFF); rect(3,3,175,183,0x555555); rect(3,3,173,181,0xC6C6C6)
+rect(2,0,174,202,0x000000); rect(0,2,176,200,0x000000); rect(1,1,175,201,0x000000)
+rect(2,1,173,199,0xFFFFFF); rect(1,2,174,198,0xFFFFFF); rect(3,3,175,201,0x555555); rect(3,3,173,199,0xC6C6C6)
 def slot(x,y,wide=18,high=18,c=0x8B8B8B):
     rect(x,y,x+wide,y+high,0xFFFFFF); rect(x,y,x+wide-1,y+high-1,0x373737); rect(x+1,y+1,x+wide-1,y+high-1,c)
-slot(7,17,67,72,0x2A3440)
-for y in range(18,88):   # a snowy evening in the mirror
+slot(7,17,67,90,0x2A3440)
+for y in range(18,106):   # a snowy evening in the mirror
     for x in range(8,73):
-        t=(y-18)/70; gui.putpixel((x,y),(int(30+46*t),int(44+58*t),int(66+66*t),255))
+        t=(y-18)/88; gui.putpixel((x,y),(int(30+46*t),int(44+58*t),int(66+66*t),255))
 rr=random.Random(5)
-for _ in range(60): gui.putpixel((rr.randrange(8,73),rr.randrange(18,84)),(206,220,234,255))
+for _ in range(60): gui.putpixel((rr.randrange(8,73),rr.randrange(18,102)),(206,220,234,255))
 for x in range(8,73):
-    for y in range(84+int(1.6*math.sin(x/7)),88): gui.putpixel((x,y),(228,236,244,255))
-for y in range(17,89):   # and a summer noon for the warm half of the year
+    for y in range(102+int(1.6*math.sin(x/7)),106): gui.putpixel((x,y),(228,236,244,255))
+for y in range(17,107):   # and a summer noon for the warm half of the year
     for x in range(176,243): gui.putpixel((x,y-17),gui.getpixel((x-169,y)))
-for y in range(1,71):
+for y in range(1,89):
     for x in range(177,242):
-        t=y/70; gui.putpixel((x,y),(int(116+84*t),int(176+44*t),int(226+2*t),255))
-for y in range(1,71):
+        t=y/88; gui.putpixel((x,y),(int(116+84*t),int(176+44*t),int(226+2*t),255))
+for y in range(1,89):
     for x in range(177,242):
         d=math.hypot(x-226,y-13)
         if d<6.5: gui.putpixel((x,y),hx(0xFFF2B0))
         elif d<9.5: gui.putpixel((x,y),hx(0xF4E6B4 if (x+y)%2 else 0xD8DED0))
-        h=60+3*math.sin((x-177)/9)
+        h=78+3*math.sin((x-177)/9)
         if y>h: gui.putpixel((x,y),hx(rr.choice((0xE0C060,0xD6B04C,0xC99E3E,0xE8CE78)) if y>h+2 else 0xE8CE78))
-hints=("warm_hat","scarf","mittens","felt_boots")
+hints=("warm_hat","scarf","wool_undersuit","mittens","felt_boots")
 for i,name in enumerate(hints):
     slot(79,17+i*18); a=Image.open(TX+f'item/{name}.png').convert('RGBA'); b=Image.open(TX+f'item/{name}_trim.png').convert('RGBA')
     for y in range(16):
         for x in range(16):
             if a.getpixel((x,y))[3] or b.getpixel((x,y))[3]: gui.putpixel((80+x,18+i*18+y),hx(0x747474 if (x+y)%2 else 0x7A7A7A))
 for r_ in range(3):
-    for c_ in range(9): slot(7+c_*18,101+r_*18)
-for c_ in range(9): slot(7+c_*18,159)
+    for c_ in range(9): slot(7+c_*18,119+r_*18)
+for c_ in range(9): slot(7+c_*18,177)
 gui.save(TX+'gui/wardrobe.png')
 # everything at a glance
 names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in["icicle","firefly_jar","sandals","iced_tea","cold_berry_tea"]+[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
