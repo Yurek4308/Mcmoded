@@ -19,6 +19,10 @@
 | ![Вікна](docs/windows.jpg) | ![Малюнки](docs/drawing.jpg) |
 | **Піщана буря** | **Сніг на тваринах** |
 | ![Піщана буря](docs/sandstorm.jpg) | ![Сніг на тваринах](docs/snowy-animals.jpg) |
+| **Сліди: кожен звір має свій** | **Теплий одяг** |
+| ![Сліди](docs/footprints.jpg) | ![Теплий одяг](docs/clothes.jpg) |
+| **Погода кнопками** | **Узимку в шапці й шарфі** |
+| ![Налаштування](docs/settings.jpg) | ![Одягнений гравець](docs/dressed.jpg) |
 | **Іній восени** | **Проліски після снігу** |
 | ![Іній](docs/hoarfrost.jpg) | ![Проліски](docs/snowdrops.jpg) |
 
