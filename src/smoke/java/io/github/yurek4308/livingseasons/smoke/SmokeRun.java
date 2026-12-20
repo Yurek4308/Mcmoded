@@ -46,6 +46,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -599,6 +600,12 @@ public final class SmokeRun implements ClientModInitializer {
 		if (current.name().equals("catching") && step % 6 == 0) {
 			Vec3 before = client.player.getEyePosition().add(client.player.getViewVector(1.0F).scale(2.0));
 			client.level.addParticle(SeasonBlocks.FIREFLY_PARTICLE, before.x, before.y, before.z, 0.0, 0.0, 0.0);
+		}
+		if (current.name().equals("40-butterflies") && step > 340 && step % 20 == 0) {
+			BlockPos flower = valley.offset(13 + step / 20 % 7, 1, -32 + step / 20 % 3);
+			if (client.level.getBlockState(flower).is(BlockTags.FLOWERS)) {
+				client.level.addParticle(SeasonBlocks.BUTTERFLY_PARTICLE, flower.getX() + 0.5, flower.getY() + 0.8, flower.getZ() + 0.5, 0.0, 0.0, 0.0);
+			}
 		}
 		if (current.name().equals("walking-animals")) {
 			server.execute(() -> {

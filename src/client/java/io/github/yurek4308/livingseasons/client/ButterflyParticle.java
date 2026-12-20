@@ -53,7 +53,7 @@ final class ButterflyParticle extends TextureSheetParticle {
 		pickSprite(sprites);
 		lamp = BlockPos.containing(x, y, z);
 		target = new Vec3(x, y, z);
-		size = (moth ? 0.09F : 0.13F) + random.nextFloat() * 0.04F;
+		size = (moth ? 0.09F : 0.16F) + random.nextFloat() * 0.04F;
 		beat = random.nextFloat() * Mth.TWO_PI;
 		heading = random.nextFloat() * Mth.TWO_PI;
 		oldHeading = heading;

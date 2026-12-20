@@ -35,7 +35,7 @@ public final class SummerLife {
 	static final int BRIGHT = 10;
 	private static final int REACH = 22;
 	private static final int MOST_FIREFLIES = 90;
-	private static final int MOST_BUTTERFLIES = 8;
+	private static final int MOST_BUTTERFLIES = 12;
 	private static final int MOST_MOTHS = 6;
 	private static final int MOST_CRICKETS = 4;
 	private static final double CATCH_REACH = 4.0;
