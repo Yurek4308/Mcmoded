@@ -145,7 +145,8 @@ public final class Climate {
 		}
 		Biome biome = level.getBiome(pos).value();
 		int sky = level.getBrightness(LightLayer.SKY, pos);
-		if (sky == 0) {
+		// Whoever is up to the neck in a snowdrift is not in a cave.
+		if (sky == 0 && !Snow.isSnow(level.getBlockState(pos))) {
 			// Deep below the ground it is always the same.
 			return 9.0F + heat + Math.max(0, 20 - pos.getY()) * 0.12F;
 		}

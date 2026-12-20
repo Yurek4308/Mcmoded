@@ -825,7 +825,12 @@ public final class SmokeRun implements ClientModInitializer {
 			case "04-winter" -> check(snow > 4000 && bare > 0, "Winter should be white");
 			case "05-field-in-snow" -> check(client.level.getBlockState(valley.offset(12, 1, -4)).getBlock() instanceof SnowyPlantBlock,
 					"Fields should lie under snow");
-			case "07-blizzard" -> check(client.player.getTicksFrozen() > 0, "A blizzard should freeze players");
+			case "07-blizzard" -> {
+				ServerPlayer player = player(client.getSingleplayerServer().overworld());
+				LivingSeasons.LOGGER.info("SMOKE in the blizzard felt {} down to {}, eyes in {}", Body.feltBy(player), Body.comfortOf(player, 0.0F),
+						client.level.getBlockState(BlockPos.containing(player.getEyePosition())));
+				problem(client.player.getTicksFrozen() <= 0, "A blizzard should freeze players");
+			}
 			case "21-sled" -> {
 				LivingSeasons.LOGGER.info("SMOKE sled top speed {} blocks per second", Math.round(fastest * 20.0));
 				problem(fastest < 0.5, "A sled should run down a snowy slope");

@@ -13,6 +13,8 @@ final class SnowHeap {
 	private static final float DOT = 1.0F / 16.0F;
 	/** Three floats for each corner, and three for the direction the face looks to. */
 	private static final int FACE = 15;
+	/** Narrower things are a head rather than a back, in dots. */
+	private static final float HEAD = 7.0F;
 	/** A heap is made of at most this many little columns along each edge. */
 	private static final int MOST = 12;
 
@@ -34,6 +36,9 @@ final class SnowHeap {
 	private float nz;
 	private int light;
 	private VertexConsumer out;
+	/** The four corners of the side that is being drawn: where they are, and where on the picture. */
+	private final float[] quad = new float[20];
+	private int drawn;
 
 	void clear() {
 		count = 0;
@@ -98,7 +103,9 @@ final class SnowHeap {
 			vx /= deep;
 			vy /= deep;
 			vz /= deep;
-			heap(wide, deep, narrow, amount * flat, grow * DOT, lift * DOT, seed * 31 + face * 7);
+			// Wool is much thinner on a head than on a back.
+			float most = narrow < HEAD * DOT ? Math.min(lift, 0.6F) : lift;
+			heap(wide, deep, narrow, amount * flat, Math.min(grow, lift > 0.0F ? most + 0.15F : grow) * DOT, most * DOT, seed * 31 + face * 7);
 		}
 	}
 
@@ -224,7 +231,27 @@ final class SnowHeap {
 	}
 
 	private void corner(float u, float v, float h, float s, float t, float dx, float dy, float dz) {
-		out.addVertex(x + ux * u + vx * v + nx * h, y + uy * u + vy * v + ny * h, z + uz * u + vz * v + nz * h, -1,
-				s + 0.5F, t + 0.5F, SnowCover.UNHURT, light, dx, dy, dz);
+		int at = drawn * 5;
+		quad[at] = x + ux * u + vx * v + nx * h;
+		quad[at + 1] = y + uy * u + vy * v + ny * h;
+		quad[at + 2] = z + uz * u + vz * v + nz * h;
+		quad[at + 3] = s + 0.5F;
+		quad[at + 4] = t + 0.5F;
+		if (++drawn < 4) {
+			return;
+		}
+		drawn = 0;
+		// Shader packs work out for themselves where a side looks to, from the order of its corners.
+		float ax = quad[5] - quad[0];
+		float ay = quad[6] - quad[1];
+		float az = quad[7] - quad[2];
+		float bx = quad[10] - quad[0];
+		float by = quad[11] - quad[1];
+		float bz = quad[12] - quad[2];
+		boolean outwards = (ay * bz - az * by) * dx + (az * bx - ax * bz) * dy + (ax * by - ay * bx) * dz > 0.0F;
+		for (int i = 0; i < 4; i++) {
+			int from = (outwards ? i : 3 - i) * 5;
+			out.addVertex(quad[from], quad[from + 1], quad[from + 2], -1, quad[from + 3], quad[from + 4], SnowCover.UNHURT, light, dx, dy, dz);
+		}
 	}
 }
