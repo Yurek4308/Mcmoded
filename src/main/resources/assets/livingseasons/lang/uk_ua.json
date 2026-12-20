@@ -418,5 +418,9 @@
   "livingseasons.hammock.rested": "Оце подрімав! Спека минула, вже й вечір близько.",
   "livingseasons.hammock.sunset": "Сонце сідає, повіяло прохолодою. Добре спалося!",
   "livingseasons.setting.hammockNaps": "Денний сон у гамаку",
-  "livingseasons.setting.hammockNaps.about": "Подрімаєш удень, і вже надвечір, а спека минула."
+  "livingseasons.setting.hammockNaps.about": "Подрімаєш удень, і вже надвечір, а спека минула.",
+  "item.livingseasons.swim_trunks": "Плавки",
+  "item.livingseasons.swimsuit": "Смугастий купальник",
+  "livingseasons.clothes.swim_trunks": "Пливеш швидше, краще остигаєш і миттю сохнеш.",
+  "livingseasons.clothes.swimsuit": "Пливеш швидше, краще остигаєш і миттю сохнеш."
 }

@@ -39,6 +39,7 @@ public final class Leisure {
 		LeisureSounds.init();
 		Splashes.init();
 		Naps.init();
+		Swimwear.init();
 		FlammableBlockRegistry.getDefaultInstance().add(HAMMOCK, 30, 60);
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(Items.PINK_BED, HAMMOCK_ITEM));
 	}

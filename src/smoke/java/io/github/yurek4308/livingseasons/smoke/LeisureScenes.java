@@ -1,12 +1,16 @@
 package io.github.yurek4308.livingseasons.smoke;
 
+import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.Leisure;
+import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Splashes;
+import io.github.yurek4308.livingseasons.Wardrobe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.context.UseOnContext;
@@ -53,6 +57,9 @@ final class LeisureScenes {
 			stage.level().setDayTime(13500L);
 			lie(stage, 0.0F, 28.0F);
 		}).fromBehind());
+		scenes.add(dressed("51-swim-trunks", SeasonItems.SWIM_TRUNKS, -1));
+		scenes.add(dressed("51-swimsuit", SeasonItems.SWIMSUIT, -1));
+		scenes.add(dressed("51-swim-trunks-dyed", SeasonItems.SWIM_TRUNKS, 0xF2B632));
 		return scenes;
 	}
 
@@ -116,5 +123,18 @@ final class LeisureScenes {
 		player.setGameMode(GameType.SURVIVAL);
 		player.teleportTo(stage.level(), hammock.getX() + 0.5, hammock.getY() + 1.0, hammock.getZ() + 0.5, yaw, pitch);
 		stage.level().getBlockState(hammock).useWithoutItem(stage.level(), player, new BlockHitResult(Vec3.atCenterOf(hammock), Direction.UP, hammock, false));
+	}
+
+	/** The player on the bank, in nothing but this. */
+	private static Extra dressed(String name, Item suit, int color) {
+		return new Extra(name, 50).at(0, 1, -8, 160, 8).posing().start(stage -> {
+			stage.player().setGameMode(GameType.SURVIVAL);
+			stage.level().setDayTime(5000L);
+			ItemStack worn = new ItemStack(suit);
+			if (color >= 0) {
+				worn.set(DataComponents.DYED_COLOR, new DyedItemColor(color, true));
+			}
+			Wardrobe.wear(stage.player(), Clothes.UNDER, worn);
+		});
 	}
 }

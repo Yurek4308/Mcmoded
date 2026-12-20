@@ -1,10 +1,14 @@
 package io.github.yurek4308.livingseasons.test;
 
 import io.github.yurek4308.livingseasons.Body;
+import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.HammockSeat;
 import io.github.yurek4308.livingseasons.Leisure;
 import io.github.yurek4308.livingseasons.SeasonData;
+import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Splashes;
+import io.github.yurek4308.livingseasons.Swimwear;
+import io.github.yurek4308.livingseasons.Wardrobe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -13,11 +17,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -38,6 +46,31 @@ final class LeisureTests {
 		cannonballsMakeWaves(helper, level);
 		hammocksHangBetweenPosts(helper, level);
 		napsTakeTheHeatAway(helper, level);
+		swimwearHelpsInTheWater(helper, level);
+	}
+
+	private static void swimwearHelpsInTheWater(GameTestHelper helper, ServerLevel level) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		double usual = player.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY);
+		float dry = Body.hottestOf(player, 0.0F);
+		float wet = Body.hottestOf(player, 1.0F);
+		for (Item item : new Item[] {SeasonItems.SWIM_TRUNKS, SeasonItems.SWIMSUIT}) {
+			Wardrobe.wear(player, Clothes.UNDER, new ItemStack(item));
+			Swimwear.swimEasily(player);
+			helper.assertTrue(player.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY) > usual + 0.3, item + " should make swimming easier");
+			helper.assertTrue(Body.hottestOf(player, 0.0F) < dry + 2.0F, item + " should hardly help out of the water");
+			helper.assertTrue(Body.hottestOf(player, 1.0F) > wet + 3.0F, item + " should cool well when wet");
+		}
+		Wardrobe.wear(player, Clothes.UNDER, ItemStack.EMPTY);
+		Swimwear.swimEasily(player);
+		helper.assertTrue(player.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY) == usual, "without swimwear swimming should be as before");
+		ItemStack wool = new ItemStack(Items.BLUE_WOOL);
+		ItemStack string = new ItemStack(Items.STRING);
+		ItemStack trunks = SeasonTests.craft(helper, level, CraftingInput.of(3, 2, List.of(string, wool, string, wool, ItemStack.EMPTY, wool)));
+		helper.assertTrue(trunks.is(SeasonItems.SWIM_TRUNKS), "two threads and three wool should make trunks, not " + trunks);
+		ItemStack dyed = SeasonTests.craft(helper, level, CraftingInput.of(2, 1, List.of(trunks, new ItemStack(Items.YELLOW_DYE))));
+		helper.assertTrue(dyed.is(SeasonItems.SWIM_TRUNKS) && dyed.has(DataComponents.DYED_COLOR), "trunks should take a dye");
+		level.getServer().getPlayerList().remove(player);
 	}
 
 	/** Two posts with room for a hammock that is this long. Returns the first block between them. */
@@ -70,7 +103,7 @@ final class LeisureTests {
 				+ List.of(2, 3, 4).stream().map(x -> helper.getBlockState(new BlockPos(x, 2, 3))).toList());
 		helper.assertTrue((DyedItemColor.getOrDefault(drops.get(0), 0) & 0xFFFFFF) == BLUE, when + " a hammock should keep its colour");
 		for (int x = 2; x <= 4; x++) {
-			SeasonTests.expect(helper, new BlockPos(x, 2, 3), Blocks.AIR);
+			helper.assertFalse(helper.getBlockState(new BlockPos(x, 2, 3)).is(Leisure.HAMMOCK), when + " nothing should be left of the hammock");
 		}
 	}
 

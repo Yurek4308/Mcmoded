@@ -151,9 +151,101 @@ def hammock(k):
             'A nap by day moves time on to the late afternoon and takes away the heat.', 'Подрімаєш удень, і вже надвечір, а спека минула.')
 
 
+def sides(u, v, wide, high, deep):
+    """The top, the bottom and the four sides of a limb in the picture of a player: right, front, left, back."""
+    return ((u + deep, v, wide, deep), (u + deep + wide, v, wide, deep), (u, v + deep, deep, high), (u + deep, v + deep, wide, high),
+            (u + deep + wide, v + deep, deep, high), (u + 2 * deep + wide, v + deep, wide, high))
+
+
+BODY = (16, 16, 8, 12, 4)
+ARMS = ((40, 16, 4, 12, 4), (32, 48, 4, 12, 4))
+LEGS = ((0, 16, 4, 12, 4), (16, 48, 4, 12, 4))
+
+
+def dots(box):
+    """Every dot of a limb: which side, the place on it, and the place in the picture."""
+    for side, (x0, y0, wide, high) in enumerate(sides(*box)):
+        for y in range(high):
+            for x in range(wide):
+                yield side, x, y, x0 + x, y0 + y
+
+
+def swimwear(k):
+    r = random.Random(77)
+    grey = lambda c: (c, c, c, 255)
+    bare = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    for box in (BODY, *ARMS, *LEGS):
+        for side, x, y, u, v in dots(box):
+            light = 250 - (12 if side in (2, 4) else 6 if side == 5 else 0) + r.choice((-5, 0, 0, 4))
+            if box in LEGS and side > 1 and y == 6:   # knees
+                light -= 14 if side == 3 and x in (1, 2) else 0
+            if box in LEGS and side == 3 and y == 11 and x % 2:   # toes
+                light -= 40
+            bare.putpixel((u, v), grey(light))
+    bare.save(k.TX + 'entity/bare_skin.png')
+
+    cream, shade = (0xF8, 0xF2, 0xE2, 255), (0xDC, 0xD2, 0xBC, 255)
+    base, trim = (Image.new('RGBA', (64, 64), (0, 0, 0, 0)) for _ in range(2))
+    for side, x, y, u, v in dots(BODY):
+        if side == 1 or side > 1 and y > 8:
+            base.putpixel((u, v), grey(236 + r.choice((-8, 0, 5))))
+            if side > 1 and y == 9:
+                trim.putpixel((u, v), cream if x % 2 else shade)
+        if side == 3 and (x, y) in ((3, 10), (4, 10), (3, 11)):   # the string
+            trim.putpixel((u, v), cream)
+    wave = (3, 2, 2, 3, 4, 4)
+    for box in LEGS:
+        for side, x, y, u, v in dots(box):
+            if side == 0 or side > 1 and y < 6:
+                around = x + {2: 0, 3: 4, 4: 8, 5: 12}.get(side, 0)
+                base.putpixel((u, v), grey(240 - 26 * (y == 4 and side > 1) + r.choice((-8, 0, 5))))
+                if side > 1 and (y == 5 or y == wave[around % 6]):
+                    trim.putpixel((u, v), cream if y == 5 or around % 3 else shade)
+    base.save(k.TX + 'entity/swim_trunks.png')
+    trim.save(k.TX + 'entity/swim_trunks_trim.png')
+
+    base, trim = (Image.new('RGBA', (64, 64), (0, 0, 0, 0)) for _ in range(2))
+    for side, x, y, u, v in dots(BODY):
+        wide = 8 if side in (0, 1, 3, 5) else 4
+        strap = x in (1, 6) if wide == 8 else False
+        low = 2 if side == 3 else 3 if side == 5 else 2
+        if side == 0 and not strap or side > 1 and y < low and not strap:
+            continue
+        base.putpixel((u, v), grey(238 + r.choice((-8, 0, 5))))
+        if side > 1 and y >= low and (y - low) % 4 in (2, 3):
+            trim.putpixel((u, v), cream if (y - low) % 4 == 2 else shade)
+    for box in LEGS:
+        for side, x, y, u, v in dots(box):
+            if side == 0 or side > 1 and y < 3:
+                base.putpixel((u, v), grey(238 + r.choice((-8, 0, 5))))
+                if side > 1 and y == 2:
+                    trim.putpixel((u, v), cream if x % 2 else shade)
+    base.save(k.TX + 'entity/swimsuit.png')
+    trim.save(k.TX + 'entity/swimsuit_trim.png')
+
+    icons = {'swim_trunks': ['................', '................', '..eeeeeeeeeeee..', '..ewWwWssWwWwe..', '..eaaaasbsbbce..', '..eaabbsbbbbce..', '..ebwbbwbbwbce..',
+                             '..ewbwwbwwbwwe..', '.eaabbbbbbbbbce.', '.eaabbbeebbbcce.', '.eaabbbeebbbcce.', '.eaabbe..ebbcce.', '.eWwWwe..ewWwWe.', '.eeeeee..eeeeee.',
+                             '................', '................'],
+             'swimsuit': ['................', '....ee....ee....', '....eae..eae....', '....eaeeeebe....', '....eaabbbce....', '....ewwwwwwe....', '....eaabbbce....',
+                          '.....ewwwwe.....', '.....eabbce.....', '....ewwwwwwe....', '....eaabbbce....', '...ewwwwwwwwe...', '...eaabbbbcce...', '...eaabeebcce...',
+                          '...eeee..eeee...', '................']}
+    for name, rows in icons.items():
+        k.pixels(rows, dict(a=0xFFFFFF, b=0xE4E4E4, c=0xBEBEBE, e=0x5E5E5E, s=0xE4E4E4, w=0xE4E4E4, W=0xE4E4E4)).save(k.TX + f'item/{name}.png')
+        k.pixels(rows, dict(w=0xF8F2E2, W=0xDCD2BC, s=0xF8F2E2)).save(k.TX + f'item/{name}_trim.png')
+        layered(k, name)
+    dyeable(k, *icons)
+    k.recipe('swim_trunks', ['SWS', 'W W'], {'S': 'minecraft:string', 'W': '#minecraft:wool'}, '#minecraft:wool')
+    k.recipe('swimsuit', ['S S', 'WWW', ' W '], {'S': 'minecraft:string', 'W': '#minecraft:wool'}, '#minecraft:wool')
+    k.both('item.livingseasons.swim_trunks', 'Swimming Trunks', 'Плавки')
+    k.both('item.livingseasons.swimsuit', 'Striped Swimsuit', 'Смугастий купальник')
+    k.both('livingseasons.clothes.swim_trunks', 'Swim faster, cool down better, dry in no time.', 'Пливеш швидше, краще остигаєш і миттю сохнеш.')
+    k.both('livingseasons.clothes.swimsuit', 'Swim faster, cool down better, dry in no time.', 'Пливеш швидше, краще остигаєш і миттю сохнеш.')
+
+
 def build(k):
     sounds(k, {'entity.splash.small': ('entity/splash_small', 3, 'Splash', 'Хлюпає вода'),
                'entity.splash.big': ('entity/splash_big', 3, 'Big splash', 'Гучний сплеск'),
                'block.hammock.creak': ('block/hammock', 3, 'Hammock creaks', 'Рипить гамак')})
     splashes(k)
     hammock(k)
+    swimwear(k)

@@ -265,7 +265,7 @@ public final class Body {
 			airy += lining == null ? 0.0F : lining.kind().airy;
 		}
 		airy += ENCHANTED * (SeasonEnchantments.worn(entity, SeasonEnchantments.THERMOREGULATION) + SeasonEnchantments.worn(entity, Enchantments.FIRE_PROTECTION));
-		return BARE_HEAT + airy + Climate.carriedCold(entity) + 8.0F * soaked + (entity.hasEffect(MobEffects.FIRE_RESISTANCE) ? FIREPROOF : 0.0F) + refreshment(entity)
+		return BARE_HEAT + airy + Climate.carriedCold(entity) + (Swimwear.isWorn(entity) ? 8.0F + Swimwear.COOLER : 8.0F) * soaked + (entity.hasEffect(MobEffects.FIRE_RESISTANCE) ? FIREPROOF : 0.0F) + refreshment(entity)
 				- (entity.hasEffect(SeasonItems.WARMED) ? TEA_COOLNESS : 0.0F);
 	}
 
@@ -290,7 +290,7 @@ public final class Body {
 		if (!entity.isInWater()) {
 			return felt;
 		}
-		return felt < 14.0F ? Math.min(felt, 4.0F) - 24.0F : felt - 12.0F;
+		return felt < 14.0F ? Math.min(felt, 4.0F) - 24.0F : felt - (Swimwear.isWorn(entity) ? 12.0F + Swimwear.COOLER : 12.0F);
 	}
 
 	// Living -----------------------------------------------------------------------------------------
@@ -337,7 +337,7 @@ public final class Body {
 			state.soaked = Math.min(1.0F, state.soaked + seconds / 80.0F);
 		} else {
 			float fire = Math.max(0.0F, Climate.warmth(level, player.blockPosition()));
-			state.soaked = Math.max(0.0F, state.soaked - seconds * (1.0F / 180.0F + fire / 180.0F + Math.max(0.0F, state.felt) / 4000.0F));
+			state.soaked = Math.max(0.0F, state.soaked - seconds * Swimwear.drying(player) * (1.0F / 180.0F + fire / 180.0F + Math.max(0.0F, state.felt) / 4000.0F));
 		}
 		boolean here = level.dimension() == Level.OVERWORLD;
 		state.sun = here ? sunOn(player) : 0.0F;

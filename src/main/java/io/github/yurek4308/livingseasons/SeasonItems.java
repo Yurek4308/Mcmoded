@@ -38,8 +38,10 @@ public final class SeasonItems {
 	public static final Item ICE_UNDERSUIT = clothes("ice_undersuit", Clothes.UNDER, -1.0F, 14.0F, 0xB4DCF4);
 	/** Not the best at anything, but good all year. */
 	public static final Item ALL_SEASON_UNDERSUIT = clothes("all_season_undersuit", Clothes.UNDER, 3.0F, 8.0F, 0x64788A);
+	public static final Item SWIM_TRUNKS = clothes("swim_trunks", Clothes.UNDER, 0.0F, 1.0F, 0x2F9BD6);
+	public static final Item SWIMSUIT = clothes("swimsuit", Clothes.UNDER, 0.0F, 1.0F, 0xD8433B);
 	private static final Item[] CLOTHES = {WARM_HAT, SCARF, MITTENS, FELT_BOOTS, STRAW_HAT, LINEN_SHIRT, SANDALS, WOOL_UNDERSUIT, FUR_UNDERSUIT, LINEN_UNDERSUIT,
-			ICE_UNDERSUIT, ALL_SEASON_UNDERSUIT};
+			ICE_UNDERSUIT, ALL_SEASON_UNDERSUIT, SWIM_TRUNKS, SWIMSUIT};
 
 	/** Keeps the cold out for a while after a hot drink. */
 	public static final Holder<MobEffect> WARMED = effect("warmed", 0xE8913A);

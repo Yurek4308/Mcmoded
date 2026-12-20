@@ -418,5 +418,9 @@
   "livingseasons.hammock.rested": "What a nap! The heat is gone, and evening is near.",
   "livingseasons.hammock.sunset": "You have slept until sunset. How cool it is!",
   "livingseasons.setting.hammockNaps": "Naps in the Hammock",
-  "livingseasons.setting.hammockNaps.about": "A nap by day moves time on to the late afternoon and takes away the heat."
+  "livingseasons.setting.hammockNaps.about": "A nap by day moves time on to the late afternoon and takes away the heat.",
+  "item.livingseasons.swim_trunks": "Swimming Trunks",
+  "item.livingseasons.swimsuit": "Striped Swimsuit",
+  "livingseasons.clothes.swim_trunks": "Swim faster, cool down better, dry in no time.",
+  "livingseasons.clothes.swimsuit": "Swim faster, cool down better, dry in no time."
 }
