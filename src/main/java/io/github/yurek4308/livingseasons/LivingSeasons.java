@@ -1,8 +1,10 @@
 package io.github.yurek4308.livingseasons;
 
+import io.github.yurek4308.livingseasons.mixin.MobAccessor;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -18,6 +20,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +59,7 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonEntities.init();
 		WardrobeMenu.init();
 		Wardrobe.init();
+		Body.init();
 		SeasonChunks.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CanvasPayload.TYPE, CanvasPayload.CODEC);
@@ -59,6 +67,8 @@ public final class LivingSeasons implements ModInitializer {
 		PayloadTypeRegistry.playS2C().register(WardrobePayload.TYPE, WardrobePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(WardrobeRequest.TYPE, WardrobeRequest.CODEC);
 		PayloadTypeRegistry.playS2C().register(BodyPayload.TYPE, BodyPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(DrinkPayload.TYPE, DrinkPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(DrinkPayload.TYPE, (sip, context) -> Drinking.sip(context.player()));
 		PayloadTypeRegistry.playS2C().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WardrobeRequest.TYPE, (request, context) -> WardrobeMenu.open(context.player()));
@@ -77,6 +87,7 @@ public final class LivingSeasons implements ModInitializer {
 			Avalanche.clear();
 			Body.clear();
 			Trails.clear();
+			Drinking.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(LivingSeasons::tick);
 		ServerPlayConnectionEvents.JOIN.register(
@@ -89,6 +100,15 @@ public final class LivingSeasons implements ModInitializer {
 				});
 		UseBlockCallback.EVENT.register(LivingSeasons::placeTorchInSnow);
 		UseBlockCallback.EVENT.register(LivingSeasons::drawOrDig);
+		UseBlockCallback.EVENT.register(Drinking::fromCauldron);
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof Animal animal && !(entity instanceof Camel) && !(entity instanceof FlyingAnimal && !(entity instanceof Chicken))) {
+				GoalSelector goals = ((MobAccessor) animal).livingseasons$goals();
+				if (goals.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof SeekShadeGoal)) {
+					goals.addGoal(5, new SeekShadeGoal(animal));
+				}
+			}
+		});
 	}
 
 	private static void tick(MinecraftServer server) {

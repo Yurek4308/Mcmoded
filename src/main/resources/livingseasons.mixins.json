@@ -6,6 +6,8 @@
     "BiomeMixin",
     "BlockStateBaseMixin",
     "ExplosionMixin",
+    "ItemStackMixin",
+    "MobAccessor",
     "PlayerMixin",
     "SnowLayerBlockMixin",
     "SnowballMixin",

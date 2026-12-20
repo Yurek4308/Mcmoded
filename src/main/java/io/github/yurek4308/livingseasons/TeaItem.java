@@ -17,23 +17,34 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Tea in a bottle. Hot tea warms from the inside and keeps one warm for a while. Cold tea only quenches thirst. */
+/** Tea in a bottle. Hot tea warms from the inside in winter, cold tea cools in summer, and ice makes it better still. */
 public final class TeaItem extends Item {
-	/** How long it warms, in ticks, or 0 for cold tea. */
-	public final int warmsFor;
+	enum Kind {
+		HOT, COLD, ICED
+	}
 
-	TeaItem(int warmsFor, Properties properties) {
+	private final Kind kind;
+	/** How long it helps, in ticks. */
+	private final int lasts;
+
+	TeaItem(Kind kind, int lasts, Properties properties) {
 		super(properties);
-		this.warmsFor = warmsFor;
+		this.kind = kind;
+		this.lasts = lasts;
 	}
 
 	@Override
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity drinker) {
 		ItemStack left = super.finishUsingItem(stack, level, drinker);
-		if (!level.isClientSide && warmsFor > 0) {
-			drinker.addEffect(new MobEffectInstance(SeasonItems.WARMED, warmsFor));
+		if (!level.isClientSide) {
+			drinker.addEffect(new MobEffectInstance(kind == Kind.HOT ? SeasonItems.WARMED : SeasonItems.REFRESHED, lasts));
+			drinker.removeEffect(kind == Kind.HOT ? SeasonItems.REFRESHED : SeasonItems.WARMED);
 			if (drinker instanceof ServerPlayer player) {
-				Body.warm(player, 0.4F);
+				if (kind == Kind.HOT) {
+					Body.warm(player, 0.4F);
+				} else {
+					Body.cool(player, kind == Kind.ICED ? 0.7F : 0.35F);
+				}
 			}
 		}
 		if (left.isEmpty()) {
@@ -67,9 +78,13 @@ public final class TeaItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		if (warmsFor > 0) {
-			lines.add(Component.translatable("livingseasons.tea.hot", warmsFor / 1200).withStyle(ChatFormatting.GOLD));
-		} else {
+		int minutes = lasts / 1200;
+		if (kind == Kind.HOT) {
+			lines.add(Component.translatable("livingseasons.tea.hot", minutes).withStyle(ChatFormatting.GOLD));
+			return;
+		}
+		lines.add(Component.translatable("livingseasons.tea.cool", minutes).withStyle(ChatFormatting.AQUA));
+		if (kind == Kind.COLD) {
 			lines.add(Component.translatable("livingseasons.tea.cold").withStyle(ChatFormatting.GRAY));
 		}
 	}

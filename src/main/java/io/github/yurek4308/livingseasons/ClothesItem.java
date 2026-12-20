@@ -14,21 +14,37 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** A hat, scarf, pair of mittens or pair of boots. Using it puts it on and hands back what was worn before. */
+/** Something to wear against the frost or the heat. Using it puts it on and hands back what was worn before. */
 public final class ClothesItem extends Item {
-	public final Clothes kind;
+	private final String id;
+	/** Where it is worn. */
+	public final Clothes place;
+	/** How much it keeps out the cold, in points of {@link Body#DEGREES_PER_WARMTH} degrees. */
+	public final float warmth;
+	/** How many more degrees of heat one can stand in it. Warm clothes have less than none. */
+	public final float airy;
+	/** The colour until somebody dyes it. */
+	public final int color;
 
-	ClothesItem(Clothes kind, Properties properties) {
+	ClothesItem(String id, Clothes place, float warmth, float airy, int color, Properties properties) {
 		super(properties);
-		this.kind = kind;
+		this.id = id;
+		this.place = place;
+		this.warmth = warmth;
+		this.airy = airy;
+		this.color = color;
+	}
+
+	public boolean isLight() {
+		return airy > 0.0F;
 	}
 
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
 		if (!level.isClientSide) {
-			ItemStack before = Wardrobe.worn(player, kind);
-			Wardrobe.wear(player, kind, held.copyWithCount(1));
+			ItemStack before = Wardrobe.worn(player, place);
+			Wardrobe.wear(player, place, held.copyWithCount(1));
 			held.consume(1, player);
 			level.playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
 			if (held.isEmpty()) {
@@ -43,9 +59,9 @@ public final class ClothesItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		lines.add(Component.translatable("livingseasons.clothes.warmth", Math.round(kind.warmth * Body.DEGREES_PER_WARMTH))
-				.withStyle(ChatFormatting.GOLD));
-		lines.add(Component.translatable("livingseasons.clothes." + kind.id).withStyle(ChatFormatting.GRAY));
+		lines.add(isLight() ? Component.translatable("livingseasons.clothes.airy", Math.round(airy)).withStyle(ChatFormatting.AQUA)
+				: Component.translatable("livingseasons.clothes.warmth", Math.round(warmth * Body.DEGREES_PER_WARMTH)).withStyle(ChatFormatting.GOLD));
+		lines.add(Component.translatable("livingseasons.clothes." + id).withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("livingseasons.clothes.use").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

@@ -40,6 +40,7 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -50,6 +51,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -130,6 +132,7 @@ public final class SeasonTests implements FabricGameTest {
 		drawingsStayUntilTheWeatherTakesThem(helper, level);
 		seasonsHaveParts(helper, level);
 		warmClothesKeepOutTheCold(helper, level);
+		lightClothesAndDrinksHelpInTheHeat(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
@@ -716,6 +719,33 @@ public final class SeasonTests implements FabricGameTest {
 			helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id(recipe)).isPresent(), "no recipe for " + recipe);
 		}
 		helper.assertTrue(new ItemStack(SeasonItems.SCARF).is(ItemTags.DYEABLE), "a scarf should take dye");
+		level.getServer().getPlayerList().remove(player);
+	}
+
+	private static void lightClothesAndDrinksHelpInTheHeat(GameTestHelper helper, ServerLevel level) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		float bare = Body.hottestOf(player, 0.0F);
+		Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.STRAW_HAT));
+		Wardrobe.wear(player, Clothes.SCARF, new ItemStack(SeasonItems.LINEN_SHIRT));
+		Wardrobe.wear(player, Clothes.BOOTS, new ItemStack(SeasonItems.SANDALS));
+		float light = Body.hottestOf(player, 0.0F);
+		helper.assertTrue(light > bare + 5.0F, "light clothes should help in the heat, but it was " + bare + " and " + light);
+		helper.assertTrue(Body.comfortOf(player, 0.0F) == -7.0F, "light clothes should not help against the frost");
+		helper.assertTrue(Body.hottestOf(player, 1.0F) > light + 5.0F, "wet clothes should cool");
+		Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.WARM_HAT));
+		helper.assertTrue(Body.hottestOf(player, 0.0F) < light, "a warm hat should be too warm in summer");
+		Body.set(player, 0.8F, 0.1F);
+		ItemStack left = new ItemStack(SeasonItems.ICED_TEA).finishUsingItem(level, player);
+		helper.assertTrue(left.is(Items.GLASS_BOTTLE), "the bottle should be left over");
+		helper.assertTrue(Body.swelter(player) < 0.2F && Body.water(player) > 0.4F && player.hasEffect(SeasonItems.REFRESHED), "iced tea should cool and quench thirst");
+		helper.assertTrue(Body.waterIn(new ItemStack(Items.POTION)) > 0.3F && Body.waterIn(new ItemStack(Items.MELON_SLICE)) > 0.0F
+				&& Body.waterIn(new ItemStack(Items.BREAD)) == 0.0F, "only drinks and juicy food should quench thirst");
+		for (String recipe : new String[] {"straw_hat", "linen_shirt", "sandals", "iced_tea"}) {
+			helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id(recipe)).isPresent(), "no recipe for " + recipe);
+		}
+		for (String type : new String[] {"heatstroke", "thirst"}) {
+			helper.assertTrue(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).containsKey(LivingSeasons.id(type)), "no damage type " + type);
+		}
 		level.getServer().getPlayerList().remove(player);
 	}
 

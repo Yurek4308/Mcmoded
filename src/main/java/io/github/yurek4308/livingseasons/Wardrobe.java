@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Remembers what every player wears against the cold, and tells everybody who can see them. */
+/** Remembers what every player wears against frost and heat, and tells everybody who can see them. */
 public final class Wardrobe {
 	private static final List<ItemStack> NOTHING = List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
 	@SuppressWarnings("deprecation")

@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.yurek4308.livingseasons.Clothes;
+import io.github.yurek4308.livingseasons.ClothesItem;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.Wardrobe;
@@ -26,23 +27,25 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 
-/** Shows warm clothes on players, and puts hats and scarves on villagers in winter. */
+/** Shows clothes on players, and dresses villagers for winter and summer. */
 public final class ClothesLayer {
 	private static final int[] VILLAGE_WOOL = {0xB5473C, 0x3F7FA6, 0x5E8C4A, 0xC99A3A, 0x7A5A96, 0x9A6B45, 0xD6D0C4, 0x48505A};
 	/** Not too much at once: a scarf that flies straight up looks odd. */
 	private static final float MOST_SWING = 1.1F;
 
 	private static ClothesModel model;
+	private static LightClothesModel summer;
 
 	private ClothesLayer() {
 	}
 
 	static void bake(EntityModelSet models) {
 		model = new ClothesModel(models.bakeLayer(ClothesModel.LAYER));
+		summer = new LightClothesModel(models.bakeLayer(LightClothesModel.LAYER));
 	}
 
-	private static int colorOf(ItemStack stack, Clothes kind) {
-		return DyedItemColor.getOrDefault(stack, kind.color);
+	private static int colorOf(ItemStack stack, ClothesItem item) {
+		return DyedItemColor.getOrDefault(stack, item.color);
 	}
 
 	private static void hang(float swing, float swingAmount, float age, float lean) {
@@ -67,11 +70,15 @@ public final class ClothesLayer {
 			boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
 			for (Clothes kind : Clothes.values()) {
 				ItemStack stack = Wardrobe.worn(player, kind);
-				if (stack.isEmpty()) {
+				if (!(stack.getItem() instanceof ClothesItem item)) {
+					continue;
+				}
+				if (item.isLight()) {
+					light(poses, buffers, light, overlay, player, body, kind, slim, colorOf(stack, item));
 					continue;
 				}
 				VertexConsumer buffer = buffers.getBuffer(ClothesModel.TYPE);
-				int color = colorOf(stack, kind);
+				int color = colorOf(stack, item);
 				switch (kind) {
 					case HAT -> {
 						// Over a helmet it has to be a little larger.
@@ -99,6 +106,24 @@ public final class ClothesLayer {
 		}
 	}
 
+	private static void light(PoseStack poses, MultiBufferSource buffers, int lightmap, int overlay, AbstractClientPlayer player,
+			PlayerModel<AbstractClientPlayer> body, Clothes place, boolean slim, int color) {
+		VertexConsumer buffer = buffers.getBuffer(LightClothesModel.TYPE);
+		switch (place) {
+			case HAT -> on(poses, body.head, player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 1.0F : 1.15F, summer.hat, buffer, lightmap, overlay, color);
+			case SCARF -> {
+				on(poses, body.body, 1.0F, summer.shirt, buffer, lightmap, overlay, color);
+				on(poses, body.rightArm, 1.0F, summer.sleeve(true, slim), buffer, lightmap, overlay, color);
+				on(poses, body.leftArm, 1.0F, summer.sleeve(false, slim), buffer, lightmap, overlay, color);
+			}
+			case BOOTS -> {
+				on(poses, body.rightLeg, 1.0F, summer.sandal, buffer, lightmap, overlay, color);
+				on(poses, body.leftLeg, 1.0F, summer.sandal, buffer, lightmap, overlay, color);
+			}
+			default -> { }
+		}
+	}
+
 	private static void on(PoseStack poses, ModelPart limb, float size, ClothesModel.Piece piece, VertexConsumer buffer, int light, int overlay, int color) {
 		poses.pushPose();
 		limb.translateAndRotate(poses);
@@ -109,10 +134,18 @@ public final class ClothesLayer {
 
 	/** The own arm as one sees it oneself. */
 	public static void renderHand(PoseStack poses, MultiBufferSource buffers, int light, AbstractClientPlayer player, ModelPart arm, boolean right) {
+		if (model == null || !SeasonConfig.get().showClothes) {
+			return;
+		}
+		boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
 		ItemStack mittens = Wardrobe.worn(player, Clothes.MITTENS);
-		if (model != null && !mittens.isEmpty() && SeasonConfig.get().showClothes) {
-			on(poses, arm, 1.0F, model.mitten(right, player.getSkin().model() == PlayerSkin.Model.SLIM), buffers.getBuffer(ClothesModel.TYPE), light,
-					OverlayTexture.NO_OVERLAY, colorOf(mittens, Clothes.MITTENS));
+		if (mittens.getItem() instanceof ClothesItem item) {
+			on(poses, arm, 1.0F, model.mitten(right, slim), buffers.getBuffer(ClothesModel.TYPE), light, OverlayTexture.NO_OVERLAY, colorOf(mittens, item));
+		}
+		ItemStack shirt = Wardrobe.worn(player, Clothes.SCARF);
+		if (shirt.getItem() instanceof ClothesItem item && item.isLight()) {
+			on(poses, arm, 1.0F, summer.sleeve(right, slim), buffers.getBuffer(LightClothesModel.TYPE), light, OverlayTexture.NO_OVERLAY,
+					colorOf(shirt, item));
 		}
 	}
 
@@ -124,11 +157,22 @@ public final class ClothesLayer {
 		@Override
 		public void render(PoseStack poses, MultiBufferSource buffers, int light, T villager, float swing, float swingAmount, float partialTick,
 				float age, float headYaw, float headPitch) {
-			if (!SeasonConfig.get().dressedVillagers || villager.isInvisible() || !isWinterFor(villager)) {
+			if (!SeasonConfig.get().dressedVillagers || villager.isInvisible() || !SeasonClock.isRunning()) {
 				return;
 			}
 			int overlay = LivingEntityRenderer.getOverlayCoords(villager, 0.0F);
 			int taste = Math.floorMod(villager.getUUID().hashCode(), 4096);
+			if (isSummerFor(villager) && taste % 4 != 0) {
+				poses.pushPose();
+				getParentModel().getHead().translateAndRotate(poses);
+				poses.translate(0.0F, -2.0F / 16.0F, 0.0F);
+				poses.scale(1.06F, 1.0F, 1.06F);
+				summer.hat.render(poses, buffers.getBuffer(LightClothesModel.TYPE), light, overlay, 0xE2C06A);
+				poses.popPose();
+			}
+			if (!isWinterFor(villager)) {
+				return;
+			}
 			VertexConsumer buffer = buffers.getBuffer(ClothesModel.TYPE);
 			poses.pushPose();
 			getParentModel().getHead().translateAndRotate(poses);
@@ -153,7 +197,11 @@ public final class ClothesLayer {
 	}
 
 	private static boolean isWinterFor(Entity entity) {
-		return SeasonClock.isRunning() && SeasonClock.isCold(entity.level().getBiome(entity.blockPosition()).value(), entity.blockPosition());
+		return SeasonClock.isCold(entity.level().getBiome(entity.blockPosition()).value(), entity.blockPosition());
+	}
+
+	private static boolean isSummerFor(Entity entity) {
+		return SeasonClock.year() > 1.1F && SeasonClock.year() < 2.1F && entity.level().getBiome(entity.blockPosition()).value().getBaseTemperature() > 0.4F;
 	}
 
 	/** Whether this renderer draws somebody who could wear something. */
@@ -169,8 +217,8 @@ public final class ClothesLayer {
 		return null;
 	}
 
-	/** What boots somebody leaves prints with. */
-	static boolean hasFeltBoots(Entity entity) {
+	/** Felt boots and sandals leave smooth prints. */
+	static boolean hasSmoothSoles(Entity entity) {
 		return entity instanceof Player && Wardrobe.wears(entity, Clothes.BOOTS);
 	}
 

@@ -268,6 +268,9 @@ public final class SettingsScreen extends Screen {
 		if (setting.name.equals("footprintStyle")) {
 			return Component.translatable("livingseasons.settings.prints." + value);
 		}
+		if (setting.name.equals("thirst")) {
+			return Component.translatable("livingseasons.settings.thirst." + value);
+		}
 		return value == 0 ? Component.translatable("livingseasons.settings.auto") : Component.translatable("livingseasons.settings.dots", value);
 	}
 

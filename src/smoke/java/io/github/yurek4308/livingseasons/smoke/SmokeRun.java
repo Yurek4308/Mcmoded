@@ -4,6 +4,7 @@ import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.BareBranchesBlock;
 import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Canvas;
+import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.Paintings;
@@ -44,6 +45,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -99,6 +102,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
 	private static final View BURIED = new View(286, 10, 26, -152.0F, 18.0F);
 	private static final View LAKE = new View(-300, 42, 27, 180.0F, 26.0F);
+	private static final View RIVERSIDE = new View(0, 1, -20, 0.0F, 48.0F);
 	private static final View WEST = new View(26, 6, -14, 90.0F, -12.0F);
 	private static final View NORTH = new View(2, 12, 34, 180.0F, -18.0F);
 	private static final View STORM = new View(0, 8, 30, 180.0F, -12.0F);
@@ -106,7 +110,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final boolean SHADERS = Boolean.getBoolean("livingseasons.shaders");
 	/** Pictures taken with a shader pack. The others would only take time. */
 	private static final Set<String> WITH_SHADERS = Set.of("loading", "02-autumn-trees", "04-winter", "06-snowy-house", "walking", "27-footprints", "walking-animals", "27-tracks",
-			"in-warm-clothes", "35-dressed", "24-tornado", "25-window-rain-close", "28-drawing", "33-sandstorm");
+			"in-warm-clothes", "35-dressed", "38-light-clothes", "24-tornado", "25-window-rain-close", "28-drawing", "33-sandstorm");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
 
@@ -292,6 +296,44 @@ public final class SmokeRun implements ClientModInitializer {
 				command(level, "season mud 0");
 				year(level, 1.1F);
 			}),
+			new Scene("in-the-heat", 160, DOORSTEP, false, level -> {
+				level.setDayTime(6000L);
+				year(level, 1.4F);
+				command(level, "season weather heatwave extreme 60");
+				SeasonConfig.get().heatStrength = 6.0;
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.SURVIVAL);
+				for (Clothes place : Clothes.values()) {
+					Wardrobe.wear(player, place, ItemStack.EMPTY);
+				}
+				Body.set(player, 0.3F, 0.75F);
+			}),
+			new Scene("38-heat", 160, DOORSTEP, true, level -> {
+				player(level).setGameMode(GameType.SURVIVAL);
+				Body.set(player(level), 0.6F, 0.65F);
+			}),
+			new Scene("38-light-clothes", 100, DOORSTEP, true, level -> {
+				level.setDayTime(4000L);
+				SeasonConfig.get().heatStrength = 1.0;
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.SURVIVAL);
+				Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.STRAW_HAT));
+				Wardrobe.wear(player, Clothes.SCARF, new ItemStack(SeasonItems.LINEN_SHIRT));
+				Wardrobe.wear(player, Clothes.BOOTS, new ItemStack(SeasonItems.SANDALS));
+				Body.set(player, 0.3F, 0.5F);
+			}),
+			new Scene("36-wardrobe-in-summer", 40, DOORSTEP, true, level -> player(level).setGameMode(GameType.SURVIVAL)),
+			new Scene("38-drinking", 60, RIVERSIDE, true, level -> {
+				player(level).setGameMode(GameType.SURVIVAL);
+				Body.set(player(level), 0.3F, 0.2F);
+			}),
+			new Scene("38-straw-hats", 60, HERD, true, level -> { }),
+			new Scene("38-shade", 900, TREES, true, level -> {
+				for (int i = 0; i < 8; i++) {
+					command(level, "summon minecraft:%s %d %d %d {Tags:[\"hot\"]}".formatted(i % 2 == 0 ? "cow" : "sheep", valley.getX() + 12 + i % 4, Site.GROUND + 1,
+							valley.getZ() + 5 + i / 4 * 2));
+				}
+			}),
 			new Scene("16-hail", 700, HOUSE, true, level -> command(level, "season weather hail extreme 20")),
 			new Scene("16-hailstones", 60, LAWN, true, level -> { }),
 			new Scene("17-thunderstorm", 200, HOUSE, true, level -> command(level, "season weather thunderstorm extreme 20")),
@@ -460,13 +502,15 @@ public final class SmokeRun implements ClientModInitializer {
 		Scene next = scenes.get(number);
 		client.setScreen(next.name().startsWith("37-settings") ? SettingsScreen.at(next.name().charAt(12) - '0')
 				: next.name().equals("37-pause") ? new PauseScreen(true) : next.name().equals("36-inventory") ? new InventoryScreen(client.player) : null);
-		if (next.name().equals("36-wardrobe")) {
+		if (next.name().startsWith("36-wardrobe")) {
 			ClientPlayNetworking.send(new WardrobeRequest());
 		}
-		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("36") && !next.name().startsWith("37") && !next.name().startsWith("23") && !(SHADERS && next.name().contains("sandstorm"));
+		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("36") && !next.name().startsWith("37") && !next.name().startsWith("23") && !next.name().equals("38-heat") && !next.name().equals("38-drinking")
+				&& !(SHADERS && next.name().contains("sandstorm"));
 		boolean sledding = next.name().contains("sled");
 		boolean walking = next.name().equals("walking") || next.name().equals("walking-sand");
-		boolean posing = next.name().equals("35-dressed");
+		boolean posing = next.name().equals("35-dressed") || next.name().equals("38-light-clothes");
+		client.options.keyUse.setDown(next.name().equals("38-drinking"));
 		client.options.keyUp.setDown(sledding || walking);
 		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : walking || posing ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
 		if (next.view() == DOORSTEP && client.screen != null && client.screen.isPauseScreen()) {
@@ -555,7 +599,31 @@ public final class SmokeRun implements ClientModInitializer {
 				problem(client.player.getTicksFrozen() > 0, "Warm clothes should help against a blizzard");
 				problem(!Wardrobe.wears(client.player, Clothes.SCARF), "The client should know what is worn");
 			}
-			case "36-wardrobe" -> problem(client.screen == null, "The wardrobe should open");
+			case "in-the-heat", "38-heat" -> {
+				ServerPlayer player = player(client.getSingleplayerServer().overworld());
+				LivingSeasons.LOGGER.info("SMOKE swelter {} water {} felt {} up to {}", Body.swelter(player), Body.water(player), Body.feltBy(player), Body.hottestOf(player, 0.0F));
+				problem(Body.swelter(player) < 0.35F || Body.water(player) > 0.74F, "A heat wave should be hard on players");
+			}
+			case "38-light-clothes" -> {
+				ServerPlayer player = player(client.getSingleplayerServer().overworld());
+				LivingSeasons.LOGGER.info("SMOKE in light clothes swelter {} felt {} up to {}", Body.swelter(player), Body.feltBy(player), Body.hottestOf(player, 0.0F));
+				problem(Body.swelter(player) > 0.3F, "Light clothes should help in the heat");
+			}
+			case "38-drinking" -> {
+				float water = Body.water(player(client.getSingleplayerServer().overworld()));
+				LivingSeasons.LOGGER.info("SMOKE water after drinking from the river {}", water);
+				problem(water < 0.4F, "An empty hand should scoop up water");
+			}
+			case "38-shade" -> {
+				int cool = 0;
+				for (Entity entity : client.level.entitiesForRendering()) {
+					cool += (entity instanceof Cow || entity instanceof Sheep) && entity.position().distanceTo(Vec3.atCenterOf(valley.offset(14, 1, 8))) < 24.0
+							&& !Climate.isOutside(client.level, BlockPos.containing(entity.getEyePosition())) ? 1 : 0;
+				}
+				LivingSeasons.LOGGER.info("SMOKE animals in the shade {}", cool);
+				problem(cool < 3, "Animals should look for shade");
+			}
+			case "36-wardrobe", "36-wardrobe-in-summer" -> problem(client.screen == null, "The wardrobe should open");
 			case "30-snowdrops" -> problem(snowdrops == 0, "Snowdrops should come up where the snow has gone");
 			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");
 			default -> { }

@@ -82,11 +82,19 @@ public final class SeasonConfig {
 	public boolean breath = true;
 	/** How hard the frost is on players. 2 freezes them twice as fast. */
 	public double coldStrength = 1.0;
+	/** The blazing sun gives a heatstroke to players who stay in it too long. */
+	public boolean overheatingPlayers = true;
+	/** How hard the heat is on players. 2 is twice as hard. */
+	public double heatStrength = 1.0;
+	/** 0 for no thirst, 1 for thirst in the heat only, 2 for thirst all year. */
+	public int thirst = 1;
+	/** Animals walk into the shade on hot days. */
+	public boolean animalsSeekShade = true;
 	/** A small picture beside the hotbar that shows how warm one is. */
 	public boolean bodyIcon = true;
 	/** Whether hats, scarves, mittens and felt boots can be seen on players. */
 	public boolean showClothes = true;
-	/** Villagers put on hats and scarves in winter. */
+	/** Villagers put on hats and scarves in winter and straw hats in summer. */
 	public boolean dressedVillagers = true;
 	/** Walking the same way again and again treads a path through the snow. */
 	public boolean snowPaths = true;
@@ -165,6 +173,8 @@ public final class SeasonConfig {
 		instance.wildfireSize = Math.clamp(instance.wildfireSize, 0, 100000);
 		instance.changeSpeed = Math.clamp(instance.changeSpeed, 0.0, 20.0);
 		instance.coldStrength = Math.clamp(instance.coldStrength, 0.0, 20.0);
+		instance.heatStrength = Math.clamp(instance.heatStrength, 0.0, 20.0);
+		instance.thirst = Math.clamp(instance.thirst, 0, 2);
 		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);
 		instance.stepVolume = Math.clamp(instance.stepVolume, 0.0, 2.0);
 	}

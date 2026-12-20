@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "livingseasons:hail"
+    "livingseasons:hail",
+    "livingseasons:heatstroke",
+    "livingseasons:thirst"
   ]
 }

@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.Body;
+import io.github.yurek4308.livingseasons.BodyPayload;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.WardrobeMenu;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** Four places for warm clothes, with a mirror and what they are good for. */
+/** Four places for clothes, with a mirror and what they are good for. */
 final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 	private static final ResourceLocation TEXTURE = LivingSeasons.id("textures/gui/wardrobe.png");
 	private static final int TEXT = 0xFF404040;
@@ -26,6 +27,9 @@ final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 	@Override
 	protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
 		graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+		if (BodyHud.body().felt() > 18.0F) {
+			graphics.blit(TEXTURE, leftPos + 7, topPos + 17, imageWidth, 0, 67, 72);
+		}
 		if (minecraft != null && minecraft.player != null) {
 			InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, leftPos + 9, topPos + 19, leftPos + 73, topPos + 88, 30, 0.0625F,
 					mouseX, mouseY, minecraft.player);
@@ -38,16 +42,23 @@ final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 		if (minecraft == null || minecraft.player == null) {
 			return;
 		}
-		int degrees = Math.round(Body.comfortOf(minecraft.player, BodyHud.body().soaked()));
-		int felt = Math.round(BodyHud.body().felt());
+		BodyPayload body = BodyHud.body();
+		int coldest = Math.round(Body.comfortOf(minecraft.player, body.soaked()));
+		int hottest = Math.round(Body.hottestOf(minecraft.player, body.soaked()));
+		int felt = Math.round(body.felt());
 		int x = 103;
-		graphics.drawString(font, Component.translatable("livingseasons.wardrobe.good_for"), x, 20, FAINT, false);
-		graphics.drawString(font, Component.translatable("livingseasons.thermometer.degrees", degrees), x, 31, TEXT, false);
-		graphics.drawString(font, Component.translatable("livingseasons.wardrobe.outside"), x, 45, FAINT, false);
-		graphics.drawString(font, Component.translatable("livingseasons.thermometer.degrees", felt), x, 56, felt < degrees ? 0xFF2F6FC0 : TEXT, false);
-		int soaked = Math.round(BodyHud.body().soaked() * 100.0F);
+		graphics.drawString(font, Component.translatable("livingseasons.wardrobe.good_for"), x, 18, FAINT, false);
+		graphics.drawString(font, Component.translatable("livingseasons.wardrobe.range", coldest, hottest), x, 28, TEXT, false);
+		graphics.drawString(font, Component.translatable("livingseasons.wardrobe.outside"), x, 42, FAINT, false);
+		graphics.drawString(font, Component.translatable("livingseasons.thermometer.degrees", felt), x, 52,
+				felt < coldest ? 0xFF2F6FC0 : felt > hottest ? 0xFFC0402F : TEXT, false);
+		if (felt > 18) {
+			boolean sunny = body.sun() > 0.15F;
+			graphics.drawString(font, Component.translatable(sunny ? "livingseasons.wardrobe.sun" : "livingseasons.wardrobe.shade"), x, 66, sunny ? 0xFFB07010 : FAINT, false);
+		}
+		int soaked = Math.round(body.soaked() * 100.0F);
 		graphics.drawString(font, soaked < 5 ? Component.translatable("livingseasons.wardrobe.dry")
-				: Component.translatable("livingseasons.wardrobe.wet", soaked), x, 72, soaked < 5 ? FAINT : 0xFF2F6FC0, false);
+				: Component.translatable("livingseasons.wardrobe.wet", soaked), x, 78, soaked < 5 ? FAINT : 0xFF2F6FC0, false);
 	}
 
 	@Override

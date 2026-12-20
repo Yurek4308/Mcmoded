@@ -93,8 +93,9 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		InstrumentHud.register();
 		Menus.register();
 		EntityModelLayerRegistry.registerModelLayer(ClothesModel.LAYER, ClothesModel::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(LightClothesModel.LAYER, LightClothesModel::createLayer);
 		ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 && stack.getItem() instanceof ClothesItem item
-				? 0xFF000000 | DyedItemColor.getOrDefault(stack, item.kind.color) : -1, SeasonItems.WARM_HAT, SeasonItems.SCARF, SeasonItems.MITTENS, SeasonItems.FELT_BOOTS);
+				? 0xFF000000 | DyedItemColor.getOrDefault(stack, item.color) : -1, SeasonItems.allClothes());
 		ClientPlayNetworking.registerGlobalReceiver(WardrobePayload.TYPE, (payload, context) -> context.client().execute(() -> Wardrobe.receive(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(BodyPayload.TYPE, (payload, context) -> context.client().execute(() -> BodyHud.receive(context.client(), payload)));
 		ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (payload, context) -> context.client().execute(() -> {
@@ -190,6 +191,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			SnowCover.tick(level, client.gameRenderer.getMainCamera().getPosition());
 			Clouds.tick(level);
 			InstrumentHud.tick(client.player);
+			BodyHud.tick(client, level, client.player);
 		}
 	}
 

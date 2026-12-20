@@ -115,7 +115,9 @@ wx(UK,("слабко","помірно","сильно","жахливо"),dict(cle
  dict(north="північ",south="південь",east="схід",west="захід"),{"livingseasons.command.weather":"Погода: %s. Вітер на %s, %s%%. Лишилося приблизно %s хв.","livingseasons.command.weather_off":"Сезонну погоду вимкнено в config/livingseasons.json.","livingseasons.message.warning":"Увага, погода: %s","death.attack.livingseasons.hail":"%1$s гине під градом","death.attack.livingseasons.hail.player":"%1$s гине під градом у бою з %2$s"})
 w(A+'particles/hailstone.json',{"textures":["livingseasons:hailstone_0","livingseasons:hailstone_1"]})
 w(D+'damage_type/hail.json',{"message_id":"livingseasons.hail","exhaustion":0.1,"scaling":"never"})
-w('data/minecraft/tags/damage_type/no_knockback.json',tag(["livingseasons:hail"]))
+for k in("heatstroke","thirst"): w(D+f'damage_type/{k}.json',{"message_id":"livingseasons."+k,"exhaustion":0.0,"scaling":"never"})
+w('data/minecraft/tags/damage_type/no_knockback.json',tag(["livingseasons:hail","livingseasons:heatstroke","livingseasons:thirst"]))
+for t in("bypasses_armor","bypasses_effects","bypasses_enchantments"): w(f'data/minecraft/tags/damage_type/{t}.json',tag(["livingseasons:heatstroke","livingseasons:thirst"]))
 TB=D+'tags/block/'
 w(TB+'deciduous_leaves.json',tag(["minecraft:%s_leaves"%t for t in("oak","dark_oak","birch","cherry","acacia")]))
 w(TB+'evergreen_leaves.json',tag(["minecraft:%s_leaves"%t for t in("spruce","jungle","mangrove","azalea","flowering_azalea")]))
@@ -200,9 +202,20 @@ for tea,part in(("herb_tea",{"tag":"minecraft:small_flowers"}),("berry_tea",{"it
         name=tea if kind=="smelting" else tea+"_from_"+kind
         w(D+f'recipe/{name}.json',{"type":"minecraft:"+kind,"category":"food","ingredient":{"item":"livingseasons:cold_"+tea},"result":{"id":"livingseasons:"+tea},"experience":0.1,"cookingtime":ticks})
         unlock(name,"livingseasons:cold_"+tea)
-for name in("warm_hat","scarf","mittens","felt_boots"): w(M+f'item/{name}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"livingseasons:item/{name}","layer1":f"livingseasons:item/{name}_trim"}})
-for name in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea"): item(name)
-w('data/minecraft/tags/item/dyeable.json',tag(["livingseasons:"+n for n in("warm_hat","scarf","mittens","felt_boots")]))
+# light clothes, and tea with ice
+recipe("straw_hat",[" W ","WWW"],{"W":"minecraft:wheat"},"minecraft:wheat")
+recipe("linen_shirt",["S S","SRS","SSS"],{"S":"minecraft:string","R":"minecraft:red_dye"},"minecraft:string")
+recipe("sandals",["S S","L L"],{"S":"minecraft:string","L":"minecraft:leather"},"minecraft:leather")
+shapeless("iced_tea",[[{"item":"livingseasons:cold_herb_tea"},{"item":"livingseasons:cold_berry_tea"}],[{"item":"minecraft:ice"},{"item":"minecraft:snowball"}]],"livingseasons:cold_herb_tea")
+DRESS=("warm_hat","scarf","mittens","felt_boots","straw_hat","linen_shirt","sandals")
+for name in DRESS: w(M+f'item/{name}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"livingseasons:item/{name}","layer1":f"livingseasons:item/{name}_trim"}})
+for name in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea"): item(name)
+TI=D+'tags/item/'
+def loose(must,may): return {"replace":False,"values":must+[{"id":i,"required":False} for i in may]}
+w(TI+'drinks.json',loose(["minecraft:potion","minecraft:milk_bucket"]+["livingseasons:"+n for n in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea")],["#c:drinks","farmersdelight:apple_cider","farmersdelight:melon_juice","farmersdelight:hot_cocoa"]))
+w(TI+'juicy.json',loose(["minecraft:honey_bottle","minecraft:melon_slice","minecraft:mushroom_stew","minecraft:rabbit_stew","minecraft:beetroot_soup","minecraft:suspicious_stew"],["#c:foods/soup"]))
+w(TI+'fruits.json',loose(["minecraft:apple","minecraft:golden_apple","minecraft:enchanted_golden_apple","minecraft:sweet_berries","minecraft:glow_berries","minecraft:carrot"],["#c:foods/fruit","#c:foods/berry"]))
+w('data/minecraft/tags/item/dyeable.json',tag(["livingseasons:"+n for n in DRESS]))
 w(D+'tags/item/warm_armor.json',tag([]))
 # sounds
 SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzard",1,16),"weather.hail":("weather/hail",1,16),"weather.sandstorm":("weather/sandstorm",1,16),"weather.tornado":("weather/tornado",1,160),
@@ -253,14 +266,29 @@ UK.update({"item.livingseasons.warm_hat":"Тепла шапка","item.livingsea
 "livingseasons.wardrobe":"Теплий одяг","livingseasons.wardrobe.good_for":"Тепло до","livingseasons.wardrobe.outside":"Зараз","livingseasons.wardrobe.dry":"Сухо","livingseasons.wardrobe.wet":"Мокро: %s%%","livingseasons.thermometer.clothes":"В одязі тепло до %s °C",
 "livingseasons.message.freezing":"Ти мерзнеш. Допоможуть вогонь, дах, теплий одяг або гарячий чай.",
 "key.categories.livingseasons":"Living Seasons","key.livingseasons.settings":"Налаштування","key.livingseasons.wardrobe":"Теплий одяг"})
+EN.update({"item.livingseasons.straw_hat":"Straw Hat","item.livingseasons.linen_shirt":"Embroidered Shirt","item.livingseasons.sandals":"Sandals","item.livingseasons.iced_tea":"Iced Tea","effect.livingseasons.refreshed":"Refreshed",
+"livingseasons.clothes.airy":"Lets you stand %s more degrees of heat","livingseasons.clothes.straw_hat":"A little shade to carry along.","livingseasons.clothes.linen_shirt":"Light linen that breathes.","livingseasons.clothes.sandals":"Air for the feet.",
+"livingseasons.tea.cool":"Quenches thirst and refreshes for %s minutes","livingseasons.tea.cold":"Good in summer. For winter, heat it on a campfire or in a furnace.",
+"livingseasons.wardrobe":"Clothes","livingseasons.wardrobe.good_for":"Good for","livingseasons.wardrobe.range":"%s…%s °C","livingseasons.wardrobe.sun":"In the sun","livingseasons.wardrobe.shade":"In the shade",
+"livingseasons.thermometer.light_clothes":"Your clothes: up to %s °C","key.livingseasons.wardrobe":"Clothes",
+"livingseasons.message.overheating":"It is too hot. Find shade, take a swim or drink something cold.","livingseasons.message.thirsty":"You are thirsty. Drink from a bottle, a cauldron or a river with an empty hand.",
+"death.attack.livingseasons.heatstroke":"%1$s had too much sun","death.attack.livingseasons.heatstroke.player":"%1$s had too much sun while fighting %2$s","death.attack.livingseasons.thirst":"%1$s died of thirst","death.attack.livingseasons.thirst.player":"%1$s died of thirst while fighting %2$s"})
+UK.update({"item.livingseasons.straw_hat":"Солом'яний бриль","item.livingseasons.linen_shirt":"Вишиванка","item.livingseasons.sandals":"Сандалі","item.livingseasons.iced_tea":"Чай із льодом","effect.livingseasons.refreshed":"Освіжений",
+"livingseasons.clothes.airy":"Витримаєш ще %s градусів спеки","livingseasons.clothes.straw_hat":"Трохи тіні завжди з тобою.","livingseasons.clothes.linen_shirt":"Легке полотно, у якому дихається.","livingseasons.clothes.sandals":"Ногам не душно.",
+"livingseasons.tea.cool":"Тамує спрагу й освіжає на %s хв","livingseasons.tea.cold":"Добрий улітку. На зиму підігрій на багатті або в печі.",
+"livingseasons.wardrobe":"Одяг","livingseasons.wardrobe.good_for":"Комфортно","livingseasons.wardrobe.range":"%s…%s °C","livingseasons.wardrobe.sun":"На сонці","livingseasons.wardrobe.shade":"У тіні",
+"livingseasons.thermometer.light_clothes":"В одязі добре до %s °C","key.livingseasons.wardrobe":"Одяг",
+"livingseasons.message.overheating":"Тобі зле від спеки. Сховайся в тінь, скупайся або випий холодного.","livingseasons.message.thirsty":"Хочеться пити. Напийся з пляшки, казана або з річки порожньою рукою.",
+"death.attack.livingseasons.heatstroke":"%1$s дістає сонячний удар","death.attack.livingseasons.heatstroke.player":"%1$s дістає сонячний удар у бою з %2$s","death.attack.livingseasons.thirst":"%1$s помирає від спраги","death.attack.livingseasons.thirst.player":"%1$s помирає від спраги в бою з %2$s"})
 # the settings screen: name in both languages, then what it does
 ST="livingseasons.settings."
 def both(key,a,b): EN[key]=a; UK[key]=b
 both("tag.item.livingseasons.warm_armor","Warm Armor","Тепла броня")
 both("livingseasons.settings","Living Seasons","Живі пори року")
-for k,a,b in(("tab.now","Right Now","Погода зараз"),("tab.seasons","Seasons","Пори року"),("tab.snow","Snow & Ice","Сніг і лід"),("tab.disasters","Disasters","Стихії"),("tab.body","Cold & Clothes","Холод і одяг"),("tab.looks","Nature","Природа"),("tab.windows","Windows","Вікна"),("tab.sounds","Sounds","Звуки"),
+for k,a,b in(("tab.now","Right Now","Погода зараз"),("tab.seasons","Seasons","Пори року"),("tab.snow","Snow & Ice","Сніг і лід"),("tab.disasters","Disasters","Стихії"),("tab.body","Body & Clothes","Тіло й одяг"),("tab.looks","Nature","Природа"),("tab.windows","Windows","Вікна"),("tab.sounds","Sounds","Звуки"),
  ("reset","Reset This Page","Скинути розділ"),("season","Season","Пора року"),("weather","Weather: pick a strength, then a kind","Погода: обери силу, потім вид"),("sky","In the Sky","У небі"),("time","Time of Day","Час доби"),
  ("time.day","Morning","Ранок"),("time.noon","Noon","День"),("time.night","Evening","Вечір"),("time.midnight","Midnight","Північ"),("auto","Automatic","Авто"),("dots","%s dots","%s точок"),("days","%s days","%s дн."),
+ ("thirst.0","Off","Вимкнено"),("thirst.1","In the heat","У спеку"),("thirst.2","All year","Завжди"),
  ("prints.0","Pressed","Витиснуті"),("prints.1","Painted","Намальовані"),
  ("need_cheats","These buttons need cheats. In your own world: Esc, Open to LAN, Allow Cheats: ON.","Для цих кнопок потрібні чити. У своєму світі: Esc, «Відкрити для мережі», «Дозволити чити: Так»."),("need_world","Join a world to change its weather.","Зайди у світ, щоб міняти в ньому погоду."),("need_operator","Only operators of this server can change this.","На цьому сервері таке можуть міняти лише оператори.")): both(ST+k,a,b)
 for k,a,b in(("clear","Clear","Ясно"),("windy","Wind","Вітер"),("heatwave","Heat Wave","Спека"),("fog","Fog","Туман"),("drizzle","Drizzle","Мряка"),("rain","Rain","Дощ"),("downpour","Downpour","Злива"),("thunderstorm","Thunderstorm","Гроза"),("hail","Hail","Град"),("snowfall","Snowfall","Снігопад"),("blizzard","Blizzard","Хуртовина"),("tornado","Tornado","Смерч"),("sandstorm","Sandstorm","Піщана буря")): both(ST+"weather."+k,a,b)
@@ -287,9 +315,13 @@ SET={
 "hailBreaksGlass":("Hail Breaks Glass","Град б'є шибки","Heavy hail also smashes windows.","Великий град розбиває вікна."),
 "freezingPlayers":("Players Freeze","Гравці мерзнуть","In hard frost one cools down without a fire, warm clothes or hot tea.","На сильному морозі замерзаєш без вогню, теплого одягу чи гарячого чаю."),
 "coldStrength":("How Hard the Frost Is","Сила морозу","200% freezes players twice as fast.","200% означає, що гравці мерзнуть удвічі швидше."),
-"bodyIcon":("Warmth Icon","Значок тепла","A picture beside the hotbar that shows how warm you are. It appears when it gets cold.","Малюнок біля панелі предметів показує, чи тобі тепло. З'являється на холоді."),
-"showClothes":("Show Clothes","Показувати одяг","Hats, scarves, mittens and felt boots can be seen on players.","Шапки, шарфи, рукавиці й валянки видно на гравцях."),
-"dressedVillagers":("Villagers Dress Warmly","Селяни вдягаються тепло","They put on hats and scarves in winter.","Узимку вони носять шапки й шарфи."),
+"overheatingPlayers":("Players Overheat","Гравці перегріваються","In the blazing sun one gets a heatstroke without shade, water or light clothes.","На палючому сонці можна дістати удар. Рятують тінь, вода й легкий одяг."),
+"heatStrength":("How Hard the Heat Is","Сила спеки","200% is twice as hard, for heat and thirst.","200% означає, що спека й спрага вдвічі сильніші."),
+"thirst":("Thirst","Спрага","Drops above the food. Drink from bottles, cauldrons or rivers with an empty hand.","Краплі над їжею. Пити можна з пляшки, казана або з річки порожньою рукою."),
+"animalsSeekShade":("Animals Seek Shade","Тварини шукають тінь","On hot days they walk under trees and roofs.","У спеку вони йдуть під дерева й дахи."),
+"bodyIcon":("Body Icon","Значок тіла","A picture beside the hotbar that shows cold or heat. It only appears when it matters.","Малюнок біля панелі предметів показує холод або спеку. З'являється лише тоді, коли це важливо."),
+"showClothes":("Show Clothes","Показувати одяг","Hats, scarves, shirts and shoes can be seen on players.","Шапки, шарфи, вишиванки й взуття видно на гравцях."),
+"dressedVillagers":("Villagers Dress for the Season","Селяни вдягаються за погодою","Hats and scarves in winter, straw hats in summer.","Узимку шапки й шарфи, улітку солом'яні брилі."),
 "snowOnBodies":("Snow on Players and Animals","Сніг на гравцях і мобах","Snow settles on them and melts in the warmth.","Сніг осідає на них і тане в теплі."),
 "breath":("Breath and Smoke","Пара й дим","Breath in the cold, steam above fires, smoke from chimneys.","Пара з рота на морозі, пара над вогнем, дим із труб."),
 "bushyLeaves":("Bushy Leaves","Пишне листя","Leaves stick out of their blocks. Switch off if forests lag.","Листя виступає за межі блоків. Вимкни, якщо в лісі гальмує."),
@@ -623,6 +655,52 @@ for i,f in enumerate(faces(46,8,4,2,1)): wool(cl,*f,196,seed=i+80)
 for x in range(46,56): cl.putpixel((x,10),(110,110,110,255))
 for i,f in enumerate(faces(32,43,4,1,4)): fur(cl,*f,seed=i+90)
 cl.save(TX+'entity/clothes.png')
+# light clothes as they are worn
+lc=Image.new('RGBA',(64,64),(0,0,0,0))
+def put(x,y,c): lc.putpixel((x,y),hx(c))
+def straw(u,v,wi,he,de,seed):
+    """Woven straw: rings seen from above, plaits seen from the side."""
+    r=random.Random(seed)
+    for i,(x0,y0,a,b) in enumerate(faces(u,v,wi,he,de)):
+        for y in range(b):
+            for x in range(a):
+                ring=int(max(abs(x-(a-1)/2),abs(y-(b-1)/2))) if i<2 else y
+                c=236-(24 if (ring+(x+y)%2)%2 else 0)+r.choice((-8,-3,0,4,8))-(22 if i==1 else 0)
+                if i<2 and wi==14 and ring>=6 and r.random()<.16: continue   # a few broken straws at the rim
+                lc.putpixel((x0+x,y0+y),(c,c,c,255))
+straw(0,0,8,3,8,1); straw(0,11,14,1,14,2)
+for x0,y0,a,b in faces(0,26,8,1,8)[2:]:
+    for x in range(a): put(x0+x,y0,0xB8322C if x%4 else 0x8E2420)
+for (u,v,wi,he,de,seed) in((0,35,8,12,4,3),(48,35,4,6,4,4),(48,45,3,6,4,5)):
+    r_=random.Random(seed)
+    for x0,y0,a,b in faces(u,v,wi,he,de):
+        for y in range(b):
+            for x in range(a):
+                c=244+r_.choice((-9,-4,0,0,3,7))-(7 if (x+y)%2 else 0)-(10 if y==b-1 and b>6 else 0); lc.putpixel((x0+x,y0+y),(c,c,c,255))
+# the embroidery is not dyed: red and black crosses down the front, around the collar, the hem and the cuffs
+front=["rkrkkrkr","..krrk..","..rkkr..","..krrk..","...rr...","..krrk..","..rkkr..","..krrk..","...rr...","........","........","rkrrkrrk"]
+thread=dict(r=0xC22A2A,k=0x26201F)
+top,_,right,face_,left,back=faces(24,35,8,12,4)
+for y,row in enumerate(front):
+    for x,c in enumerate(row):
+        if c in thread: put(face_[0]+x,face_[1]+y,thread[c])
+for side in(right,left,back):
+    for x in range(side[2]):
+        put(side[0]+x,side[1]+11,thread["rkr"[x%3]])
+        if side is back: put(side[0]+x,side[1],thread["rk"[x%2]])
+for x in range(8): put(top[0]+x,top[1],thread["rk"[x%2]]); put(top[0]+x,top[1]+3,thread["kr"[x%2]])
+for u,wi in((0,4),(16,3)):
+    for x0,y0,a,b in faces(u,51,wi,1,4)[2:]:
+        for x in range(a): put(x0+x,y0,thread["rrk"[x%3]])
+for x0,y0,a,b in faces(32,0,4,1,5):
+    for y in range(b):
+        for x in range(a): c=150+(x*7+y*5)%3*9; lc.putpixel((x0+x,y0+y),(c,c,c,255))
+_,_,right,face_,left,back=faces(32,51,4,2,4)
+for x0,y0,a,b in(right,face_,left,back):
+    for x in range(a): lc.putpixel((x0+x,y0),(225,225,225,255))
+for x in(1,2): lc.putpixel((face_[0]+x,face_[1]+1),(205,205,205,255))
+for side in(right,left): lc.putpixel((side[0]+1,side[1]+1),(205,205,205,255)); lc.putpixel((side[0]+2,side[1]+1),(190,190,190,255))
+lc.save(TX+'entity/light_clothes.png')
 # the same things in the hand: a grey picture for the dye, and one with the fur
 def clothing(name,rows):
     grey=dict(a=0xF0F0F0,b=0xD2D2D2,c=0xB0B0B0,d=0x808080,e=0x5C5C5C); furs=dict(w=0xFBF7EE,x=0xE6DED0,y=0xBFB5A4,z=0x8C8272)
@@ -637,6 +715,13 @@ def bottle(name,c,steam):
     if steam: rows=["....s....t......",".....s..t.......","....t...s.......",".....t..t.......","......kk........","....eeeeeee.....","...eggggggge....","..eaaaaaaaaae...","..ehbbbbbbbde...","..ehbbbbbbbde...","..ehbbabbbbde...","..ebbbbbabbde...","..ebbbbbbbdde...","...ebbbbddde....","....eeeeeee.....","................"]
     pixels(rows,tea).save(TX+f'item/{name}.png')
 for tea,c in(("herb_tea",(0xE8C860,0xD0A23C,0x9C7424)),("berry_tea",(0xE87C6C,0xC8463E,0x8C2A2C))): bottle("cold_"+tea,c,False); bottle(tea,c,True)
+def light_clothing(name,rows):
+    pixels(rows,dict(a=0xFFFFFF,b=0xE4E4E4,c=0xC2C2C2,d=0x8E8E8E,e=0x5E5E5E)).save(TX+f'item/{name}.png'); pixels(rows,dict(r=0xC22A2A,k=0x26201F)).save(TX+f'item/{name}_trim.png')
+light_clothing("straw_hat",["................","................",".....eeeeee.....","....eabababe....","...eabababbce...","...ebababbbce...","...eabababbce...","...krrrrrrrrk...",".eeekrrrrrrkeee.","eababeeeeeebabce","ebababababababce","ecbabababababcde",".edcbcbcbcbcdde.","..eeeeeeeeeeee..","................","................"])
+light_clothing("linen_shirt",["................","....ee....ee....","..eeabrkrkabee..",".eaabbkrrkbbabe.","eaabbbrkkrbbbabe","eabbbbkrrkbbbbce","eabbebrkkrbebbce","erkrebkrrkbekrke","ekrkebrkkrbcrkre",".eeeeabrrbbceee.","....eabkkbbce...","....eabrrbbce...","....eabbbbbce...","....erkrrkrke...","....eddddddde...","....eeeeeeee...."])
+light_clothing("sandals",["................","...eee....eee...","..eaaae..eaaae..",".eaabbe..ebbaae.",".eddcde..edcdde.",".edcdde..eddcde.",".eabdbe..ebdbae.",".eabdbe..ebdbae.","..eabbe..ebbae..","..edcde..edcde..","..eddde..eddde..","..eabbe..ebbae..","..eabbe..ebbae..","..ebbce..ecbbe..","...eee....eee...","................"])
+ice=pixels(["................","......kKKk......","......ekke......",".....eghge......",".....egghe......","....egghgge.....","...eiIgggiie....","..eiIIaaiIIIe...","..ehiibbbiibde..","..ehbbiIbbbbde..","..ehbbiiabbbde..","..ebbbbbabbbde..","..ebbbbbbbbdde..","...ebbbbbddde...","....eeeeeeee....","................"],dict(g=0xD8ECF2,h=0xFFFFFF,e=0x6E8C98,k=0x8A6240,K=0xB88A5C,a=0xF0C078,b=0xD8924A,d=0xA8652E,i=0xBFE4F6,I=0xF4FCFF))
+ice.save(TX+'item/iced_tea.png')
 # the icon that shows how warm one is: flame, embers, pale, frost, snowflake and a drop
 BODY=[["................",".......r........","......rr........","......rrr...r...",".....rror..rr...","....rroor..rr...","...rrooorrrrr...","...rrooooorrrr..","..rroooyoooorr..","..rrooyyyoooor..","..rrooyyyyooor..","..rrooywwyooor..","...rroywwyoor...","....rrowwyrr....",".....rrrrrr.....","................"]]
 BODY.append([r.replace('w','y').replace('y','o') if i<8 else r for i,r in enumerate(["................","................","................",".......r........","......rr........",".....rrr..r.....",".....ror.rr.....","....rroorrr.....","....rooooorr....","...rrooyooorr...","...rroyyyooor...","...rroyyyooor...","....rroyyorr....",".....rrrrrr.....","....kkkkkkkk....","................"])])
@@ -645,14 +730,30 @@ FL=["................",".......s........",".....s.s.s......","......sss.......",
 BODY+= [FL,FL]
 DROP=["................","................","................","................","................","................",".........d......",".........dd.....","........dpd.....","........dppd....",".......dpbbd....",".......dwbbbd...",".......dwbbbd...","........dbbd....",".........dd.....","................"]
 bp=dict(r=0xE0552A,o=0xF59A2E,y=0xFFD85A,w=0xFFF8D8,k=0x5A3A22,c=0x9CB4C8,b=0xD2E0EA)
-sheet2=Image.new('RGBA',(96,16),(0,0,0,0))
+sheet2=Image.new('RGBA',(144,16),(0,0,0,0))
 for i,rows in enumerate(BODY): sheet2.paste(pixels(rows,bp if i<3 else dict(s=0xC4E4FA if i==3 else 0xFFFFFF)),(i*16,0))
 for y in range(16):   # a cold blue rim around the last snowflake
     for x in range(16):
         if not sheet2.getpixel((64+x,y))[3] and any(0<=x+a<16 and 0<=y+b<16 and BODY[4][y+b][x+a:x+a+1]=='s' for a,b in((1,0),(-1,0),(0,1),(0,-1))): sheet2.putpixel((64+x,y),hx(0x3F7FD0))
 sheet2.paste(pixels(DROP,dict(d=0x24508C,p=0x9CCCF4,b=0x5AA0E4,w=0xF0F8FF)),(80,0))
+SUN=["................",".......r........","..r....r....r...","...r.......r....","......ooo.......",".....oyyyo......","....oyywyyo.....",".rr.oywwyyo.rr..","....oyywyyo.....",".....oyyyo......","......ooo.......","...r.......r....","..r....r....r...",".......r........","................","................"]
+SUN2=[".......r........",".r.....r.....r..","..r...rrr...r...","...rroooorrr....","....ooyyyoor....","...royyyyyor....","..rroyywwyyorr..","rrroyywwwyyorrr.","..rroyywwyyorr..","...royyyyyor....","....ooyyyoor....","...rroooorrr....","..r...rrr...r...",".r.....r.....r..",".......r........","................"]
+sheet2.paste(pixels(SUN,dict(r=0xE8A52C,o=0xF0A828,y=0xFFD85A,w=0xFFF4C0)),(96,0)); sheet2.paste(pixels(SUN2,dict(r=0xF08A24,o=0xF59A2E,y=0xFFD048,w=0xFFF8D8)),(112,0)); sheet2.paste(pixels(SUN2,dict(r=0xD8301E,o=0xF0552A,y=0xFF9A3A,w=0xFFE08A)),(128,0))
 sheet2.save(TX+'gui/body.png')
+# drops of water above the food: full, half and empty
+drop=["....e....","...ebe...","...ebe...","..ebbbe..",".ebwbbbe.",".ebwbbde.",".ebbbdde.","..eddde..","...eee..."]
+water=Image.new('RGBA',(27,9),(0,0,0,0)); full=pixels(drop,dict(e=0x12305E,b=0x3F92E8,w=0xD8F0FF,d=0x2A6CC0),(9,9)); water.paste(full,(0,0))
+water.paste(pixels([row if y in(0,8) else ''.join(c if x>3 else '.' for x,c in enumerate(row)) for y,row in enumerate(drop)],dict(e=0x12305E,b=0x3F92E8,w=0xD8F0FF,d=0x2A6CC0),(9,9)),(9,0))
+water.paste(pixels(drop,dict(e=0x14181E,b=0x343C46,w=0x343C46,d=0x2A313A),(9,9)),(18,0)); water.save(TX+'gui/water.png')
+# the hot glow around the view
+glow=Image.new('RGBA',(256,256)); random.seed(21)
+for y in range(256):
+    for x in range(256):
+        a=abs(x-127.5)/127.5; b=abs(y-127.5)/127.5; t=max(0.0,min(1.0,(math.sqrt(a*a*a*a+b*b*b*b)-.42)/.75)); t=t*t*(3-2*t)
+        glow.putpixel((x,y),(255,int(150-70*t),int(58-34*t),max(0,min(255,int(t*215+random.random())))))
+glow.save(TX+'gui/heat.png'); w(A+'textures/gui/heat.png.mcmeta',{"texture":{"blur":True,"clamp":True}})
 os.makedirs(TX+'mob_effect',exist_ok=True); eff=Image.new('RGBA',(18,18),(0,0,0,0)); eff.paste(pixels(BODY[0],bp),(1,1)); eff.save(TX+'mob_effect/warmed.png')
+cool=Image.new('RGBA',(18,18),(0,0,0,0)); cool.paste(pixels(["................",".......e........","......ebe.......","......ebe.......",".....ebbbe......","....ebbbbbe.....","....ebbbbbe.....","...ebwbbbbbe....","...ebwbwbbbe....","..ebwbwwwbbbe...","..ebwbbwbbbde...","..ebbbbbbbbde...","..ebbbbbbbdde...","...ebbbbddde....","....eeeeeee.....","................"],dict(e=0x1B4A86,b=0x58B8E8,w=0xF0FBFF,d=0x3A8CCB)),(1,1)); cool.save(TX+'mob_effect/refreshed.png')
 # the wardrobe
 gui=Image.new('RGBA',(256,256),(0,0,0,0))
 def rect(x0,y0,x1,y1,c):
@@ -670,6 +771,18 @@ rr=random.Random(5)
 for _ in range(60): gui.putpixel((rr.randrange(8,73),rr.randrange(18,84)),(206,220,234,255))
 for x in range(8,73):
     for y in range(84+int(1.6*math.sin(x/7)),88): gui.putpixel((x,y),(228,236,244,255))
+for y in range(17,89):   # and a summer noon for the warm half of the year
+    for x in range(176,243): gui.putpixel((x,y-17),gui.getpixel((x-169,y)))
+for y in range(1,71):
+    for x in range(177,242):
+        t=y/70; gui.putpixel((x,y),(int(116+84*t),int(176+44*t),int(226+2*t),255))
+for y in range(1,71):
+    for x in range(177,242):
+        d=math.hypot(x-226,y-13)
+        if d<6.5: gui.putpixel((x,y),hx(0xFFF2B0))
+        elif d<9.5: gui.putpixel((x,y),hx(0xF4E6B4 if (x+y)%2 else 0xD8DED0))
+        h=60+3*math.sin((x-177)/9)
+        if y>h: gui.putpixel((x,y),hx(rr.choice((0xE0C060,0xD6B04C,0xC99E3E,0xE8CE78)) if y>h+2 else 0xE8CE78))
 hints=("warm_hat","scarf","mittens","felt_boots")
 for i,name in enumerate(hints):
     slot(79,17+i*18); a=Image.open(TX+f'item/{name}.png').convert('RGBA'); b=Image.open(TX+f'item/{name}_trim.png').convert('RGBA')
@@ -681,7 +794,7 @@ for r_ in range(3):
 for c_ in range(9): slot(7+c_*18,159)
 gui.save(TX+'gui/wardrobe.png')
 # everything at a glance
-names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
+names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in["straw_hat","linen_shirt","sandals","iced_tea","cold_berry_tea"]+[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
 sheet=Image.new('RGBA',(12*20+4,20*5+54),(106,134,66,255))
 for i,n in enumerate(names):
     im=Image.open(TX+n+'.png').crop((0,0,24 if n=='block/hailstones' else 16,16)); sheet.paste(im,(4+i%12*20,4+i//12*20),im)

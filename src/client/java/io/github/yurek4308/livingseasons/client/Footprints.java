@@ -286,7 +286,7 @@ final class Footprints {
 			return PrintArt.Foot.RUNNER;
 		}
 		if (entity instanceof Player player) {
-			return ClothesLayer.hasFeltBoots(player) ? PrintArt.Foot.SMOOTH
+			return ClothesLayer.hasSmoothSoles(player) ? PrintArt.Foot.SMOOTH
 					: player.getItemBySlot(EquipmentSlot.FEET).isEmpty() && SeasonConfig.get().bareFeet ? PrintArt.Foot.BARE : PrintArt.Foot.BOOT;
 		}
 		if (entity instanceof Chicken || entity instanceof Parrot) {

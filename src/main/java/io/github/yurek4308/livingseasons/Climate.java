@@ -36,6 +36,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class Climate {
 	/** This much warmth melts snow and keeps people from freezing. */
 	static final float MELTING = 4.0F;
+	/** How much warmer it feels at noon in the sun than in the shade. */
+	public static final float SUN_DEGREES = 5.0F;
 	private static final int REACH = 5;
 	private static final int REACH_UP = 3;
 	private static final int MELT_RADIUS = 8;
@@ -164,6 +166,16 @@ public final class Climate {
 			return temperature;
 		}
 		return temperature - SeasonClock.windStrength() * 9.0F * exposed;
+	}
+
+	/** How strongly the sun shines on this place, 0 in the shade or at night, 1 at noon under a clear sky. */
+	public static float sun(Level level, BlockPos pos) {
+		if (level.dimension() != Level.OVERWORLD || level.isRaining() || !isOutside(level, pos)) {
+			return 0.0F;
+		}
+		float height = Mth.clamp(Mth.cos(level.getSunAngle(1.0F)) * 1.4F, 0.0F, 1.0F);
+		float clouds = SeasonClock.isRunning() ? Mth.clamp((SeasonClock.cloudiness() - 0.3F) / 0.7F, 0.0F, 1.0F) : 0.0F;
+		return height * (1.0F - 0.6F * clouds);
 	}
 
 	public static float pressureOf(Forecast forecast) {

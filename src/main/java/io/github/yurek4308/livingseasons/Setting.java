@@ -44,6 +44,10 @@ public final class Setting {
 		toggle(Page.DISASTERS, true, "hailBreaksGlass");
 		toggle(Page.BODY, true, "freezingPlayers");
 		number(Page.BODY, true, "coldStrength", 0.25, 3, 0.25);
+		toggle(Page.BODY, true, "overheatingPlayers");
+		number(Page.BODY, true, "heatStrength", 0.25, 3, 0.25);
+		choice(Page.BODY, true, "thirst", 0, 1, 2);
+		toggle(Page.BODY, true, "animalsSeekShade");
 		toggle(Page.BODY, false, "bodyIcon");
 		toggle(Page.BODY, false, "showClothes");
 		toggle(Page.BODY, false, "dressedVillagers");

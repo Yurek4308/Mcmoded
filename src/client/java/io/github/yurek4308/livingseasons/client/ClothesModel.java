@@ -50,7 +50,7 @@ final class ClothesModel {
 		slimLeftMitten = piece(root, "slim_left_mitten");
 	}
 
-	private static Piece piece(ModelPart root, String name) {
+	static Piece piece(ModelPart root, String name) {
 		return new Piece(root.getChild(name), root.getChild(name + "_trim"));
 	}
 

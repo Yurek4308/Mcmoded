@@ -22,6 +22,11 @@ public final class SeasonTags {
 	/** Armour of other mods that keeps its wearer warm. */
 	public static final TagKey<Item> WARM_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("warm_armor"));
 
+	/** What quenches thirst: whole drinks, soups and the like, and fruit. */
+	public static final TagKey<Item> DRINKS = TagKey.create(Registries.ITEM, LivingSeasons.id("drinks"));
+	public static final TagKey<Item> JUICY = TagKey.create(Registries.ITEM, LivingSeasons.id("juicy"));
+	public static final TagKey<Item> FRUITS = TagKey.create(Registries.ITEM, LivingSeasons.id("fruits"));
+
 	private SeasonTags() {
 	}
 
