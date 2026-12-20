@@ -52,6 +52,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -734,6 +735,7 @@ public final class SeasonTests implements FabricGameTest {
 		helper.assertTrue(Body.hottestOf(player, 1.0F) > light + 5.0F, "wet clothes should cool");
 		Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.WARM_HAT));
 		helper.assertTrue(Body.hottestOf(player, 0.0F) < light, "a warm hat should be too warm in summer");
+		player.setGameMode(GameType.SURVIVAL);
 		Body.set(player, 0.8F, 0.1F);
 		ItemStack left = new ItemStack(SeasonItems.ICED_TEA).finishUsingItem(level, player);
 		helper.assertTrue(left.is(Items.GLASS_BOTTLE), "the bottle should be left over");
