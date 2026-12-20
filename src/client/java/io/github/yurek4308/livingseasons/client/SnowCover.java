@@ -50,6 +50,11 @@ final class SnowCover {
 		COATS.clear();
 	}
 
+	/** Draws something in snow, as far as it faces the sky. */
+	static VertexConsumer settling(MultiBufferSource buffers, float amount) {
+		return new Settling(buffers.getBuffer(Layer.SNOW), amount);
+	}
+
 	static float on(Entity entity) {
 		Coat coat = COATS.get(entity.getId());
 		return coat == null ? 0.0F : coat.amount;

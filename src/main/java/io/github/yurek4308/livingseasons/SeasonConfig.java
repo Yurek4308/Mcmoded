@@ -2,8 +2,10 @@ package io.github.yurek4308.livingseasons;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.fabricmc.loader.api.FabricLoader;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +17,9 @@ import java.util.List;
 public final class SeasonConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static SeasonConfig instance = new SeasonConfig();
+	/** The player's own settings of the world, put aside while playing on somebody else's server. */
+	@Nullable
+	private static JsonObject own;
 
 	/** Length of one season in Minecraft days. */
 	public double daysPerSeason = 8.0;
@@ -75,11 +80,46 @@ public final class SeasonConfig {
 	public boolean snowOnBodies = true;
 	/** Breath in the cold, steam and smoke from anything hot. */
 	public boolean breath = true;
+	/** How hard the frost is on players. 2 freezes them twice as fast. */
+	public double coldStrength = 1.0;
+	/** A small picture beside the hotbar that shows how warm one is. */
+	public boolean bodyIcon = true;
+	/** Whether hats, scarves, mittens and felt boots can be seen on players. */
+	public boolean showClothes = true;
+	/** Villagers put on hats and scarves in winter. */
+	public boolean dressedVillagers = true;
+	/** Walking the same way again and again treads a path through the snow. */
+	public boolean snowPaths = true;
+	/** Muddy and wet feet leave prints on clean floors. */
+	public boolean dirtyFeet = true;
+	/** 0 presses footprints into snow, sand and mud, 1 only paints them, which is easier on slow computers. */
+	public int footprintStyle = 0;
+	/** Players without boots leave the prints of bare feet. */
+	public boolean bareFeet = true;
+	/** Loudness of wind, rain and the like, and of steps. 1 is normal. */
+	public double weatherVolume = 1.0;
+	public double stepVolume = 1.0;
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
 	public boolean tornadoBreaksBlocks = false;
 
 	public static SeasonConfig get() {
 		return instance;
+	}
+
+	/** Plays by the rules of a server. */
+	public static void borrow(JsonObject rules) {
+		if (own == null) {
+			own = Setting.write(instance);
+		}
+		Setting.read(rules, instance);
+	}
+
+	/** Back to the player's own settings. */
+	public static void giveBack() {
+		if (own != null) {
+			Setting.read(own, instance);
+			own = null;
+		}
 	}
 
 	private static Path file() {
@@ -89,7 +129,12 @@ public final class SeasonConfig {
 	public static void save() {
 		try {
 			Files.createDirectories(file().getParent());
-			Files.writeString(file(), GSON.toJson(instance));
+			SeasonConfig written = instance;
+			if (own != null) {
+				written = GSON.fromJson(GSON.toJson(instance), SeasonConfig.class);
+				Setting.read(own, written);
+			}
+			Files.writeString(file(), GSON.toJson(written));
 		} catch (IOException e) {
 			LivingSeasons.LOGGER.error("Could not write {}", file(), e);
 		}
@@ -119,5 +164,8 @@ public final class SeasonConfig {
 		}
 		instance.wildfireSize = Math.clamp(instance.wildfireSize, 0, 100000);
 		instance.changeSpeed = Math.clamp(instance.changeSpeed, 0.0, 20.0);
+		instance.coldStrength = Math.clamp(instance.coldStrength, 0.0, 20.0);
+		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);
+		instance.stepVolume = Math.clamp(instance.stepVolume, 0.0, 2.0);
 	}
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "livingseasons:item/warm_hat",
+    "layer1": "livingseasons:item/warm_hat_trim"
+  }
+}

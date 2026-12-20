@@ -2,7 +2,9 @@ package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.BareBranchesBlock;
+import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Canvas;
+import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.Paintings;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
@@ -14,18 +16,24 @@ import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
 import io.github.yurek4308.livingseasons.StrokePayload;
 import io.github.yurek4308.livingseasons.TornadoEntity;
+import io.github.yurek4308.livingseasons.Wardrobe;
+import io.github.yurek4308.livingseasons.WardrobeRequest;
 import io.github.yurek4308.livingseasons.Wildfires;
 import io.github.yurek4308.livingseasons.client.ClientWeather;
+import io.github.yurek4308.livingseasons.client.SettingsScreen;
 import io.github.yurek4308.livingseasons.client.ShaderSupport;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,17 +42,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.lang.management.ManagementFactory;
@@ -79,7 +91,9 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View DESERT = new View(-10, 5, -336, -28.0F, 8.0F);
 	private static final View SKY = new View(0, 12, -34, 0.0F, -22.0F);
 	private static final View HERD = new View(-4, 3, -38, 0.0F, 14.0F);
-	private static final View TRAIL = new View(-14, 4, -31, -90.0F, 40.0F);
+	private static final View TRAIL = new View(-13, 4, -31, -80.0F, 38.0F);
+	private static final View HERD_TRAIL = new View(-14, 4, -29, -90.0F, 38.0F);
+	private static final View SANDY_TRAIL = new View(-11, 5, -337, -28.0F, 34.0F);
 	private static final View WET_LAWN = new View(-14, 2, -6, -10.0F, 30.0F);
 	private static final View WALL = new View(-1, 1, -4, 0.0F, -2.0F);
 	private static final View SLOPE = new View(300, 24, 34, 180.0F, 14.0F);
@@ -93,7 +107,7 @@ public final class SmokeRun implements ClientModInitializer {
 	/** Pictures taken with a shader pack. The others would only take time. */
 	private static final Set<String> WITH_SHADERS = Set.of("loading", "01-summer", "02-autumn", "02-autumn-trees", "03-leaf-fall", "04-winter", "06-snowy-house",
 			"07-blizzard", "12-flood", "19-aurora", "20-rainbow", "24-tornado", "17-thunderstorm", "25-window-rain", "25-window-rain-close",
-			"26-window-frost", "27-animal-tracks", "28-drawing", "33-sandstorm");
+			"26-window-frost", "28-drawing", "33-sandstorm", "walking", "27-footprints", "walking-animals", "27-tracks", "35-dressed");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
 
@@ -145,11 +159,23 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("26-window-frost-close", 60, WINDOW, true, level -> { }),
 			new Scene("walking", 70, null, false, level -> {
 				level.setDayTime(4000L);
-				ServerPlayer player = player(level);
-				player.setGameMode(GameType.SURVIVAL);
-				player.teleportTo(level, valley.getX() - 12.5, Site.GROUND + 3.0, valley.getZ() - 30.5, -90.0F, 24.0F);
+				// A floor in the middle of the field shows what wet soles leave behind.
+				for (int x = -6; x <= 2; x++) {
+					for (int z = -32; z <= -29; z++) {
+						level.setBlockAndUpdate(new BlockPos(valley.getX() + x, Site.GROUND + 1, valley.getZ() + z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+					}
+				}
+				walk(level, -12.5, 3.0, -30.5, -90.0F);
 			}),
-			new Scene("27-footprints", 30, TRAIL, true, level -> { }),
+			new Scene("27-footprints", 40, TRAIL, true, level -> { }),
+			new Scene("walking-animals", 120, HERD_TRAIL, false, level -> {
+				String[] kinds = {"polar_bear", "horse", "cow", "wolf", "rabbit", "chicken", "villager"};
+				for (int i = 0; i < kinds.length; i++) {
+					command(level, "summon minecraft:%s %d %d %d {Tags:[\"parade\"],NoAI:1b,Rotation:[-90f,0f]}".formatted(kinds[i], valley.getX() - 12, Site.GROUND + 2,
+							valley.getZ() - 24 - i * 2 - (i == 0 ? -1 : 0)));
+				}
+			}),
+			new Scene("27-tracks", 40, HERD_TRAIL, true, level -> { }),
 			new Scene("27-animal-tracks", 500, TRACKS, true, level -> {
 				for (int i = 0; i < 3; i++) {
 					command(level, "summon minecraft:cow %d %d %d".formatted(valley.getX() - 22 + i * 3, Site.GROUND + 3, valley.getZ() + 4));
@@ -166,12 +192,36 @@ public final class SmokeRun implements ClientModInitializer {
 				}
 				command(level, "effect give @e[tag=posing] minecraft:slowness infinite 20 true");
 			}),
-			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
+			new Scene("07-blizzard", 800, DOORSTEP, true, level -> {
 				level.setDayTime(4000L);
 				SeasonConfig.get().changeSpeed = 4.0;
 				player(level).setGameMode(GameType.SURVIVAL);
 				command(level, "season weather blizzard severe 20");
 			}),
+			new Scene("in-warm-clothes", 500, DOORSTEP, false, level -> {
+				ServerPlayer player = player(level);
+				player.setGameMode(GameType.SURVIVAL);
+				LivingSeasons.LOGGER.info("SMOKE heat without warm clothes {}", Body.heat(player));
+				Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.WARM_HAT));
+				Wardrobe.wear(player, Clothes.SCARF, new ItemStack(SeasonItems.SCARF));
+				Wardrobe.wear(player, Clothes.MITTENS, new ItemStack(SeasonItems.MITTENS));
+				Wardrobe.wear(player, Clothes.BOOTS, new ItemStack(SeasonItems.FELT_BOOTS));
+			}),
+			new Scene("35-dressed", 100, DOORSTEP, true, level -> {
+				player(level).setGameMode(GameType.SURVIVAL);
+				command(level, "weather clear");
+			}),
+			new Scene("36-wardrobe", 40, DOORSTEP, true, level -> player(level).setGameMode(GameType.SURVIVAL)),
+			new Scene("36-inventory", 20, DOORSTEP, true, level -> player(level).setGameMode(GameType.SURVIVAL)),
+			new Scene("37-settings-0", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-1", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-2", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-3", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-4", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-5", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-6", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-settings-7", 20, DOORSTEP, true, level -> { }),
+			new Scene("37-pause", 20, DOORSTEP, true, level -> { }),
 			new Scene("08-slope", 400, SLOPE, true, level -> {
 				player(level).setGameMode(GameType.SPECTATOR);
 				command(level, "weather clear");
@@ -257,6 +307,8 @@ public final class SmokeRun implements ClientModInitializer {
 			}),
 			new Scene("25-window-dust", 80, GLASS, true, level -> command(level, "season windows dust 100")),
 			new Scene("34-fair-clouds", 900, SKY, true, level -> command(level, "season weather clear")),
+			new Scene("walking-sand", 70, null, false, level -> walk(level, -10.0, 5.0, -334.0, -28.0F)),
+			new Scene("27-sand", 30, SANDY_TRAIL, true, level -> { }),
 			new Scene("33-sandstorm", 260, DESERT, true, level -> command(level, "season weather sandstorm severe 10")),
 			new Scene("14-grass-fire", 130, VALLEY, true, level -> {
 				command(level, "season weather clear");
@@ -337,7 +389,7 @@ public final class SmokeRun implements ClientModInitializer {
 		}
 		// Follow the server, which may be slower than the client on a build machine.
 		int serverTick = server.getTickCount();
-		if (serverTick == lastServerTick) {
+		if (serverTick == lastServerTick && client.screen == null) {
 			return;
 		}
 		lastServerTick = serverTick;
@@ -371,6 +423,13 @@ public final class SmokeRun implements ClientModInitializer {
 				}
 			});
 		}
+		if (current.name().equals("walking-animals")) {
+			server.execute(() -> {
+				for (Entity entity : server.overworld().getEntities((Entity) null, new AABB(valley).inflate(60.0), each -> each.getTags().contains("parade"))) {
+					entity.move(MoverType.SELF, new Vec3(0.11, -0.2, 0.0));
+				}
+			});
+		}
 		if (step < current.ticks()) {
 			if (step == current.ticks() - 150 && current.name().equals("04-winter")) {
 				// A clear sky for the winter photographs, and time for the picture to catch up.
@@ -400,11 +459,21 @@ public final class SmokeRun implements ClientModInitializer {
 		seasonWorstMicros = 0;
 		seasonSamples = 0;
 		Scene next = scenes.get(number);
-		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("23") && !(SHADERS && next.name().contains("sandstorm"));
+		client.setScreen(next.name().startsWith("37-settings") ? SettingsScreen.at(next.name().charAt(12) - '0')
+				: next.name().equals("37-pause") ? new PauseScreen(true) : next.name().equals("36-inventory") ? new InventoryScreen(client.player) : null);
+		if (next.name().equals("36-wardrobe")) {
+			ClientPlayNetworking.send(new WardrobeRequest());
+		}
+		client.options.hideGui = !next.name().contains("blizzard") && !next.name().startsWith("36") && !next.name().startsWith("37") && !next.name().startsWith("23") && !(SHADERS && next.name().contains("sandstorm"));
 		boolean sledding = next.name().contains("sled");
-		boolean walking = next.name().equals("walking");
+		boolean walking = next.name().equals("walking") || next.name().equals("walking-sand");
+		boolean posing = next.name().equals("35-dressed");
 		client.options.keyUp.setDown(sledding || walking);
-		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : walking ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+		client.options.setCameraType(sledding ? CameraType.THIRD_PERSON_BACK : walking || posing ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
+		if (next.view() == DOORSTEP && client.screen != null && client.screen.isPauseScreen()) {
+			// The world stands still behind a menu, so nobody has to be moved.
+			return;
+		}
 		server.execute(() -> {
 			player(server.overworld()).stopRiding();
 			player(server.overworld()).setGameMode(GameType.SPECTATOR);
@@ -478,10 +547,27 @@ public final class SmokeRun implements ClientModInitializer {
 				LivingSeasons.LOGGER.info("SMOKE footprints {}", ClientWeather.footprints());
 				problem(ClientWeather.footprints() < 5, "Somebody who walks through snow should leave prints");
 			}
+			case "27-sand" -> {
+				LivingSeasons.LOGGER.info("SMOKE footprints in the sand {}", ClientWeather.footprints());
+				problem(ClientWeather.footprints() < 2, "Somebody who walks through sand should leave prints");
+			}
+			case "in-warm-clothes" -> {
+				LivingSeasons.LOGGER.info("SMOKE heat in warm clothes {}", Body.heat(player(client.getSingleplayerServer().overworld())));
+				problem(client.player.getTicksFrozen() > 0, "Warm clothes should help against a blizzard");
+				problem(!Wardrobe.wears(client.player, Clothes.SCARF), "The client should know what is worn");
+			}
+			case "36-wardrobe" -> problem(client.screen == null, "The wardrobe should open");
 			case "30-snowdrops" -> problem(snowdrops == 0, "Snowdrops should come up where the snow has gone");
 			case "15-burnt" -> check(burnt > 100, "Dry grass should burn");
 			default -> { }
 		}
+	}
+
+	/** Lets the player walk from a place in the valley, in the direction of the view. */
+	private void walk(ServerLevel level, double x, double y, double z, float yaw) {
+		ServerPlayer player = player(level);
+		player.setGameMode(GameType.SURVIVAL);
+		player.teleportTo(level, valley.getX() + x, Site.GROUND + y, valley.getZ() + z, yaw, 24.0F);
 	}
 
 	/** Layers of snow above a place on the roof of the house below the mountain. */

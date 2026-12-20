@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.Noise;
+import io.github.yurek4308.livingseasons.SeasonConfig;
 import net.fabricmc.fabric.api.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
 import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
@@ -100,7 +101,7 @@ final class BushyLeavesModel extends WrappedModel {
 	public void emitBlockQuads(BlockAndTintGetter view, BlockState state, BlockPos pos, Supplier<RandomSource> randoms, RenderContext context) {
 		inner.emitBlockQuads(view, state, pos, randoms, context);
 		Renderer renderer = RendererAccess.INSTANCE.getRenderer();
-		if (renderer == null || !isOutside(view, pos)) {
+		if (renderer == null || !SeasonConfig.get().bushyLeaves || !isOutside(view, pos)) {
 			return;
 		}
 		RenderMaterial material = renderer.materialFinder().find();

@@ -50,10 +50,19 @@ public final class LivingSeasons implements ModInitializer {
 		SeasonBlocks.init();
 		SeasonItems.init();
 		SeasonEntities.init();
+		WardrobeMenu.init();
+		Wardrobe.init();
 		SeasonChunks.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CanvasPayload.TYPE, CanvasPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(StrokePayload.TYPE, StrokePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(WardrobePayload.TYPE, WardrobePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(WardrobeRequest.TYPE, WardrobeRequest.CODEC);
+		PayloadTypeRegistry.playS2C().register(BodyPayload.TYPE, BodyPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(WardrobeRequest.TYPE, (request, context) -> WardrobeMenu.open(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (wanted, context) -> SettingsPayload.receive(context.player(), wanted));
 		ServerPlayNetworking.registerGlobalReceiver(StrokePayload.TYPE, (stroke, context) -> Paintings.receive(context.player(), stroke));
 		ServerTickEvents.END_WORLD_TICK.register(level -> Paintings.get(level).tick(level));
 		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> Windows.forget());
@@ -66,12 +75,17 @@ public final class LivingSeasons implements ModInitializer {
 			SeasonClock.stop();
 			SeasonChunks.clear();
 			Avalanche.clear();
+			Body.clear();
+			Trails.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(LivingSeasons::tick);
 		ServerPlayConnectionEvents.JOIN.register(
 				(handler, sender, server) -> {
 					Paintings.forget(handler.player);
+					Body.forget(handler.player);
 					sync(handler.player);
+					Wardrobe.tell(handler.player, handler.player);
+					SettingsPayload.tell(handler.player);
 				});
 		UseBlockCallback.EVENT.register(LivingSeasons::placeTorchInSnow);
 		UseBlockCallback.EVENT.register(LivingSeasons::drawOrDig);
@@ -91,6 +105,8 @@ public final class LivingSeasons implements ModInitializer {
 		if (overworld.tickRateManager().runsNormally()) {
 			WeatherSystem.tick(overworld, data);
 			Climate.tick(overworld);
+			Body.tick(server);
+			Trails.tick(overworld);
 			Wildfires.tick(overworld);
 			Avalanche.tickAll(overworld);
 		}

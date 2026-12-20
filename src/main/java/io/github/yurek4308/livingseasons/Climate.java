@@ -154,11 +154,16 @@ public final class Climate {
 
 	/** How cold the wind makes it feel out in the open. */
 	public static float feltTemperature(Level level, BlockPos pos) {
+		return feltTemperature(level, pos, 1.0F);
+	}
+
+	/** @param exposed how much of the wind gets through the clothes */
+	static float feltTemperature(Level level, BlockPos pos, float exposed) {
 		float temperature = temperature(level, pos);
 		if (level.dimension() != Level.OVERWORLD || !isOutside(level, pos) || temperature > 12.0F) {
 			return temperature;
 		}
-		return temperature - SeasonClock.windStrength() * 9.0F;
+		return temperature - SeasonClock.windStrength() * 9.0F * exposed;
 	}
 
 	public static float pressureOf(Forecast forecast) {
@@ -218,52 +223,9 @@ public final class Climate {
 		return warmth;
 	}
 
-	/**
-	 * How fast a player loses warmth, 0 for not at all. A calm winter day is harmless. Blizzards, icy water
-	 * and wet snowy nights are not.
-	 */
-	public static int chill(ServerPlayer player) {
-		Level level = player.level();
-		if (level.dimension() != Level.OVERWORLD) {
-			return 0;
-		}
-		BlockPos pos = BlockPos.containing(player.getEyePosition());
-		if (!isCold(level, pos)) {
-			return 0;
-		}
-		int chill = 1;
-		if (player.isInWater()) {
-			chill += 5;
-		}
-		if (isOutside(level, pos)) {
-			chill += level.isNight() ? 1 : 0;
-			chill += SeasonClock.weather() == Weather.SNOWFALL ? 1 : 0;
-			chill += SeasonClock.weather() == Weather.BLIZZARD ? 3 + Math.round(SeasonClock.severity() * 2.0F) : 0;
-			chill += SeasonClock.weather() != Weather.BLIZZARD && SeasonClock.windStrength() > 0.6F ? 1 : 0;
-		}
-		BlockState floor = level.getBlockState(player.getOnPos());
-		chill += isChilled(floor) || floor.is(BlockTags.ICE) ? 1 : 0;
-		return chill >= 4 && warmth(level, pos) < MELTING ? Math.max(0, chill - 3 - carriedWarmth(player)) : 0;
-	}
-
 	static void tick(ServerLevel level) {
 		for (ServerPlayer player : level.players()) {
-			if (SeasonConfig.get().freezingPlayers && !player.isSpectator() && !player.isCreative() && player.canFreeze()) {
-				freeze(player);
-			}
 			meltAround(level, player.blockPosition(), level.getRandom());
-		}
-	}
-
-	/** Vanilla thaws a player by two every tick, so freezing has to add a little more than that. */
-	private static void freeze(ServerPlayer player) {
-		// The check searches for fires nearby, so it runs four times a second and counts for five ticks.
-		if (player.tickCount % 5 == 0) {
-			int chill = chill(player);
-			if (chill > 0) {
-				int gain = 10 + Math.min(chill, 5);
-				player.setTicksFrozen(Math.min(player.getTicksRequiredToFreeze() + 11, player.getTicksFrozen() + gain));
-			}
 		}
 	}
 

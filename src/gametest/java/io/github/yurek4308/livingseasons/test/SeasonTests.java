@@ -2,8 +2,10 @@ package io.github.yurek4308.livingseasons.test;
 
 import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Canvas;
 import io.github.yurek4308.livingseasons.Climate;
+import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.Floods;
 import io.github.yurek4308.livingseasons.HailstonesBlock;
 import io.github.yurek4308.livingseasons.LeafKind;
@@ -17,13 +19,18 @@ import io.github.yurek4308.livingseasons.Roofs;
 import io.github.yurek4308.livingseasons.Sandstorm;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonData;
 import io.github.yurek4308.livingseasons.SeasonEntities;
+import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.SeasonTicker;
+import io.github.yurek4308.livingseasons.Setting;
+import io.github.yurek4308.livingseasons.SettingsPayload;
 import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.StrokePayload;
 import io.github.yurek4308.livingseasons.TornadoEntity;
+import io.github.yurek4308.livingseasons.Wardrobe;
 import io.github.yurek4308.livingseasons.Weather;
 import io.github.yurek4308.livingseasons.WeatherSystem;
 import io.github.yurek4308.livingseasons.Wildfires;
@@ -36,9 +43,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -118,6 +129,8 @@ public final class SeasonTests implements FabricGameTest {
 		windowsAreFound(helper, level);
 		drawingsStayUntilTheWeatherTakesThem(helper, level);
 		seasonsHaveParts(helper, level);
+		warmClothesKeepOutTheCold(helper, level);
+		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -682,6 +695,45 @@ public final class SeasonTests implements FabricGameTest {
 			paintings.tick(level);
 		}
 		helper.assertTrue(paintings.canvas(side) == null, "a drawing should go with its wall");
+	}
+
+	private static void warmClothesKeepOutTheCold(GameTestHelper helper, ServerLevel level) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		float bare = Body.comfortOf(player, 0.0F);
+		Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.WARM_HAT));
+		float hat = Body.comfortOf(player, 0.0F);
+		Wardrobe.wear(player, Clothes.SCARF, new ItemStack(SeasonItems.SCARF));
+		Wardrobe.wear(player, Clothes.MITTENS, new ItemStack(SeasonItems.MITTENS));
+		Wardrobe.wear(player, Clothes.BOOTS, new ItemStack(SeasonItems.FELT_BOOTS));
+		float dressed = Body.comfortOf(player, 0.0F);
+		helper.assertTrue(hat < bare && dressed < hat - 5.0F, "every piece should help, but it was " + bare + ", " + hat + " and " + dressed);
+		helper.assertTrue(Body.comfortOf(player, 1.0F) > dressed + 8.0F, "wet clothes should hardly help");
+		player.addEffect(new MobEffectInstance(SeasonItems.WARMED, 200));
+		helper.assertTrue(Body.comfortOf(player, 0.0F) < dressed, "hot tea should help too");
+		helper.assertTrue(Clothes.of(Wardrobe.worn(player, Clothes.SCARF)) == Clothes.SCARF, "the scarf should be worn");
+		for (String recipe : new String[] {"warm_hat", "scarf", "mittens", "felt_boots", "cold_herb_tea", "herb_tea", "herb_tea_from_campfire_cooking",
+				"cold_berry_tea", "berry_tea"}) {
+			helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id(recipe)).isPresent(), "no recipe for " + recipe);
+		}
+		helper.assertTrue(new ItemStack(SeasonItems.SCARF).is(ItemTags.DYEABLE), "a scarf should take dye");
+		level.getServer().getPlayerList().remove(player);
+	}
+
+	private static void settingsTravel(GameTestHelper helper, ServerLevel level) {
+		SeasonConfig server = new SeasonConfig();
+		server.floods = false;
+		server.daysPerSeason = 12.0;
+		server.footprints = false;
+		SeasonConfig client = new SeasonConfig();
+		Setting.read(SettingsPayload.of(server).values(), client);
+		helper.assertTrue(!client.floods && client.daysPerSeason == 12.0, "the settings of the world should arrive");
+		helper.assertTrue(client.footprints, "what only one player sees should stay at home");
+		Setting.read(new SettingsPayload("{\"maxSnowLayers\": 900, \"nonsense\": 1, \"mud\": \"yes\"}").values(), client);
+		helper.assertTrue(client.maxSnowLayers == 8 && client.mud, "odd values should do no harm");
+		helper.assertTrue(new SettingsPayload("not json").values().isEmpty(), "rubbish should be ignored");
+		for (Setting setting : Setting.all()) {
+			helper.assertTrue(setting.standard() >= setting.least && setting.standard() <= setting.most, setting.name + " starts outside of its limits");
+		}
 	}
 
 	private static void tornadoPullsAndStrips(GameTestHelper helper, ServerLevel level) {

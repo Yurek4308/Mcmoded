@@ -1,11 +1,18 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.BodyPayload;
 import io.github.yurek4308.livingseasons.CanvasPayload;
+import io.github.yurek4308.livingseasons.ClothesItem;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
+import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonEntities;
+import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.SeasonPayload;
+import io.github.yurek4308.livingseasons.SettingsPayload;
+import io.github.yurek4308.livingseasons.Wardrobe;
+import io.github.yurek4308.livingseasons.WardrobePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -16,6 +23,7 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -27,6 +35,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -72,15 +82,30 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			}, sprites -> new FloatingParticle.Provider(sprites, kind));
 		}
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.SNOWDROP, RenderType.cutout());
-		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> addSnow(renderer, helper));
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			ClothesLayer.bake(context.getModelSet());
+			addLayers(renderer, helper);
+		});
 		ModelLoadingPlugin.register(SeasonModels::load);
 		EntityModelLayerRegistry.registerModelLayer(SledRenderer.LAYER, SledRenderer::createLayer);
 		EntityRendererRegistry.register(SeasonEntities.SLED, SledRenderer::new);
 		EntityRendererRegistry.register(SeasonEntities.TORNADO, TornadoRenderer::new);
 		InstrumentHud.register();
+		Menus.register();
+		EntityModelLayerRegistry.registerModelLayer(ClothesModel.LAYER, ClothesModel::createLayer);
+		ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 && stack.getItem() instanceof ClothesItem item
+				? DyedItemColor.getOrDefault(stack, item.kind.color) : -1, SeasonItems.WARM_HAT, SeasonItems.SCARF, SeasonItems.MITTENS, SeasonItems.FELT_BOOTS);
+		ClientPlayNetworking.registerGlobalReceiver(WardrobePayload.TYPE, (payload, context) -> context.client().execute(() -> Wardrobe.receive(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(BodyPayload.TYPE, (payload, context) -> context.client().execute(() -> BodyHud.receive(context.client(), payload)));
+		ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (payload, context) -> context.client().execute(() -> {
+			if (context.client().getSingleplayerServer() == null) {
+				SeasonConfig.borrow(payload.values());
+			}
+		}));
 		HudRenderCallback.EVENT.register((graphics, tickCounter) -> {
 			ClientWeather.renderVeil(graphics, tickCounter.getGameTimeDeltaPartialTick(false));
 			InstrumentHud.render(Minecraft.getInstance(), graphics);
+			BodyHud.render(Minecraft.getInstance(), graphics);
 		});
 		EntityRendererRegistry.register(SeasonEntities.MUD_BALL, ThrownItemRenderer::new);
 		CanvasView.reset();
@@ -112,6 +137,8 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 				}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			SeasonClock.stop();
+			SeasonConfig.giveBack();
+			Wardrobe.forget();
 			ClientWeather.reset();
 			SeasonColors.show(SeasonClock.OFF);
 			REDRAW.clear();
@@ -120,8 +147,12 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 	}
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
-	private static void addSnow(LivingEntityRenderer<?, ?> renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
+	private static void addLayers(LivingEntityRenderer<?, ?> renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
 		helper.register(new SnowCover.Layer(renderer));
+		RenderLayer clothes = ClothesLayer.layerFor(renderer);
+		if (clothes != null) {
+			helper.register(clothes);
+		}
 	}
 
 	private static void tick(Minecraft client) {
@@ -129,6 +160,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		if (level == null || client.player == null) {
 			return;
 		}
+		Menus.tick(client);
 		float shown = SeasonColors.shownYear();
 		float year = SeasonClock.year() < 0.0F ? SeasonClock.OFF : (float) Math.floor(SeasonClock.year() * STEPS) / STEPS;
 		if (year != shown) {

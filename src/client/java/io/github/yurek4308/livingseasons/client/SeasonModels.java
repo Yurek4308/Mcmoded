@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableList;
 import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
-import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.renderer.block.BlockModelShaper;
@@ -13,19 +12,25 @@ import net.minecraft.client.renderer.block.model.Variant;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Models for blocks that exist once per tree or plant. They need no files, so they also work for other mods. */
 final class SeasonModels {
 	private static final int SHAPES = 3;
+	/** Ground that takes footprints, besides every kind of snow layer. */
+	private static final Set<Block> SOFT = Set.of(Blocks.SNOW_BLOCK, Blocks.SAND, Blocks.RED_SAND, Blocks.MUD);
 
 	private SeasonModels() {
 	}
@@ -56,6 +61,15 @@ final class SeasonModels {
 				}
 			});
 		}
+		Set<ModelResourceLocation> soft = new HashSet<>();
+		for (Block block : BuiltInRegistries.BLOCK) {
+			// Tags are not known yet while models load.
+			if (!(block instanceof SnowyPlantBlock) && (block instanceof SnowLayerBlock || SOFT.contains(block))) {
+				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+					soft.add(BlockModelShaper.stateToModelLocation(state));
+				}
+			}
+		}
 		Map<ModelResourceLocation, Block> leaves = new HashMap<>();
 		for (Block block : BareTrees.all().keySet()) {
 			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
@@ -69,14 +83,17 @@ final class SeasonModels {
 			}
 			SnowyPlantBlock plant = snowy.get(id);
 			if (plant != null) {
-				return new SnowyPlantModel(model, plant);
+				return new DentedModel(new SnowyPlantModel(model, plant));
+			}
+			if (soft.contains(id)) {
+				return new DentedModel(model);
 			}
 			Block tree = leaves.get(id);
 			if (tree == null) {
 				return model;
 			}
 			BakedModel leafy = PaintedLeavesModel.wrap(model, tree);
-			return SeasonConfig.get().bushyLeaves ? BushyLeavesModel.wrap(leafy, tree.defaultBlockState()) : leafy;
+			return BushyLeavesModel.wrap(leafy, tree.defaultBlockState());
 		});
 	}
 

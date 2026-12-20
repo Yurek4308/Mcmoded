@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "livingseasons:item/felt_boots",
+    "layer1": "livingseasons:item/felt_boots_trim"
+  }
+}

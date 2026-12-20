@@ -105,7 +105,7 @@ final class AmbientSounds {
 		listenToRain(level, ear, outside);
 		sand = Mth.approach(sand, here ? Sandstorm.strengthAt(level, ear) : 0.0F, 0.01F);
 		for (Channel channel : CHANNELS) {
-			float wanted = here ? channel.loudness.get() : 0.0F;
+			float wanted = here ? channel.loudness.get() * (float) SeasonConfig.get().weatherVolume : 0.0F;
 			if (channel.playing != null && channel.playing.isStopped()) {
 				channel.playing = null;
 			}
@@ -244,7 +244,7 @@ final class AmbientSounds {
 			x = tornado.getX();
 			y = tornado.getY() + 4.0;
 			z = tornado.getZ();
-			volume = tornado.power(1.0F) * (0.6F + 0.4F * tornado.severity());
+			volume = tornado.power(1.0F) * (0.6F + 0.4F * tornado.severity()) * (float) SeasonConfig.get().weatherVolume;
 			pitch = 0.85F + 0.15F * tornado.severity();
 		}
 

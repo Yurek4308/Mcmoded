@@ -14,7 +14,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.yurek4308.livingseasons.LivingSeasons"],
-    "client": ["io.github.yurek4308.livingseasons.client.LivingSeasonsClient"]
+    "client": ["io.github.yurek4308.livingseasons.client.LivingSeasonsClient"],
+    "modmenu": ["io.github.yurek4308.livingseasons.client.ModMenuIntegration"]
   },
   "mixins": [
     "livingseasons.mixins.json",

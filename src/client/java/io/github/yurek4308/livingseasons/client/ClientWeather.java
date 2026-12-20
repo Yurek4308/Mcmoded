@@ -38,6 +38,7 @@ public final class ClientWeather {
 		CanvasView.reset();
 		Footprints.reset();
 		SnowCover.reset();
+		BodyHud.reset();
 		Breath.reset();
 		PhaseDetails.reset();
 		Clouds.reset();

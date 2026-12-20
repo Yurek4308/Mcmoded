@@ -6,8 +6,10 @@
     "CloudColorMixin",
     "CloudHeightMixin",
     "CloudReachMixin",
+    "ContainerScreenAccessor",
     "FogRendererMixin",
-    "LevelMixin"
+    "LevelMixin",
+    "PlayerRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

@@ -236,6 +236,9 @@ final class InstrumentHud {
 			lines.add(Component.translatable("livingseasons.thermometer.feels", feels));
 		}
 		lines.add(Component.translatable("livingseasons.thermometer." + describe(degrees)));
+		if (degrees < 12) {
+			lines.add(Component.translatable("livingseasons.thermometer.clothes", Math.round(BodyHud.body().comfort())));
+		}
 		int width = widest(font, 70, lines) + 14;
 		int height = Math.max(PADDING * 2 + LINE * lines.size(), 46);
 		paper(graphics, x, y, width, height);

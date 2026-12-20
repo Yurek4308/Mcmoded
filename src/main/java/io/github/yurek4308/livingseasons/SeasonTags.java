@@ -2,9 +2,10 @@ package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
-/** Block tags that data packs and other mods can fill in. */
+/** Tags that data packs and other mods can fill in. */
 public final class SeasonTags {
 	/** Leaves that fall in autumn. */
 	public static final TagKey<Block> DECIDUOUS = tag("deciduous_leaves");
@@ -17,6 +18,9 @@ public final class SeasonTags {
 	/** Blocks that collect drops, dust and frost like glass, although the mod does not recognise them. */
 	public static final TagKey<Block> WINDOWS = tag("windows");
 	public static final TagKey<Block> NOT_WINDOWS = tag("not_windows");
+
+	/** Armour of other mods that keeps its wearer warm. */
+	public static final TagKey<Item> WARM_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("warm_armor"));
 
 	private SeasonTags() {
 	}

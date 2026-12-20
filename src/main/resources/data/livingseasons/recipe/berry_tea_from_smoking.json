@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "livingseasons:cold_berry_tea"
+  },
+  "result": {
+    "id": "livingseasons:berry_tea"
+  },
+  "experience": 0.1,
+  "cookingtime": 100
+}
