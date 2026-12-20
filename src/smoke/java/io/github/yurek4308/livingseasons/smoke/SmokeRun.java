@@ -133,6 +133,7 @@ public final class SmokeRun implements ClientModInitializer {
 			"in-warm-clothes", "35-dressed", "38-light-clothes", "39-icicles", "41-lined-armor", "40-fireflies", "24-tornado", "25-window-rain-close", "28-drawing", "33-sandstorm");
 
 	private volatile BlockPos valley = BlockPos.ZERO;
+	private volatile String usualBiome = "minecraft:plains";
 
 	private final List<Scene> scenes = List.of(
 			new Scene("loading", 500, VALLEY, false, level -> {
@@ -454,6 +455,10 @@ public final class SmokeRun implements ClientModInitializer {
 				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE, 3));
 				player.teleportTo(level, valley.getX() + 0.5, Site.GROUND + 1, valley.getZ() - 22.5, 180.0F, -10.0F);
 			}),
+			new Scene("40-swamp-at-night", 500, RIVER_AT_NIGHT, true, level -> {
+				usualBiome = level.getBiome(valley).unwrapKey().orElseThrow().location().toString();
+				biome(level, "minecraft:swamp");
+			}),
 			new Scene("42-nether", 300, null, true, level -> {
 				ServerLevel nether = level.getServer().getLevel(Level.NETHER);
 				nether.setBlockAndUpdate(new BlockPos(0, 69, 5), Blocks.SHROOMLIGHT.defaultBlockState());
@@ -487,7 +492,10 @@ public final class SmokeRun implements ClientModInitializer {
 				player.getInventory().setItem(1, new ItemStack(SeasonItems.FAN));
 				player.getInventory().setItem(2, new ItemStack(SeasonItems.WARPED_JUICE, 3));
 			}),
-			new Scene("back-home", 100, VALLEY, false, level -> level.setDayTime(4000L)),
+			new Scene("back-home", 100, VALLEY, false, level -> {
+				level.setDayTime(4000L);
+				biome(level, usualBiome);
+			}),
 			new Scene("textures-64", 200, VALLEY, false, level -> { }),
 			new Scene("43-inventory-64", 40, DOORSTEP, true, level -> {
 				ServerPlayer player = player(level);
@@ -825,11 +833,15 @@ public final class SmokeRun implements ClientModInitializer {
 			}
 			case "40-fireflies" -> {
 				LivingSeasons.LOGGER.info("SMOKE fireflies {}", SummerLife.fireflies());
-				for (Firefly kind : Firefly.values()) {
-					LivingSeasons.LOGGER.info("SMOKE fireflies of the kind {}: {}", kind, SummerLife.fireflies(kind));
-				}
 				problem(SummerLife.fireflies() < 10, "Fireflies should come out on a summer night");
+				problem(countFireflies(Firefly.MEADOW) + countFireflies(Firefly.DIPPER) < 5, "Meadows should have their own fireflies");
 			}
+			case "40-woods-at-night" -> {
+				problem(countFireflies(Firefly.CANOPY) < 1, "Fireflies should fly between the branches");
+				problem(countFireflies(Firefly.GHOST) < 1, "Blue ghosts should fly below the trees");
+				problem(countFireflies(Firefly.GLOWWORM) < 1, "Glowworms should sit in the grass");
+			}
+			case "40-swamp-at-night" -> problem(countFireflies(Firefly.CHOIR) < 10, "A choir should shine in the swamp");
 			case "40-lamp" -> {
 				LivingSeasons.LOGGER.info("SMOKE moths {}", SummerLife.moths());
 				problem(SummerLife.moths() < 1, "Moths should come to the lamp");
@@ -970,6 +982,18 @@ public final class SmokeRun implements ClientModInitializer {
 
 	private static void command(ServerLevel level, String command) {
 		Site.command(level.getServer(), command);
+	}
+
+	private static int countFireflies(Firefly kind) {
+		int count = SummerLife.fireflies(kind);
+		LivingSeasons.LOGGER.info("SMOKE fireflies of the kind {}: {}", kind, count);
+		return count;
+	}
+
+	/** Makes the land around the river another biome. */
+	private void biome(ServerLevel level, String name) {
+		command(level, "fillbiome %d %d %d %d %d %d %s".formatted(valley.getX() - 20, Site.GROUND - 4, valley.getZ() - 40,
+				valley.getX() + 20, Site.GROUND + 8, valley.getZ(), name));
 	}
 
 	/** Something to look into, but no reason to stop taking pictures. */
