@@ -34,7 +34,9 @@ public final class ClothesLayer {
 	/** Not too much at once: a scarf that flies straight up looks odd. */
 	private static final float MOST_SWING = 1.1F;
 	/** The narrowest part of a hat that carries a heap of snow, in dots. */
-	private static final float HAT_BROAD = 2.5F;
+	private static final float HAT_BROAD = 4.7F;
+	/** Less snow stays on a hat, so that one still sees which hat it is. */
+	private static final float ON_HATS = 0.6F;
 
 	private static ClothesModel model;
 	private static LightClothesModel summer;
@@ -140,7 +142,7 @@ public final class ClothesLayer {
 	}
 
 	private static void snowOn(PoseStack poses, MultiBufferSource buffers, int light, ModelPart limb, float size, ClothesModel.Piece piece, float snow, int seed) {
-		SnowCover.cover(poses, buffers, light, snow, 0.3F, 0.0F, HAT_BROAD, seed,
+		SnowCover.cover(poses, buffers, light, snow * ON_HATS, 0.3F, 0.0F, HAT_BROAD, seed,
 				out -> on(poses, limb, size, piece, out, light, OverlayTexture.NO_OVERLAY, 0xFFFFFF));
 	}
 
@@ -215,7 +217,7 @@ public final class ClothesLayer {
 			model.hat.render(poses, buffer, light, overlay, VILLAGE_WOOL[taste % 8]);
 			float snow = SnowCover.on(villager);
 			if (snow > 0.03F) {
-				SnowCover.cover(poses, buffers, light, snow, 0.3F, 0.0F, HAT_BROAD, villager.getId(),
+				SnowCover.cover(poses, buffers, light, snow * ON_HATS, 0.3F, 0.0F, HAT_BROAD, villager.getId(),
 						out -> model.hat.render(poses, out, light, OverlayTexture.NO_OVERLAY, 0xFFFFFF));
 			}
 			poses.popPose();
