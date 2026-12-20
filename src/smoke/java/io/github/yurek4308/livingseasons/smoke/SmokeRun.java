@@ -428,6 +428,7 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("40-fireflies", SHADERS ? 700 : 500, RIVER_AT_NIGHT, true, level -> {
 				level.setDayTime(14000L);
 				year(level, 1.5F);
+				SeasonConfig.get().changeSpeed = 10.0;
 				command(level, "season weather clear");
 				for (int x = 6; x <= 10; x++) {
 					level.setBlockAndUpdate(new BlockPos(valley.getX() + x, Site.GROUND + 1, valley.getZ() - 9), Blocks.OAK_FENCE.defaultBlockState());
