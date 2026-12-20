@@ -184,6 +184,8 @@ final class WindowArt {
 			float speed;
 			int rest;
 			float trail;
+			/** Way to the next bead that stays behind. */
+			float gap = 0.1F;
 		}
 
 		private final Random random = new Random();
@@ -261,13 +263,14 @@ final class WindowArt {
 				}
 			}
 			drop.trail += drop.speed;
-			if (drop.trail > 0.06F + 0.05F * random.nextFloat()) {
+			if (drop.trail > drop.gap) {
 				// Small beads stay behind, and the drop gets lighter.
 				drop.trail = 0.0F;
+				drop.gap = 0.05F + 0.28F * random.nextFloat() * random.nextFloat();
 				Drop bead = new Drop();
 				bead.x = wrap(drop.x + (random.nextFloat() - 0.5F) * drop.radius * 0.6F);
 				bead.y = wrap(drop.y - drop.radius * 2.2F);
-				bead.radius = 0.007F + 0.008F * random.nextFloat();
+				bead.radius = 0.006F + 0.011F * random.nextFloat() * random.nextFloat();
 				beads.add(bead);
 				drop.radius -= 0.0011F;
 			}

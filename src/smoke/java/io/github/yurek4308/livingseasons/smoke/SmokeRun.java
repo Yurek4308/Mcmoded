@@ -135,7 +135,7 @@ public final class SmokeRun implements ClientModInitializer {
 				level.setDayTime(4000L);
 				ServerPlayer player = player(level);
 				player.setGameMode(GameType.CREATIVE);
-				player.teleportTo(level, valley.getX() - 24.5, Site.GROUND + 2.5, valley.getZ() + 1.5, -80.0F, 20.0F);
+				player.teleportTo(level, valley.getX() - 12.5, Site.GROUND + 3.0, valley.getZ() - 30.5, -90.0F, 24.0F);
 			}),
 			new Scene("27-animal-tracks", 500, TRACKS, true, level -> {
 				for (int i = 0; i < 3; i++) {
@@ -144,7 +144,6 @@ public final class SmokeRun implements ClientModInitializer {
 					command(level, "summon minecraft:wolf %d %d %d".formatted(valley.getX() - 18 + i, Site.GROUND + 3, valley.getZ() + 3));
 				}
 			}),
-			new Scene("28-drawing", 60, WALL, true, level -> draw(level)),
 			new Scene("07-blizzard", 420, DOORSTEP, true, level -> {
 				level.setDayTime(4000L);
 				SeasonConfig.get().changeSpeed = 4.0;
@@ -207,6 +206,12 @@ public final class SmokeRun implements ClientModInitializer {
 				ServerPlayer player = player(level);
 				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.SEASON_CLOCK));
 				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SeasonItems.THERMOMETER));
+			}),
+			new Scene("28-drawing", 60, WALL, true, level -> {
+				player(level).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				player(level).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+				command(level, "season weather clear");
+				draw(level);
 			}),
 			new Scene("summer-sun", 900, VALLEY, false, level -> {
 				player(level).setGameMode(GameType.SPECTATOR);

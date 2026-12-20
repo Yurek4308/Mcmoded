@@ -91,7 +91,8 @@ final class Overlays {
 		}
 		int pack = Minecraft.getInstance().getModelManager().getBlockModelShaper().getParticleIcon(Blocks.GLASS.defaultBlockState())
 				.contents().width();
-		return Math.clamp(Integer.highestOneBit(pack), 32, 128);
+		// Drops need a few more dots than the blocks of the game to look like drops.
+		return Math.clamp(Integer.highestOneBit(pack) * 2, 64, 128);
 	}
 
 	/** Adds one corner of a picture on a side of a block. Positions on the side are parts of a block, down from the top. */
