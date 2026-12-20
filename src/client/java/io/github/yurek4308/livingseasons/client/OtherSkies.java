@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.EndTime;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.NetherTime;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,10 @@ final class OtherSkies {
 		if (NetherTime.isHere(level)) {
 			lines.add(NetherTime.now().describe());
 			lines.add(storm(level, Happening.ASH_STORM));
+		}
+		if (EndTime.isHere(level)) {
+			lines.add(EndTime.now().describe());
+			lines.add(storm(level, Happening.STAR_STORM));
 		}
 		return lines;
 	}

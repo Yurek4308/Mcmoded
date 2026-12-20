@@ -79,6 +79,8 @@ public final class Setting {
 		toggle(Page.WONDERS, true, "meteorites");
 		toggle(Page.WONDERS, true, "netherSeasons");
 		toggle(Page.WONDERS, true, "ashStorms");
+		toggle(Page.WONDERS, true, "endSeasons");
+		toggle(Page.WONDERS, true, "starStorms");
 	}
 
 	public final Page page;

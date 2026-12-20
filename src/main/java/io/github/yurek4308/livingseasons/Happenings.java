@@ -30,6 +30,7 @@ public final class Happenings {
 		Eclipse.init();
 		Meteors.init();
 		NetherLife.init();
+		EndLife.init();
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -40,6 +41,7 @@ public final class Happenings {
 		Eclipse.tick(overworld, HappeningData.get(overworld));
 		Meteors.tick(overworld, HappeningData.get(overworld));
 		NetherLife.tick(server.getLevel(Level.NETHER));
+		EndLife.tick(server.getLevel(Level.END));
 	}
 
 	/** Back to a world where nothing happens. */

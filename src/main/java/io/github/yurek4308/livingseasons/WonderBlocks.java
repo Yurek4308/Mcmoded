@@ -11,6 +11,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -31,6 +32,14 @@ public final class WonderBlocks {
 			.sound(SoundType.SOUL_SOIL).noCollission().noOcclusion().forceSolidOff().pushReaction(PushReaction.DESTROY)));
 	public static final Item ASH_ITEM = item("ash", new AshItem(ASH, new Item.Properties()));
 
+	/** Lies where a star came down. Items of it cannot be put back on the ground. */
+	public static final Block STAR_SHARD_BLOCK = register("star_shard", new StarShardBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).instabreak()
+			.sound(SoundType.AMETHYST_CLUSTER).lightLevel(state -> 11).noCollission().noOcclusion().randomTicks().emissiveRendering((state, level, pos) -> true).pushReaction(PushReaction.DESTROY)));
+	public static final Item STAR_SHARD = item("star_shard", new StarShardItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+	public static final Block STAR_LANTERN = register("star_lantern", new StarLanternBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
+			.strength(1.5F).sound(SoundType.LANTERN).lightLevel(state -> 14).noOcclusion().pushReaction(PushReaction.DESTROY)));
+	public static final Item STAR_LANTERN_ITEM = item("star_lantern", new BlockItem(STAR_LANTERN, new Item.Properties()));
+
 	public static final Item METEORITE_ITEM = item("meteorite", new BlockItem(METEORITE, new Item.Properties()));
 	public static final Item METEORIC_ORE_ITEM = item("meteoric_ore", new BlockItem(METEORIC_ORE, new Item.Properties()));
 	public static final Item METEORIC_IRON = item("meteoric_iron", new Item(new Item.Properties()));
@@ -44,6 +53,9 @@ public final class WonderBlocks {
 	public static final SimpleParticleType SPORE_PARTICLE = particle("spore");
 	public static final SimpleParticleType FROST_PARTICLE = particle("frost");
 	public static final SimpleParticleType GLITTER_PARTICLE = particle("glitter");
+
+	/** A petal of a chorus tree. */
+	public static final SimpleParticleType CHORUS_PARTICLE = particle("chorus_petal");
 
 	private WonderBlocks() {
 	}
@@ -68,7 +80,8 @@ public final class WonderBlocks {
 	static void init() {
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries ->
 				entries.addAfter(Items.ANCIENT_DEBRIS, METEORITE_ITEM, METEORIC_ORE_ITEM, ASH_ITEM));
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> entries.addAfter(Items.RAW_GOLD, METEORIC_IRON));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> entries.addAfter(Items.RAW_GOLD, METEORIC_IRON, STAR_SHARD));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(Items.SOUL_LANTERN, STAR_LANTERN_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(EMBER_STONE));
 	}
 }

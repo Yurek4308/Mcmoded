@@ -29,6 +29,8 @@ def settings(k):
         "meteorites": ("Meteorites", "Метеорити", "Rocks fall from the evening sky, far from anything that somebody has built.", "Вечорами з неба падає каміння — далеко від усього, що хтось збудував."),
         "netherSeasons": ("Seasons of the Nether", "Пори року в Незері", "Spores in spring, great heat in summer, ash in autumn and cool days in winter.", "Навесні спори, улітку велика спека, восени попіл, а взимку прохолодні дні."),
         "ashStorms": ("Ash Storms", "Попільні бурі", "Thick ash flies through the Nether, most often in autumn.", "Незером летить густий попіл, найчастіше восени."),
+        "endSeasons": ("Seasons of the End", "Пори року в Енді", "Chorus trees bloom in late spring. The rest of the year is quiet.", "Наприкінці весни цвітуть хорусові дерева. Решту року там тихо."),
+        "starStorms": ("Star Storms", "Зоряні бурі", "Stars fall in the End and leave glowing shards, most often in autumn and winter.", "В Енді падають зорі й лишають сяйливі уламки, найчастіше восени та взимку."),
         "eclipseMonsters": ("Monsters in an Eclipse", "Чудовиська в затемнення", "Monsters come out when the sun goes dark.", "Щойно сонце гасне, вилазять чудовиська."),
     }.items():
         k.both("livingseasons.setting." + name, a, b)
@@ -258,6 +260,79 @@ def nether(k):
         k.both("livingseasons.instrument.ash_storm." + stage, en, uk)
 
 
+STAR = ["................", ".......ww.......", ".......ww.......", "......wccw......", "......wccw......", ".....bcwwcb.....", ".bbbbccwwccbbbb.", "bccccwwwwwwccccb",
+        ".bbcccwwwwcccbb.", "...bbccwwccbb...", "....bcwwwwcb....", "....bcwccwcb....", "...bccbbbbccb...", "...bcb....bcb...", "..bbb......bbb..", "................"]
+
+
+def end(k):
+    cool = {'w': 0xFFFFFF, 'c': 0xCFE2FF, 'b': 0x7E93E6}
+    k.pixels(["................", ".........oo.....", "........owwo....", "........owco....", "..oo...owwcbo...", ".owco..owccbo...", ".owcbo.owcbbo...", "..owcboowcbao...",
+              "..oowcbwwcbao...", "...oocwwccbaooo.", "....owwwcbbaacco", "....owcwcbbawcbo", "...owccccbaacbo.", "...ocbbbbbaabo..", "....oooaaaooo...", ".......ooo......"],
+             {'o': 0x3B3E86, 'a': 0x6A78D6, 'b': 0x94AAF2, 'c': 0xC8DCFF, 'w': 0xFFFFFF}).save(k.TX + 'item/star_shard.png')
+    k.item('star_shard')
+    k.pixels(["................", "................", "........w.......", ".......wc.......", ".......wcb......", "...w...wcb......", "...wc..wcba.....", "...wcb.wcba..w..",
+              "....cbawccba.wc.", "....wcbwcbbawcb.", ".w...cbwcbbacba.", ".wc..cbwccbacba.", "..cb.cbwcbbaba..", "..bcbabwcbbaba..", "...bbababbaaa...", "....aaaaaaaa...."],
+             {'a': 0x5A68C8, 'b': 0x8CA2F0, 'c': 0xC8DCFF, 'w': 0xFFFFFF}).save(k.TX + 'block/star_shard.png')
+    k.w(k.M + 'block/star_shard.json', {"parent": "minecraft:block/cross", "textures": {"cross": k.B + "star_shard"}})
+    k.w(k.A + 'blockstates/star_shard.json', {"variants": {"": [{"model": k.B + "star_shard", **({"y": y} if y else {})} for y in (0, 90)]}})
+    # The star behind the glass swells and sinks over eight pictures.
+    frames = 8
+    strip = Image.new('RGBA', (16, 16 * frames), (0, 0, 0, 0))
+    for i in range(frames):
+        swell = 0.5 - 0.5 * math.cos(2 * math.pi * i / frames)
+        for y, row in enumerate(STAR):
+            for x, c in enumerate(row):
+                if c == '.':
+                    continue
+                base, dim = k.hx(cool[c]), k.hx({'w': 0xB8C8FF, 'c': 0x7C92E8, 'b': 0x3F4CA8}[c])
+                strip.putpixel((x, 16 * i + y), tuple(round(dim[j] + (base[j] - dim[j]) * swell) for j in range(3)) + (255,))
+    strip.save(k.TX + 'block/star_lantern_star.png')
+    for pack in ('', 'resourcepacks/hd32/', 'resourcepacks/hd64/'):
+        k.w(pack + k.A + 'textures/block/star_lantern_star.png.mcmeta', {"animation": {"frametime": 7, "interpolate": True}})
+    # 0,0 to 8,8 a side, below it top and bottom, on the right the cap and the ring.
+    k.pixels(["gddddddgooggoo..", "dl....ldogddgo..", "d......dgdhhdg..", "d......dgdhhdg..", "d......dogddgo..", "d......dooggoo..", "dl....ldhggggh..", "gddddddg........",
+              "ogggggoo.g......", "gddddddgg.g.....", "gdllllggg.g.....", "gdllllgg.g......", "gdllllgg.g......", "gdllllggg.g.....", "gddddddgg.g.....", "oggggggo.g......"],
+             {'o': 0x2A2440, 'd': 0x4A3F6E, 'g': 0x6E5F9C, 'h': 0xA493D8, 'l': 0x8A7AC0}).save(k.TX + 'block/star_lantern.png')
+    f = k.face
+    for name, up in (("star_lantern", 0), ("hanging_star_lantern", 2)):
+        box = {"from": [4, up, 4], "to": [12, up + 8, 12], "faces": {**{d: f("#frame", uv=[0, 0, 8, 8]) for d in ("north", "south", "east", "west")}, "up": f("#frame", uv=[0, 8, 8, 16]), "down": f("#frame", uv=[0, 8, 8, 16])}}
+        cap = {"from": [5, up + 8, 5], "to": [11, up + 9, 11], "faces": {**{d: f("#frame", uv=[8, 6, 14, 7]) for d in ("north", "south", "east", "west")}, "up": f("#frame", uv=[8, 0, 14, 6])}}
+        ring = [{"from": [6.5, up + 9, 8], "to": [9.5, up + 14, 8], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": a}, "shade": False, "faces": {d: f("#frame", uv=[8, 8, 11, 13]) for d in ("north", "south")}} for a in ((45, -45) if up else (45,))]
+        if not up:
+            ring[0]["to"][1] = up + 11
+            ring[0]["faces"] = {d: f("#frame", uv=[8, 8, 11, 10]) for d in ("north", "south")}
+        stars = [{"from": [4.4, up + 0.5, 8], "to": [11.6, up + 7.7, 8], "rotation": {"origin": [8, 8, 8], "axis": "y", "angle": a}, "shade": False, "faces": {d: f("#star", uv=[0, 0, 16, 16]) for d in ("north", "south")}} for a in (45, -45)]
+        k.w(k.M + f'block/{name}.json', {"ambientocclusion": False, "textures": {"frame": k.B + "star_lantern", "star": k.B + "star_lantern_star", "particle": k.B + "star_lantern"}, "elements": [box, cap, *ring, *stars]})
+    k.w(k.A + 'blockstates/star_lantern.json', {"variants": {"hanging=false": {"model": k.B + "star_lantern"}, "hanging=true": {"model": k.B + "hanging_star_lantern"}}})
+    k.pixels([".......gg.......", "......g..g......", "......g..g......", ".......gg.......", ".....hhhhhh.....", "...gddddddddg...", "...d...ww...d...", "...d...ww...d...",
+              "...dbbcwwcbbd...", "...dccwwwwccd...", "...d.bcwwcb.d...", "...d.cwwwwc.d...", "...dbcb..bcbd...", "...db......bd...", "...gddddddddg...", "....oooooooo...."],
+             {'o': 0x2A2440, 'd': 0x4A3F6E, 'g': 0x6E5F9C, 'h': 0xA493D8, **cool}).save(k.TX + 'item/star_lantern.png')
+    k.item('star_lantern')
+    k.w(k.D + 'loot_table/blocks/star_shard.json', k.one("livingseasons:star_shard"))
+    k.w(k.D + 'loot_table/blocks/star_lantern.json', k.one("livingseasons:star_lantern"))
+    k.recipe("star_lantern", ["NSN", "SGS", "NSN"], {"N": "minecraft:iron_nugget", "S": "livingseasons:star_shard", "G": "minecraft:glass"}, "livingseasons:star_shard")
+    add_tag(k, k.T + 'mineable/pickaxe.json', ["livingseasons:star_lantern"])
+    k.w(k.TB + 'stars_rest.json', k.loose(["minecraft:end_stone"], ["#c:end_stones"]))
+    for i, rows in enumerate((("........", "...pp...", "..pppl..", "..pplll.", ".dppll..", ".ddpp...", "..d.....", "........"), ("........", "........", "..ppl...", ".dpppl..", "..dppl..", "...dd...", "........", "........"))):
+        k.pixels(rows, {'p': 0xF4E4FF, 'l': 0xFFFFFF, 'd': 0xB79AD0}, (8, 8)).save(k.TX + f'particle/chorus_petal_{i}.png')
+    k.w(k.A + 'particles/chorus_petal.json', {"textures": ["livingseasons:chorus_petal_0", "livingseasons:chorus_petal_1"]})
+    k.both("block.livingseasons.star_shard", "Star Shard", "Уламок зорі")
+    k.both("item.livingseasons.star_shard", "Star Shard", "Уламок зорі")
+    k.both("item.livingseasons.star_shard.about", "Crush it in your hand, and you fall as softly as a feather.", "Розчави в руці — і падатимеш легко, як пір'їна.")
+    k.both("block.livingseasons.star_lantern", "Star Lantern", "Зоряний ліхтар")
+    k.both("entity.livingseasons.falling_star", "Falling Star", "Падуча зоря")
+    for name, en, uk, hello_en, hello_uk in (
+            ("quiet", "Quiet time", "Тиха пора", "The End lies quiet.", "В Енді тихо."),
+            ("bloom", "Chorus bloom", "Цвіте хорус", "The chorus trees of the End are in bloom.", "В Енді цвітуть хорусові дерева.")):
+        k.both("livingseasons.end." + name, en, uk)
+        k.both("livingseasons.message.end." + name, hello_en, hello_uk)
+    k.both("livingseasons.message.star_storm.begins", "The sky shimmers, and the stars begin to fall. Even the endermen look up.", "Небо мерехтить, і зорі починають падати. Навіть ендермени дивляться вгору.")
+    k.both("livingseasons.command.event.star_storm", "The stars in the End begin to fall.", "В Енді починають падати зорі.")
+    k.both("livingseasons.command.event.end_off", "The seasons of the End are switched off.", "Пори року в Енді вимкнено.")
+    for stage, en, uk in (("quiet", "The stars stand still", "Зорі стоять на місці"), ("comes", "A star storm is coming", "Іде зоряна буря"), ("rages", "Star storm", "Зоряна буря"), ("ends", "The last stars are falling", "Падають останні зорі")):
+        k.both("livingseasons.instrument.star_storm." + stage, en, uk)
+
+
 def sheet(k, names, path):
     """All of the textures side by side, to look at them."""
     out = Image.new('RGB', (8 * 136, (len(names) + 7) // 8 * 136), (112, 130, 108))
@@ -274,4 +349,5 @@ def build(k):
     eclipse(k)
     meteorite(k)
     nether(k)
-    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone', 'block/ash', 'item/ash', 'particle/ash_flake_0', 'particle/ember_0', 'particle/spore_0', 'particle/frost_0', 'particle/glitter_0'], '/tmp/world.png')
+    end(k)
+    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone', 'block/ash', 'item/ash', 'particle/ash_flake_0', 'particle/ember_0', 'particle/spore_0', 'particle/frost_0', 'particle/glitter_0', 'item/star_shard', 'block/star_shard', 'block/star_lantern', 'block/star_lantern_star', 'item/star_lantern', 'particle/chorus_petal_0'], '/tmp/world.png')

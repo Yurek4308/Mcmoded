@@ -70,7 +70,7 @@ public final class Climate {
 		if (state.is(SeasonTags.HEAT_MEDIUM) || block instanceof AbstractFurnaceBlock || block instanceof MagmaBlock) {
 			return 10.0F;
 		}
-		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && !(block instanceof FireflyJarBlock)
+		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && !(block instanceof FireflyJarBlock) && !(block instanceof StarLanternBlock)
 				|| block instanceof BaseTorchBlock && !(block instanceof RedstoneTorchBlock)) {
 			return 8.0F;
 		}

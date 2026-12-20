@@ -4,6 +4,7 @@ import io.github.yurek4308.livingseasons.AshBlock;
 import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Crater;
+import io.github.yurek4308.livingseasons.FallingStarEntity;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.HotMeteoriteBlock;
@@ -15,10 +16,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -182,6 +186,35 @@ final class WorldTests {
 		ItemStack dye = SeasonTests.craft(helper, overworld, CraftingInput.of(3, 1, List.of(new ItemStack(WonderBlocks.ASH_ITEM), new ItemStack(WonderBlocks.ASH_ITEM), new ItemStack(WonderBlocks.ASH_ITEM))));
 		helper.assertTrue(dye.is(Items.GRAY_DYE) && dye.getCount() == 1, "ash should make grey dye, not " + dye);
 		LivingSeasons.changeYear(overworld.getServer(), SUMMER);
+	}
+
+	static void starsLeaveShards(GameTestHelper helper, ServerLevel level) {
+		SeasonTests.clear(helper, Blocks.END_STONE);
+		BlockPos wild = helper.absolutePos(new BlockPos(2, 2, 2));
+		BlockPos roof = helper.absolutePos(new BlockPos(5, 2, 5));
+		level.setBlockAndUpdate(roof.below(), Blocks.OAK_PLANKS.defaultBlockState());
+		FallingStarEntity.strike(level, wild, level.getRandom());
+		FallingStarEntity.strike(level, roof, level.getRandom());
+		helper.assertTrue(level.getBlockState(wild).is(WonderBlocks.STAR_SHARD_BLOCK), "a star should leave a shard on end stone");
+		helper.assertTrue(level.getBlockState(roof).isAir() && level.getBlockState(roof.below()).is(Blocks.OAK_PLANKS), "a star should leave a roof alone");
+		List<ItemStack> picked = Block.getDrops(level.getBlockState(wild), level, wild, null);
+		helper.assertTrue(picked.size() == 1 && picked.get(0).is(WonderBlocks.STAR_SHARD) && picked.get(0).getCount() == 1, "a shard should be picked up once, not " + picked);
+		for (int i = 0; i < 400 && !level.getBlockState(wild).isAir(); i++) {
+			level.getBlockState(wild).randomTick(level, wild, level.getRandom());
+		}
+		helper.assertTrue(level.getBlockState(wild).isAir(), "a shard should fade");
+		ItemStack shard = new ItemStack(WonderBlocks.STAR_SHARD);
+		ItemStack nugget = new ItemStack(Items.IRON_NUGGET);
+		ItemStack lantern = SeasonTests.craft(helper, level, CraftingInput.of(3, 3, List.of(nugget, shard, nugget, shard, new ItemStack(Items.GLASS), shard, nugget, shard, nugget)));
+		helper.assertTrue(lantern.is(WonderBlocks.STAR_LANTERN_ITEM) && Climate.heatOf(WonderBlocks.STAR_LANTERN.defaultBlockState()) == 0.0F, "four shards should make a cold lantern, not " + lantern);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack held = new ItemStack(WonderBlocks.STAR_SHARD, 3);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		held.use(level, player, InteractionHand.MAIN_HAND);
+		helper.assertTrue(player.hasEffect(MobEffects.SLOW_FALLING) && held.getCount() == 2, "a crushed shard should be gone and make light, but there are " + held.getCount());
+		player.discard();
+		SeasonTests.clear(helper, Blocks.STONE);
 	}
 
 	private static int countDark(ServerLevel level, BlockPos pos) {

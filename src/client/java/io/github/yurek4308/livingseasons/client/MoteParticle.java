@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 final class MoteParticle extends TextureSheetParticle {
 	enum Kind {
 		ASH(0.05F, 0.08F, 60, false, 0.95F), EMBER(0.03F, 0.04F, 90, true, 1.0F), SPORE(0.05F, 0.05F, 170, true, 0.9F), FROST(0.03F, 0.04F, 70, false, 0.8F),
-		GLITTER(0.06F, 0.08F, 34, true, 1.0F);
+		GLITTER(0.06F, 0.08F, 34, true, 1.0F), CHORUS(0.05F, 0.03F, 190, false, 1.0F);
 
 		final float size;
 		final float variety;
@@ -47,7 +47,7 @@ final class MoteParticle extends TextureSheetParticle {
 		quadSize = fullSize;
 		lifetime = Math.round(kind.life * (0.6F + 0.8F * random.nextFloat()));
 		sway = random.nextFloat() * Mth.TWO_PI;
-		spin = kind == Kind.ASH ? (random.nextFloat() - 0.5F) * 0.5F : 0.0F;
+		spin = kind == Kind.ASH || kind == Kind.CHORUS ? (random.nextFloat() - 0.5F) * 0.5F : 0.0F;
 		roll = kind == Kind.ASH ? random.nextFloat() * Mth.TWO_PI : 0.0F;
 		oRoll = roll;
 		alpha = 0.0F;
@@ -59,6 +59,7 @@ final class MoteParticle extends TextureSheetParticle {
 			case EMBER -> setColor(1.0F, 0.45F + 0.4F * random.nextFloat(), 0.15F);
 			case FROST -> setColor(0.86F * tone, 0.94F * tone, 1.0F);
 			case GLITTER -> setColor(0.9F + 0.1F * tone, 0.8F + 0.2F * tone, 1.0F);
+			case CHORUS -> setColor(0.85F + 0.15F * tone, 0.62F * tone + 0.2F, 0.95F);
 			case SPORE -> {
 				int color = (int) dx;
 				// Mixed with white, because it is light and not paint.
@@ -91,6 +92,11 @@ final class MoteParticle extends TextureSheetParticle {
 				zd = Math.cos(age * 0.028 + sway * 1.7F) * 0.012;
 				yd = 0.006 + Math.sin(age * 0.05 + sway) * 0.006;
 				fade *= 0.7F + 0.3F * Mth.sin(age * 0.12F + sway);
+			}
+			case CHORUS -> {
+				xd = Mth.lerp(0.1, xd, 0.018 + Math.sin(age * 0.06 + sway) * 0.016);
+				zd = Mth.lerp(0.1, zd, Math.cos(age * 0.05 + sway) * 0.016);
+				yd = Mth.lerp(0.1, yd, -0.022 + Math.sin(age * 0.08 + sway) * 0.01);
 			}
 			case FROST -> yd -= 0.0006;
 			case GLITTER -> {

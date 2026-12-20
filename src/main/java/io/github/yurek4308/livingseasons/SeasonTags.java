@@ -37,6 +37,9 @@ public final class SeasonTags {
 	/** Wild ground of the Nether on which ash stays lying. */
 	public static final TagKey<Block> ASH_SETTLES = tag("ash_settles");
 
+	/** Wild ground of the End on which the shards of stars stay lying. */
+	public static final TagKey<Block> STARS_REST = tag("stars_rest");
+
 	private SeasonTags() {
 	}
 

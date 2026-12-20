@@ -4,9 +4,12 @@ import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.Meteors;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.WonderBlocks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LanternBlock;
 
 import java.util.List;
 
@@ -50,7 +53,24 @@ final class WorldScenes {
 					OtherWorldSites.scatterAsh(stage.level().getServer());
 					inNether(stage, 2.5F, 0L, 0L);
 				}),
-				nether("52-nether-4-cool", 140, 3.5F, 0L, 0L).withShaders());
+				nether("52-nether-4-cool", 140, 3.5F, 0L, 0L).withShaders(),
+				new Extra("52-end-1-bloom", 220).start(stage -> {
+					OtherWorldSites.buildEnd(stage.level().getServer());
+					inEnd(stage, 0.95F, 0L, 10.0F);
+				}),
+				new Extra("52-end-2-star-storm", 330).withShaders().start(stage -> inEnd(stage, 2.6F, 3000L, -12.0F)),
+				new Extra("52-end-3-shards", 10).start(stage -> {
+					OtherWorldSites.scatterStars(stage.level().getServer());
+					inEnd(stage, 2.6F, 3000L, 24.0F);
+				}),
+				new Extra("52-lantern", 60).at(-10, 2, 1, 0.0F, 6.0F).withShaders().start(stage -> {
+					Happenings.forget();
+					stage.command("time set 17500");
+					BlockPos pavilion = stage.at(-10, 1, 6);
+					stage.level().setBlockAndUpdate(pavilion.above(4), WonderBlocks.STAR_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+					stage.level().setBlockAndUpdate(pavilion.offset(-2, 0, -3), WonderBlocks.STAR_LANTERN.defaultBlockState());
+					stage.level().setBlockAndUpdate(pavilion.offset(2, 0, -3), WonderBlocks.STAR_LANTERN.defaultBlockState());
+				}));
 	}
 
 	/** The sun stands low in the east, so that the valley is in the picture too. */
@@ -67,6 +87,17 @@ final class WorldScenes {
 	/** Always the same place in the Nether, with a storm that began some ticks ago and lasts some more. */
 	private static Extra nether(String name, int ticks, float year, long began, long lasts) {
 		return new Extra(name, ticks).start(stage -> inNether(stage, year, began, lasts));
+	}
+
+	private static void inEnd(Stage stage, float year, long storm, float pitch) {
+		stage.year(year);
+		long now = stage.level().getGameTime();
+		Happenings.forget();
+		if (storm > 0L) {
+			Happening.STAR_STORM.set(now - 900L, now + storm);
+		}
+		ServerLevel end = stage.level().getServer().getLevel(Level.END);
+		stage.player().teleportTo(end, OtherWorldSites.END.getX() + 0.5, OtherWorldSites.END.getY() + 6, OtherWorldSites.END.getZ() + 24.5, 180.0F, pitch);
 	}
 
 	private static void inNether(Stage stage, float year, long began, long lasts) {

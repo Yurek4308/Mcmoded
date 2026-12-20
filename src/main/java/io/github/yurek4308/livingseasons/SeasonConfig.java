@@ -76,6 +76,10 @@ public final class SeasonConfig {
 	public boolean netherSeasons = true;
 	/** Storms of ash in the Nether, most of them in autumn. */
 	public boolean ashStorms = true;
+	/** The End has its times too: quiet, and the bloom of the chorus trees. */
+	public boolean endSeasons = true;
+	/** Stars fall in the End, most of them in autumn and winter. */
+	public boolean starStorms = true;
 	/** Tornadoes, the rarest and worst weather. */
 	public boolean tornadoes = true;
 	/** Drops, dust, frost, snow and leaves on windows. */

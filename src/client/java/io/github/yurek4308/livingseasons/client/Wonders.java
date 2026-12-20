@@ -5,18 +5,24 @@ import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.MeteorPayload;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.WonderBlocks;
+import io.github.yurek4308.livingseasons.WonderEntities;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import org.joml.Matrix4f;
 
 /** Everything a player sees and hears of rare events, and of the seasons of the Nether and the End. */
 final class Wonders {
@@ -24,6 +30,9 @@ final class Wonders {
 	}
 
 	static void register() {
+		BlockRenderLayerMap.INSTANCE.putBlock(WonderBlocks.STAR_SHARD_BLOCK, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(WonderBlocks.STAR_LANTERN, RenderType.cutout());
+		EntityRendererRegistry.register(WonderEntities.FALLING_STAR, NoopRenderer::new);
 		for (MoteParticle.Kind kind : MoteParticle.Kind.values()) {
 			ParticleFactoryRegistry.getInstance().register(switch (kind) {
 				case ASH -> WonderBlocks.ASH_PARTICLE;
@@ -31,6 +40,7 @@ final class Wonders {
 				case SPORE -> WonderBlocks.SPORE_PARTICLE;
 				case FROST -> WonderBlocks.FROST_PARTICLE;
 				case GLITTER -> WonderBlocks.GLITTER_PARTICLE;
+				case CHORUS -> WonderBlocks.CHORUS_PARTICLE;
 			}, sprites -> new MoteParticle.Provider(sprites, kind));
 		}
 		ClientPlayNetworking.registerGlobalReceiver(HappeningPayload.TYPE, (payload, context) -> context.client().execute(() -> {
@@ -50,7 +60,8 @@ final class Wonders {
 		}));
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
 			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
-			EclipseSky.render(Minecraft.getInstance(), context.world(), partialTick);
+			EclipseSky.render(Minecraft.getInstance(), context.world(), new Matrix4f(context.projectionMatrix()).mul(context.positionMatrix()), partialTick);
+			EndSky.render(Minecraft.getInstance(), context.world(), context.camera().getPosition(), partialTick);
 			MeteorView.render(Minecraft.getInstance(), context.world(), context.camera().getPosition(), partialTick);
 		});
 		HudRenderCallback.EVENT.register((graphics, tickCounter) -> Air.renderVeil(graphics, tickCounter.getGameTimeDeltaPartialTick(false)));
@@ -73,5 +84,6 @@ final class Wonders {
 		EclipseSky.tick(client, level);
 		MeteorView.tick(client, level);
 		NetherAir.tick(client, level);
+		EndSky.tick(client, level);
 	}
 }

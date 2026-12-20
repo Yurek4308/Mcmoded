@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.Eclipse;
+import io.github.yurek4308.livingseasons.EndTime;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.NetherTime;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,8 @@ public final class Air {
 	private static final float[] GREAT_HEAT = {0.43F, 0.15F, 0.035F};
 	private static final float[] SPORE_HAZE = {0.21F, 0.20F, 0.25F};
 	private static final float[] ASHEN = {0.235F, 0.205F, 0.190F};
+	private static final float[] STARLIT = {0.085F, 0.075F, 0.165F};
+	private static final float[] BLOOMING = {0.175F, 0.095F, 0.165F};
 	private static final float[] STORM = {0.325F, 0.290F, 0.265F};
 
 	private Air() {
@@ -32,6 +35,10 @@ public final class Air {
 			blend(color, ASHEN, 0.60F * NetherTime.ASH.strength());
 			blend(color, BLUE_HAZE, 0.72F * NetherTime.COOL.strength());
 			blend(color, STORM, 0.95F * NetherAir.ash(level, partialTick));
+		}
+		if (EndTime.isHere(level)) {
+			blend(color, STARLIT, 0.8F * Happening.STAR_STORM.strength(level, partialTick));
+			blend(color, BLOOMING, 0.45F * EndTime.bloom());
 		}
 	}
 
@@ -59,7 +66,8 @@ public final class Air {
 		}
 		float darkness = Eclipse.darkness(level, partialTick);
 		if (darkness > 0.0F) {
-			veil(graphics, 0x060A1C, 0.66F * darkness);
+			veil(graphics, 0x060A1C, 0.68F * darkness);
+			EclipseSky.renderOnScreen(graphics, level, partialTick);
 		}
 		float ash = NetherTime.isHere(level) ? NetherAir.ash(level, partialTick) : 0.0F;
 		if (ash > 0.0F) {

@@ -50,7 +50,7 @@ public enum NetherTime {
 		return warmth;
 	}
 
-	static boolean isHere(Level level) {
+	public static boolean isHere(Level level) {
 		return level.dimension() == Level.NETHER && SeasonClock.isRunning() && SeasonConfig.get().netherSeasons;
 	}
 }

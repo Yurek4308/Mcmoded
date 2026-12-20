@@ -1,6 +1,8 @@
 package io.github.yurek4308.livingseasons.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Eclipse;
 import io.github.yurek4308.livingseasons.Happening;
@@ -9,13 +11,20 @@ import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonSounds;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 /** The moon before the sun, the corona around it and a glow all along the horizon. Made of square dots, like the sun itself. */
 final class EclipseSky {
@@ -38,6 +47,18 @@ final class EclipseSky {
 	private static final float[] HORIZON_ALPHA = {0.0F, 0.34F, 0.20F, 0.0F};
 	private static final float WARM_MONTHS = 0.55F;
 
+	private static final RenderType SCREEN_SHADE = screenType("livingseasons_screen_shade", false);
+	private static final RenderType SCREEN_GLOW = screenType("livingseasons_screen_glow", true);
+	private static final float SIGHT = 160.0F;
+	private static final float[][] SIGHT_LINES = {{0.0F, 0.0F}, {0.11F, 0.0F}, {-0.11F, 0.0F}, {0.0F, 0.11F}, {0.0F, -0.11F}, {0.08F, 0.08F}, {-0.08F, -0.08F}};
+
+	/** From the world to the screen, as it was when the world was drawn. */
+	private static final Matrix4f SCREEN = new Matrix4f();
+	/** The size of the screen while something is drawn on it. */
+	@Nullable
+	private static Vec3 screen;
+	private static float visible;
+	private static float previousVisible;
 	private static boolean hushed;
 	/** Towards the sun, across its way and along it. */
 	private static Vec3 towards = Vec3.ZERO;
@@ -45,6 +66,14 @@ final class EclipseSky {
 	private static Vec3 along = Vec3.ZERO;
 
 	private EclipseSky() {
+	}
+
+	private static RenderType screenType(String name, boolean glowing) {
+		return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, RenderType.CompositeState.builder()
+				.setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
+				.setTransparencyState(glowing ? RenderStateShard.LIGHTNING_TRANSPARENCY : RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+				.setDepthTestState(RenderStateShard.NO_DEPTH_TEST).setCullState(RenderStateShard.NO_CULL).setWriteMaskState(RenderStateShard.COLOR_WRITE)
+				.createCompositeState(false));
 	}
 
 	static void reset() {
@@ -58,6 +87,10 @@ final class EclipseSky {
 			Wonders.play(client, SeasonSounds.ECLIPSE, SoundSource.AMBIENT, 0.7F, 1.0F);
 		}
 		hushed = total;
+		previousVisible = visible;
+		if (ShaderSupport.isActive() && Eclipse.covered(level, 0.0F) > 0.9F) {
+			visible = Mth.approach(visible, lookForSun(client, level), 0.12F);
+		}
 	}
 
 	/** Crickets take the darkness for a night, if it is the season for them. */
@@ -92,7 +125,39 @@ final class EclipseSky {
 		return light;
 	}
 
-	static void render(Minecraft client, ClientLevel level, float partialTick) {
+	/** Draws the corona over the finished picture of a shader pack. */
+	static void renderOnScreen(GuiGraphics graphics, ClientLevel level, float partialTick) {
+		float covered = Eclipse.covered(level, partialTick);
+		float shining = Mth.clamp((covered - 0.93F) / 0.07F, 0.0F, 1.0F) * (1.0F - ClientWeather.fog(partialTick)) * Mth.lerp(partialTick, previousVisible, visible);
+		if (shining <= 0.0F || SCREEN.transform(new Vector4f((float) towards.x, (float) towards.y, (float) towards.z, 0.0F)).w <= 0.2F) {
+			return;
+		}
+		screen = new Vec3(graphics.guiWidth(), graphics.guiHeight(), 0.0);
+		float way = MOON_WAY * (1.0F - covered) * (Happening.ECLIPSE.isPassing(level) ? -1.0F : 1.0F);
+		VertexConsumer shade = graphics.bufferSource().getBuffer(SCREEN_SHADE);
+		disc(shade, SUN_DISTANCE, way, MOON_RADIUS, new Vec3(0.012, 0.014, 0.035), shining, false);
+		graphics.bufferSource().endBatch(SCREEN_SHADE);
+		VertexConsumer glow = graphics.bufferSource().getBuffer(SCREEN_GLOW);
+		corona(glow, SUN_DISTANCE, way, level.getGameTime() + partialTick, shining);
+		if (covered < 1.0F) {
+			diamond(glow, SUN_DISTANCE, way, Mth.sin(Mth.PI * shining));
+		}
+		graphics.bufferSource().endBatch(SCREEN_GLOW);
+		screen = null;
+	}
+
+	/** How much of the sun is not behind hills and trees. */
+	private static float lookForSun(Minecraft client, ClientLevel level) {
+		Vec3 eye = client.gameRenderer.getMainCamera().getPosition();
+		int seen = 0;
+		for (int i = 0; i < SIGHT_LINES.length; i++) {
+			Vec3 direction = towards.add(beside.scale(SIGHT_LINES[i][0])).add(along.scale(SIGHT_LINES[i][1]));
+			seen += level.clip(new ClipContext(eye, eye.add(direction.scale(SIGHT)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, client.player)).getType() == HitResult.Type.MISS ? 1 : 0;
+		}
+		return seen / (float) SIGHT_LINES.length;
+	}
+
+	static void render(Minecraft client, ClientLevel level, Matrix4f view, float partialTick) {
 		float covered = Eclipse.covered(level, partialTick);
 		if (covered <= 0.0F) {
 			return;
@@ -117,6 +182,11 @@ final class EclipseSky {
 		disc(shade, distance, way, MOON_RADIUS, sky.scale(1.0 - 0.75 * darkness), clear, false);
 		buffers.endBatch(SHADE);
 
+		if (ShaderSupport.isActive()) {
+			// The sky of a shader pack is far brighter than any colour that can be added to it, so the glow has to wait for the finished picture.
+			SCREEN.set(view);
+			return;
+		}
 		VertexConsumer glow = buffers.getBuffer(GLOW);
 		float shining = Mth.clamp((covered - 0.93F) / 0.07F, 0.0F, 1.0F) * clear;
 		if (shining > 0.0F) {
@@ -160,7 +230,12 @@ final class EclipseSky {
 
 	private static Vec3 at(float distance, float x, float z) {
 		float scale = distance / SUN_DISTANCE;
-		return towards.scale(distance).add(beside.scale(x * scale)).add(along.scale(z * scale));
+		Vec3 point = towards.scale(distance).add(beside.scale(x * scale)).add(along.scale(z * scale));
+		if (screen == null) {
+			return point;
+		}
+		Vector4f flat = SCREEN.transform(new Vector4f((float) point.x, (float) point.y, (float) point.z, 1.0F));
+		return new Vec3((flat.x / flat.w * 0.5 + 0.5) * screen.x, (0.5 - flat.y / flat.w * 0.5) * screen.y, 0.0);
 	}
 
 	private static void corona(VertexConsumer buffer, float distance, float way, float time, float strength) {

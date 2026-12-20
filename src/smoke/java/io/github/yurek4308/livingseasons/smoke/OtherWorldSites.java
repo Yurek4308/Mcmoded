@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.smoke;
 
+import io.github.yurek4308.livingseasons.FallingStarEntity;
 import io.github.yurek4308.livingseasons.NetherLife;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -7,11 +8,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChorusFlowerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Film sets in the Nether and the End. */
 final class OtherWorldSites {
 	static final BlockPos NETHER = new BlockPos(0, 64, 0);
+	static final BlockPos END = new BlockPos(0, 70, 600);
 	private static final int RADIUS = 40;
 	private static final int CEILING = 42;
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -72,6 +76,37 @@ final class OtherWorldSites {
 		ServerLevel level = server.getLevel(Level.NETHER);
 		for (int i = 0; i < 26000; i++) {
 			NetherLife.settle(level, NETHER.offset(level.getRandom().nextInt(71) - 35, 24, level.getRandom().nextInt(71) - 35), level.getRandom());
+		}
+	}
+
+	/** An island in the void with a grove of chorus trees. */
+	static void buildEnd(MinecraftServer server) {
+		ServerLevel level = server.getLevel(Level.END);
+		Site.command(server, "%s", "execute in minecraft:the_end run forceload add -48 552 48 648");
+		for (int x = -34; x <= 34; x++) {
+			for (int z = -34; z <= 34; z++) {
+				double away = Math.sqrt(x * x + z * z) + 2.5 * Math.sin(Math.atan2(z, x) * 5.0);
+				if (away < 33.0) {
+					int top = (int) Math.round(1.6 * Math.sin(x * 0.17) * Math.cos(z * 0.19));
+					for (int y = top - (int) ((33.0 - away) * 0.5) - 1; y <= top; y++) {
+						level.setBlock(END.offset(x, y, z), Blocks.END_STONE.defaultBlockState(), FLAGS);
+					}
+				}
+			}
+		}
+		int[][] trees = {{-9, 3}, {8, -2}, {-3, -12}, {14, 8}, {-17, -8}, {18, -12}, {-13, 13}};
+		for (int[] tree : trees) {
+			BlockPos pos = new BlockPos(END.getX() + tree[0], level.getHeight(Heightmap.Types.MOTION_BLOCKING, END.getX() + tree[0], END.getZ() + tree[1]), END.getZ() + tree[1]);
+			ChorusFlowerBlock.generatePlant(level, pos, level.getRandom(), 7);
+		}
+	}
+
+	static void scatterStars(MinecraftServer server) {
+		ServerLevel level = server.getLevel(Level.END);
+		for (int i = 0; i < 18; i++) {
+			int x = END.getX() + level.getRandom().nextInt(41) - 20;
+			int z = END.getZ() + level.getRandom().nextInt(36) - 18;
+			FallingStarEntity.strike(level, new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z), level.getRandom());
 		}
 	}
 }

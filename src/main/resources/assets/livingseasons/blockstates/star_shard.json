@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "livingseasons:block/star_shard"
+      },
+      {
+        "model": "livingseasons:block/star_shard",
+        "y": 90
+      }
+    ]
+  }
+}

@@ -38,6 +38,20 @@ final class WonderCommand {
 				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.ASH_STORM)));
 	}
 
+	/** /season end star_storm|stop */
+	static LiteralArgumentBuilder<CommandSourceStack> end() {
+		return Commands.literal("end").requires(source -> source.hasPermission(OPERATOR))
+				.then(Commands.literal("star_storm").executes(context -> {
+					ServerLevel end = context.getSource().getServer().getLevel(Level.END);
+					if (end == null || !EndTime.isHere(end)) {
+						return fail(context.getSource(), "end_off");
+					}
+					EndLife.startStorm(end);
+					return tell(context.getSource(), "star_storm");
+				}))
+				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.STAR_STORM)));
+	}
+
 	private static int eclipse(CommandSourceStack source) {
 		ServerLevel level = source.getServer().overworld();
 		if (!Eclipse.isDaytime(level)) {
