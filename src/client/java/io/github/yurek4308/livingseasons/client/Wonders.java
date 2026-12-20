@@ -7,6 +7,7 @@ import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.WonderBlocks;
 import io.github.yurek4308.livingseasons.WonderEntities;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -18,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
@@ -33,6 +35,9 @@ final class Wonders {
 		BlockRenderLayerMap.INSTANCE.putBlock(WonderBlocks.STAR_SHARD_BLOCK, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(WonderBlocks.STAR_LANTERN, RenderType.cutout());
 		EntityRendererRegistry.register(WonderEntities.FALLING_STAR, NoopRenderer::new);
+		EntityRendererRegistry.register(WonderEntities.BALL_LIGHTNING, NoopRenderer::new);
+		EntityRendererRegistry.register(WonderEntities.BOTTLED_LIGHTNING, ThrownItemRenderer::new);
+		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> BallView.follow(entity));
 		for (MoteParticle.Kind kind : MoteParticle.Kind.values()) {
 			ParticleFactoryRegistry.getInstance().register(switch (kind) {
 				case ASH -> WonderBlocks.ASH_PARTICLE;
@@ -61,6 +66,7 @@ final class Wonders {
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
 			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
 			EclipseSky.render(Minecraft.getInstance(), context.world(), new Matrix4f(context.projectionMatrix()).mul(context.positionMatrix()), partialTick);
+			BallView.render(Minecraft.getInstance(), context.world(), context.camera().getPosition(), partialTick);
 			EndSky.render(Minecraft.getInstance(), context.world(), context.camera().getPosition(), partialTick);
 			MeteorView.render(Minecraft.getInstance(), context.world(), context.camera().getPosition(), partialTick);
 		});

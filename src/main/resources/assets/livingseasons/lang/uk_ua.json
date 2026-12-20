@@ -408,6 +408,8 @@
   "livingseasons.setting.eclipses.about": "Часом опівдні місяць закриває сонце.",
   "livingseasons.setting.meteorites": "Метеорити",
   "livingseasons.setting.meteorites.about": "Вечорами з неба падає каміння — далеко від усього, що хтось збудував.",
+  "livingseasons.setting.ballLightning": "Кульова блискавка",
+  "livingseasons.setting.ballLightning.about": "Часом з'являється в сильну грозу. Нічого не ламає.",
   "livingseasons.setting.netherSeasons": "Пори року в Незері",
   "livingseasons.setting.netherSeasons.about": "Навесні спори, улітку велика спека, восени попіл, а взимку прохолодні дні.",
   "livingseasons.setting.ashStorms": "Попільні бурі",
@@ -479,5 +481,17 @@
   "livingseasons.instrument.star_storm.quiet": "Зорі стоять на місці",
   "livingseasons.instrument.star_storm.comes": "Іде зоряна буря",
   "livingseasons.instrument.star_storm.rages": "Зоряна буря",
-  "livingseasons.instrument.star_storm.ends": "Падають останні зорі"
+  "livingseasons.instrument.star_storm.ends": "Падають останні зорі",
+  "item.livingseasons.bottled_lightning": "Блискавка в пляшці",
+  "item.livingseasons.bottled_lightning.about": "Кинь — і вдарить блискавка. Боятися її слід лише чудовиськам.",
+  "entity.livingseasons.ball_lightning": "Кульова блискавка",
+  "entity.livingseasons.bottled_lightning": "Блискавка в пляшці",
+  "livingseasons.message.ball_lightning.near": "Десь поруч тріщить. Кульова блискавка! Не ворушись або неси скляну пляшку.",
+  "livingseasons.message.ball_lightning.wild": "Ай! Зачекай, поки вона притихне.",
+  "livingseasons.command.event.ball_lightning": "Тріщить десь зовсім поруч.",
+  "livingseasons.settings.wonder.eclipse": "Затемнення",
+  "livingseasons.settings.wonder.meteor": "Метеорит",
+  "livingseasons.settings.wonder.ball_lightning": "Куля-блискавка",
+  "livingseasons.settings.wonder.ash_storm": "Попільна буря",
+  "livingseasons.settings.wonder.star_storm": "Зоряна буря"
 }

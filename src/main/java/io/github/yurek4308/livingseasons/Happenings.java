@@ -40,6 +40,7 @@ public final class Happenings {
 		ServerLevel overworld = server.overworld();
 		Eclipse.tick(overworld, HappeningData.get(overworld));
 		Meteors.tick(overworld, HappeningData.get(overworld));
+		BallLightning.tick(overworld);
 		NetherLife.tick(server.getLevel(Level.NETHER));
 		EndLife.tick(server.getLevel(Level.END));
 	}

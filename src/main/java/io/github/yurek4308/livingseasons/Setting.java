@@ -77,6 +77,7 @@ public final class Setting {
 		toggle(Page.WONDERS, true, "eclipses");
 		toggle(Page.WONDERS, true, "eclipseMonsters");
 		toggle(Page.WONDERS, true, "meteorites");
+		toggle(Page.WONDERS, true, "ballLightning");
 		toggle(Page.WONDERS, true, "netherSeasons");
 		toggle(Page.WONDERS, true, "ashStorms");
 		toggle(Page.WONDERS, true, "endSeasons");

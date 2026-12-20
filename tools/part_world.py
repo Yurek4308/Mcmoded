@@ -27,6 +27,7 @@ def settings(k):
         "rareEvents": ("Rare Events", "Рідкісні події", "How often eclipses, meteorites and the like come. 1 is every few weeks of the game, 0 is never.", "Як часто бувають затемнення, метеорити й таке інше. 1 — раз на кілька ігрових тижнів, 0 — ніколи."),
         "eclipses": ("Solar Eclipses", "Сонячні затемнення", "Now and then the moon covers the sun at noon.", "Часом опівдні місяць закриває сонце."),
         "meteorites": ("Meteorites", "Метеорити", "Rocks fall from the evening sky, far from anything that somebody has built.", "Вечорами з неба падає каміння — далеко від усього, що хтось збудував."),
+        "ballLightning": ("Ball Lightning", "Кульова блискавка", "Strong thunderstorms bring one now and then. It breaks nothing.", "Часом з'являється в сильну грозу. Нічого не ламає."),
         "netherSeasons": ("Seasons of the Nether", "Пори року в Незері", "Spores in spring, great heat in summer, ash in autumn and cool days in winter.", "Навесні спори, улітку велика спека, восени попіл, а взимку прохолодні дні."),
         "ashStorms": ("Ash Storms", "Попільні бурі", "Thick ash flies through the Nether, most often in autumn.", "Незером летить густий попіл, найчастіше восени."),
         "endSeasons": ("Seasons of the End", "Пори року в Енді", "Chorus trees bloom in late spring. The rest of the year is quiet.", "Наприкінці весни цвітуть хорусові дерева. Решту року там тихо."),
@@ -333,6 +334,22 @@ def end(k):
         k.both("livingseasons.instrument.star_storm." + stage, en, uk)
 
 
+def ball(k):
+    k.pixels(["......kkkk......", "......kjjk......", ".......gg.......", "......gwwg......", ".....g....g.....", "....g..b...g....", "...g..bcb...g...", "..gw.bcwcbb..g..",
+              "..g.bcwwwcb..g..", "..g..bcwwwcb.g..", "..g.b.bcwcb..g..", "..g..b.bcb.b.g..", "...g....b.b.g...", "....g......g....", ".....gggggg.....", "................"],
+             {'k': 0x6B4A2E, 'j': 0xA47848, 'g': 0xC9D6E2, 'w': 0xFFFFFF, 'b': 0x6C7CF4, 'c': 0xB8C6FF}).save(k.TX + 'item/bottled_lightning.png')
+    k.item('bottled_lightning')
+    k.both("item.livingseasons.bottled_lightning", "Bottled Lightning", "Блискавка в пляшці")
+    k.both("item.livingseasons.bottled_lightning.about", "Throw it, and a bolt strikes. Only monsters need to fear it.", "Кинь — і вдарить блискавка. Боятися її слід лише чудовиськам.")
+    k.both("entity.livingseasons.ball_lightning", "Ball Lightning", "Кульова блискавка")
+    k.both("entity.livingseasons.bottled_lightning", "Bottled Lightning", "Блискавка в пляшці")
+    k.both("livingseasons.message.ball_lightning.near", "Something crackles nearby. Ball lightning! Keep still, or fetch a glass bottle.", "Десь поруч тріщить. Кульова блискавка! Не ворушись або неси скляну пляшку.")
+    k.both("livingseasons.message.ball_lightning.wild", "Ouch! Wait until it calms down.", "Ай! Зачекай, поки вона притихне.")
+    k.both("livingseasons.command.event.ball_lightning", "It crackles somewhere close by.", "Тріщить десь зовсім поруч.")
+    for name, en, uk in (("eclipse", "Eclipse", "Затемнення"), ("meteor", "Meteorite", "Метеорит"), ("ball_lightning", "Ball Lightning", "Куля-блискавка"), ("ash_storm", "Ash Storm", "Попільна буря"), ("star_storm", "Star Storm", "Зоряна буря")):
+        k.both("livingseasons.settings.wonder." + name, en, uk)
+
+
 def sheet(k, names, path):
     """All of the textures side by side, to look at them."""
     out = Image.new('RGB', (8 * 136, (len(names) + 7) // 8 * 136), (112, 130, 108))
@@ -350,4 +367,5 @@ def build(k):
     meteorite(k)
     nether(k)
     end(k)
-    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone', 'block/ash', 'item/ash', 'particle/ash_flake_0', 'particle/ember_0', 'particle/spore_0', 'particle/frost_0', 'particle/glitter_0', 'item/star_shard', 'block/star_shard', 'block/star_lantern', 'block/star_lantern_star', 'item/star_lantern', 'particle/chorus_petal_0'], '/tmp/world.png')
+    ball(k)
+    sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone', 'block/ash', 'item/ash', 'particle/ash_flake_0', 'particle/ember_0', 'particle/spore_0', 'particle/frost_0', 'particle/glitter_0', 'item/star_shard', 'block/star_shard', 'block/star_lantern', 'block/star_lantern_star', 'item/star_lantern', 'particle/chorus_petal_0', 'item/bottled_lightning'], '/tmp/world.png')

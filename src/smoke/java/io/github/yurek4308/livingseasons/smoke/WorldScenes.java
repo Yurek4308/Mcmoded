@@ -1,13 +1,17 @@
 package io.github.yurek4308.livingseasons.smoke;
 
+import io.github.yurek4308.livingseasons.BallLightning;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
 import io.github.yurek4308.livingseasons.Meteors;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.WonderBlocks;
+import io.github.yurek4308.livingseasons.WonderEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LanternBlock;
 
@@ -36,6 +40,8 @@ final class WorldScenes {
 				new Extra("53-meteor-2-crater-night", 130).at(-33, 7, -22, -130.0F, 30.0F).withShaders(),
 				new Extra("53-meteor-3-smoke", 300).at(24, 5, -22, 104.0F, -14.0F).start(stage -> stage.command("time set 3000")),
 				new Extra("53-meteor-4-crater-day", 40).at(-29, 6, -23, -135.0F, 33.0F),
+				ball("53-ball-1-room").at(-3, 1, 4, -122.0F, -4.0F).withShaders(),
+				ball("53-ball-2-window").at(5, 1, -5, 24.0F, 0.0F),
 				nether("52-nether-0-none", 130, 0.5F, 0L, 0L).start(stage -> {
 					OtherWorldSites.buildNether(stage.level().getServer());
 					SeasonConfig.get().netherSeasons = false;
@@ -87,6 +93,21 @@ final class WorldScenes {
 	/** Always the same place in the Nether, with a storm that began some ticks ago and lasts some more. */
 	private static Extra nether(String name, int ticks, float year, long began, long lasts) {
 		return new Extra(name, ticks).start(stage -> inNether(stage, year, began, lasts));
+	}
+
+	/** A ball of lightning in the house by the river, which stays where it is for the picture. */
+	private static Extra ball(String name) {
+		return new Extra(name, 70).start(stage -> {
+			stage.year(EARLY_SUMMER);
+			stage.command("time set 13200");
+			stage.command("season weather thunderstorm severe");
+			stage.level().getEntities(WonderEntities.BALL_LIGHTNING, each -> true).forEach(Entity::discard);
+			BallLightning.formAt(stage.level(), stage.at(1, 2, 2));
+		}).everyTick((client, step) -> {
+			MinecraftServer server = client.getSingleplayerServer();
+			server.execute(() -> server.overworld().getEntities(WonderEntities.BALL_LIGHTNING, each -> true)
+					.forEach(each -> each.setPos(Mth.floor(each.getX()) + 0.5, Mth.floor(each.getY()) + 0.3, Mth.floor(each.getZ()) + 0.5)));
+		});
 	}
 
 	private static void inEnd(Stage stage, float year, long storm, float pitch) {

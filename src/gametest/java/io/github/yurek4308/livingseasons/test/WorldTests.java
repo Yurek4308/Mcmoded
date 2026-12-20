@@ -1,6 +1,8 @@
 package io.github.yurek4308.livingseasons.test;
 
 import io.github.yurek4308.livingseasons.AshBlock;
+import io.github.yurek4308.livingseasons.BallLightning;
+import io.github.yurek4308.livingseasons.BallLightningEntity;
 import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Crater;
@@ -18,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -213,6 +217,46 @@ final class WorldTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, held);
 		held.use(level, player, InteractionHand.MAIN_HAND);
 		helper.assertTrue(player.hasEffect(MobEffects.SLOW_FALLING) && held.getCount() == 2, "a crushed shard should be gone and make light, but there are " + held.getCount());
+		player.discard();
+		SeasonTests.clear(helper, Blocks.STONE);
+	}
+
+	static void ballLightningIsTame(GameTestHelper helper, ServerLevel level) {
+		SeasonTests.clear(helper, Blocks.STONE);
+		for (int x = 0; x < 8; x++) {
+			for (int y = 2; y < 6; y++) {
+				helper.setBlock(new BlockPos(x, y, 4), x == 3 ? Blocks.GLASS : Blocks.OAK_PLANKS);
+			}
+		}
+		BallLightningEntity ball = BallLightning.formAt(level, helper.absolutePos(new BlockPos(5, 2, 2)));
+		for (int i = 0; i < 300 && ball.isAlive(); i++) {
+			ball.tick();
+			BlockState around = level.getBlockState(BlockPos.containing(ball.getX(), ball.getY() + 0.35, ball.getZ()));
+			helper.assertFalse(around.is(Blocks.OAK_PLANKS) || around.is(Blocks.STONE), "ball lightning should not go through walls");
+		}
+		ball.discard();
+
+		Creeper creeper = helper.spawnWithNoFreeWill(EntityType.CREEPER, new BlockPos(2, 2, 2));
+		float health = creeper.getHealth();
+		ball = BallLightning.formAt(level, creeper.blockPosition().above());
+		ball.burst(level);
+		helper.assertTrue(creeper.isPowered() && creeper.getHealth() == health, "ball lightning should charge a creeper");
+		creeper.discard();
+		for (int x = 0; x < 8; x++) {
+			for (int y = 2; y < 6; y++) {
+				SeasonTests.expect(helper, new BlockPos(x, y, 4), x == 3 ? Blocks.GLASS : Blocks.OAK_PLANKS);
+			}
+		}
+
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE, 2));
+		ball = BallLightning.formAt(level, helper.absolutePos(new BlockPos(5, 2, 2)));
+		ball.interact(player, InteractionHand.MAIN_HAND);
+		boolean caught = player.getInventory().contains(new ItemStack(WonderBlocks.BOTTLED_LIGHTNING));
+		helper.assertTrue(caught && !ball.isAlive() && player.getMainHandItem().getCount() == 1, "a calm ball should fit into one bottle");
+		ball.interact(player, InteractionHand.MAIN_HAND);
+		helper.assertTrue(player.getMainHandItem().getCount() == 1, "nobody should catch the same ball twice");
 		player.discard();
 		SeasonTests.clear(helper, Blocks.STONE);
 	}

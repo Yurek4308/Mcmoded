@@ -11,6 +11,13 @@ public final class WonderEntities {
 			EntityType.Builder.<FallingStarEntity>of(FallingStarEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune().noSave().noSummon()
 					.clientTrackingRange(12).updateInterval(20).build("livingseasons_falling_star"));
 
+	public static final EntityType<BallLightningEntity> BALL_LIGHTNING = Registry.register(BuiltInRegistries.ENTITY_TYPE, LivingSeasons.id("ball_lightning"),
+			EntityType.Builder.<BallLightningEntity>of(BallLightningEntity::new, MobCategory.MISC).sized(0.7F, 0.7F).fireImmune().noSave()
+					.clientTrackingRange(8).updateInterval(2).build("livingseasons_ball_lightning"));
+	public static final EntityType<BottledLightningEntity> BOTTLED_LIGHTNING = Registry.register(BuiltInRegistries.ENTITY_TYPE, LivingSeasons.id("bottled_lightning"),
+			EntityType.Builder.<BottledLightningEntity>of(BottledLightningEntity::new, MobCategory.MISC).sized(0.25F, 0.25F)
+					.clientTrackingRange(4).updateInterval(10).build("livingseasons_bottled_lightning"));
+
 	private WonderEntities() {
 	}
 

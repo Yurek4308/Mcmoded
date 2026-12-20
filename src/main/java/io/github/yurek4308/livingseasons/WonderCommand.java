@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,11 +17,12 @@ final class WonderCommand {
 	private WonderCommand() {
 	}
 
-	/** /season event eclipse|meteor|stop */
+	/** /season event eclipse|meteor|ball_lightning|stop */
 	static LiteralArgumentBuilder<CommandSourceStack> event() {
 		return Commands.literal("event").requires(source -> source.hasPermission(OPERATOR))
 				.then(Commands.literal("eclipse").executes(context -> eclipse(context.getSource())))
 				.then(Commands.literal("meteor").executes(context -> meteor(context.getSource())))
+				.then(Commands.literal("ball_lightning").executes(context -> ballLightning(context.getSource())))
 				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.ECLIPSE)));
 	}
 
@@ -70,6 +72,13 @@ final class WonderCommand {
 			return fail(source, "overworld");
 		}
 		return tell(source, Meteors.fall(witness.serverLevel(), witness) ? "meteor" : "meteor_burns");
+	}
+
+	private static int ballLightning(CommandSourceStack source) {
+		if (source.getLevel().dimension() != Level.OVERWORLD) {
+			return fail(source, "overworld");
+		}
+		return BallLightning.form(source.getLevel(), BlockPos.containing(source.getPosition())) == null ? fail(source, "nothing") : tell(source, "ball_lightning");
 	}
 
 	private static int stop(CommandSourceStack source, Happening happening) {

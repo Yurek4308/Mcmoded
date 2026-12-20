@@ -219,6 +219,12 @@ public final class SettingsScreen extends Screen {
 			shows.add(Button.builder(Component.translatable("livingseasons.sky." + show.id), button -> command("season sky " + show.id)));
 		}
 		buttons(92, shows, this::mayCommand);
+		heading("livingseasons.settings.tab.wonders");
+		List<Button.Builder> wonders = new ArrayList<>();
+		for (String wonder : new String[] {"event eclipse", "event meteor", "event ball_lightning", "nether ash_storm", "end star_storm"}) {
+			wonders.add(Button.builder(Component.translatable("livingseasons.settings.wonder." + wonder.substring(wonder.indexOf(' ') + 1)), button -> command("season " + wonder)));
+		}
+		buttons(92, wonders, this::mayCommand);
 		heading("livingseasons.settings.time");
 		List<Button.Builder> times = new ArrayList<>();
 		for (String time : new String[] {"day", "noon", "night", "midnight"}) {

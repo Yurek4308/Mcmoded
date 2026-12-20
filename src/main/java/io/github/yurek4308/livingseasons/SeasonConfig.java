@@ -72,6 +72,8 @@ public final class SeasonConfig {
 	public boolean eclipseMonsters = false;
 	/** Rocks fall from the evening sky, far from anything that somebody has built. */
 	public boolean meteorites = true;
+	/** Strong thunderstorms bring ball lightning now and then. */
+	public boolean ballLightning = true;
 	/** The Nether has seasons too: spores, great heat, ash and cool days. */
 	public boolean netherSeasons = true;
 	/** Storms of ash in the Nether, most of them in autumn. */

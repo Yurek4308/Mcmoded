@@ -57,6 +57,9 @@ public final class WonderBlocks {
 	/** A petal of a chorus tree. */
 	public static final SimpleParticleType CHORUS_PARTICLE = particle("chorus_petal");
 
+	/** Caught out of the air with a glass bottle. */
+	public static final Item BOTTLED_LIGHTNING = item("bottled_lightning", new BottledLightningItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
 	private WonderBlocks() {
 	}
 
@@ -82,6 +85,9 @@ public final class WonderBlocks {
 				entries.addAfter(Items.ANCIENT_DEBRIS, METEORITE_ITEM, METEORIC_ORE_ITEM, ASH_ITEM));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> entries.addAfter(Items.RAW_GOLD, METEORIC_IRON, STAR_SHARD));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(Items.SOUL_LANTERN, STAR_LANTERN_ITEM));
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> entries.accept(EMBER_STONE));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+			entries.accept(EMBER_STONE);
+			entries.accept(BOTTLED_LIGHTNING);
+		});
 	}
 }
