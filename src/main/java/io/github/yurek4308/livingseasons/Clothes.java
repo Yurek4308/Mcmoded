@@ -11,7 +11,7 @@ public enum Clothes {
 	BOOTS("felt_boots", 1.5F, 0x8C8479);
 
 	public final String id;
-	/** How much it keeps out the cold. One point stands for about three degrees. */
+	/** How much it keeps out the cold. One point stands for four degrees. */
 	public final float warmth;
 	/** The colour until somebody dyes it. */
 	public final int color;

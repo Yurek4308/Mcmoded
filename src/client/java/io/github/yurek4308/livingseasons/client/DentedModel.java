@@ -140,7 +140,7 @@ final class DentedModel extends WrappedModel {
 			if (deep <= 0) {
 				return UNTOUCHED;
 			}
-			float shade = 1.0F - 0.06F * deep;
+			float shade = 1.0F - 0.085F * deep;
 			shade -= (depth(x - 1, z) < deep ? 0.07F : 0.0F) + (depth(x, z - 1) < deep ? 0.05F : 0.0F) + (depth(x + 1, z) < deep ? 0.03F : 0.0F)
 					+ (depth(x, z + 1) < deep ? 0.03F : 0.0F);
 			return tint(shade);

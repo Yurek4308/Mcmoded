@@ -27,7 +27,7 @@ import java.util.UUID;
  */
 public final class Body {
 	/** Each point of warmth lets one stand this many degrees more. */
-	public static final float DEGREES_PER_WARMTH = 3.2F;
+	public static final float DEGREES_PER_WARMTH = 4.0F;
 	/** Somebody without any warm clothes is fine down to this temperature. */
 	private static final float BARE_COMFORT = -7.0F;
 	private static final float LEATHER_WARMTH = 1.0F;
@@ -147,7 +147,7 @@ public final class Body {
 		state.comfort = comfortOf(player, state.soaked);
 		float missing = state.comfort - state.felt;
 		float change = missing > 0.0F ? -missing / STAMINA * (float) SeasonConfig.get().coldStrength
-				: Math.min(0.09F, 0.01F - missing * 0.003F);
+				: Math.min(0.09F, 0.015F - missing * 0.003F);
 		state.heat = Mth.clamp(state.heat + change * seconds, 0.0F, 1.0F);
 	}
 

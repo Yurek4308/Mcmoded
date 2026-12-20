@@ -94,7 +94,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		Menus.register();
 		EntityModelLayerRegistry.registerModelLayer(ClothesModel.LAYER, ClothesModel::createLayer);
 		ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 && stack.getItem() instanceof ClothesItem item
-				? DyedItemColor.getOrDefault(stack, item.kind.color) : -1, SeasonItems.WARM_HAT, SeasonItems.SCARF, SeasonItems.MITTENS, SeasonItems.FELT_BOOTS);
+				? 0xFF000000 | DyedItemColor.getOrDefault(stack, item.kind.color) : -1, SeasonItems.WARM_HAT, SeasonItems.SCARF, SeasonItems.MITTENS, SeasonItems.FELT_BOOTS);
 		ClientPlayNetworking.registerGlobalReceiver(WardrobePayload.TYPE, (payload, context) -> context.client().execute(() -> Wardrobe.receive(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(BodyPayload.TYPE, (payload, context) -> context.client().execute(() -> BodyHud.receive(context.client(), payload)));
 		ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (payload, context) -> context.client().execute(() -> {

@@ -364,6 +364,9 @@ final class Footprints {
 		}
 		boolean mirrored = side < 0.0F && (foot == PrintArt.Foot.BARE || foot == PrintArt.Foot.BOOT || foot == PrintArt.Foot.SMOOTH);
 		if (spot.soft && SeasonConfig.get().footprintStyle == PRESSED) {
+			if (foot == PrintArt.Foot.DRAG && !(entity instanceof Zombie)) {
+				return spot.ground;
+			}
 			if (entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < PRESS_REACH * PRESS_REACH) {
 				Dents.press(level, foot, x, spot.y, z, turn, half, stretch, mirrored,
 						foot == PrintArt.Foot.DRAG || foot == PrintArt.Foot.BIRD || foot == PrintArt.Foot.DOT ? 1 : foot == PrintArt.Foot.ROUND && entity instanceof Player ? 3 : 2);

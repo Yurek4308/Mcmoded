@@ -76,7 +76,7 @@ final class PrintArt {
 		if (ground == Ground.DIRT || ground == Ground.WET) {
 			float amount = smooth(inside * 9.0F + 0.5F) * (depth(foot, x, y) < 0.78F ? 0.45F : 1.0F);
 			if (ground == Ground.WET) {
-				return WindowArt.argb(amount * (0.26F + 0.16F * patch), 0.04F, 0.06F, 0.09F);
+				return WindowArt.argb(amount * (0.42F + 0.16F * patch), 0.04F, 0.06F, 0.09F);
 			}
 			// Dirt comes off in crumbs, not evenly.
 			float crumbs = grain * 0.6F + patch * 0.7F > 0.42F ? 1.0F : 0.25F;
