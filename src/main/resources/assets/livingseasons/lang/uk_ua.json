@@ -404,6 +404,8 @@
   "livingseasons.subtitle.entity.splash.small": "Хлюпає вода",
   "livingseasons.subtitle.entity.splash.big": "Гучний сплеск",
   "livingseasons.subtitle.block.hammock.creak": "Рипить гамак",
+  "livingseasons.subtitle.entity.swim_ring.pop": "Лопається надувне коло",
+  "livingseasons.subtitle.entity.swim_ring.squeak": "Рипить надувне коло",
   "livingseasons.setting.splashes": "Сплески",
   "livingseasons.setting.splashes.about": "Стрибок у воду здіймає бризки. Присядь у польоті, і вийде «бомбочка»: хвиля гойдне човни й обіллє друзів.",
   "block.livingseasons.hammock": "Гамак",
@@ -422,5 +424,16 @@
   "item.livingseasons.swim_trunks": "Плавки",
   "item.livingseasons.swimsuit": "Смугастий купальник",
   "livingseasons.clothes.swim_trunks": "Пливеш швидше, краще остигаєш і миттю сохнеш.",
-  "livingseasons.clothes.swimsuit": "Пливеш швидше, краще остигаєш і миттю сохнеш."
+  "livingseasons.clothes.swimsuit": "Пливеш швидше, краще остигаєш і миттю сохнеш.",
+  "item.livingseasons.swim_ring": "Смугасте надувне коло",
+  "item.livingseasons.watermelon_swim_ring": "Надувне коло «Кавун»",
+  "item.livingseasons.doughnut_swim_ring": "Надувне коло «Пончик»",
+  "item.livingseasons.orange_swim_ring": "Надувне коло «Апельсин»",
+  "item.livingseasons.starfish_swim_ring": "Надувне коло «Морська зірка»",
+  "item.livingseasons.rubber_patch": "Гумова латка",
+  "entity.livingseasons.swim_ring": "Надувне коло",
+  "livingseasons.swim_ring.about": "Клади на воду й залазь. Стережися всього гострого!",
+  "livingseasons.message.plunge": "Бррр! Така купіль загартовує.",
+  "livingseasons.setting.dripping": "Краплі після купання",
+  "livingseasons.setting.dripping.about": "Хто вийшов із води, з того ще трохи капає."
 }

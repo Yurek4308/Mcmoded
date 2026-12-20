@@ -2,14 +2,18 @@ package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.Leisure;
+import io.github.yurek4308.livingseasons.LivingSeasons;
+import io.github.yurek4308.livingseasons.RingDesign;
 import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Splashes;
+import io.github.yurek4308.livingseasons.SwimRingEntity;
 import io.github.yurek4308.livingseasons.Wardrobe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -17,6 +21,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,6 +65,14 @@ final class LeisureScenes {
 		scenes.add(dressed("51-swim-trunks", SeasonItems.SWIM_TRUNKS, -1));
 		scenes.add(dressed("51-swimsuit", SeasonItems.SWIMSUIT, -1));
 		scenes.add(dressed("51-swim-trunks-dyed", SeasonItems.SWIM_TRUNKS, 0xF2B632));
+		scenes.add(riding("51-ring-side", 1, 100.0F, 24.0F).fromBehind().withShaders());
+		scenes.add(riding("51-ring-front", 2, 190.0F, 12.0F).posing());
+		scenes.add(riding("51-ring-first", 0, 190.0F, 38.0F));
+		scenes.add(new Extra("51-rings", 60).at(0, 3, -9, 180, 35).start(stage -> {
+			for (int i = 0; i < 5; i++) {
+				ring(stage, i, i - 2.0 + 0.5 * (i - 2), i % 2 == 0 ? -12.0 : -13.2);
+			}
+		}).withShaders());
 		return scenes;
 	}
 
@@ -79,11 +92,18 @@ final class LeisureScenes {
 	/** A real jump into the river, curled up like a cannonball. */
 	private static Extra jump(String name, int from, int ticks) {
 		return new Extra(name, ticks).at(0, from, -14, 200, 30).start(stage -> stage.player().setGameMode(GameType.SURVIVAL))
-				.everyTick((client, step) -> client.options.keyShift.setDown(true)).check(client -> client.options.keyShift.setDown(false));
+				.everyTick((client, step) -> {
+					client.options.keyShift.setDown(true);
+					ServerPlayer player = client.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+					LivingSeasons.LOGGER.info("SMOKE {} at step {}: height {}, fallen {}, in water {}, sneaking {}, particles {}", name, step,
+							String.format("%.2f", player.getY()), player.fallDistance, player.isInWater(), player.isShiftKeyDown(), client.particleEngine.countParticles());
+				}).check(client -> client.options.keyShift.setDown(false));
 	}
 
 	/** Four small trees in a row with three hammocks between them, and a short one between fences. */
 	private static void grove(Stage stage) {
+		// Spectators may not hang anything up.
+		stage.player().setGameMode(GameType.SURVIVAL);
 		for (int i = 0; i < 4; i++) {
 			BlockPos foot = stage.at(-14 + i * 4, 1, -5);
 			for (int y = 0; y < 5; y++) {
@@ -101,6 +121,7 @@ final class LeisureScenes {
 		stage.level().setBlockAndUpdate(stage.at(-8, 1, -8), Blocks.OAK_FENCE.defaultBlockState());
 		stage.level().setBlockAndUpdate(stage.at(-5, 1, -8), Blocks.OAK_FENCE.defaultBlockState());
 		hang(stage, stage.at(-8, 1, -8), 0xD86A9A);
+		stage.player().setGameMode(GameType.SPECTATOR);
 	}
 
 	private static void hang(Stage stage, BlockPos post, int color) {
@@ -135,6 +156,28 @@ final class LeisureScenes {
 				worn.set(DataComponents.DYED_COLOR, new DyedItemColor(color, true));
 			}
 			Wardrobe.wear(stage.player(), Clothes.UNDER, worn);
+		});
+	}
+
+	private static SwimRingEntity ring(Stage stage, int design, double x, double z) {
+		stage.level().getEntitiesOfClass(SwimRingEntity.class, new AABB(stage.at(0, 0, -14)).inflate(design == 0 ? 20.0 : 0.0)).forEach(Entity::discard);
+		SwimRingEntity ring = new SwimRingEntity(Leisure.SWIM_RING, stage.level());
+		ring.setDesign(RingDesign.values()[design]);
+		BlockPos river = stage.at(0, 0, 0);
+		ring.setPos(river.getX() + 0.5 + x, river.getY() + 0.8, river.getZ() + 0.5 + z);
+		ring.setYRot(190.0F);
+		stage.level().addFreshEntity(ring);
+		return ring;
+	}
+
+	/** The player floats on the river and looks this way. */
+	private static Extra riding(String name, int design, float yaw, float pitch) {
+		return new Extra(name, 60).start(stage -> {
+			stage.player().setGameMode(GameType.SURVIVAL);
+			Wardrobe.wear(stage.player(), Clothes.UNDER, new ItemStack(SeasonItems.SWIM_TRUNKS));
+			BlockPos river = stage.at(0, 0, -14);
+			stage.player().teleportTo(stage.level(), river.getX() + 0.5, river.getY() + 1.0, river.getZ() + 0.5, yaw, pitch);
+			stage.player().startRiding(ring(stage, design, 0.0, -14.0), true);
 		});
 	}
 }

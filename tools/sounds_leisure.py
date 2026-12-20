@@ -98,8 +98,40 @@ def hammock():
     return x
 
 
+def ring_pop():
+    """A bang, and then the air that rushes out through a flapping hole, lower and lower."""
+    x = np.zeros(int(1.25 * RATE))
+    t = time(0.25)
+    place(x, band(noise(0.25), 300, 9000) * np.exp(-t * 70), 0.0, 3.2)
+    place(x, np.sin(2 * np.pi * np.cumsum(190 * np.exp(-t * 18) + 60) / RATE) * np.exp(-t * 26), 0.0, 3.0)
+    t = time(1.1)
+    flutter = 1 + 0.16 * np.sin(2 * np.pi * 9 * t + rng.uniform(0, 6)) + 0.08 * np.sin(2 * np.pi * 23 * t)
+    phase = np.cumsum((430 * np.exp(-t * 1.5) + 70) * flutter) / RATE
+    buzz = np.tanh(3 * np.sin(2 * np.pi * phase)) * (0.65 + 0.35 * np.sin(2 * np.pi * 31 * t))
+    shape = np.clip(t / 0.04, 0, 1) * np.exp(-t * 1.6)
+    place(x, band(buzz, 220, 3200) * shape, 0.07, 0.75)
+    place(x, band(noise(1.1), 1800, 8000) * shape, 0.07, 0.35)
+    return x
+
+
+def ring_squeak():
+    """Wet rubber that sticks and slips: one or two short tones that bend upwards."""
+    x = np.zeros(int(0.5 * RATE))
+    low = rng.uniform(420, 560)
+    for at, length, gain in ((0.01, rng.uniform(0.09, 0.14), 1.0), (rng.uniform(0.16, 0.2), rng.uniform(0.06, 0.1), 0.6)):
+        t = time(length)
+        pitch = low * (1 + 0.55 * (t / length) ** 0.7) * (1 + 0.02 * np.sin(2 * np.pi * 70 * t))
+        tone = np.cumsum(pitch) / RATE
+        voice = np.sin(2 * np.pi * tone) + 0.55 * np.sin(4 * np.pi * tone) + 0.3 * np.sin(6 * np.pi * tone)
+        place(x, (voice + 0.25 * band(noise(length), 800, 5000)) * np.hanning(len(t)) ** 0.6, at, gain)
+    t = time(0.2)
+    place(x, np.sin(2 * np.pi * 95 * t) * np.exp(-t * 28), 0.0, 0.5)
+    return x
+
+
 # Every sound has a seed of its own, so that new ones do not change the others.
-MADE = {'entity/splash_small': (splash_small, 0.7), 'entity/splash_big': (splash_big, 0.9), 'block/hammock': (hammock, 0.6)}
+MADE = {'entity/splash_small': (splash_small, 0.7), 'entity/splash_big': (splash_big, 0.9), 'block/hammock': (hammock, 0.6),
+        'entity/ring_pop': (ring_pop, 0.85), 'entity/ring_squeak': (ring_squeak, 0.5)}
 for name, (make, loudest) in MADE.items():
     for i in range(3):
         rng = np.random.default_rng([ord(c) for c in name] + [i])

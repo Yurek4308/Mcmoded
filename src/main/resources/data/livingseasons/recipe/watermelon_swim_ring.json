@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RDR",
+    "R R",
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "item": "livingseasons:rubber_patch"
+    },
+    "D": {
+      "item": "minecraft:melon_slice"
+    }
+  },
+  "result": {
+    "id": "livingseasons:watermelon_swim_ring",
+    "count": 1
+  }
+}

@@ -4,9 +4,11 @@ import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.HammockSeat;
 import io.github.yurek4308.livingseasons.Leisure;
+import io.github.yurek4308.livingseasons.RingDesign;
 import io.github.yurek4308.livingseasons.SeasonData;
 import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Splashes;
+import io.github.yurek4308.livingseasons.SwimRingEntity;
 import io.github.yurek4308.livingseasons.Swimwear;
 import io.github.yurek4308.livingseasons.Wardrobe;
 import net.minecraft.core.BlockPos;
@@ -15,10 +17,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +51,68 @@ final class LeisureTests {
 		hammocksHangBetweenPosts(helper, level);
 		napsTakeTheHeatAway(helper, level);
 		swimwearHelpsInTheWater(helper, level);
+		ringsFloatAndBurst(helper, level);
+	}
+
+	/** Puts a ring on the pool with the item in the hand. */
+	private static SwimRingEntity ring(GameTestHelper helper, ServerLevel level, ServerPlayer player, Vec3 middle, Item item) {
+		player.setPos(middle.x, middle.y + 2.0, middle.z);
+		player.setXRot(90.0F);
+		ItemStack held = new ItemStack(item);
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		held.use(level, player, InteractionHand.MAIN_HAND);
+		helper.assertTrue(held.isEmpty(), "putting a ring on the water should use it up");
+		List<SwimRingEntity> found = level.getEntitiesOfClass(SwimRingEntity.class, AABB.ofSize(middle, 8.0, 4.0, 8.0));
+		helper.assertTrue(found.size() == 1 && found.get(0).design().item() == item, "there should be one ring on the water, not " + found);
+		return found.get(0);
+	}
+
+	private static void tick(Entity entity, int ticks) {
+		for (int i = 0; i < ticks && !entity.isRemoved(); i++) {
+			entity.setOldPosAndRot();
+			entity.tickCount++;
+			entity.tick();
+		}
+	}
+
+	private static void ringsFloatAndBurst(GameTestHelper helper, ServerLevel level) {
+		Vec3 middle = pool(helper);
+		dropped(helper, level);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		for (Item item : Leisure.SWIM_RINGS) {
+			SwimRingEntity ring = ring(helper, level, player, middle, item);
+			helper.assertTrue(ring.hurt(level.damageSources().playerAttack(player), 1.0F) && ring.isRemoved(), "a hit should pick a ring up");
+			ring.hurt(level.damageSources().playerAttack(player), 1.0F);
+			List<ItemStack> drops = dropped(helper, level);
+			helper.assertTrue(drops.size() == 1 && drops.get(0).is(item) && drops.get(0).getCount() == 1, "one ring should drop, not " + drops);
+		}
+		SwimRingEntity ring = ring(helper, level, player, middle, Leisure.SWIM_RINGS.get(1));
+		tick(ring, 100);
+		double surface = middle.y + 0.889;
+		helper.assertTrue(ring.getY() < surface && ring.getY() > surface - 0.3, "a ring should lie on the water at " + surface + " but is at " + ring.getY());
+		ring.setDeltaMovement(0.5, 0.0, 0.0);
+		tick(ring, 12);
+		helper.assertTrue(ring.getDeltaMovement().x < 0.0, "a ring should spring back from the shore, but moves by " + ring.getDeltaMovement().x);
+		tick(ring, 120);
+		helper.assertTrue(Math.abs(ring.getX() - middle.x) < 3.0, "a ring should not leave its pool");
+		ring.hurt(level.damageSources().drown(), 1.0F);
+		helper.assertTrue(ring.burstTicks() == 0, "water should not burst a ring");
+		helper.assertTrue(player.startRiding(ring), "a player should fit into a ring");
+		ring.positionRider(player);
+		helper.assertFalse(player.isEyeInFluid(FluidTags.WATER), "the head should stay above the water");
+		Arrow arrow = new Arrow(level, middle.x, middle.y + 2.0, middle.z, new ItemStack(Items.ARROW), null);
+		ring.hurt(level.damageSources().arrow(arrow, null), 2.0F);
+		helper.assertTrue(ring.burstTicks() > 0 && !player.isPassenger(), "an arrow should burst the ring and throw its rider off");
+		helper.assertFalse(ring.hurt(level.damageSources().playerAttack(player), 1.0F), "a burst ring should not be picked up");
+		tick(ring, SwimRingEntity.WHIZZING + 5);
+		List<ItemStack> drops = dropped(helper, level);
+		helper.assertTrue(ring.isRemoved() && (drops.isEmpty() || drops.size() == 1 && drops.get(0).is(Leisure.RUBBER_PATCH)), "only a patch may be left of a burst ring, not " + drops);
+		ItemStack rubber = new ItemStack(Leisure.RUBBER_PATCH);
+		ItemStack made = SeasonTests.craft(helper, level, CraftingInput.of(3, 3, List.of(rubber, new ItemStack(Items.MELON_SLICE), rubber, rubber, ItemStack.EMPTY, rubber, rubber, rubber, rubber)));
+		helper.assertTrue(made.is(RingDesign.WATERMELON.item()), "rubber and a melon slice should make a watermelon ring, not " + made);
+		level.getServer().getPlayerList().remove(player);
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
 	}
 
 	private static void swimwearHelpsInTheWater(GameTestHelper helper, ServerLevel level) {

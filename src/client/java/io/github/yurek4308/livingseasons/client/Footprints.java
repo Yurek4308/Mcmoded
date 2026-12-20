@@ -72,6 +72,8 @@ final class Footprints {
 	private static final double PRESS_REACH = 30.0;
 	/** From this many layers on snow counts as deep. */
 	private static final int DEEP = 4;
+	/** How much water sticks to somebody who comes out of it. After rain it is less than 1. */
+	private static final float BATHED = 1.7F;
 	/** Prints lie this high above the ground, so that they do not flicker. */
 	private static final double LIFT = 0.004;
 
@@ -164,6 +166,10 @@ final class Footprints {
 			WALKERS.put(entity.getId(), walker);
 		}
 		walker.seen = now;
+		if (entity.isInWater()) {
+			walker.carried = PrintArt.Ground.WET;
+			walker.carrying = BATHED;
+		}
 		double dx = entity.getX() - walker.x;
 		double dz = entity.getZ() - walker.z;
 		walker.x = entity.getX();
@@ -347,7 +353,7 @@ final class Footprints {
 				return null;
 			}
 			spot = floorAt(level, x, entity.getY(), z, walker.carried);
-			clear = walker.carrying;
+			clear = Math.min(1.0F, walker.carrying);
 			walker.carrying -= spot == null ? 0.02F : 0.085F;
 			if (spot == null) {
 				return null;

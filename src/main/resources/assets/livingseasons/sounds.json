@@ -419,5 +419,33 @@
         "name": "livingseasons:block/hammock_2"
       }
     ]
+  },
+  "entity.swim_ring.pop": {
+    "subtitle": "livingseasons.subtitle.entity.swim_ring.pop",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/ring_pop_0"
+      },
+      {
+        "name": "livingseasons:entity/ring_pop_1"
+      },
+      {
+        "name": "livingseasons:entity/ring_pop_2"
+      }
+    ]
+  },
+  "entity.swim_ring.squeak": {
+    "subtitle": "livingseasons.subtitle.entity.swim_ring.squeak",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/ring_squeak_0"
+      },
+      {
+        "name": "livingseasons:entity/ring_squeak_1"
+      },
+      {
+        "name": "livingseasons:entity/ring_squeak_2"
+      }
+    ]
   }
 }

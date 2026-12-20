@@ -404,6 +404,8 @@
   "livingseasons.subtitle.entity.splash.small": "Splash",
   "livingseasons.subtitle.entity.splash.big": "Big splash",
   "livingseasons.subtitle.block.hammock.creak": "Hammock creaks",
+  "livingseasons.subtitle.entity.swim_ring.pop": "Swim ring bursts",
+  "livingseasons.subtitle.entity.swim_ring.squeak": "Swim ring squeaks",
   "livingseasons.setting.splashes": "Splashes",
   "livingseasons.setting.splashes.about": "Jumping into water makes a splash. Sneak while falling for a cannonball that rocks boats and soaks friends.",
   "block.livingseasons.hammock": "Hammock",
@@ -422,5 +424,16 @@
   "item.livingseasons.swim_trunks": "Swimming Trunks",
   "item.livingseasons.swimsuit": "Striped Swimsuit",
   "livingseasons.clothes.swim_trunks": "Swim faster, cool down better, dry in no time.",
-  "livingseasons.clothes.swimsuit": "Swim faster, cool down better, dry in no time."
+  "livingseasons.clothes.swimsuit": "Swim faster, cool down better, dry in no time.",
+  "item.livingseasons.swim_ring": "Striped Swim Ring",
+  "item.livingseasons.watermelon_swim_ring": "Watermelon Swim Ring",
+  "item.livingseasons.doughnut_swim_ring": "Doughnut Swim Ring",
+  "item.livingseasons.orange_swim_ring": "Orange Swim Ring",
+  "item.livingseasons.starfish_swim_ring": "Starfish Swim Ring",
+  "item.livingseasons.rubber_patch": "Rubber Patch",
+  "entity.livingseasons.swim_ring": "Swim Ring",
+  "livingseasons.swim_ring.about": "Put it on the water and climb in. Keep away from anything sharp!",
+  "livingseasons.message.plunge": "Brrr! Such a bath hardens you.",
+  "livingseasons.setting.dripping": "Dripping after a Bath",
+  "livingseasons.setting.dripping.about": "Whoever comes out of the water drips for a while."
 }

@@ -72,6 +72,12 @@ def splashes(k):
             'Стрибок у воду здіймає бризки. Присядь у польоті, і вийде «бомбочка»: хвиля гойдне човни й обіллє друзів.')
 
 
+def bathing(k):
+    k.both('livingseasons.message.plunge', 'Brrr! Such a bath hardens you.', 'Бррр! Така купіль загартовує.')
+    setting(k, 'dripping', 'Dripping after a Bath', 'Краплі після купання',
+            'Whoever comes out of the water drips for a while.', 'Хто вийшов із води, з того ще трохи капає.')
+
+
 def layered(k, name):
     """The icon of something that can be dyed: grey below, and what keeps its colour above."""
     k.w(k.M + f'item/{name}.json', {'parent': 'minecraft:item/generated',
@@ -242,10 +248,111 @@ def swimwear(k):
     k.both('livingseasons.clothes.swimsuit', 'Swim faster, cool down better, dry in no time.', 'Пливеш швидше, краще остигаєш і миттю сохнеш.')
 
 
+RING = (64, 20)   # once around the ring, and once around the tube from its top outwards
+
+
+def ring_dot(design, x, over, r):
+    """The colour of a ring at a place: x runs around the ring, over around the tube, from 0 at the top to 90 outside, -90 inside and 180 below."""
+    inside = -100 < over < 100
+    if design == 'swim_ring':
+        red = x // 8 % 2
+        edge = x % 8 in (0, 7)
+        return (0xD8362E if not edge else 0xC22A26) if red else (0xF7F3EA if not edge else 0xE4DED0)
+    if design == 'watermelon_swim_ring':
+        if -110 < over < 30:
+            seed = x % 8 == 2 and 0 <= over < 18 or x % 8 == 6 and -36 < over <= -18
+            return 0x3A1A1C if seed else (0xEC4A50, 0xE23C44, 0xF05A5C)[(x * 5 + int(over) // 18 * 3) % 3]
+        if 30 <= over < 48:
+            return 0xF6B8A4
+        if 48 <= over < 66:
+            return 0xF0F4D2
+        band = (x + (1 if int(over) // 18 % 2 else 0)) % 8
+        return 0x2E7A34 if band < 3 else 0x3F9440 if band == 3 else 0x7CC257
+    if design == 'doughnut_swim_ring':
+        drip = 62 + 22 * math.sin(x * math.pi / 8) + 14 * math.sin(x * math.pi * 3 / 16 + 1)
+        if -95 < over < drip:
+            sprinkle = (x * 7 + int(over + 180) // 18 * 5) % 23
+            if sprinkle in (0, 11) and over < drip - 18:
+                return (0xFFE14D, 0x4FC3E8, 0xFFFFFF, 0x8BD450, 0xFF9F43)[(x + int(over + 180)) % 5]
+            return 0xD95F98 if over > drip - 19 else (0xF48CBA, 0xF07FB2)[(x + int(over) // 18) % 2]
+        return 0xF0CF92 if 98 < over < 118 else (0xD99A52, 0xCC8B44)[(x * 3 + int(over + 180) // 18) % 3 == 0]
+    if design == 'orange_swim_ring':
+        if -110 < over < 40:
+            if x % 8 == 0 or over >= 22:
+                return 0xFFE9BE
+            return (0xFFAB2E, 0xFF9C1F, 0xFFB84A)[(x * 3 + int(over + 180) // 18) % 3]
+        return 0xD9700F if (x * 5 + int(over + 180) // 18 * 7) % 11 == 0 else 0xF08A1C
+    # A starfish on every side of a sea with white waves.
+    row, column = round(over / 18), x % 16 - 8
+    star = {-2: (0,), -1: (0,), 0: (-2, -1, 0, 1, 2), 1: (-1, 0, 1), 2: (-1, 1), 3: (-2, 2)}
+    if column in star.get(row, ()):
+        return 0xFFB13D if (column, row) != (0, 0) else 0xFF8A2E
+    if inside and row == 4 + (1 if x % 8 in (2, 3, 4, 5) else 0) or row == -4:
+        return 0xF2FBFF
+    return 0x1F9FC4 if row > 4 or row < -4 else (0x35C3D8, 0x2EB7CF)[(x + row) % 2]
+
+
+def rings(k):
+    english = {'swim_ring': ('Striped Swim Ring', 'Смугасте надувне коло', 'minecraft:red_dye'), 'watermelon_swim_ring': ('Watermelon Swim Ring', 'Надувне коло «Кавун»', 'minecraft:melon_slice'),
+               'doughnut_swim_ring': ('Doughnut Swim Ring', 'Надувне коло «Пончик»', 'minecraft:pink_dye'), 'orange_swim_ring': ('Orange Swim Ring', 'Надувне коло «Апельсин»', 'minecraft:orange_dye'),
+               'starfish_swim_ring': ('Starfish Swim Ring', 'Надувне коло «Морська зірка»', 'minecraft:blue_dye')}
+    wide, high = RING
+    for design, (name, ukrainian, dye) in english.items():
+        r = random.Random(5)
+        im = Image.new('RGBA', RING)
+        colour = {}
+        for y in range(high):
+            over = (y + 0.5) * 360 / high
+            over = over - 360 if over > 180 else over
+            for x in range(wide):
+                c = ring_dot(design, x, over, r)
+                c = [c >> 16 & 255, c >> 8 & 255, c & 255]
+                # Wet rubber shines where the tube looks at the sky, and is darker below.
+                shine = 1.0 - 0.22 * max(0.0, (abs(over) - 90) / 90)
+                c = [min(255, round(v * shine)) for v in c]
+                if 8 < over < 28 and x % 16 in (1, 2, 3, 4, 6):
+                    c = [v + (255 - v) // 2 for v in c]
+                colour[x, y] = tuple(c)
+                im.putpixel((x, y), tuple(c) + (255,))
+        im.save(k.TX + f'entity/{design}.png')
+        # The icon shows the same ring from above.
+        icon = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, (y - 7.5) * 1.08
+                far = math.hypot(dx, dy)
+                if not 2.6 < far < 8.1:
+                    continue
+                over = (far - 5.35) / 2.8 * 88
+                row = int((over % 360) / 360 * high) % high
+                c = colour[int((math.atan2(dy, dx) / math.tau % 1) * wide) % wide, row]
+                rim = far > 7.1 or far < 3.4
+                light = 0.5 if rim else 1.0 + 0.1 * (-dx - dy) / 8
+                icon.putpixel((x, y), tuple(min(255, round(v * light)) for v in c) + (255,))
+        icon.save(k.TX + f'item/{design}.png')
+        k.w(k.M + f'item/{design}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'livingseasons:item/{design}'}})
+        k.recipe(design, ['RDR', 'R R', 'RRR'], {'R': 'livingseasons:rubber_patch', 'D': dye}, 'livingseasons:rubber_patch')
+        k.both('item.livingseasons.' + design, name, ukrainian)
+    k.pixels(['................', '................', '...eeeeeeeeee...', '..eahaaaaaabbe..', '..ehasasasabbe..', '..eaaaaaaaabbe..', '..easbbbbbascce.', '..eaabbbbbaabce.',
+              '..easbbbbbascce.', '..eaabbbbbaabce.', '..easbbbbbascce.', '..eaaaaaaaabbce.', '..ebasasasabcde.', '...ebbbbbccdde..', '....eeeeeeeee...', '................'],
+             dict(e=0x241C20, a=0x6A5A60, b=0x5A4B52, c=0x4A3D44, d=0x3C3138, h=0x9C8C92, s=0xD8C8A8)).save(k.TX + 'item/rubber_patch.png')
+    k.item('rubber_patch')
+    k.w(k.D + 'recipe/rubber_patch.json', {'type': 'minecraft:smelting', 'category': 'misc', 'ingredient': {'item': 'minecraft:dried_kelp'},
+                                          'result': {'id': 'livingseasons:rubber_patch'}, 'experience': 0.1, 'cookingtime': 200})
+    k.unlock('rubber_patch', 'minecraft:dried_kelp')
+    k.both('item.livingseasons.rubber_patch', 'Rubber Patch', 'Гумова латка')
+    k.both('entity.livingseasons.swim_ring', 'Swim Ring', 'Надувне коло')
+    k.both('livingseasons.swim_ring.about', 'Put it on the water and climb in. Keep away from anything sharp!', 'Клади на воду й залазь. Стережися всього гострого!')
+
+
 def build(k):
     sounds(k, {'entity.splash.small': ('entity/splash_small', 3, 'Splash', 'Хлюпає вода'),
                'entity.splash.big': ('entity/splash_big', 3, 'Big splash', 'Гучний сплеск'),
-               'block.hammock.creak': ('block/hammock', 3, 'Hammock creaks', 'Рипить гамак')})
+               'block.hammock.creak': ('block/hammock', 3, 'Hammock creaks', 'Рипить гамак'),
+               'entity.swim_ring.pop': ('entity/ring_pop', 3, 'Swim ring bursts', 'Лопається надувне коло'),
+               'entity.swim_ring.squeak': ('entity/ring_squeak', 3, 'Swim ring squeaks', 'Рипить надувне коло')})
     splashes(k)
     hammock(k)
     swimwear(k)
+    rings(k)
+    bathing(k)

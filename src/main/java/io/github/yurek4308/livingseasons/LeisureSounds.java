@@ -12,6 +12,9 @@ public final class LeisureSounds {
 
 	/** Ropes that take a weight. */
 	public static final SoundEvent HAMMOCK = register("block.hammock.creak");
+	public static final SoundEvent RING_POP = register("entity.swim_ring.pop");
+	/** Wet rubber that rubs against something. */
+	public static final SoundEvent RING_SQUEAK = register("entity.swim_ring.squeak");
 
 	private LeisureSounds() {
 	}

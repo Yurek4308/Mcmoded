@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -74,6 +75,10 @@ public final class Body {
 	public static final float HARDY = 6.0F;
 	private static final float GETTING_USED = 2400.0F;
 	private static final float FORGETTING = 14400.0F;
+	/** Bathing below this temperature hardens by this much, once in a minute. */
+	private static final float ICY = 6.0F;
+	private static final float PLUNGE = 0.04F;
+	private static final long PLUNGE_PAUSE = 1200L;
 	/** The air of the nether is hot but dry, so it takes longer to heat up. */
 	private static final float NETHER_PACE = 0.7F;
 	/** What {@link SeasonConfig#thirst} means. */
@@ -107,6 +112,8 @@ public final class Body {
 		float hardyCold;
 		float hardyHeat;
 		boolean below;
+		/** When the next jump into cold water counts again. */
+		long plunged;
 		BodyPayload told;
 	}
 
@@ -214,6 +221,26 @@ public final class Body {
 		state.soaked = Math.min(1.0F, state.soaked + share);
 		state.swelter = Math.max(0.0F, state.swelter - 0.25F * share);
 		tell(player, state, true);
+	}
+
+	/** A jump into ice-cold water hardens at once, but only once in a while. */
+	static void plunge(ServerPlayer player) {
+		State state = of(player);
+		long now = player.level().getGameTime();
+		if (!SeasonConfig.get().hardening || state.plunged > now || player.level().dimension() != Level.OVERWORLD
+				|| Climate.temperature(player.level(), player.blockPosition()) > ICY) {
+			return;
+		}
+		state.plunged = now + PLUNGE_PAUSE;
+		state.hardyCold = Math.min(1.0F, state.hardyCold + PLUNGE);
+		remember(player, state);
+		tell(player, state, true);
+		player.displayClientMessage(Component.translatable("livingseasons.message.plunge"), true);
+	}
+
+	/** How used to the frost somebody is, from 0 to 1. */
+	public static float hardiness(ServerPlayer player) {
+		return of(player).hardyCold;
 	}
 
 	static boolean isThirsty(ServerPlayer player) {

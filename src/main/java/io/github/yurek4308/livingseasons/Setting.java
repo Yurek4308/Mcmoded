@@ -59,6 +59,7 @@ public final class Setting {
 		toggle(Page.BODY, false, "dressedVillagers");
 		toggle(Page.BODY, false, "snowOnBodies");
 		toggle(Page.BODY, false, "breath");
+		toggle(Page.BODY, false, "dripping");
 		choice(Page.LOOKS, false, "textureDetail", 0, 16, 32, 64);
 		toggle(Page.LOOKS, false, "bushyLeaves");
 		toggle(Page.LOOKS, false, "weatherClouds");

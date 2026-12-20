@@ -123,6 +123,8 @@ public final class SeasonConfig {
 	public double stepVolume = 1.0;
 	/** Splashes of everybody who falls into water. A cannonball pushes boats and swimmers away. */
 	public boolean splashes = true;
+	/** Whoever comes out of the water drips for a while. */
+	public boolean dripping = true;
 	/** A nap in a hammock by day moves time on to the late afternoon. */
 	public boolean hammockNaps = true;
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */

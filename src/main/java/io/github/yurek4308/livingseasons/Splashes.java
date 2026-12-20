@@ -72,6 +72,9 @@ public final class Splashes {
 		}
 		boolean cannonball = entity instanceof Player && entity.isShiftKeyDown();
 		splash(level, entity, new Vec3(entity.getX(), surface, entity.getZ()), sizeOf(entity.fallDistance, weight, cannonball), cannonball);
+		if (entity instanceof ServerPlayer player) {
+			Body.plunge(player);
+		}
 	}
 
 	static float sizeOf(float fall, float weight, boolean cannonball) {
@@ -92,7 +95,7 @@ public final class Splashes {
 		if (entity instanceof ItemEntity item) {
 			return item.getItem().getItem() instanceof BlockItem ? ITEM_WEIGHT : 0.0F;
 		}
-		if (!(entity instanceof LivingEntity || entity instanceof VehicleEntity || entity instanceof SledEntity || entity instanceof FallingBlockEntity
+		if (!(entity instanceof LivingEntity || entity instanceof VehicleEntity || entity instanceof SledEntity || entity instanceof SwimRingEntity || entity instanceof FallingBlockEntity
 				|| entity instanceof PrimedTnt)) {
 			return 0.0F;
 		}

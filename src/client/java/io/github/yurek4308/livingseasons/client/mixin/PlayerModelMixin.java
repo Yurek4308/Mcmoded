@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Arms and legs of players who lie in a hammock or jump like a cannonball. */
+/** Arms and legs of players who lie in a hammock, sit in a swim ring or jump like a cannonball. */
 @Mixin(PlayerModel.class)
 abstract class PlayerModelMixin {
 	@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))

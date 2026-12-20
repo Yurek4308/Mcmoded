@@ -6,6 +6,7 @@ import io.github.yurek4308.livingseasons.HammockBlock;
 import io.github.yurek4308.livingseasons.HammockBlockEntity;
 import io.github.yurek4308.livingseasons.HammockShape;
 import io.github.yurek4308.livingseasons.Naps;
+import io.github.yurek4308.livingseasons.SwimRingEntity;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
@@ -16,12 +17,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** How players lie in a hammock, and how they curl up for a jump into the water. */
+/** How players lie in a hammock and in a swim ring, and how they curl up for a jump into the water. */
 public final class BodyPoses {
 	/** Height of the hip of a standing player, in blocks. */
 	private static final float HIP = 0.704F;
 	/** The game moves sleepers this much further than from their feet to their eyes. */
 	private static final float BED_SHIFT = 0.1F;
+	private static final float LEANING = 0.48F;
 	/** Blocks per tick from which on somebody who falls and sneaks curls up. */
 	private static final double CURLING = 0.36;
 
@@ -61,11 +63,25 @@ public final class BodyPoses {
 		return true;
 	}
 
+	/** Somebody in a swim ring leans back, which lifts the legs over the ring. */
+	public static boolean lean(AbstractClientPlayer player, PoseStack poses, float bodyYaw) {
+		if (!(player.getVehicle() instanceof SwimRingEntity)) {
+			return false;
+		}
+		poses.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+		poses.translate(0.0F, HIP, 0.0F);
+		poses.mulPose(Axis.XP.rotation(LEANING));
+		poses.translate(0.0F, -HIP, 0.0F);
+		return true;
+	}
+
 	/** Places arms, legs and head after the game has done so. */
 	public static void pose(PlayerModel<?> model, AbstractClientPlayer player, float headYaw, float headPitch) {
 		HammockShape shape = shapeBelow(player);
 		if (shape != null) {
 			rest(model, shape, headYaw, headPitch, player.isSleeping());
+		} else if (player.getVehicle() instanceof SwimRingEntity) {
+			lounge(model, player);
 		} else if (isCurledUp(player)) {
 			curl(model);
 		} else {
@@ -107,6 +123,22 @@ public final class BodyPoses {
 		float side = Mth.cos(pitch) * Mth.sin(yaw);
 		model.head.xRot = Mth.clamp((float) Math.asin(Mth.clamp(feet, -1.0F, 1.0F)), -0.25F, 0.75F);
 		model.head.yRot = Mth.clamp((float) Mth.atan2(side, Math.max(0.35F, front)), -1.1F, 1.1F);
+	}
+
+	/** Arms over the ring, legs apart and the head up. */
+	private static void lounge(PlayerModel<?> model, AbstractClientPlayer player) {
+		float sway = 0.06F * Mth.sin(player.tickCount * 0.09F);
+		model.rightArm.xRot = -0.25F;
+		model.leftArm.xRot = -0.25F;
+		model.rightArm.yRot = 0.0F;
+		model.leftArm.yRot = 0.0F;
+		model.rightArm.zRot = 0.85F + sway;
+		model.leftArm.zRot = -0.85F + sway;
+		model.rightLeg.xRot = -1.5F + sway;
+		model.leftLeg.xRot = -1.5F - sway;
+		model.rightLeg.yRot = 0.3F;
+		model.leftLeg.yRot = -0.3F;
+		model.head.xRot += LEANING * 0.8F * Mth.cos(model.head.yRot);
 	}
 
 	/** Knees to the chest and arms around them. */
