@@ -8,6 +8,7 @@
     "CloudReachMixin",
     "ContainerScreenAccessor",
     "FogRendererMixin",
+    "GuiGraphicsMixin",
     "LevelMixin",
     "PlayerRendererMixin"
   ],

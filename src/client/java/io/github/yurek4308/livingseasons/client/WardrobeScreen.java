@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.Level;
 
 /** Four places for clothes, with a mirror and what they are good for. */
 final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
@@ -54,7 +55,9 @@ final class WardrobeScreen extends AbstractContainerScreen<WardrobeMenu> {
 				felt < coldest ? 0xFF2F6FC0 : felt > hottest ? 0xFFC0402F : TEXT, false);
 		if (felt > 18) {
 			boolean sunny = body.sun() > 0.15F;
-			graphics.drawString(font, Component.translatable(sunny ? "livingseasons.wardrobe.sun" : "livingseasons.wardrobe.shade"), x, 66, sunny ? 0xFFB07010 : FAINT, false);
+			boolean below = minecraft.player.level().dimension() == Level.NETHER;
+			graphics.drawString(font, Component.translatable(below ? "livingseasons.wardrobe.nether" : sunny ? "livingseasons.wardrobe.sun" : "livingseasons.wardrobe.shade"),
+					x, 66, below ? 0xFFC0402F : sunny ? 0xFFB07010 : FAINT, false);
 		}
 		int soaked = Math.round(body.soaked() * 100.0F);
 		graphics.drawString(font, soaked < 5 ? Component.translatable("livingseasons.wardrobe.dry")

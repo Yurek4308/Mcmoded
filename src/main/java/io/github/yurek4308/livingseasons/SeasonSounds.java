@@ -13,6 +13,7 @@ public final class SeasonSounds {
 	public static final SoundEvent HAIL = register("weather.hail");
 	public static final SoundEvent SANDSTORM = register("weather.sandstorm");
 	public static final SoundEvent CICADAS = register("ambient.cicadas");
+	public static final SoundEvent CRICKETS = register("ambient.crickets");
 	public static final SoundEvent AURORA = register("ambient.aurora");
 	// Loops that come from a place.
 	public static final SoundEvent TORNADO = register("weather.tornado", 160.0F);
@@ -38,6 +39,8 @@ public final class SeasonSounds {
 	public static final SoundEvent ICE_CRACK = register("block.river_ice.crack", 24.0F);
 	public static final SoundEvent ICE_BREAK = register("block.river_ice.break", 24.0F);
 	public static final SoundEvent LEAVES = register("block.leaf_pile.rustle");
+	/** One cricket somewhere in the grass. */
+	public static final SoundEvent CRICKET = register("ambient.cricket");
 	public static final SoundEvent HEARTBEAT = register("player.heartbeat");
 
 	private SeasonSounds() {

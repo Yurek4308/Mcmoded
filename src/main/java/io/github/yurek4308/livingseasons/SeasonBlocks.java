@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -58,6 +59,16 @@ public final class SeasonBlocks {
 	public static final Item SNOWDROP_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("snowdrop"),
 			new BlockItem(SNOWDROP, new Item.Properties()));
 
+	/** Icicles under eaves. They can be hung up again, or eaten. */
+	public static final Block ICICLE = register("icicle", new IcicleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.ICE)
+			.strength(0.2F).sound(SoundType.GLASS).noOcclusion().noCollission().forceSolidOff().friction(0.98F).pushReaction(PushReaction.DESTROY)));
+	public static final Item ICICLE_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("icicle"), new BlockItem(ICICLE,
+			new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationModifier(0.0F).alwaysEdible().build())));
+	public static final Block FIREFLY_JAR = register("firefly_jar", new FireflyJarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+			.strength(0.3F).sound(SoundType.GLASS).lightLevel(state -> 10).noOcclusion().pushReaction(PushReaction.DESTROY)));
+	public static final Item FIREFLY_JAR_ITEM = Registry.register(BuiltInRegistries.ITEM, LivingSeasons.id("firefly_jar"),
+			new BlockItem(FIREFLY_JAR, new Item.Properties()));
+
 	/** Poplar fluff in early summer. */
 	public static final SimpleParticleType FLUFF_PARTICLE = particle("fluff");
 	/** Gossamer on still days in early autumn. */
@@ -66,6 +77,11 @@ public final class SeasonBlocks {
 	/** Warm breath in cold air, and steam above anything hot. */
 	public static final SimpleParticleType BREATH_PARTICLE = particle("breath");
 	public static final SimpleParticleType SAND_PARTICLE = particle("sand");
+	public static final SimpleParticleType FIREFLY_PARTICLE = particle("firefly");
+	/** One that cannot leave its jar. */
+	public static final SimpleParticleType JAR_FIREFLY_PARTICLE = particle("jar_firefly");
+	public static final SimpleParticleType BUTTERFLY_PARTICLE = particle("butterfly");
+	public static final SimpleParticleType MOTH_PARTICLE = particle("moth");
 
 	/** A tumbling autumn leaf. */
 	public static final SimpleParticleType LEAF_PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
@@ -98,9 +114,10 @@ public final class SeasonBlocks {
 		CompostingChanceRegistry.INSTANCE.add(LEAF_PILE_ITEM, 0.3F);
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS)
 				.register(entries -> {
-					entries.addAfter(Items.SNOW, LEAF_PILE_ITEM);
+					entries.addAfter(Items.SNOW, ICICLE_ITEM, LEAF_PILE_ITEM);
 					entries.addAfter(Items.LILY_OF_THE_VALLEY, SNOWDROP_ITEM);
 				});
 		CompostingChanceRegistry.INSTANCE.add(SNOWDROP_ITEM, 0.65F);
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(Items.SOUL_LANTERN, FIREFLY_JAR_ITEM));
 	}
 }

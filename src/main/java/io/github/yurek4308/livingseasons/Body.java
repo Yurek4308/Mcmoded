@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +49,9 @@ public final class Body {
 	private static final float ARMOR_WARMTH = 1.5F;
 	private static final float TEA_WARMTH = 2.5F;
 	private static final float TEA_COOLNESS = 4.0F;
+	private static final float FIREPROOF = 40.0F;
+	/** Down there one sweats less than the thermometer says. */
+	private static final float NETHER_THIRST = 0.6F;
 	/** Degrees too cold or too hot, times seconds, until somebody is frozen through or has a heatstroke. */
 	private static final float STAMINA = 1100.0F;
 	private static final float HEAT_STAMINA = 1500.0F;
@@ -160,6 +164,13 @@ public final class Body {
 
 	/** Called for everything that a player has finished drinking or eating. */
 	public static void swallow(ServerPlayer player, ItemStack stack) {
+		if (stack.is(SeasonTags.COLD_FOOD)) {
+			State state = of(player);
+			state.swelter = Math.max(0.0F, state.swelter - 0.12F);
+			state.heat = Math.max(0.0F, state.heat - 0.05F);
+		} else if (stack.is(SeasonTags.DRINKS)) {
+			cool(player, 0.06F);
+		}
 		drink(player, waterIn(stack));
 	}
 
@@ -170,6 +181,14 @@ public final class Body {
 			remember(player, state);
 			tell(player, state, true);
 		}
+	}
+
+	/** Water over the head, as from a splash bottle. The wet clothes go on cooling for a while. */
+	public static void soak(ServerPlayer player, float share) {
+		State state = of(player);
+		state.soaked = Math.min(1.0F, state.soaked + share);
+		state.swelter = Math.max(0.0F, state.swelter - 0.25F * share);
+		tell(player, state, true);
 	}
 
 	static boolean isThirsty(ServerPlayer player) {
@@ -189,9 +208,16 @@ public final class Body {
 			warmth += worn.getItem() instanceof ClothesItem item ? item.warmth : 0.0F;
 		}
 		for (ItemStack armor : entity.getArmorSlots()) {
-			warmth += armor.is(SeasonTags.WARM_ARMOR) ? ARMOR_WARMTH : armor.is(ItemTags.FREEZE_IMMUNE_WEARABLES) ? LEATHER_WARMTH : 0.0F;
+			warmth += warmthOf(armor);
 		}
 		return warmth;
+	}
+
+	/** How warm a piece of armour is. Leather warms by itself, and any armour does with wool or fur inside. */
+	public static float warmthOf(ItemStack armor) {
+		Lining lining = Lining.in(armor);
+		return (armor.is(SeasonTags.WARM_ARMOR) ? ARMOR_WARMTH : armor.is(ItemTags.FREEZE_IMMUNE_WEARABLES) ? LEATHER_WARMTH : 0.0F)
+				+ (lining == null ? 0.0F : lining.kind().warmth);
 	}
 
 	/** The lowest temperature somebody can stand for as long as they like, in degrees Celsius. */
@@ -207,9 +233,11 @@ public final class Body {
 			airy += worn.getItem() instanceof ClothesItem item ? item.airy : 0.0F;
 		}
 		for (ItemStack armor : entity.getArmorSlots()) {
-			airy -= armor.isEmpty() ? 0.0F : armor.is(SeasonTags.WARM_ARMOR) ? 1.5F : 0.75F;
+			airy -= armor.isEmpty() ? 0.0F : armor.is(SeasonTags.HEATPROOF_ARMOR) ? -0.5F : armor.is(SeasonTags.WARM_ARMOR) ? 1.5F : 0.75F;
+			Lining lining = Lining.in(armor);
+			airy += lining == null ? 0.0F : lining.kind().airy;
 		}
-		return BARE_HEAT + airy + 8.0F * soaked + (entity.hasEffect(SeasonItems.REFRESHED) ? TEA_COOLNESS : 0.0F)
+		return BARE_HEAT + airy + 8.0F * soaked + (entity.hasEffect(MobEffects.FIRE_RESISTANCE) ? FIREPROOF : 0.0F) + (entity.hasEffect(SeasonItems.REFRESHED) ? TEA_COOLNESS : 0.0F)
 				- (entity.hasEffect(SeasonItems.WARMED) ? TEA_COOLNESS : 0.0F);
 	}
 
@@ -266,7 +294,7 @@ public final class Body {
 		float seconds = INTERVAL / 20.0F;
 		Level level = player.level();
 		BlockPos pos = BlockPos.containing(player.getEyePosition());
-		if (player.isInWater()) {
+		if (player.isInWater() || level.getBlockState(player.blockPosition()).is(Blocks.WATER_CAULDRON)) {
 			state.soaked = Math.min(1.0F, state.soaked + seconds * 0.3F);
 		} else if (level.isRainingAt(pos) && level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.RAIN) {
 			state.soaked = Math.min(1.0F, state.soaked + seconds / 80.0F);
@@ -276,7 +304,8 @@ public final class Body {
 		}
 		boolean here = level.dimension() == Level.OVERWORLD;
 		state.sun = here ? sunOn(player) : 0.0F;
-		state.felt = here ? feltBy(player) : level.dimension() == Level.NETHER ? SWEATING : 20.0F;
+		boolean below = level.dimension() == Level.NETHER;
+		state.felt = here || below && SeasonConfig.get().netherHeat ? feltBy(player) : below ? SWEATING : 20.0F;
 		state.comfort = comfortOf(player, state.soaked);
 		state.hottest = hottestOf(player, state.soaked);
 	}
@@ -305,7 +334,7 @@ public final class Body {
 			perSecond = -1.0F / 240.0F;
 		}
 		if (perSecond > 0.0F) {
-			perSecond *= (player.isSprinting() ? 1.7F : 1.0F) * (player.hasEffect(SeasonItems.REFRESHED) ? 0.5F : 1.0F);
+			perSecond *= (player.isSprinting() ? 1.7F : 1.0F) * (player.level().dimension() == Level.NETHER ? NETHER_THIRST : 1.0F) * (player.hasEffect(SeasonItems.REFRESHED) ? 0.5F : 1.0F);
 		}
 		return Mth.clamp(state.water - perSecond * INTERVAL / 20.0F, 0.0F, 1.0F);
 	}

@@ -15,6 +15,7 @@ import io.github.yurek4308.livingseasons.Wardrobe;
 import io.github.yurek4308.livingseasons.WardrobePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -30,6 +31,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -81,9 +83,17 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 				case SAND -> SeasonBlocks.SAND_PARTICLE;
 			}, sprites -> new FloatingParticle.Provider(sprites, kind));
 		}
+		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.FIREFLY_PARTICLE, sprites -> new FireflyParticle.Provider(sprites, false));
+		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.JAR_FIREFLY_PARTICLE, sprites -> new FireflyParticle.Provider(sprites, true));
+		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.BUTTERFLY_PARTICLE, sprites -> new ButterflyParticle.Provider(sprites, false));
+		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.MOTH_PARTICLE, sprites -> new ButterflyParticle.Provider(sprites, true));
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.SNOWDROP, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.ICICLE, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.FIREFLY_JAR, RenderType.cutout());
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ArmorTips.add(stack, lines));
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			ClothesLayer.bake(context.getModelSet());
+			LiningLayer.bake(context.getModelSet());
 			addLayers(renderer, helper);
 		});
 		ModelLoadingPlugin.register(SeasonModels::load);
@@ -93,6 +103,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		InstrumentHud.register();
 		Menus.register();
 		EntityModelLayerRegistry.registerModelLayer(ClothesModel.LAYER, ClothesModel::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(LiningLayer.LAYER, LiningLayer::createLayer);
 		EntityModelLayerRegistry.registerModelLayer(LightClothesModel.LAYER, LightClothesModel::createLayer);
 		ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 && stack.getItem() instanceof ClothesItem item
 				? 0xFF000000 | DyedItemColor.getOrDefault(stack, item.color) : -1, SeasonItems.allClothes());
@@ -150,6 +161,9 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private static void addLayers(LivingEntityRenderer<?, ?> renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
 		helper.register(new SnowCover.Layer(renderer));
+		if (renderer.getModel() instanceof HumanoidModel) {
+			helper.register(new LiningLayer(renderer));
+		}
 		RenderLayer clothes = ClothesLayer.layerFor(renderer);
 		if (clothes != null) {
 			helper.register(clothes);

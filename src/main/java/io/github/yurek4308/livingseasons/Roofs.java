@@ -49,6 +49,7 @@ public final class Roofs {
 	private static int slide(ServerLevel level, BlockPos start, Direction up) {
 		// Find the ridge, then sweep everything down from there.
 		BlockPos pos = start;
+		BlockPos edge = start;
 		for (int i = 0; i < LONGEST_SLOPE && carries(level, pos.relative(up).above(), up); i++) {
 			pos = pos.relative(up).above();
 		}
@@ -59,6 +60,7 @@ public final class Roofs {
 			level.removeBlock(pos, false);
 			changes++;
 			spray(level, pos, 4);
+			edge = pos;
 			pos = pos.relative(up.getOpposite()).below();
 		}
 		// Past the eaves it lands in a heap about three blocks wide.
@@ -72,6 +74,8 @@ public final class Roofs {
 			}
 			pos = pos.relative(up.getOpposite());
 		}
+		// The slide takes the icicles below the edge with it.
+		Icicles.shake(level, edge.below(2), 1);
 		level.playSound(null, start, SeasonSounds.ROOF_SLIDE, SoundSource.WEATHER, 1.0F,
 				0.9F + level.getRandom().nextFloat() * 0.2F);
 		return changes;

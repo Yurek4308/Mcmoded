@@ -8,7 +8,9 @@ import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Clothes;
 import io.github.yurek4308.livingseasons.Floods;
 import io.github.yurek4308.livingseasons.HailstonesBlock;
+import io.github.yurek4308.livingseasons.IcicleBlock;
 import io.github.yurek4308.livingseasons.LeafKind;
+import io.github.yurek4308.livingseasons.Lining;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.Mud;
 import io.github.yurek4308.livingseasons.Paintings;
@@ -48,10 +50,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -63,6 +72,9 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.StairsShape;
+import net.minecraft.world.phys.AABB;
+
+import java.util.List;
 
 /** One test, because every test in the world shares the same season. */
 public final class SeasonTests implements FabricGameTest {
@@ -134,6 +146,8 @@ public final class SeasonTests implements FabricGameTest {
 		seasonsHaveParts(helper, level);
 		warmClothesKeepOutTheCold(helper, level);
 		lightClothesAndDrinksHelpInTheHeat(helper, level);
+		armourCanBeLined(helper, level);
+		iciclesGrowAndFall(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
@@ -749,6 +763,85 @@ public final class SeasonTests implements FabricGameTest {
 			helper.assertTrue(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).containsKey(LivingSeasons.id(type)), "no damage type " + type);
 		}
 		level.getServer().getPlayerList().remove(player);
+	}
+
+	private static ItemStack craft(GameTestHelper helper, ServerLevel level, CraftingInput grid) {
+		return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).map(found -> found.value().assemble(grid, level.registryAccess())).orElse(ItemStack.EMPTY);
+	}
+
+	private static void armourCanBeLined(GameTestHelper helper, ServerLevel level) {
+		ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+		chest.setDamageValue(17);
+		ItemStack wool = new ItemStack(Items.RED_WOOL);
+		ItemStack none = ItemStack.EMPTY;
+		ItemStack lined = craft(helper, level, CraftingInput.of(3, 2, List.of(wool, chest, wool, wool, none, wool)));
+		helper.assertTrue(lined.is(Items.IRON_CHESTPLATE) && Lining.in(lined) != null && Lining.in(lined).kind() == Lining.Kind.WOOL && lined.getDamageValue() == 17,
+				"wool should line an iron chestplate, found " + lined);
+		helper.assertTrue(Body.warmthOf(lined) > Body.warmthOf(chest), "the lining should warm");
+		helper.assertTrue(craft(helper, level, CraftingInput.of(3, 1, List.of(wool, chest, wool))).isEmpty(), "two pieces of wool should not be enough");
+		CraftingInput open = CraftingInput.of(2, 1, List.of(lined, new ItemStack(Items.SHEARS)));
+		RecipeHolder<CraftingRecipe> taking = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, open, level).orElseThrow();
+		helper.assertTrue(Lining.in(taking.value().assemble(open, level.registryAccess())) == null, "shears should take the lining out");
+		helper.assertTrue(taking.value().getRemainingItems(open).get(0).is(Items.RED_WOOL) && taking.value().getRemainingItems(open).get(0).getCount() == 4,
+				"the wool should come back");
+		ItemStack hide = new ItemStack(Items.RABBIT_HIDE);
+		ItemStack cap = craft(helper, level, CraftingInput.of(2, 2, List.of(new ItemStack(Items.LEATHER_HELMET), hide, hide, none)));
+		helper.assertTrue(Lining.in(cap) != null && Math.abs(Body.warmthOf(cap) - 2.5F) < 0.01F, "a leather cap with fur should be warm, found " + cap);
+		helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id("leather_boots_with_ice")).isPresent(), "the recipe book should show linings");
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		float plain = Body.hottestOf(player, 0.0F);
+		ItemStack ice = new ItemStack(Items.PACKED_ICE);
+		player.setItemSlot(EquipmentSlot.FEET, craft(helper, level, CraftingInput.of(3, 1, List.of(ice, new ItemStack(Items.IRON_BOOTS), ice))));
+		helper.assertTrue(Body.hottestOf(player, 0.0F) > plain + 2.0F, "ice in the boots should help in the heat");
+		level.getServer().getPlayerList().remove(player);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		clear(helper, Blocks.STONE);
+		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
+		float warm = Climate.feltTemperature(level, here);
+		helper.setBlock(new BlockPos(4, 2, 3), Blocks.BLUE_ICE);
+		helper.assertTrue(warm <= 21.0F || Climate.feltTemperature(level, here) < warm - 0.5F, "ice nearby should cool in summer, but it stays at " + warm);
+	}
+
+	private static void iciclesGrowAndFall(GameTestHelper helper, ServerLevel level) {
+		LivingSeasons.changeYear(level.getServer(), WINTER);
+		clear(helper, Blocks.STONE);
+		for (int x = 0; x < 8; x++) {
+			helper.setBlock(new BlockPos(x, 6, 3), Blocks.OAK_PLANKS);
+		}
+		int hanging = 0;
+		int longest = 0;
+		for (int x = 0; x < 8; x++) {
+			BlockPos column = helper.absolutePos(new BlockPos(x, 6, 3));
+			for (int i = 0; i < 80; i++) {
+				SeasonTicker.tickColumn(level, column.getX(), column.getZ(), level.getRandom(), true);
+			}
+			BlockState state = helper.getBlockState(new BlockPos(x, 5, 3));
+			hanging += state.is(SeasonBlocks.ICICLE) ? 1 : 0;
+			longest = Math.max(longest, state.is(SeasonBlocks.ICICLE) ? state.getValue(IcicleBlock.LENGTH) : 0);
+		}
+		helper.assertTrue(hanging >= 2 && longest >= 2, "icicles should grow under an eave, found " + hanging + " of length " + longest);
+		Zombie below = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+		float health = below.getHealth();
+		BlockPos place = new BlockPos(3, 5, 3);
+		helper.setBlock(place, SeasonBlocks.ICICLE.defaultBlockState().setValue(IcicleBlock.LENGTH, IcicleBlock.LONG));
+		helper.getBlockState(place).tick(level, helper.absolutePos(place), level.getRandom());
+		expect(helper, place, Blocks.AIR);
+		List<FallingBlockEntity> falling = level.getEntitiesOfClass(FallingBlockEntity.class, new AABB(helper.absolutePos(place)).inflate(2.0));
+		helper.assertTrue(!falling.isEmpty(), "a loose icicle should fall");
+		for (int i = 0; i < 60; i++) {
+			falling.stream().filter(Entity::isAlive).forEach(Entity::tick);
+		}
+		helper.assertTrue(below.getHealth() < health - 2.0F, "a falling icicle should hurt, but the zombie has " + below.getHealth() + " of " + health);
+		below.discard();
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		for (int x = 0; x < 8; x++) {
+			BlockPos column = helper.absolutePos(new BlockPos(x, 6, 3));
+			for (int i = 0; i < 80; i++) {
+				SeasonTicker.tickColumn(level, column.getX(), column.getZ(), level.getRandom(), true);
+			}
+			expect(helper, new BlockPos(x, 5, 3), Blocks.AIR);
+			helper.setBlock(new BlockPos(x, 6, 3), Blocks.AIR);
+		}
 	}
 
 	private static void settingsTravel(GameTestHelper helper, ServerLevel level) {

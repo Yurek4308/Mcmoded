@@ -1,0 +1,127 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "icicle": "livingseasons:block/icicle",
+    "particle": "livingseasons:block/icicle"
+  },
+  "elements": [
+    {
+      "from": [
+        6.75,
+        8.0,
+        6.75
+      ],
+      "to": [
+        9.25,
+        16.0,
+        9.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#icicle",
+          "uv": [
+            11,
+            0.0,
+            13.5,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#icicle",
+          "uv": [
+            11,
+            0.0,
+            13.5,
+            8.0
+          ]
+        },
+        "east": {
+          "texture": "#icicle",
+          "uv": [
+            11,
+            0.0,
+            13.5,
+            8.0
+          ]
+        },
+        "west": {
+          "texture": "#icicle",
+          "uv": [
+            11,
+            0.0,
+            13.5,
+            8.0
+          ]
+        },
+        "down": {
+          "texture": "#icicle",
+          "uv": [
+            11,
+            14,
+            13.5,
+            16.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.0,
+        0,
+        7.0
+      ],
+      "to": [
+        9.0,
+        8.0,
+        9.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#icicle",
+          "uv": [
+            2,
+            8.0,
+            4.0,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#icicle",
+          "uv": [
+            2,
+            8.0,
+            4.0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#icicle",
+          "uv": [
+            2,
+            8.0,
+            4.0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#icicle",
+          "uv": [
+            2,
+            8.0,
+            4.0,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#icicle",
+          "uv": [
+            2,
+            14,
+            4.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

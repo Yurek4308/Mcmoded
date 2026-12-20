@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.BaseTorchBlock;
@@ -38,6 +40,12 @@ public final class Climate {
 	static final float MELTING = 4.0F;
 	/** How much warmer it feels at noon in the sun than in the shade. */
 	public static final float SUN_DEGREES = 5.0F;
+	/** Nobody needs ice below this temperature. */
+	private static final float WARM = 20.0F;
+	/** Lava is everywhere down there, so it does not make it much hotter. */
+	private static final float MOST_NETHER_HEAT = 8.0F;
+	private static final int CHILL_REACH = 4;
+	private static final int CHILL_REACH_UP = 3;
 	private static final int REACH = 5;
 	private static final int REACH_UP = 3;
 	private static final int MELT_RADIUS = 8;
@@ -59,7 +67,7 @@ public final class Climate {
 		if (state.is(SeasonTags.HEAT_MEDIUM) || block instanceof AbstractFurnaceBlock || block instanceof MagmaBlock) {
 			return 10.0F;
 		}
-		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock
+		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && block != SeasonBlocks.FIREFLY_JAR
 				|| block instanceof BaseTorchBlock && !(block instanceof RedstoneTorchBlock)) {
 			return 8.0F;
 		}
@@ -86,6 +94,29 @@ public final class Climate {
 		return warmest;
 	}
 
+	private static float netherTemperature(Holder<Biome> biome) {
+		return biome.is(Biomes.BASALT_DELTAS) ? 47.0F : biome.is(Biomes.WARPED_FOREST) ? 37.0F : biome.is(Biomes.SOUL_SAND_VALLEY) ? 36.0F : 43.0F;
+	}
+
+	/** How much cold a block gives off right next to it. */
+	private static float coldOf(BlockState state) {
+		return state.is(Blocks.BLUE_ICE) ? 17.0F : state.is(Blocks.PACKED_ICE) ? 13.0F : state.is(SeasonTags.COLD) ? 10.0F
+				: state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(SeasonBlocks.RIVER_ICE) ? 7.0F : state.is(SeasonBlocks.ICICLE) ? 4.0F : 0.0F;
+	}
+
+	/** How much ice nearby takes away from the heat, in degrees. */
+	private static float chill(Level level, BlockPos pos) {
+		float most = 0.0F;
+		for (BlockPos near : BlockPos.betweenClosed(pos.offset(-CHILL_REACH, -CHILL_REACH_UP, -CHILL_REACH), pos.offset(CHILL_REACH, CHILL_REACH_UP, CHILL_REACH))) {
+			BlockState state = level.getBlockState(near);
+			float cold = state.isAir() ? 0.0F : coldOf(state);
+			if (cold > most) {
+				most = Math.max(most, cold - 2.2F * (float) Math.sqrt(near.distSqr(pos)));
+			}
+		}
+		return most;
+	}
+
 	/** Snow on packed ice, blue ice and the like does not melt by itself. */
 	static boolean isChilled(BlockState ground) {
 		return ground.is(SeasonTags.COLD) || ground.is(Blocks.PACKED_ICE) || ground.is(Blocks.BLUE_ICE);
@@ -99,7 +130,7 @@ public final class Climate {
 	public static float temperature(Level level, BlockPos pos) {
 		float heat = Math.max(0.0F, warmth(level, pos) - 2.0F) * 2.5F;
 		if (level.dimension() == Level.NETHER) {
-			return 48.0F + heat;
+			return netherTemperature(level.getBiome(pos)) + Math.min(heat, MOST_NETHER_HEAT);
 		}
 		if (level.dimension() == Level.END) {
 			return -18.0F + heat;
@@ -154,7 +185,7 @@ public final class Climate {
 		return freezing ? Math.min(temperature, -0.5F) : Math.max(temperature, 1.0F);
 	}
 
-	/** How cold the wind makes it feel out in the open. */
+	/** How cold the wind makes it feel out in the open, and how much ice cools in the heat. */
 	public static float feltTemperature(Level level, BlockPos pos) {
 		return feltTemperature(level, pos, 1.0F);
 	}
@@ -162,6 +193,9 @@ public final class Climate {
 	/** @param exposed how much of the wind gets through the clothes */
 	static float feltTemperature(Level level, BlockPos pos, float exposed) {
 		float temperature = temperature(level, pos);
+		if (temperature > WARM) {
+			return Math.max(WARM, temperature - chill(level, pos));
+		}
 		if (level.dimension() != Level.OVERWORLD || !isOutside(level, pos) || temperature > 12.0F) {
 			return temperature;
 		}

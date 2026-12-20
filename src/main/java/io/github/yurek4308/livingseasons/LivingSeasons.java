@@ -59,6 +59,7 @@ public final class LivingSeasons implements ModInitializer {
 		WardrobeMenu.init();
 		Wardrobe.init();
 		Body.init();
+		Lining.init();
 		SeasonChunks.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CanvasPayload.TYPE, CanvasPayload.CODEC);
@@ -68,6 +69,8 @@ public final class LivingSeasons implements ModInitializer {
 		PayloadTypeRegistry.playS2C().register(BodyPayload.TYPE, BodyPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(DrinkPayload.TYPE, DrinkPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(DrinkPayload.TYPE, (sip, context) -> Drinking.sip(context.player()));
+		PayloadTypeRegistry.playC2S().register(CatchPayload.TYPE, CatchPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(CatchPayload.TYPE, (caught, context) -> Fireflies.catchOne(context.player()));
 		PayloadTypeRegistry.playS2C().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WardrobeRequest.TYPE, (request, context) -> WardrobeMenu.open(context.player()));
@@ -172,7 +175,7 @@ public final class LivingSeasons implements ModInitializer {
 		BlockPos pos = hit.getBlockPos();
 		if (!player.isSpectator() && player.mayBuild()
 				&& player.getItemInHand(hand).getItem() instanceof BlockItem item
-				&& (item.getBlock() instanceof BaseTorchBlock || item.getBlock() instanceof LanternBlock
+				&& (item.getBlock() instanceof BaseTorchBlock || item.getBlock() instanceof LanternBlock && item.getBlock() != SeasonBlocks.FIREFLY_JAR
 						|| item.getBlock() instanceof CampfireBlock)
 				&& level.getBlockState(pos).getBlock() instanceof SnowLayerBlock) {
 			level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());

@@ -41,6 +41,7 @@ public final class ClientWeather {
 		BodyHud.reset();
 		Breath.reset();
 		PhaseDetails.reset();
+		SummerLife.reset();
 		Clouds.reset();
 		sandiness = 0.0F;
 		SkyRenderer.reset();
@@ -132,6 +133,7 @@ public final class ClientWeather {
 		}
 		if (here) {
 			PhaseDetails.tick(level, eye);
+			SummerLife.tick(client, level, eye);
 			Breath.tick(client, level, eye);
 		}
 		float year = SeasonClock.year();

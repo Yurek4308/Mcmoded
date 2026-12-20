@@ -48,6 +48,10 @@ public final class SeasonConfig {
 	public boolean wind = true;
 	/** A snowball or an explosion can bring down a snowy slope. */
 	public boolean avalanches = true;
+	/** Icicles grow under eaves in winter. When it thaws they drip and fall. */
+	public boolean icicles = true;
+	/** Falling icicles hurt. */
+	public boolean iciclesHurt = true;
 	/** River ice breaks under sprinting players. */
 	public boolean thinIce = true;
 	/** Rivers rise in spring and flood low fields. */
@@ -80,10 +84,16 @@ public final class SeasonConfig {
 	public boolean snowOnBodies = true;
 	/** Breath in the cold, steam and smoke from anything hot. */
 	public boolean breath = true;
+	/** Fireflies on summer nights, butterflies by day, moths around lights, and the sound of crickets. */
+	public boolean fireflies = true;
+	public boolean butterflies = true;
+	public boolean crickets = true;
 	/** How hard the frost is on players. 2 freezes them twice as fast. */
 	public double coldStrength = 1.0;
 	/** The blazing sun gives a heatstroke to players who stay in it too long. */
 	public boolean overheatingPlayers = true;
+	/** The nether is hot too. */
+	public boolean netherHeat = true;
 	/** How hard the heat is on players. 2 is twice as hard. */
 	public double heatStrength = 1.0;
 	/** 0 for no thirst, 1 for thirst in the heat only, 2 for thirst all year. Another mod with thirst of its own goes first. */

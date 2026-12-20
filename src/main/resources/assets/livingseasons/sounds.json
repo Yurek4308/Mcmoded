@@ -70,6 +70,31 @@
       }
     ]
   },
+  "ambient.crickets": {
+    "subtitle": "livingseasons.subtitle.ambient.crickets",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/crickets"
+      }
+    ]
+  },
+  "ambient.cricket": {
+    "subtitle": "livingseasons.subtitle.ambient.cricket",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/cricket_0"
+      },
+      {
+        "name": "livingseasons:ambient/cricket_1"
+      },
+      {
+        "name": "livingseasons:ambient/cricket_2"
+      },
+      {
+        "name": "livingseasons:ambient/cricket_3"
+      }
+    ]
+  },
   "ambient.aurora": {
     "subtitle": "livingseasons.subtitle.ambient.aurora",
     "sounds": [

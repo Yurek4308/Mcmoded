@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "livingseasons:block/firefly_jar"
+    },
+    "hanging=true": {
+      "model": "livingseasons:block/hanging_firefly_jar"
+    }
+  }
+}

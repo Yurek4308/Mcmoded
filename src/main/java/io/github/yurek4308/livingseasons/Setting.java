@@ -34,6 +34,8 @@ public final class Setting {
 		toggle(Page.SNOW, true, "wind");
 		toggle(Page.SNOW, true, "snowPaths");
 		toggle(Page.SNOW, true, "thinIce");
+		toggle(Page.SNOW, true, "icicles");
+		toggle(Page.SNOW, true, "iciclesHurt");
 		toggle(Page.DISASTERS, true, "avalanches");
 		toggle(Page.DISASTERS, true, "floods");
 		toggle(Page.DISASTERS, true, "tornadoes");
@@ -45,6 +47,7 @@ public final class Setting {
 		toggle(Page.BODY, true, "freezingPlayers");
 		number(Page.BODY, true, "coldStrength", 0.25, 3, 0.25);
 		toggle(Page.BODY, true, "overheatingPlayers");
+		toggle(Page.BODY, true, "netherHeat");
 		number(Page.BODY, true, "heatStrength", 0.25, 3, 0.25);
 		choice(Page.BODY, true, "thirst", 0, 1, 2);
 		toggle(Page.BODY, true, "animalsSeekShade");
@@ -55,6 +58,8 @@ public final class Setting {
 		toggle(Page.BODY, false, "breath");
 		toggle(Page.LOOKS, false, "bushyLeaves");
 		toggle(Page.LOOKS, false, "weatherClouds");
+		toggle(Page.LOOKS, false, "fireflies");
+		toggle(Page.LOOKS, false, "butterflies");
 		toggle(Page.LOOKS, false, "footprints");
 		choice(Page.LOOKS, false, "footprintStyle", 0, 1);
 		toggle(Page.LOOKS, false, "bareFeet");
@@ -63,6 +68,7 @@ public final class Setting {
 		choice(Page.WINDOWS, false, "windowDetail", 0, 16, 32, 64, 128);
 		toggle(Page.WINDOWS, true, "drawing");
 		toggle(Page.SOUNDS, false, "weatherSounds");
+		toggle(Page.SOUNDS, false, "crickets");
 		number(Page.SOUNDS, false, "weatherVolume", 0, 2, 0.1);
 		number(Page.SOUNDS, false, "stepVolume", 0, 2, 0.1);
 	}

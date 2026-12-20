@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.mixin;
 
 import io.github.yurek4308.livingseasons.Avalanche;
+import io.github.yurek4308.livingseasons.Icicles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Explosion;
@@ -31,6 +32,7 @@ abstract class ExplosionMixin {
 	private void livingseasons$knockSnowLoose(boolean spawnParticles, CallbackInfo ci) {
 		if (level instanceof ServerLevel server) {
 			Avalanche.trigger(server, BlockPos.containing(x, y, z));
+			Icicles.shakeByBlast(server, BlockPos.containing(x, y, z));
 		}
 	}
 }

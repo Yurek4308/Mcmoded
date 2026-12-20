@@ -21,6 +21,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 import java.util.Arrays;
 
@@ -78,7 +79,7 @@ final class BodyHud {
 		if (news.heat() < SHIVERING && before.heat() >= SHIVERING) {
 			advise(client, 0, "livingseasons.message.freezing");
 		} else if (news.swelter() > EXHAUSTED && before.swelter() <= EXHAUSTED) {
-			advise(client, 1, "livingseasons.message.overheating");
+			advise(client, 1, client.level.dimension() == Level.NETHER ? "livingseasons.message.nether" : "livingseasons.message.overheating");
 		} else if (news.water() < PARCHED && before.water() >= PARCHED) {
 			advise(client, 2, "livingseasons.message.thirsty");
 		}

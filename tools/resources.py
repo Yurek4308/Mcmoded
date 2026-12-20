@@ -15,7 +15,7 @@ snowy=[{"id":"livingseasons:"+p,"required":False} for p in ["snowy_"+p for p in 
 tag=lambda v:{"replace":False,"values":v}
 T='data/minecraft/tags/block/'
 w(T+'snow.json',tag(snowy)); w(T+'mineable/shovel.json',tag(snowy+['livingseasons:roof_snow','livingseasons:scorched_earth']))
-w(T+'ice.json',tag(["livingseasons:river_ice"])); w(T+'mineable/pickaxe.json',tag(["livingseasons:river_ice"]))
+w(T+'ice.json',tag(["livingseasons:river_ice"])); w(T+'mineable/pickaxe.json',tag(["livingseasons:river_ice","livingseasons:icicle","livingseasons:firefly_jar"]))
 w(T+'snow_layer_cannot_survive_on.json',tag(["livingseasons:river_ice"]))
 en={"spring":"Spring","summer":"Summer","autumn":"Autumn","winter":"Winter"}
 uk={"spring":"Весна","summer":"Літо","autumn":"Осінь","winter":"Зима"}
@@ -115,6 +115,7 @@ wx(UK,("слабко","помірно","сильно","жахливо"),dict(cle
  dict(north="північ",south="південь",east="схід",west="захід"),{"livingseasons.command.weather":"Погода: %s. Вітер на %s, %s%%. Лишилося приблизно %s хв.","livingseasons.command.weather_off":"Сезонну погоду вимкнено в config/livingseasons.json.","livingseasons.message.warning":"Увага, погода: %s","death.attack.livingseasons.hail":"%1$s гине під градом","death.attack.livingseasons.hail.player":"%1$s гине під градом у бою з %2$s"})
 w(A+'particles/hailstone.json',{"textures":["livingseasons:hailstone_0","livingseasons:hailstone_1"]})
 w(D+'damage_type/hail.json',{"message_id":"livingseasons.hail","exhaustion":0.1,"scaling":"never"})
+w(D+'damage_type/icicle.json',{"message_id":"livingseasons.icicle","exhaustion":0.1,"scaling":"never"}); w('data/minecraft/tags/damage_type/damages_helmet.json',tag(["livingseasons:icicle"]))
 for k in("heatstroke","thirst"): w(D+f'damage_type/{k}.json',{"message_id":"livingseasons."+k,"exhaustion":0.0,"scaling":"never"})
 w('data/minecraft/tags/damage_type/no_knockback.json',tag(["livingseasons:hail","livingseasons:heatstroke","livingseasons:thirst"]))
 for t in("bypasses_armor","bypasses_effects","bypasses_enchantments"): w(f'data/minecraft/tags/damage_type/{t}.json',tag(["livingseasons:heatstroke","livingseasons:thirst"]))
@@ -206,20 +207,72 @@ for tea,part in(("herb_tea",{"tag":"minecraft:small_flowers"}),("berry_tea",{"it
 recipe("straw_hat",[" W ","WWW"],{"W":"minecraft:wheat"},"minecraft:wheat")
 recipe("linen_shirt",["S S","SRS","SSS"],{"S":"minecraft:string","R":"minecraft:red_dye"},"minecraft:string")
 recipe("sandals",["S S","L L"],{"S":"minecraft:string","L":"minecraft:leather"},"minecraft:leather")
-shapeless("iced_tea",[[{"item":"livingseasons:cold_herb_tea"},{"item":"livingseasons:cold_berry_tea"}],[{"item":"minecraft:ice"},{"item":"minecraft:snowball"}]],"livingseasons:cold_herb_tea")
+shapeless("iced_tea",[[{"item":"livingseasons:cold_herb_tea"},{"item":"livingseasons:cold_berry_tea"}],[{"item":"minecraft:ice"},{"item":"minecraft:snowball"},{"item":"livingseasons:icicle"}]],"livingseasons:cold_herb_tea")
 DRESS=("warm_hat","scarf","mittens","felt_boots","straw_hat","linen_shirt","sandals")
 for name in DRESS: w(M+f'item/{name}.json',{"parent":"minecraft:item/generated","textures":{"layer0":f"livingseasons:item/{name}","layer1":f"livingseasons:item/{name}_trim"}})
-for name in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea"): item(name)
+for name in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea","icicle","firefly_jar"): item(name)
 TI=D+'tags/item/'
 def loose(must,may): return {"replace":False,"values":must+[{"id":i,"required":False} for i in may]}
 w(TI+'drinks.json',loose(["minecraft:potion","minecraft:milk_bucket"]+["livingseasons:"+n for n in("herb_tea","berry_tea","cold_herb_tea","cold_berry_tea","iced_tea")],["#c:drinks","farmersdelight:apple_cider","farmersdelight:melon_juice","farmersdelight:hot_cocoa"]))
-w(TI+'juicy.json',loose(["minecraft:honey_bottle","minecraft:melon_slice","minecraft:mushroom_stew","minecraft:rabbit_stew","minecraft:beetroot_soup","minecraft:suspicious_stew"],["#c:foods/soup"]))
+w(TI+'juicy.json',loose(["livingseasons:icicle","minecraft:honey_bottle","minecraft:melon_slice","minecraft:mushroom_stew","minecraft:rabbit_stew","minecraft:beetroot_soup","minecraft:suspicious_stew"],["#c:foods/soup"]))
 w(TI+'fruits.json',loose(["minecraft:apple","minecraft:golden_apple","minecraft:enchanted_golden_apple","minecraft:sweet_berries","minecraft:glow_berries","minecraft:carrot"],["#c:foods/fruit","#c:foods/berry"]))
 w('data/minecraft/tags/item/dyeable.json',tag(["livingseasons:"+n for n in DRESS]))
-w(D+'tags/item/warm_armor.json',tag([]))
+w(D+'tags/item/warm_armor.json',tag([])); w(D+'tags/item/heatproof_armor.json',tag(["minecraft:netherite_"+n for n in("helmet","chestplate","leggings","boots")]))
+w(D+'tags/item/cold_food.json',tag(["livingseasons:icicle"])); w(D+'tags/item/fur.json',tag(["minecraft:rabbit_hide"])); w(D+'tags/item/cold_lining.json',tag(["minecraft:packed_ice","minecraft:blue_ice"]))
+# wool, fur or ice sewn into armour: one recipe for any armour, and one for each piece of leather that the recipe book can show
+w(D+'recipe/lining.json',{"type":"livingseasons:lining","category":"equipment"}); w(D+'recipe/take_lining_out.json',{"type":"livingseasons:take_lining_out","category":"equipment"})
+for kind,part,material in(("wool",{"tag":"minecraft:wool"},"minecraft:white_wool"),("fur",{"tag":"livingseasons:fur"},"minecraft:rabbit_hide"),("ice",{"tag":"livingseasons:cold_lining"},"minecraft:packed_ice")):
+    for piece,count in(("helmet",2),("chestplate",4),("leggings",3),("boots",2)):
+        name=f"leather_{piece}_with_{kind}"
+        w(D+f'recipe/{name}.json',{"type":"livingseasons:shown_lining","category":"equipment","group":"lined_"+piece,"ingredients":[{"item":"minecraft:leather_"+piece}]+[part]*count,
+          "result":{"id":"minecraft:leather_"+piece,"count":1,"components":{"livingseasons:lining":{"kind":kind,"material":material}}}})
+        unlock(name,"minecraft:leather_"+piece)
+# icicles: a few under every eave, longer ones with the main one in the middle, so that it can go on in the block below
+def icicle(el,r,cx,cz,wide,length,tip=True):
+    top=16.0; angle=r.choice((0,22.5,45,-22.5))
+    parts=((.38,1.0),(.34,.68),(.28,.36)) if tip else ((.5,1.0),(.5,.8))
+    for share,thin in parts:
+        h=length*share; a=max(.7,wide*thin)/2; u=r.randrange(0,12); bottom=max(0,top-h); v0,v1=round(16-top,2),round(16-bottom,2)
+        f={d:face("#icicle",uv=[u,v0,round(u+2*a,2),v1]) for d in("north","south","east","west")}; f["down"]=face("#icicle",uv=[u,14,round(u+2*a,2),round(14+2*a,2)])
+        e={"from":[round(cx-a,2),round(bottom,2),round(cz-a,2)],"to":[round(cx+a,2),round(top,2),round(cz+a,2)],"faces":f}
+        if angle: e["rotation"]={"origin":[cx,8,cz],"axis":"y","angle":angle}
+        el.append(e); top=bottom
+def cluster(r,length):
+    el=[]; spots=[(x,z) for x in(3.2,8,12.8) for z in(3.2,8,12.8) if (x,z)!=(8,8)]; r.shuffle(spots)
+    jitter=lambda v: round(v+r.uniform(-1,1),1)
+    if length==1: small=[(r.uniform(2.5,5),1.6) for _ in range(4)]; big=[]
+    elif length==2: small=[(r.uniform(2.5,5.5),1.6) for _ in range(3)]; big=[(r.uniform(8,10),2.4),(r.uniform(6,8),2.0)]
+    else: small=[(r.uniform(3,6),1.6) for _ in range(3)]; big=[(r.uniform(9,12),2.4),(r.uniform(6,8),2.0)]; icicle(el,r,8,8,3.2,16 if length==4 else 15.5,length<4)
+    for h,wide in big+small:
+        x,z=spots.pop(); icicle(el,r,jitter(x),jitter(z),wide,h)
+    return el
+iv={}
+for n in range(1,5):
+    models=[]
+    for k in range(3):
+        w(M+f'block/icicle_{n}_{k}.json',{"ambientocclusion":False,"textures":{"icicle":B+"icicle","particle":B+"icicle"},"elements":cluster(random.Random(n*91+k),n)})
+        models+=[dict({"model":B+f"icicle_{n}_{k}"},**({"y":y} if y else {})) for y in(0,90,180,270)]
+    iv[f"length={n},tail=false"]=models
+    el=[]; icicle(el,random.Random(n*7),8,8,2.5,(5,10,15,16)[n-1],n<4)
+    w(M+f'block/icicle_tail_{n}.json',{"ambientocclusion":False,"textures":{"icicle":B+"icicle","particle":B+"icicle"},"elements":el}); iv[f"length={n},tail=true"]={"model":B+f"icicle_tail_{n}"}
+w(A+'blockstates/icicle.json',{"variants":iv})
+w(D+'loot_table/blocks/icicle.json',{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"livingseasons:icicle"}],"conditions":[{"condition":"minecraft:inverted","term":{"condition":"minecraft:block_state_property","block":"livingseasons:icicle","properties":{"length":"1"}}}]}]})
+# the jar with fireflies: glass, a cork, some grass inside and, when it hangs, a wire
+def jar(up):
+    J="#jar"; box=lambda a,b,f: {"from":[a[0],a[1]+up,a[2]],"to":[b[0],b[1]+up,b[2]],"faces":f}
+    side=lambda uv:{d:face(J,uv=uv) for d in("north","south","east","west")}
+    el=[box((5,0,5),(11,7,11),dict(side([0,0,6,7]),up=face(J,uv=[6,0,12,6]),down=face(J,uv=[6,0,12,6]))),box((6,7,6),(10,9,10),dict(side([0,8,4,10]),up=face(J,uv=[4,8,8,12])))]
+    for x0,z0,x1,z1 in((5.5,8,10.5,8),(8,5.5,8,10.5)):
+        d=("north","south") if z0==z1 else ("east","west"); el.append({"from":[x0,up,z0],"to":[x1,up+5,z1],"shade":False,"faces":{k:face(J,uv=[8,7,13,12] if k in("north","east") else [13,7,8,12]) for k in d}})
+    if up: el.append({"from":[6.5,10,8],"to":[9.5,16,8],"rotation":{"origin":[8,8,8],"axis":"y","angle":45},"shade":False,"faces":{k:face(J,uv=[13,0,16,6]) for k in("north","south")}})
+    return {"ambientocclusion":False,"textures":{"jar":B+"firefly_jar","particle":B+"firefly_jar"},"elements":el}
+w(M+'block/firefly_jar.json',jar(0)); w(M+'block/hanging_firefly_jar.json',jar(1))
+w(A+'blockstates/firefly_jar.json',{"variants":{"hanging=false":{"model":B+"firefly_jar"},"hanging=true":{"model":B+"hanging_firefly_jar"}}})
+w(D+'loot_table/blocks/firefly_jar.json',one("livingseasons:firefly_jar"))
+for name,textures in(("firefly",["firefly"]),("jar_firefly",["firefly"]),("butterfly",[f"butterfly_{i}" for i in range(6)]),("moth",["moth"])): w(A+f'particles/{name}.json',{"textures":["livingseasons:"+n for n in textures]})
 # sounds
 SOUND={"weather.wind":("weather/wind",1,16),"weather.blizzard":("weather/blizzard",1,16),"weather.hail":("weather/hail",1,16),"weather.sandstorm":("weather/sandstorm",1,16),"weather.tornado":("weather/tornado",1,160),
- "weather.avalanche":("weather/avalanche",2,128),"ambient.cicadas":("ambient/cicadas",1,16),"ambient.aurora":("ambient/aurora",1,16),"entity.sled.glide":("entity/sled_glide",1,24),
+ "weather.avalanche":("weather/avalanche",2,128),"ambient.cicadas":("ambient/cicadas",1,16),"ambient.crickets":("ambient/crickets",1,16),"ambient.cricket":("ambient/cricket",4,16),"ambient.aurora":("ambient/aurora",1,16),"entity.sled.glide":("entity/sled_glide",1,24),
  "block.roof_snow.slide":("block/roof_slide",2,32),"block.river_ice.crack":("block/ice_crack",3,24),"block.river_ice.break":("block/ice_break",2,24),"block.leaf_pile.rustle":("block/leaves",3,16)}
 SOUND.update({"weather.rain.soft":("weather/rain_soft",1,16),"weather.rain.heavy":("weather/rain_heavy",1,16),"weather.rain.roof":("weather/rain_roof",1,16),"weather.rain.leaves":("weather/rain_leaves",1,16),
  "weather.rain.window":("weather/window",6,16),"block.window.wipe":("block/wipe",4,16),"step.snow":("step/snow",6,16),"step.mud":("step/mud",6,16),"step.wet":("step/wet",6,16),
@@ -247,7 +300,7 @@ UK.update({"block.livingseasons.mud_puddle":"Болото","item.livingseasons.c
 "livingseasons.barometer.pressure":"%s гПа, %s","livingseasons.barometer.falling":"падає ↓","livingseasons.barometer.rising":"росте ↑","livingseasons.barometer.steady":"стоїть","livingseasons.barometer.wind":"Вітер на %s, %s%%","livingseasons.barometer.ground.dry":"Земля суха","livingseasons.barometer.ground.damp":"Земля волога","livingseasons.barometer.ground.muddy":"Земля розкисла","livingseasons.barometer.now":"зараз: %s","livingseasons.barometer.in":"%s хв: %s","livingseasons.instrument.nothing":"Тут він нічого не показує."})
 SUB={"player.heartbeat":("Heart pounds","Гупає серце"),"weather.rain.soft":("Rain falls","Іде дощ"),"weather.rain.heavy":("Rain pours","Ллє дощ"),"weather.rain.roof":("Rain drums on a roof","Дощ стукає по даху"),"weather.rain.leaves":("Rain patters on leaves","Дощ шурхотить у листі"),"weather.rain.window":("Drops tap on glass","Краплі стукають у шибку"),"block.window.wipe":("Hand wipes","Рука витирає"),"step.snow":("Snow crunches","Рипить сніг"),"step.mud":("Mud squelches","Чвакає болото"),"step.wet":("Splashing steps","Хлюпають кроки"),"step.snow.soft":("Snow crunches softly","Тихо рипить сніг"),"step.mud.soft":("Mud squelches softly","Тихо чвакає болото"),"step.wet.soft":("Soft splashing","Тихо хлюпає"),"step.leaves.soft":("Leaves rustle softly","Тихо шелестить листя"),
  "weather.wind":("Wind howls","Виє вітер"),"weather.blizzard":("Blizzard roars","Реве хуртовина"),"weather.hail":("Hail rattles","Стукотить град"),"weather.sandstorm":("Sand hisses in the wind","Сичить пісок на вітрі"),"weather.tornado":("Tornado roars","Реве смерч"),"weather.avalanche":("Avalanche thunders","Гримить лавина"),
- "ambient.cicadas":("Cicadas chirp","Сюрчать цикади"),"ambient.aurora":("Northern lights hum","Бринить північне сяйво"),"entity.sled.glide":("Sled glides","Ковзають санки"),"block.roof_snow.slide":("Snow slides off a roof","Сніг сповзає з даху"),"block.river_ice.crack":("Ice cracks","Тріщить лід"),"block.river_ice.break":("Ice breaks","Ламається лід"),"block.leaf_pile.rustle":("Leaves rustle","Шелестить листя")}
+ "ambient.cicadas":("Cicadas chirp","Сюрчать цикади"),"ambient.crickets":("Crickets sing","Співають цвіркуни"),"ambient.cricket":("Cricket chirps","Сюрчить цвіркун"),"ambient.aurora":("Northern lights hum","Бринить північне сяйво"),"entity.sled.glide":("Sled glides","Ковзають санки"),"block.roof_snow.slide":("Snow slides off a roof","Сніг сповзає з даху"),"block.river_ice.crack":("Ice cracks","Тріщить лід"),"block.river_ice.break":("Ice breaks","Ламається лід"),"block.leaf_pile.rustle":("Leaves rustle","Шелестить листя")}
 for k,(a,b) in SUB.items(): EN["livingseasons.subtitle."+k]=a; UK["livingseasons.subtitle."+k]=b
 PHASES={'first_thaw': ('First Thaw', 'Провесна', 'The first thaw. Roofs drip, and snowdrops come up.', 'Провесна. Капає зі стріх, проростають проліски.'), 'spring': ('Spring', 'Весна', 'Spring is here. Everything turns green.', 'Весна у розпалі. Усе зеленіє.'), 'blossom': ('Blossom Time', 'Цвітіння', 'Blossom time. Petals drift through the air.', 'Пора цвітіння. У повітрі кружляють пелюстки.'), 'early_summer': ('Early Summer', 'Початок літа', 'Early summer. Poplar fluff fills the air.', 'Початок літа. Летить тополиний пух.'), 'high_summer': ('High Summer', 'Розпал літа', 'High summer. Expect heat and thunderstorms.', 'Розпал літа. Чекай спеки й гроз.'), 'late_summer': ('Late Summer', 'Кінець літа', 'Late summer. The grass is dry, and stars fall at night.', 'Кінець літа. Трава суха, а вночі падають зорі.'), 'indian_summer': ('Indian Summer', 'Бабине літо', 'Indian summer. A few warm, still days are left.', 'Бабине літо. Ще кілька теплих тихих днів.'), 'golden_autumn': ('Golden Autumn', 'Золота осінь', 'Golden autumn. The leaves are at their brightest.', 'Золота осінь. Листя найяскравіше.'), 'first_frosts': ('First Frosts', "Передзим'я", 'The first frosts. Hoarfrost lies on the grass in the morning.', "Передзим'я. Зранку на траві лежить іній."), 'early_winter': ('Early Winter', 'Початок зими', 'Early winter.', 'Початок зими.'), 'deep_winter': ('Deep Winter', 'Люта зима', 'Deep winter. Hard frost is on its way.', 'Люта зима. Ударили морози.'), 'winter_thaw': ('Winter Thaw', 'Відлига', 'A thaw. It drips for a day, then the frost returns.', 'Відлига. День покапає, і мороз повернеться.')}
 for k,(a,b,c,d) in PHASES.items(): EN["livingseasons.phase."+k]=a; UK["livingseasons.phase."+k]=b; EN["livingseasons.message.phase."+k]=c; UK["livingseasons.message.phase."+k]=d
@@ -281,10 +334,17 @@ UK.update({"item.livingseasons.straw_hat":"Солом'яний бриль","item
 "livingseasons.thermometer.light_clothes":"В одязі добре до %s °C","key.livingseasons.wardrobe":"Одяг",
 "livingseasons.message.overheating":"Тобі зле від спеки. Сховайся в тінь, скупайся або випий холодного.","livingseasons.message.thirsty":"Хочеться пити. Напийся з пляшки, казана або з річки порожньою рукою.",
 "death.attack.livingseasons.heatstroke":"%1$s дістає сонячний удар","death.attack.livingseasons.heatstroke.player":"%1$s дістає сонячний удар у бою з %2$s","death.attack.livingseasons.thirst":"%1$s помирає від спраги","death.attack.livingseasons.thirst.player":"%1$s помирає від спраги в бою з %2$s"})
+EN.update({"block.livingseasons.icicle":"Icicle","block.livingseasons.firefly_jar":"Fireflies in a Jar","livingseasons.lining.wool":"Lined with wool","livingseasons.lining.fur":"Lined with fur","livingseasons.lining.ice":"Lined with ice",
+"livingseasons.message.nether":"The heat down here is hellish. Iced tea, ice nearby, armour lined with ice, a splash bottle of water or fire resistance will help.","livingseasons.wardrobe.nether":"Hellish heat",
+"death.attack.livingseasons.icicle":"%1$s was struck by a falling icicle","death.attack.livingseasons.icicle.player":"%1$s was struck by a falling icicle while fighting %2$s"})
+UK.update({"block.livingseasons.icicle":"Бурулька","block.livingseasons.firefly_jar":"Світлячки в банці","livingseasons.lining.wool":"Підкладка з вовни","livingseasons.lining.fur":"Підкладка з хутра","livingseasons.lining.ice":"Крижана підкладка",
+"livingseasons.message.nether":"Тут пекельна спека. Поможе чай із льодом, лід поруч, крижана підкладка, вибухова пляшка води чи вогнестійкість.","livingseasons.wardrobe.nether":"Пекельна спека",
+"death.attack.livingseasons.icicle":"%1$s гине під бурулькою","death.attack.livingseasons.icicle.player":"%1$s гине під бурулькою в бою з %2$s"})
 # the settings screen: name in both languages, then what it does
 ST="livingseasons.settings."
 def both(key,a,b): EN[key]=a; UK[key]=b
 both("tag.item.livingseasons.warm_armor","Warm Armor","Тепла броня")
+both("tag.item.livingseasons.fur","Fur","Хутро"); both("tag.item.livingseasons.cold_lining","Ice for Lining","Лід для підкладки"); both("tag.item.livingseasons.cold_food","Cold Food","Холодна їжа"); both("tag.item.livingseasons.heatproof_armor","Heatproof Armor","Жаростійка броня")
 both("tag.item.livingseasons.drinks","Drinks","Напої"); both("tag.item.livingseasons.juicy","Juicy Food","Соковита їжа"); both("tag.item.livingseasons.fruits","Fruit","Фрукти та ягоди")
 both("livingseasons.settings","Living Seasons","Живі пори року")
 for k,a,b in(("tab.now","Right Now","Погода зараз"),("tab.seasons","Seasons","Пори року"),("tab.snow","Snow & Ice","Сніг і лід"),("tab.disasters","Disasters","Стихії"),("tab.body","Body & Clothes","Тіло й одяг"),("tab.looks","Nature","Природа"),("tab.windows","Windows","Вікна"),("tab.sounds","Sounds","Звуки"),
@@ -307,6 +367,8 @@ SET={
 "wind":("Snowdrifts","Замети","Wind carries snow and piles it up behind houses and hills.","Вітер переносить сніг і насипає його за хатами й пагорбами."),
 "snowPaths":("Trodden Paths","Протоптані стежки","Walking the same way again and again treads a path through deep snow.","Якщо часто ходити тим самим шляхом, у глибокому снігу з'являється стежка."),
 "thinIce":("Thin Ice","Тонкий лід","River ice cracks and breaks under somebody who runs.","Лід на річці тріщить і ламається під тим, хто біжить."),
+"icicles":("Icicles","Бурульки","They grow under eaves in winter. When it thaws they drip and fall.","Узимку ростуть на стріхах, у відлигу капають і падають."),
+"iciclesHurt":("Icicles Hurt","Бурульки ранять","A falling icicle hurts. A helmet helps.","Бурулька, що падає, ранить. Шолом захищає."),
 "avalanches":("Avalanches","Лавини","A snowball or a blast can bring down a snowy slope.","Сніжка або вибух можуть зрушити сніг на схилі."),
 "floods":("Floods","Повені","Rivers and lakes rise in spring.","Навесні річки й озера виходять із берегів."),
 "tornadoes":("Tornadoes","Смерчі","The rarest and worst weather.","Найрідкісніша й найстрашніша погода."),
@@ -318,6 +380,7 @@ SET={
 "freezingPlayers":("Players Freeze","Гравці мерзнуть","In hard frost one cools down without a fire, warm clothes or hot tea.","На сильному морозі замерзаєш без вогню, теплого одягу чи гарячого чаю."),
 "coldStrength":("How Hard the Frost Is","Сила морозу","200% freezes players twice as fast.","200% означає, що гравці мерзнуть удвічі швидше."),
 "overheatingPlayers":("Players Overheat","Гравці перегріваються","In the blazing sun one gets a heatstroke without shade, water or light clothes.","На палючому сонці можна дістати удар. Рятують тінь, вода й легкий одяг."),
+"netherHeat":("The Nether Is Hot","Спека в Незері","Down there one overheats without iced tea, ice, armour lined with ice or fire resistance.","Там перегріваєшся без чаю з льодом, льоду поруч, крижаної підкладки чи вогнестійкості."),
 "heatStrength":("How Hard the Heat Is","Сила спеки","200% is twice as hard, for heat and thirst.","200% означає, що спека й спрага вдвічі сильніші."),
 "thirst":("Thirst","Спрага","Drops above the food. Drink from bottles, cauldrons or rivers with an empty hand.","Краплі над їжею. Пити можна з пляшки, казана або з річки порожньою рукою."),
 "animalsSeekShade":("Animals Seek Shade","Тварини шукають тінь","On hot days they walk under trees and roofs.","У спеку вони йдуть під дерева й дахи."),
@@ -328,6 +391,8 @@ SET={
 "breath":("Breath and Smoke","Пара й дим","Breath in the cold, steam above fires, smoke from chimneys.","Пара з рота на морозі, пара над вогнем, дим із труб."),
 "bushyLeaves":("Bushy Leaves","Пишне листя","Leaves stick out of their blocks. Switch off if forests lag.","Листя виступає за межі блоків. Вимкни, якщо в лісі гальмує."),
 "weatherClouds":("Clouds Follow the Weather","Хмари за погодою","They gather before bad weather and darken in a storm.","Збираються перед негодою й темніють у грозу."),
+"fireflies":("Fireflies","Світлячки","On warm summer nights, most of all near water. Catch them in a glass bottle.","Теплими літніми ночами, найбільше біля води. Їх можна ловити в скляну пляшку."),
+"butterflies":("Butterflies and Moths","Метелики","Over flowers by day, around lamps at night.","Удень над квітами, вночі біля ліхтарів."),
 "footprints":("Footprints","Сліди","In snow, mud and sand. New snow, wind and rain cover them.","На снігу, болоті й піску. Їх засипає сніг, замітає вітер і змиває дощ."),
 "footprintStyle":("Kind of Footprints","Вигляд слідів","Pressed ones go down into snow, sand and mud blocks. Painted ones are easier on a slow computer.","Витиснуті вдавлюються в сніг, пісок і блоки болота. Намальовані легші для слабкого комп'ютера."),
 "bareFeet":("Bare Feet","Босі ноги","Without boots one leaves the prints of bare feet.","Без черевиків лишаєш сліди босих ніг."),
@@ -336,6 +401,7 @@ SET={
 "windowDetail":("Detail","Чіткість","Dots per block for windows and footprints.","Скільки точок на блок мають вікна й сліди."),
 "drawing":("Drawing with Snow and Mud","Малювання снігом і болотом","Sneak with a snowball or mud ball and drag along a wall.","Присядь зі сніжкою чи грудкою болота й веди по стіні."),
 "weatherSounds":("Rain and Step Sounds","Звуки дощу й кроків","The mod's own sounds for rain and for steps in snow, mud, water and leaves.","Власні звуки дощу та кроків по снігу, болоту, воді й листю."),
+"crickets":("Crickets","Цвіркуни","They sing on summer nights, faster when it is warm.","Співають літніми ночами. Що тепліше, то швидше."),
 "weatherVolume":("Weather Volume","Гучність погоди","Wind, rain, hail, blizzards and tornadoes.","Вітер, дощ, град, хуртовина й смерч."),
 "stepVolume":("Step Volume","Гучність кроків","Steps in snow, mud, water and leaves.","Кроки по снігу, болоту, воді й листю.")}
 for k,(a,b,c,d) in SET.items(): both("livingseasons.setting."+k,a,b); both("livingseasons.setting."+k+".about",c,d)
@@ -619,6 +685,45 @@ for y in range(64):
     for x in range(64):
         t=random.random(); im.putpixel((x,y),((255,255,255) if t<.6 else (240,246,252) if t<.88 else (222,232,244))+((255,) if random.random()<.86 else (150,)))
 im.save(TX+'entity/snow_cover.png')
+# butterflies: one wing each, the body on the left and the head on top
+WING=["..hhhhh.","bhffffhh","bffsffhh","bfffffh.","bffffh..","bffsff..",".hffffh.","..hhhh.."]
+for i,(h,f,s_) in enumerate(((0x5A2418,0xC8402A,0x6C9CF0),(0xD8C030,0xF6E650,0xF08A2A),(0x2E4488,0x5C90F4,0xC4DCFF),(0x50504C,0xF8F8F0,0x3A3A38),(0x241E16,0xF6E88C,0x3C60CC),(0x3A2418,0xF0882A,0xFADA70))):
+    blob(f'butterfly_{i}',WING,dict(h=h,f=f,s=s_,b=0x2A2018))
+blob('moth',WING,dict(h=0x8C7C68,f=0xCDBFA8,s=0x6E604E,b=0x5A4C3C))
+im=Image.new('RGBA',(16,16),(0,0,0,0))
+for y in range(16):
+    for x in range(16):
+        d=math.hypot(x-7.5,y-7.5); a=255 if d<1.6 else 235 if d<2.3 else max(0,int(120*(1-(d-2.3)/5.2)**2)) if d<7.5 else 0
+        im.putpixel((x,y),(255,255,235 if d<2.3 else 190,a))
+im.save(TX+'particle/firefly.png')
+# ice that has run down and frozen: streaks of light and shade, clearer towards the tip
+random.seed(44); im=Image.new('RGBA',(16,16))
+for x in range(16):
+    streak=random.choice((0,0,1,1,2)); 
+    for y in range(16):
+        if random.random()<.16: streak=random.choice((0,1,1,2))
+        c=((168,212,242),(202,232,250),(244,252,255))[streak]; im.putpixel((x,y),c+(int(236-3.2*y),))
+im.save(TX+'block/icicle.png')
+pixels(["................",".kkkkkkkkkkkkk..",".kcwbckbwckcwk..",".kcwbckbwckcwk..","..kwbk.kwk.kwk..","..kwbk.kwk.kck..","..kwbk.kwk..k...","..kwbk..k.......","..kcbk..........","...kwk..........","...kwk..........","...kck..........","....k...........","....k...........","................","................"],
+ dict(k=0x5C94C4,c=0xA8D4F2,w=0xF2FBFF,b=0xCAE6FA)).save(TX+'item/icicle.png')
+# a jar with grass and fireflies
+im=Image.new('RGBA',(16,16),(0,0,0,0)); g,G,wh=hx(0xA8C4CE)[:3],hx(0xD6ECF2)[:3],(255,255,255)
+for y in range(7):
+    for x in range(6):
+        if x in(0,5) or y in(0,6): im.putpixel((x,y),(G if y in(0,) else g)+(255,))
+for x,y in((1,1),(1,2),(2,1),(4,5)): im.putpixel((x,y),wh+(255,))
+for y in range(6):
+    for x in range(6):
+        if x in(0,5) or y in(0,5): im.putpixel((6+x,y),g+(255,))
+for x in range(4):
+    for y in range(2): im.putpixel((x,8+y),hx((0xB98A5A,0xA87848,0xC2945F,0xA07044)[(x+y)%4]))
+    for y in range(4): im.putpixel((4+x,8+y),hx((0xC69A68,0xB98A5A,0xAF8050)[(x*3+y)%3]))
+for x,y,c in((8,11,0x4E8A34),(8,10,0x5E9A3C),(9,11,0x5E9A3C),(9,10,0x7FB858),(9,9,0x7FB858),(10,11,0x4E8A34),(11,11,0x5E9A3C),(11,10,0x5E9A3C),(12,11,0x4E8A34),(12,10,0x7FB858),(12,9,0x5E9A3C),(10,8,0xF4FF8A),(11,8,0xC8E850),(8,8,0xE0F870)): im.putpixel((x,y),hx(c))
+for y in range(6): im.putpixel((14,y),hx(0x6A6E74 if y%2 else 0x9A9EA4))
+im.putpixel((13,5),hx(0x6A6E74)); im.putpixel((15,5),hx(0x6A6E74))
+im.save(TX+'block/firefly_jar.png')
+pixels(["................",".....kkkkkk.....",".....kKKKKk.....",".....eeeeee.....","....ewggggge....","...ewgggggge....","...ewggyggge....","...egggYyggye...","...eggggggyYe...","...egygggggge...","...eyYyggggge...","...egygLggLge...","...eLglLgLLge...","...eLLlLlLLLe...","....eeeeeeee....","................"],
+ dict(k=0x8A6240,K=0xC2945F,e=0x6E8C98,g=0x2E4A4C,w=0xE8F6FA,y=0xC8E850,Y=0xFBFFC0,L=0x4E8A34,l=0x7FB858)).save(TX+'item/firefly_jar.png')
 # warm clothes as they are worn: grey where dye goes, with the fur in its own colour
 def wool(im,x0,y0,wide,high,base,rib=0,seed=1):
     r=random.Random(seed*977+x0*31+y0)
@@ -657,6 +762,15 @@ for i,f in enumerate(faces(46,8,4,2,1)): wool(cl,*f,196,seed=i+80)
 for x in range(46,56): cl.putpixel((x,10),(110,110,110,255))
 for i,f in enumerate(faces(32,43,4,1,4)): fur(cl,*f,seed=i+90)
 cl.save(TX+'entity/clothes.png')
+# the wool or fur that looks out of lined armour, and its sign on the item
+ln=Image.new('RGBA',(64,64)); random.seed(77)
+for y in range(64):
+    for x in range(64): c=random.choice((255,250,244,236,228,214,200)); ln.putpixel((x,y),(c,c,c,255))
+ln.save(TX+'entity/lining.png')
+tufts=Image.new('RGBA',(21,7),(0,0,0,0))
+for i,(rows,pal) in enumerate(((["..eee..",".ewwwe.","ewwcwwe","ewcwwce","ewwwcwe",".ecwce.","..eee.."],dict(e=0x4A4A52,w=0xFFFFFF,c=0xD4D4DC)),(["..e.e..",".eweeee","ewwcwwe","ecwwcwe","ewcwwce",".ewcwe.","..eee.."],dict(e=0x4A2E1A,w=0xE4BE90,c=0xB88E60)),([".eeeee.","ewwwwbe","ewwbbbe","ewbbwbe","ebbwbbe","ebbbbbe",".eeeee."],dict(e=0x2A5A8C,w=0xF2FBFF,b=0x8CC4F0)))):
+    tufts.paste(pixels(rows,pal,(7,7)),(i*7,0))
+tufts.save(TX+'gui/lining.png')
 # light clothes as they are worn
 lc=Image.new('RGBA',(64,64),(0,0,0,0))
 def put(x,y,c): lc.putpixel((x,y),hx(c))
@@ -796,7 +910,7 @@ for r_ in range(3):
 for c_ in range(9): slot(7+c_*18,159)
 gui.save(TX+'gui/wardrobe.png')
 # everything at a glance
-names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in["straw_hat","linen_shirt","sandals","iced_tea","cold_berry_tea"]+[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
+names=['block/'+n for n in('leaf_pile_orange_0','leaf_litter_orange_0','leaf_litter_orange_2','leaf_pile_yellow_0','leaf_pile_red_0','leaf_litter_red_2','leaf_pile_brown_0','hail_dust','mud_puddle_1_0','mud_puddle_2_0','mud_puddle_3_0','mud_puddle_3_1')]+['item/'+n for n in["icicle","firefly_jar","sandals","iced_tea","cold_berry_tea"]+[f'calendar_{i}' for i in range(4)]+[f'thermometer_{i}' for i in range(0,5,2)]+[f'barometer_{i}' for i in range(0,5,2)]+['sled']+[f'season_clock_{i}' for i in range(0,16)]]
 sheet=Image.new('RGBA',(12*20+4,20*5+54),(106,134,66,255))
 for i,n in enumerate(names):
     im=Image.open(TX+n+'.png').crop((0,0,24 if n=='block/hailstones' else 16,16)); sheet.paste(im,(4+i%12*20,4+i//12*20),im)

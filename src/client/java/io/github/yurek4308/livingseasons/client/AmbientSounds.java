@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Sounds that go on for a while and swell with the weather: wind, storms, cicadas, a gliding sled. */
+/** Sounds that go on for a while and swell with the weather: wind, storms, cicadas, crickets, a gliding sled. */
 final class AmbientSounds {
 	/** One endless sound around the listener. It starts when it is wanted and stops when it has faded. */
 	private static final class Channel {
@@ -48,6 +48,8 @@ final class AmbientSounds {
 	/** 1 out in the open, less inside. */
 	private static float exposure = 1.0F;
 	private static float cicadas;
+	private static float crickets;
+	private static float cricketTempo = 1.0F;
 	private static float aurora;
 	/** How hard it rains here, 0 to 1. */
 	private static float rain;
@@ -76,6 +78,7 @@ final class AmbientSounds {
 		CHANNELS.add(new Channel(SeasonSounds.RAIN_ROOF, SoundSource.WEATHER, () -> (0.2F + 0.5F * rain) * roof * Math.min(1.0F, rain * 8.0F), () -> 1.0F));
 		CHANNELS.add(new Channel(SeasonSounds.RAIN_LEAVES, SoundSource.WEATHER, () -> (0.2F + 0.45F * rain) * leaves * Math.min(1.0F, rain * 8.0F), () -> 1.0F));
 		CHANNELS.add(new Channel(SeasonSounds.CICADAS, SoundSource.AMBIENT, () -> cicadas * 0.3F * exposure, () -> 1.0F));
+		CHANNELS.add(new Channel(SeasonSounds.CRICKETS, SoundSource.AMBIENT, () -> crickets * 0.34F * exposure, () -> cricketTempo));
 		CHANNELS.add(new Channel(SeasonSounds.AURORA, SoundSource.AMBIENT, () -> aurora * 0.35F * exposure, () -> 1.0F));
 	}
 
@@ -90,6 +93,7 @@ final class AmbientSounds {
 			}
 		}
 		cicadas = 0.0F;
+		crickets = 0.0F;
 		aurora = 0.0F;
 	}
 
@@ -101,6 +105,8 @@ final class AmbientSounds {
 		boolean hot = here && year > 1.15F && year < 1.95F && !SeasonClock.weather().wet && temperature > 0.5F
 				&& level.getSkyDarken() < 4 && ear.getY() > 50;
 		cicadas = Mth.approach(cicadas, hot ? SeasonClock.weather() == Weather.HEATWAVE ? 1.0F : 0.6F : 0.0F, 0.01F);
+		crickets = Mth.approach(crickets, here ? SummerLife.crickets(level, ear) : 0.0F, 0.01F);
+		cricketTempo = here && crickets > 0.0F ? SummerLife.tempo(level, ear) : 1.0F;
 		aurora = Mth.approach(aurora, here && SeasonClock.sky() == SkyShow.AURORA ? 1.0F : 0.0F, 0.01F);
 		listenToRain(level, ear, outside);
 		sand = Mth.approach(sand, here ? Sandstorm.strengthAt(level, ear) : 0.0F, 0.01F);

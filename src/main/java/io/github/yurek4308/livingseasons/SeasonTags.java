@@ -27,6 +27,14 @@ public final class SeasonTags {
 	public static final TagKey<Item> JUICY = TagKey.create(Registries.ITEM, LivingSeasons.id("juicy"));
 	public static final TagKey<Item> FRUITS = TagKey.create(Registries.ITEM, LivingSeasons.id("fruits"));
 
+	/** What cools from the inside, such as an icicle. */
+	public static final TagKey<Item> COLD_FOOD = TagKey.create(Registries.ITEM, LivingSeasons.id("cold_food"));
+	/** What armour can be lined with, besides wool. */
+	public static final TagKey<Item> FUR = TagKey.create(Registries.ITEM, LivingSeasons.id("fur"));
+	public static final TagKey<Item> COLD_LINING = TagKey.create(Registries.ITEM, LivingSeasons.id("cold_lining"));
+	/** Armour that does not get hotter inside. */
+	public static final TagKey<Item> HEATPROOF_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("heatproof_armor"));
+
 	private SeasonTags() {
 	}
 

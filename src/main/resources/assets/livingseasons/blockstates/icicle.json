@@ -1,0 +1,204 @@
+{
+  "variants": {
+    "length=1,tail=false": [
+      {
+        "model": "livingseasons:block/icicle_1_0"
+      },
+      {
+        "model": "livingseasons:block/icicle_1_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_1_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_1_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_1_1"
+      },
+      {
+        "model": "livingseasons:block/icicle_1_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_1_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_1_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_1_2"
+      },
+      {
+        "model": "livingseasons:block/icicle_1_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_1_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_1_2",
+        "y": 270
+      }
+    ],
+    "length=1,tail=true": {
+      "model": "livingseasons:block/icicle_tail_1"
+    },
+    "length=2,tail=false": [
+      {
+        "model": "livingseasons:block/icicle_2_0"
+      },
+      {
+        "model": "livingseasons:block/icicle_2_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_2_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_2_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_2_1"
+      },
+      {
+        "model": "livingseasons:block/icicle_2_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_2_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_2_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_2_2"
+      },
+      {
+        "model": "livingseasons:block/icicle_2_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_2_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_2_2",
+        "y": 270
+      }
+    ],
+    "length=2,tail=true": {
+      "model": "livingseasons:block/icicle_tail_2"
+    },
+    "length=3,tail=false": [
+      {
+        "model": "livingseasons:block/icicle_3_0"
+      },
+      {
+        "model": "livingseasons:block/icicle_3_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_3_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_3_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_3_1"
+      },
+      {
+        "model": "livingseasons:block/icicle_3_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_3_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_3_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_3_2"
+      },
+      {
+        "model": "livingseasons:block/icicle_3_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_3_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_3_2",
+        "y": 270
+      }
+    ],
+    "length=3,tail=true": {
+      "model": "livingseasons:block/icicle_tail_3"
+    },
+    "length=4,tail=false": [
+      {
+        "model": "livingseasons:block/icicle_4_0"
+      },
+      {
+        "model": "livingseasons:block/icicle_4_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_4_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_4_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_4_1"
+      },
+      {
+        "model": "livingseasons:block/icicle_4_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_4_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_4_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/icicle_4_2"
+      },
+      {
+        "model": "livingseasons:block/icicle_4_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/icicle_4_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/icicle_4_2",
+        "y": 270
+      }
+    ],
+    "length=4,tail=true": {
+      "model": "livingseasons:block/icicle_tail_4"
+    }
+  }
+}

@@ -168,6 +168,49 @@ def cicadas():
     return loop(x, 1.2)
 
 
+def chirp(pitch, pulses, gap, length=0.016, bend=0.04):
+    """One song of a cricket: a few short pulses of an almost pure tone, the first ones softer."""
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    x = np.zeros(int((pulses * gap + 0.12) * RATE))
+    for k in range(pulses):
+        tone = np.sin(2 * np.pi * pitch * (t - bend * t * t / length / 2)) + 0.12 * np.sin(4 * np.pi * pitch * t)
+        place(x, tone * np.hanning(n) ** 0.7, 0.004 + k * gap, 0.45 + 0.55 * (k + 1) / pulses)
+    return x
+
+
+def crickets():
+    s = 19.0
+    x = np.zeros(int(s * RATE))
+    for k in range(9):   # field crickets, each with its own pitch, pace and distance
+        pitch = rng.uniform(3900, 4900)
+        pace = rng.uniform(0.38, 0.62)
+        song = chirp(pitch, int(rng.integers(3, 5)), rng.uniform(0.030, 0.040))
+        gain = rng.uniform(0.12, 0.8)
+        at = rng.uniform(0, pace)
+        while at < s - 0.5:
+            if rng.random() < 0.93:
+                place(x, song, at, gain * rng.uniform(0.8, 1.0))
+            at += pace * rng.uniform(0.96, 1.04)
+    t = np.arange(len(x)) / RATE
+    for _ in range(3):   # tree crickets, a soft steady trill behind them
+        pitch = rng.uniform(2700, 3300)
+        pulse = np.clip(np.sin(2 * np.pi * rng.uniform(38, 52) * t + rng.uniform(0, 6)), 0, 1)
+        x += np.sin(2 * np.pi * pitch * t) * pulse * slow(s, 0.25, 0.1, 1.0) * 0.11
+    # the night answers with a little echo
+    for delay, gain in ((0.043, 0.22), (0.097, 0.13)):
+        n = int(delay * RATE)
+        x[n:] += x[:-n] * gain
+    return loop(x, 1.5)
+
+
+def cricket(seed):
+    global rng
+    rng = np.random.default_rng(7000 + seed)
+    x = chirp(rng.uniform(4200, 4700), 3 + seed % 3, rng.uniform(0.030, 0.038))
+    return np.concatenate([x, np.zeros(int(0.12 * RATE))])
+
+
 def aurora():
     s = 17.0
     t = np.arange(int(s * RATE)) / RATE
@@ -466,3 +509,7 @@ for i in range(4):
     save(f'step/mud_soft_{i}', step_mud_soft(i), peak=0.6)
     save(f'step/wet_soft_{i}', step_wet_soft(i), peak=0.6)
     save(f'step/leaves_soft_{i}', step_leaves_soft(i), peak=0.6)
+rng = np.random.default_rng(1600)
+save('ambient/crickets', crickets(), loudness=0.075)
+for i in range(4):
+    save(f'ambient/cricket_{i}', cricket(i), peak=0.6)
