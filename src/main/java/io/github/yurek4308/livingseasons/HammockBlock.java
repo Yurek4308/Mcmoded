@@ -107,7 +107,7 @@ public class HammockBlock extends BaseEntityBlock {
 	/** In creative mode nothing is dropped, whichever part is hit. */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide && player.isCreative()) {
+		if (!level.isClientSide && player.hasInfiniteMaterials()) {
 			BlockPos first = first(state, pos);
 			if (!first.equals(pos) && level.getBlockState(first).is(this)) {
 				level.setBlock(first, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
