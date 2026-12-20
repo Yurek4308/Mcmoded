@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "livingseasons:hail",
+    "livingseasons:icicle",
     "livingseasons:heatstroke",
     "livingseasons:thirst"
   ]

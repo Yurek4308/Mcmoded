@@ -117,7 +117,7 @@ w(A+'particles/hailstone.json',{"textures":["livingseasons:hailstone_0","livings
 w(D+'damage_type/hail.json',{"message_id":"livingseasons.hail","exhaustion":0.1,"scaling":"never"})
 w(D+'damage_type/icicle.json',{"message_id":"livingseasons.icicle","exhaustion":0.1,"scaling":"never"}); w('data/minecraft/tags/damage_type/damages_helmet.json',tag(["livingseasons:icicle"]))
 for k in("heatstroke","thirst"): w(D+f'damage_type/{k}.json',{"message_id":"livingseasons."+k,"exhaustion":0.0,"scaling":"never"})
-w('data/minecraft/tags/damage_type/no_knockback.json',tag(["livingseasons:hail","livingseasons:heatstroke","livingseasons:thirst"]))
+w('data/minecraft/tags/damage_type/no_knockback.json',tag(["livingseasons:hail","livingseasons:icicle","livingseasons:heatstroke","livingseasons:thirst"]))
 for t in("bypasses_armor","bypasses_effects","bypasses_enchantments"): w(f'data/minecraft/tags/damage_type/{t}.json',tag(["livingseasons:heatstroke","livingseasons:thirst"]))
 TB=D+'tags/block/'
 w(TB+'deciduous_leaves.json',tag(["minecraft:%s_leaves"%t for t in("oak","dark_oak","birch","cherry","acacia")]))

@@ -511,6 +511,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private volatile int seasonSamples;
 	private volatile RuntimeException failure;
 	private double fastest;
+	private float lowestHealth = 20.0F;
 	private final Set<String> heard = new TreeSet<>();
 
 	@Override
@@ -607,6 +608,8 @@ public final class SmokeRun implements ClientModInitializer {
 				client.level.addParticle(SeasonBlocks.BUTTERFLY_PARTICLE, flower.getX() + 0.5, flower.getY() + 0.8, flower.getZ() + 0.5, 0.0, 0.0, 0.0);
 			}
 		}
+		// In a peaceful world wounds heal within a second or two.
+		lowestHealth = Math.min(lowestHealth, client.player.getHealth());
 		if (current.name().equals("walking-animals")) {
 			server.execute(() -> {
 				for (Entity entity : server.overworld().getEntities((Entity) null, new AABB(valley).inflate(60.0), each -> each.getTags().contains("parade"))) {
@@ -638,6 +641,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private void begin(Minecraft client, IntegratedServer server, int number) {
 		scene = number;
 		step = 0;
+		lowestHealth = 20.0F;
 		if (client.player.containerMenu != client.player.inventoryMenu) {
 			client.player.closeContainer();
 		}
@@ -769,8 +773,8 @@ public final class SmokeRun implements ClientModInitializer {
 				problem(hanging < 4, "Icicles should hang from the eaves in winter");
 			}
 			case "under-an-icicle" -> {
-				LivingSeasons.LOGGER.info("SMOKE icicle left {} of 20 health", client.player.getHealth());
-				problem(client.player.getHealth() >= 20.0F, "A falling icicle should hurt");
+				LivingSeasons.LOGGER.info("SMOKE icicle left {} of 20 health", lowestHealth);
+				problem(lowestHealth >= 20.0F, "A falling icicle should hurt");
 			}
 			case "40-butterflies" -> {
 				LivingSeasons.LOGGER.info("SMOKE butterflies {}", SummerLife.butterflies());
