@@ -498,7 +498,7 @@ public final class SmokeRun implements ClientModInitializer {
 				}
 			}),
 			new Scene("24-after-the-tornado", 420, VALLEY, true, level -> { })).stream()
-			.filter(scene -> !SHADERS || WITH_SHADERS.contains(scene.name())).toList();
+			.filter(scene -> Set.of("loading", "to-the-house", "under-an-icicle").contains(scene.name())).toList();
 
 	private boolean started;
 	private int scene = -1;
@@ -606,6 +606,18 @@ public final class SmokeRun implements ClientModInitializer {
 			if (client.level.getBlockState(flower).is(BlockTags.FLOWERS)) {
 				client.level.addParticle(SeasonBlocks.BUTTERFLY_PARTICLE, flower.getX() + 0.5, flower.getY() + 0.8, flower.getZ() + 0.5, 0.0, 0.0, 0.0);
 			}
+		}
+		if (current.name().equals("under-an-icicle")) {
+			server.execute(() -> {
+				ServerLevel level = server.overworld();
+				ServerPlayer player = player(level);
+				StringBuilder text = new StringBuilder();
+				for (Entity entity : level.getEntities((Entity) null, new AABB(player.blockPosition()).inflate(6.0), each -> each instanceof net.minecraft.world.entity.item.FallingBlockEntity)) {
+					text.append(" falling ").append(entity.position()).append(" dropped ").append(entity.fallDistance);
+				}
+				LivingSeasons.LOGGER.info("SMOKE DEBUG step {} player {} {} health {} eave {} above {} below {}{}", step, player.position(), player.gameMode.getGameModeForPlayer(), player.getHealth(),
+						level.getBlockState(valley.offset(2, 3, -1)), level.getBlockState(valley.offset(2, 4, -1)), level.getBlockState(player.blockPosition().below()), text);
+			});
 		}
 		if (current.name().equals("walking-animals")) {
 			server.execute(() -> {
