@@ -124,7 +124,7 @@ public class BallLightningEntity extends Entity {
 			// Not too high and not on the ground.
 			BlockPos.MutableBlockPos below = blockPosition().mutable();
 			int height = 0;
-			while (height < 6 && isFree(level.getBlockState(below.move(Direction.DOWN)), below)) {
+			while (height < 6 && canPass(level.getBlockState(below.move(Direction.DOWN)), below)) {
 				height++;
 			}
 			wish = new Vec3(wish.x, Mth.clamp((HOVER - height - (getY() - Math.floor(getY()))) * 0.5, -0.6, 0.6), wish.z);
@@ -159,21 +159,21 @@ public class BallLightningEntity extends Entity {
 		return false;
 	}
 
-	private boolean isFree(BlockState state, BlockPos pos) {
+	private boolean canPass(BlockState state, BlockPos pos) {
 		return state.getCollisionShape(level(), pos).isEmpty() || Windows.isWindow(state);
 	}
 
-	private boolean isFree(double x, double y, double z) {
+	private boolean canPass(double x, double y, double z) {
 		BlockPos pos = BlockPos.containing(x, y + 0.35, z);
-		return isFree(level().getBlockState(pos), pos);
+		return canPass(level().getBlockState(pos), pos);
 	}
 
 	/** Moves on, through glass but not through walls, along which it slides. */
 	private void drift() {
 		Vec3 way = getDeltaMovement().lerp(wish.scale(SPEED), 0.12);
-		double x = isFree(getX() + Math.signum(way.x) * 0.45 + way.x, getY(), getZ()) ? way.x : 0.0;
-		double y = isFree(getX(), getY() + Math.signum(way.y) * 0.45 + way.y, getZ()) ? way.y : 0.0;
-		double z = isFree(getX(), getY(), getZ() + Math.signum(way.z) * 0.45 + way.z) ? way.z : 0.0;
+		double x = canPass(getX() + Math.signum(way.x) * 0.45 + way.x, getY(), getZ()) ? way.x : 0.0;
+		double y = canPass(getX(), getY() + Math.signum(way.y) * 0.45 + way.y, getZ()) ? way.y : 0.0;
+		double z = canPass(getX(), getY(), getZ() + Math.signum(way.z) * 0.45 + way.z) ? way.z : 0.0;
 		if (x == 0.0 && Math.abs(wish.x) > 0.3) {
 			wish = new Vec3(-wish.x * 0.2, wish.y, wish.z + Math.signum(wish.z) * 0.3);
 		}
