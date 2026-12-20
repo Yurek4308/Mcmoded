@@ -62,6 +62,7 @@ public record Lining(Kind kind, ResourceLocation material) {
 
 	static void init() {
 		LiningRecipe.init();
+		ImprovedClothesRecipe.init();
 	}
 
 	@Nullable

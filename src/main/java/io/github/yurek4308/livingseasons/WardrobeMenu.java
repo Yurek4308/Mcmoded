@@ -64,6 +64,8 @@ public final class WardrobeMenu extends AbstractContainerMenu {
 		if (player.isSpectator() || !player.isAlive()) {
 			return;
 		}
+		// Gives back what is on the cursor and in the crafting grid of the inventory.
+		player.doCloseContainer();
 		player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> {
 			SimpleContainer clothes = new SimpleContainer(KINDS);
 			for (Clothes kind : Clothes.values()) {

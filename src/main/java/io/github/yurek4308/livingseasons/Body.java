@@ -342,9 +342,11 @@ public final class Body {
 		boolean here = level.dimension() == Level.OVERWORLD;
 		state.sun = here ? sunOn(player) : 0.0F;
 		state.below = level.dimension() == Level.NETHER;
-		state.felt = here || state.below && SeasonConfig.get().netherHeat ? feltBy(player) : state.below ? SWEATING : 20.0F;
 		state.comfort = comfortOf(player, state.soaked) - HARDY * state.hardyCold;
 		state.hottest = hottestOf(player, state.soaked) + HARDY * state.hardyHeat;
+		// Where there is no weather it is never too hot, however warm the clothes are.
+		state.felt = here || state.below && SeasonConfig.get().netherHeat ? feltBy(player)
+				: Math.max(state.comfort, Math.min(state.below ? SWEATING : 20.0F, state.hottest - 5.0F));
 	}
 
 	/** Whoever spends much time at the edge of what they can stand gets used to it, and slowly forgets it elsewhere. */

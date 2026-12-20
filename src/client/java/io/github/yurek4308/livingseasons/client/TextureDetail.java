@@ -46,18 +46,25 @@ public final class TextureDetail {
 	}
 
 	static void tick(Minecraft client) {
-		if (SeasonConfig.get().textureDetail != 0 || client.getOverlay() != null || countdown-- > 0) {
+		// A server may force a pack on its players. Loading everything twice more for that would only be in the way.
+		boolean visiting = client.level != null && client.getSingleplayerServer() == null;
+		if (client.getOverlay() != null || visiting || countdown-- > 0) {
 			return;
 		}
 		countdown = CHECK_TICKS;
-		int dots = around(client);
-		if (dots != around) {
-			boolean first = around < 0;
-			around = dots;
-			// Somebody may have switched a pack on by hand, and that stays until the rest of the game changes.
-			if (!first || dots > 16) {
-				use(client, dots);
+		int wanted = SeasonConfig.get().textureDetail;
+		if (around < 0) {
+			around = around(client);
+			boolean byHand = client.getResourcePackRepository().getSelectedIds().stream().anyMatch(pack -> pack.startsWith(LivingSeasons.MOD_ID + ":hd"));
+			if (wanted != 0 || !byHand && around > 16) {
+				use(client, wanted == 0 ? around : wanted);
 			}
+			return;
+		}
+		// A pack that somebody has switched on by hand stays until the rest of the game changes.
+		if (wanted == 0 && around(client) != around) {
+			around = around(client);
+			use(client, around);
 		}
 	}
 

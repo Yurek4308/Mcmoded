@@ -1,5 +1,7 @@
 package io.github.yurek4308.livingseasons;
 
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -24,9 +26,12 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Remembers what every player wears against frost and heat, and tells everybody who can see them. */
 public final class Wardrobe {
 	private static final List<ItemStack> NOTHING = Collections.nCopies(Clothes.values().length, ItemStack.EMPTY);
+	/** If a mod is gone, only its own things are lost and not everything that somebody wears. */
+	private static final Codec<ItemStack> STACK = Codec.either(ItemStack.OPTIONAL_CODEC, Codec.PASSTHROUGH)
+			.xmap(read -> read.left().orElse(ItemStack.EMPTY), Either::left);
 	@SuppressWarnings("deprecation")
 	private static final AttachmentType<List<ItemStack>> WORN = AttachmentRegistry.<List<ItemStack>>builder()
-			.persistent(ItemStack.OPTIONAL_CODEC.listOf()).copyOnDeath().buildAndRegister(LivingSeasons.id("worn"));
+			.persistent(STACK.listOf()).copyOnDeath().buildAndRegister(LivingSeasons.id("worn"));
 	/** What a client has been told, by the number of the entity. */
 	private static final Map<Integer, List<ItemStack>> SEEN = new ConcurrentHashMap<>();
 
@@ -60,13 +65,11 @@ public final class Wardrobe {
 	/** One stack for each place, in the order of {@link Clothes}. Do not change them. */
 	public static List<ItemStack> all(Entity entity) {
 		List<ItemStack> worn = entity.level().isClientSide ? SEEN.get(entity.getId()) : ((AttachmentTarget) entity).getAttached(WORN);
-		if (worn == null) {
-			return NOTHING;
-		}
-		if (worn.size() == NOTHING.size()) {
-			return worn;
-		}
-		// Worlds from before there were suits only know the first four places.
+		return worn == null ? NOTHING : worn.size() == NOTHING.size() ? worn : padded(worn);
+	}
+
+	/** Worlds from before there were suits only know the first four places. */
+	public static List<ItemStack> padded(List<ItemStack> worn) {
 		List<ItemStack> all = new ArrayList<>(NOTHING);
 		for (int i = 0; i < Math.min(worn.size(), all.size()); i++) {
 			all.set(i, worn.get(i));

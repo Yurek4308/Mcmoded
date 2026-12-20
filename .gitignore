@@ -5,3 +5,4 @@ run/
 *.iml
 .vscode/
 bin/
+__pycache__/

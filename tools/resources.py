@@ -226,6 +226,8 @@ recipe("fur_undersuit",["F F"," S ","F F"],{"F":"#livingseasons:fur","S":"living
 recipe("linen_undersuit",["S S","SSS","S S"],{"S":"minecraft:string"},"minecraft:string")
 recipe("ice_undersuit",["I I"," S ","I I"],{"I":"#livingseasons:cold_lining","S":"livingseasons:linen_undersuit"},"#livingseasons:cold_lining")
 recipe("all_season_undersuit",[" A ","WRI"," A "],{"A":"minecraft:amethyst_shard","R":"minecraft:redstone","W":"livingseasons:wool_undersuit","I":"livingseasons:ice_undersuit"},"livingseasons:ice_undersuit")
+for name in("fur_undersuit","ice_undersuit","all_season_undersuit"):   # these keep the enchantments and the dye of what they are made of
+    made=json.load(open(R+D+f'recipe/{name}.json')); w(D+f'recipe/{name}.json',{"type":"livingseasons:improved_clothes","pattern":made["pattern"],"key":made["key"],"result":made["result"]})
 recipe("flask",[" S ","LGL"," L "],{"S":"minecraft:string","L":"minecraft:leather","G":"minecraft:glass_bottle"},"minecraft:leather")
 recipe("fan",["PPP","PPP"," S "],{"P":"minecraft:paper","S":"minecraft:stick"},"minecraft:paper")
 shapeless("warped_juice",[{"item":"minecraft:glass_bottle"},{"item":"minecraft:warped_fungus"},{"item":"minecraft:warped_fungus"},{"item":"minecraft:twisting_vines"}],"minecraft:warped_fungus")
@@ -348,10 +350,10 @@ UK.update({"item.livingseasons.straw_hat":"Солом'яний бриль","item
 "livingseasons.message.overheating":"Тобі зле від спеки. Сховайся в тінь, скупайся або випий холодного.","livingseasons.message.thirsty":"Хочеться пити. Напийся з пляшки, казана або з річки порожньою рукою.",
 "death.attack.livingseasons.heatstroke":"%1$s дістає сонячний удар","death.attack.livingseasons.heatstroke.player":"%1$s дістає сонячний удар у бою з %2$s","death.attack.livingseasons.thirst":"%1$s помирає від спраги","death.attack.livingseasons.thirst.player":"%1$s помирає від спраги в бою з %2$s"})
 EN.update({"block.livingseasons.icicle":"Icicle","block.livingseasons.firefly_jar":"Fireflies in a Jar","livingseasons.lining.wool":"Lined with wool","livingseasons.lining.fur":"Lined with fur","livingseasons.lining.ice":"Lined with ice",
-"livingseasons.message.nether":"The heat down here is hellish. Iced tea, ice nearby, armour lined with ice, a splash bottle of water or fire resistance will help.","livingseasons.wardrobe.nether":"Hellish heat",
+"livingseasons.message.nether":"The heat down here is hellish. Iced tea, ice nearby, armour lined with ice, a splash bottle of water or fire resistance will help.","livingseasons.wardrobe.nether":"Nether",
 "death.attack.livingseasons.icicle":"%1$s was struck by a falling icicle","death.attack.livingseasons.icicle.player":"%1$s was struck by a falling icicle while fighting %2$s"})
 UK.update({"block.livingseasons.icicle":"Бурулька","block.livingseasons.firefly_jar":"Світлячки в банці","livingseasons.lining.wool":"Підкладка з вовни","livingseasons.lining.fur":"Підкладка з хутра","livingseasons.lining.ice":"Крижана підкладка",
-"livingseasons.message.nether":"Тут пекельна спека. Поможе чай із льодом, лід поруч, крижана підкладка, вибухова пляшка води чи вогнестійкість.","livingseasons.wardrobe.nether":"Пекельна спека",
+"livingseasons.message.nether":"Тут пекельна спека. Поможе чай із льодом, лід поруч, крижана підкладка, вибухова пляшка води чи вогнестійкість.","livingseasons.wardrobe.nether":"Незер",
 "death.attack.livingseasons.icicle":"%1$s гине під бурулькою","death.attack.livingseasons.icicle.player":"%1$s гине під бурулькою в бою з %2$s"})
 for k,a,b in(("block.livingseasons.firefly_jar","Fireflies in a Jar","Світлячки в банці"),("block.livingseasons.amber_firefly_jar","Amber Fireflies in a Jar","Бурштинові світлячки в банці"),("block.livingseasons.blue_firefly_jar","Blue Ghosts in a Jar","Сині привиди в банці"),("block.livingseasons.glowworm_jar","Glowworm in a Jar","Іванів хробачок у банці"),
  ("item.livingseasons.wool_undersuit","Wool Undersuit","Вовняна піддівка"),("item.livingseasons.fur_undersuit","Fur Undersuit","Хутряна піддівка"),("item.livingseasons.linen_undersuit","Linen Undersuit","Лляна піддівка"),("item.livingseasons.ice_undersuit","Ice Undersuit","Крижана піддівка"),("item.livingseasons.all_season_undersuit","All-Season Undersuit","Всесезонна піддівка"),
@@ -933,7 +935,8 @@ for y in range(256):
     for x in range(256):
         a=abs(x-127.5)/127.5; b=abs(y-127.5)/127.5; t=max(0.0,min(1.0,(math.sqrt(a*a*a*a+b*b*b*b)-.42)/.75)); t=t*t*(3-2*t)
         glow.putpixel((x,y),(255,int(150-70*t),int(58-34*t),max(0,min(255,int(t*215+random.random())))))
-glow.save(TX+'gui/heat.png'); w(A+'textures/gui/heat.png.mcmeta',{"texture":{"blur":True,"clamp":True}})
+glow.save(TX+'gui/heat.png'); 
+for pack in("","resourcepacks/hd32/","resourcepacks/hd64/"): w(pack+A+'textures/gui/heat.png.mcmeta',{"texture":{"blur":True,"clamp":True}})
 os.makedirs(TX+'mob_effect',exist_ok=True); eff=Image.new('RGBA',(18,18),(0,0,0,0)); eff.paste(pixels(BODY[0],bp),(1,1)); eff.save(TX+'mob_effect/warmed.png')
 cool=Image.new('RGBA',(18,18),(0,0,0,0)); cool.paste(pixels(["................",".......e........","......ebe.......","......ebe.......",".....ebbbe......","....ebbbbbe.....","....ebbbbbe.....","...ebwbbbbbe....","...ebwbwbbbe....","..ebwbwwwbbbe...","..ebwbbwbbbde...","..ebbbbbbbbde...","..ebbbbbbbdde...","...ebbbbddde....","....eeeeeee.....","................"],dict(e=0x1B4A86,b=0x58B8E8,w=0xF0FBFF,d=0x3A8CCB)),(1,1)); cool.save(TX+'mob_effect/refreshed.png')
 # the wardrobe

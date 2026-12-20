@@ -76,7 +76,8 @@ final class ButterflyParticle extends TextureSheetParticle {
 
 	/** The game can throw particles away without a word, so those that have not moved for a while do not count. */
 	static int count(boolean moths) {
-		ALL.removeIf(each -> !each.isAlive() || each.level.getGameTime() - each.lastSeen > 40L);
+		ClientLevel now = Minecraft.getInstance().level;
+		ALL.removeIf(each -> each.level != now || !each.isAlive() || now.getGameTime() - each.lastSeen > 40L);
 		int count = 0;
 		for (ButterflyParticle each : ALL) {
 			count += each.moth == moths ? 1 : 0;

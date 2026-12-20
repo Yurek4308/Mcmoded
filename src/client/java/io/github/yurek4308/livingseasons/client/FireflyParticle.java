@@ -2,6 +2,7 @@ package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.Firefly;
 import io.github.yurek4308.livingseasons.Ground;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -82,7 +83,8 @@ final class FireflyParticle extends TextureSheetParticle {
 
 	/** The game can throw particles away without a word, so those that have not moved for a while do not count. */
 	static int count() {
-		FREE.removeIf(firefly -> !firefly.isAlive() || firefly.level.getGameTime() - firefly.lastSeen > 40L);
+		ClientLevel now = Minecraft.getInstance().level;
+		FREE.removeIf(firefly -> firefly.level != now || !firefly.isAlive() || now.getGameTime() - firefly.lastSeen > 40L);
 		return FREE.size();
 	}
 
@@ -94,6 +96,7 @@ final class FireflyParticle extends TextureSheetParticle {
 	/** Takes away the firefly that somebody at this place looks at, and tells which kind it was. */
 	@Nullable
 	static Firefly catchOne(Vec3 eye, Vec3 view, double reach) {
+		count();
 		for (FireflyParticle firefly : FREE) {
 			Vec3 away = new Vec3(firefly.x, firefly.y, firefly.z).subtract(eye);
 			double along = away.dot(view);

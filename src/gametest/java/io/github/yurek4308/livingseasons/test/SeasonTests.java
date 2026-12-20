@@ -46,6 +46,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -66,6 +67,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -789,6 +791,16 @@ public final class SeasonTests implements FabricGameTest {
 		for (String recipe : new String[] {"fur_undersuit", "linen_undersuit", "ice_undersuit", "all_season_undersuit", "flask", "fan", "warped_juice"}) {
 			helper.assertTrue(level.getRecipeManager().byKey(LivingSeasons.id(recipe)).isPresent(), "no recipe for " + recipe);
 		}
+		ItemStack string = new ItemStack(Items.STRING);
+		ItemStack linen = craft(helper, level, CraftingInput.of(3, 3, List.of(string, none, string, string, string, string, string, none, string)));
+		linen.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(SeasonEnchantments.THERMOREGULATION), 2);
+		linen.set(DataComponents.DYED_COLOR, new DyedItemColor(0x123456, true));
+		ItemStack ice = new ItemStack(Items.PACKED_ICE);
+		ItemStack better = craft(helper, level, CraftingInput.of(3, 3, List.of(ice, none, ice, none, linen, none, ice, none, ice)));
+		helper.assertTrue(better.is(SeasonItems.ICE_UNDERSUIT) && better.isEnchanted() && DyedItemColor.getOrDefault(better, 0) == DyedItemColor.getOrDefault(linen, 1),
+				"a better suit should keep its enchantments and its dye, found " + better);
+		List<ItemStack> old = List.of(new ItemStack(SeasonItems.WARM_HAT), none, none, new ItemStack(SeasonItems.FELT_BOOTS));
+		helper.assertTrue(Wardrobe.padded(old).size() == Clothes.values().length && Wardrobe.padded(old).get(3).is(SeasonItems.FELT_BOOTS), "clothes from old worlds should stay");
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		float cold = Body.comfortOf(player, 0.0F);
 		float hot = Body.hottestOf(player, 0.0F);
@@ -851,10 +863,13 @@ public final class SeasonTests implements FabricGameTest {
 		level.getServer().getPlayerList().remove(player);
 		LivingSeasons.changeYear(level.getServer(), SUMMER);
 		clear(helper, Blocks.STONE);
+		long time = level.getDayTime();
+		level.setDayTime(6000L);
 		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
 		float warm = Climate.feltTemperature(level, here);
 		helper.setBlock(new BlockPos(4, 2, 3), Blocks.BLUE_ICE);
-		helper.assertTrue(warm <= 21.0F || Climate.feltTemperature(level, here) < warm - 0.5F, "ice nearby should cool in summer, but it stays at " + warm);
+		helper.assertTrue(warm > 21.0F && Climate.feltTemperature(level, here) < warm - 0.5F, "ice nearby should cool in summer, but it stays at " + warm);
+		level.setDayTime(time);
 		helper.assertTrue(Climate.heatOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) == 0.0F && Climate.coldOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) > 10.0F
 				&& Climate.heatOf(Blocks.CAMPFIRE.defaultBlockState()) > 10.0F, "the fire of souls should be cold");
 	}

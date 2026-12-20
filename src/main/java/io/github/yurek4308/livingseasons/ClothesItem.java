@@ -44,6 +44,10 @@ public final class ClothesItem extends Item {
 		ItemStack held = player.getItemInHand(hand);
 		if (!level.isClientSide) {
 			ItemStack before = Wardrobe.worn(player, place);
+			if (player.containerMenu instanceof WardrobeMenu || ItemStack.matches(before, held)) {
+				// An open wardrobe holds a copy of what is worn and would write it back.
+				return InteractionResultHolder.fail(held);
+			}
 			Wardrobe.wear(player, place, held.copyWithCount(1));
 			held.consume(1, player);
 			level.playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
