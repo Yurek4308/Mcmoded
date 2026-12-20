@@ -39,7 +39,7 @@ final class SkyRenderer {
 	private SkyRenderer() {
 	}
 
-	private static RenderType skyType(String name, boolean glowing) {
+	static RenderType skyType(String name, boolean glowing) {
 		return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
 				RenderType.CompositeState.builder()
 						.setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
@@ -151,7 +151,7 @@ final class SkyRenderer {
 		}
 	}
 
-	private static Vec3 onSky(float azimuth, float height, float distance) {
+	static Vec3 onSky(float azimuth, float height, float distance) {
 		return new Vec3(Mth.sin(azimuth) * Mth.cos(height), Mth.sin(height), Mth.cos(azimuth) * Mth.cos(height)).scale(distance);
 	}
 
@@ -193,7 +193,7 @@ final class SkyRenderer {
 		vertex(buffer, point, CURTAIN_COLOR[step], CURTAIN_ALPHA[step] * strength * ends * Mth.clamp(0.35F + rays, 0.1F, 1.0F));
 	}
 
-	private static void vertex(VertexConsumer buffer, Vec3 point, int color, float alpha) {
+	static void vertex(VertexConsumer buffer, Vec3 point, int color, float alpha) {
 		buffer.addVertex((float) point.x, (float) point.y, (float) point.z)
 				.setColor((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, Mth.clamp(alpha, 0.0F, 1.0F));
 	}

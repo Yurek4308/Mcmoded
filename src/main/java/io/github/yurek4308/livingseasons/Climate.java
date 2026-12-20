@@ -161,8 +161,8 @@ public final class Climate {
 	}
 
 	private static float outdoorTemperature(Level level, Biome biome, BlockPos pos) {
-		return outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
-				SeasonClock.weather(), SeasonClock.severity());
+		return Eclipse.cool(level, outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
+				SeasonClock.weather(), SeasonClock.severity()));
 	}
 
 	/** The temperature under the open sky at this place when so many ticks have passed. */
@@ -218,7 +218,7 @@ public final class Climate {
 		}
 		float height = Mth.clamp(Mth.cos(level.getSunAngle(1.0F)) * 1.4F, 0.0F, 1.0F);
 		float clouds = SeasonClock.isRunning() ? Mth.clamp((SeasonClock.cloudiness() - 0.3F) / 0.7F, 0.0F, 1.0F) : 0.0F;
-		return height * (1.0F - 0.6F * clouds);
+		return height * (1.0F - 0.6F * clouds) * (1.0F - Eclipse.darkness(level, 0.0F));
 	}
 
 	public static float pressureOf(Forecast forecast) {

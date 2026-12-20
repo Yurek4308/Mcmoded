@@ -64,6 +64,12 @@ public final class SeasonConfig {
 	public boolean mud = true;
 	/** Rainbows after rain and northern lights on cold clear nights. */
 	public boolean skyShows = true;
+	/** How often eclipses, meteorites and the like come. 1 is every few weeks of the game, 0 is never. */
+	public double rareEvents = 1.0;
+	/** Now and then the moon covers the sun at noon. */
+	public boolean eclipses = true;
+	/** Monsters come out in the darkness of an eclipse. */
+	public boolean eclipseMonsters = false;
 	/** Tornadoes, the rarest and worst weather. */
 	public boolean tornadoes = true;
 	/** Drops, dust, frost, snow and leaves on windows. */
@@ -188,6 +194,7 @@ public final class SeasonConfig {
 		instance.changeSpeed = Math.clamp(instance.changeSpeed, 0.0, 20.0);
 		instance.coldStrength = Math.clamp(instance.coldStrength, 0.0, 20.0);
 		instance.heatStrength = Math.clamp(instance.heatStrength, 0.0, 20.0);
+		instance.rareEvents = Math.clamp(instance.rareEvents, 0.0, 5.0);
 		instance.thirst = Math.clamp(instance.thirst, 0, 2);
 		instance.textureDetail = instance.textureDetail <= 0 ? 0 : instance.textureDetail < 32 ? 16 : instance.textureDetail < 64 ? 32 : 64;
 		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);

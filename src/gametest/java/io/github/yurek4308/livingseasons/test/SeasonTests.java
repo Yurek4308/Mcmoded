@@ -171,6 +171,7 @@ public final class SeasonTests implements FabricGameTest {
 		flasksFillAndPour(helper, level);
 		iciclesGrowAndFall(helper, level);
 		settingsTravel(helper, level);
+		WorldTests.theSunGoesDarkAndComesBack(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
@@ -1029,7 +1030,7 @@ public final class SeasonTests implements FabricGameTest {
 		tornado.discard();
 	}
 
-	private static void clear(GameTestHelper helper, Block floor) {
+	static void clear(GameTestHelper helper, Block floor) {
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
 				for (int y = 7; y >= 2; y--) {
@@ -1049,7 +1050,7 @@ public final class SeasonTests implements FabricGameTest {
 		}
 	}
 
-	private static void expect(GameTestHelper helper, BlockPos pos, Block block) {
+	static void expect(GameTestHelper helper, BlockPos pos, Block block) {
 		BlockState state = helper.getBlockState(pos);
 		helper.assertTrue(state.is(block), "expected " + block + " at " + pos + " but found " + state);
 	}

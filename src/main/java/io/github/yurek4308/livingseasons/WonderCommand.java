@@ -1,0 +1,48 @@
+package io.github.yurek4308.livingseasons;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+
+/** The parts of /season that call rare events and the storms of the Nether and the End. */
+final class WonderCommand {
+	private static final int OPERATOR = 2;
+
+	private WonderCommand() {
+	}
+
+	/** /season event eclipse|stop */
+	static LiteralArgumentBuilder<CommandSourceStack> event() {
+		return Commands.literal("event").requires(source -> source.hasPermission(OPERATOR))
+				.then(Commands.literal("eclipse").executes(context -> eclipse(context.getSource())))
+				.then(Commands.literal("stop").executes(context -> stop(context.getSource(), Happening.ECLIPSE)));
+	}
+
+	private static int eclipse(CommandSourceStack source) {
+		ServerLevel level = source.getServer().overworld();
+		if (!Eclipse.isDaytime(level)) {
+			return fail(source, "no_eclipse");
+		}
+		if (!SeasonClock.weather().wet) {
+			Eclipse.begin(level);
+			return tell(source, "eclipse");
+		}
+		return fail(source, "eclipse_clouds");
+	}
+
+	private static int stop(CommandSourceStack source, Happening happening) {
+		return Happenings.stop(source.getServer(), happening) ? tell(source, "stop") : fail(source, "nothing");
+	}
+
+	private static int tell(CommandSourceStack source, String what) {
+		source.sendSuccess(() -> Component.translatable("livingseasons.command.event." + what), true);
+		return 1;
+	}
+
+	private static int fail(CommandSourceStack source, String why) {
+		source.sendFailure(Component.translatable("livingseasons.command.event." + why));
+		return 0;
+	}
+}

@@ -105,7 +105,7 @@ final class AmbientSounds {
 		boolean hot = here && year > 1.15F && year < 1.95F && !SeasonClock.weather().wet && temperature > 0.5F
 				&& level.getSkyDarken() < 4 && ear.getY() > 50;
 		cicadas = Mth.approach(cicadas, hot ? SeasonClock.weather() == Weather.HEATWAVE ? 1.0F : 0.6F : 0.0F, 0.01F);
-		crickets = Mth.approach(crickets, here ? SummerLife.crickets(level, ear) : 0.0F, 0.01F);
+		crickets = Mth.approach(crickets, here ? Math.max(SummerLife.crickets(level, ear), EclipseSky.crickets(level, ear)) : 0.0F, 0.01F);
 		cricketTempo = here && crickets > 0.0F ? SummerLife.tempo(level, ear) : 1.0F;
 		aurora = Mth.approach(aurora, here && SeasonClock.sky() == SkyShow.AURORA ? 1.0F : 0.0F, 0.01F);
 		listenToRain(level, ear, outside);

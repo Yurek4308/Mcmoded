@@ -59,7 +59,8 @@ public final class SettingsScreen extends Screen {
 		BODY("body", SeasonItems.WARM_HAT, Setting.Page.BODY),
 		LOOKS("looks", Items.OAK_LEAVES, Setting.Page.LOOKS),
 		WINDOWS("windows", Items.GLASS_PANE, Setting.Page.WINDOWS),
-		SOUNDS("sounds", Items.NOTE_BLOCK, Setting.Page.SOUNDS);
+		SOUNDS("sounds", Items.NOTE_BLOCK, Setting.Page.SOUNDS),
+		WONDERS("wonders", Items.END_CRYSTAL, Setting.Page.WONDERS);
 
 		final String id;
 		final ItemStack icon;
