@@ -99,6 +99,6 @@ final class NatureTests {
 		ItemStack sap = new ItemStack(BirchSap.SAP);
 		ItemStack kvass = SeasonTests.craft(helper, level, CraftingInput.of(3, 2, List.of(sap, sap, sap, new ItemStack(Items.BREAD), new ItemStack(Items.SUGAR), ItemStack.EMPTY)));
 		helper.assertTrue(kvass.is(BirchSap.KVASS) && kvass.getCount() == 3, "sap should become kvass, got " + kvass);
-		player.discard();
+		level.getServer().getPlayerList().remove(player);
 	}
 }
