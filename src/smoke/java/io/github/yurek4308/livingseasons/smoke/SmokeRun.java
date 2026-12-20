@@ -15,6 +15,7 @@ import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.SeasonEntities;
 import io.github.yurek4308.livingseasons.SeasonItems;
+import io.github.yurek4308.livingseasons.SeasonTicker;
 import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
@@ -115,7 +116,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final View EAVES = new View(-3, 1, -5, -22.0F, -10.0F);
 	private static final View RIVER_AT_NIGHT = new View(-9, 2, -24, -14.0F, 6.0F);
 	private static final View LAMP = new View(8, 1, -13, 0.0F, 6.0F);
-	private static final View MEADOW = new View(-2, 1, -34, 0.0F, 26.0F);
+	private static final View MEADOW = new View(16, 1, -35, 0.0F, 24.0F);
 	private static final View WEST = new View(26, 6, -14, 90.0F, -12.0F);
 	private static final View NORTH = new View(2, 12, 34, 180.0F, -18.0F);
 	private static final View STORM = new View(0, 8, 30, 180.0F, -12.0F);
@@ -162,7 +163,26 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("05-drifts", 60, BEHIND, true, level -> { }),
 			new Scene("05-field-in-snow", 60, FIELD, true, level -> { }),
 			new Scene("06-snowy-house", 60, HOUSE, true, level -> { }),
-			new Scene("39-icicles", 60, EAVES, true, level -> { }),
+			new Scene("39-icicles", 60, EAVES, true, level -> {
+				for (int x = -10; x <= 10; x++) {
+					for (int z = -8; z <= 0; z++) {
+						if (z < -1 || Math.abs(x) > 6) {
+							int depth = Snow.depth(level, valley.getX() + x, valley.getZ() + z);
+							Snow.remove(level, valley.getX() + x, valley.getZ() + z, Math.max(0, depth - 2));
+						} else if (z == -1) {
+							for (int y = 1; y <= 3; y++) {
+								BlockPos pos = new BlockPos(valley.getX() + x, Site.GROUND + y, valley.getZ() + z);
+								if (Snow.isSnow(level.getBlockState(pos))) {
+									level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+								}
+							}
+							for (int i = 0; i < 60; i++) {
+								SeasonTicker.tickColumn(level, valley.getX() + x, valley.getZ() + z, level.getRandom(), false);
+							}
+						}
+					}
+				}
+			}),
 			new Scene("06-snowy-pavilion", 60, PAVILION, true, level -> { }),
 			new Scene("19-aurora", 260, NORTH, true, level -> {
 				level.setDayTime(18000L);
@@ -393,8 +413,9 @@ public final class SmokeRun implements ClientModInitializer {
 				year(level, 1.2F);
 				command(level, "season weather clear");
 				Block[] flowers = {Blocks.POPPY, Blocks.CORNFLOWER, Blocks.DANDELION, Blocks.OXEYE_DAISY, Blocks.ALLIUM, Blocks.RED_TULIP};
-				for (int x = -6; x <= 3; x++) {
-					for (int z = -32; z <= -25; z++) {
+				command(level, "kill @e[tag=posing]");
+				for (int x = 11; x <= 21; x++) {
+					for (int z = -33; z <= -25; z++) {
 						BlockPos pos = new BlockPos(valley.getX() + x, Site.GROUND + 1, valley.getZ() + z);
 						if (Math.floorMod(x * 7 + z * 3, 5) < 2) {
 							level.setBlockAndUpdate(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState());
@@ -423,7 +444,8 @@ public final class SmokeRun implements ClientModInitializer {
 			}),
 			new Scene("42-nether", 300, null, true, level -> {
 				ServerLevel nether = level.getServer().getLevel(Level.NETHER);
-				for (BlockPos pos : BlockPos.betweenClosed(-6, 63, -6, 6, 69, 6)) {
+				nether.setBlockAndUpdate(new BlockPos(0, 69, 5), Blocks.SHROOMLIGHT.defaultBlockState());
+				for (BlockPos pos : BlockPos.betweenClosed(-6, 63, -6, 6, 68, 6)) {
 					nether.setBlockAndUpdate(pos, (pos.getY() == 63 ? Blocks.NETHERRACK : Blocks.AIR).defaultBlockState());
 				}
 				ServerPlayer player = player(level);
@@ -604,6 +626,9 @@ public final class SmokeRun implements ClientModInitializer {
 	private void begin(Minecraft client, IntegratedServer server, int number) {
 		scene = number;
 		step = 0;
+		if (client.player.containerMenu != client.player.inventoryMenu) {
+			client.player.closeContainer();
+		}
 		worstTickMillis = 0;
 		seasonMicros = 0;
 		seasonWorstMicros = 0;
@@ -788,7 +813,7 @@ public final class SmokeRun implements ClientModInitializer {
 
 	private static void stand(ServerLevel level, BlockPos pos, Lining.Kind kind, String material, Item head, Item chest, Item feet) {
 		ArmorStand stand = new ArmorStand(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-		stand.setYRot(180.0F);
+		stand.setYRot(0.0F);
 		stand.setItemSlot(EquipmentSlot.HEAD, lined(head, kind, material));
 		stand.setItemSlot(EquipmentSlot.CHEST, lined(chest, kind, material));
 		stand.setItemSlot(EquipmentSlot.FEET, lined(feet, kind, material));

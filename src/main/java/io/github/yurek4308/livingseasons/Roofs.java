@@ -74,8 +74,10 @@ public final class Roofs {
 			}
 			pos = pos.relative(up.getOpposite());
 		}
-		// The slide takes the icicles below the edge with it.
-		Icicles.shake(level, edge.below(2), 1);
+		if (level.getRandom().nextInt(3) == 0) {
+			// The slide takes the icicles below the edge with it.
+			Icicles.shake(level, edge.below(2), 1);
+		}
 		level.playSound(null, start, SeasonSounds.ROOF_SLIDE, SoundSource.WEATHER, 1.0F,
 				0.9F + level.getRandom().nextFloat() * 0.2F);
 		return changes;

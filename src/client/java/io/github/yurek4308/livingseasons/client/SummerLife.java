@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -172,15 +174,38 @@ public final class SummerLife {
 				}
 			}
 		}
-		if (ButterflyParticle.count(true) < MOST_MOTHS && isMothTime(level)) {
-			for (int i = 0; i < 24; i++) {
-				BlockPos pos = eye.offset(random.nextInt(25) - 12, random.nextInt(11) - 5, random.nextInt(25) - 12);
-				BlockState state = level.getBlockState(pos);
-				if (state.getLightEmission() >= BRIGHT && state.getFluidState().isEmpty() && level.getBrightness(LightLayer.SKY, pos) > 7 && random.nextInt(3) == 0) {
-					level.addParticle(SeasonBlocks.MOTH_PARTICLE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 0.0, 0.0, 0.0);
-				}
+		if (random.nextInt(8) == 0 && ButterflyParticle.count(true) < MOST_MOTHS && isMothTime(level)) {
+			BlockPos lamp = followLight(level, eye.offset(random.nextInt(33) - 16, random.nextInt(9) - 4, random.nextInt(33) - 16));
+			if (lamp != null && level.getBrightness(LightLayer.SKY, lamp) > 7 && Climate.outdoorTemperature(level, lamp) > 8.0F) {
+				level.addParticle(SeasonBlocks.MOTH_PARTICLE, lamp.getX() + 0.5, lamp.getY() + 0.5, lamp.getZ() + 0.5, 0.0, 0.0, 0.0);
 			}
 		}
+	}
+
+	/** Goes where it gets brighter, as a moth does, until it finds the lamp. */
+	@Nullable
+	private static BlockPos followLight(ClientLevel level, BlockPos start) {
+		BlockPos pos = start;
+		int light = level.getBrightness(LightLayer.BLOCK, pos);
+		for (int step = 0; step < 12 && light >= 4; step++) {
+			BlockState state = level.getBlockState(pos);
+			if (state.getLightEmission() >= BRIGHT && state.getFluidState().isEmpty()) {
+				return pos;
+			}
+			BlockPos brighter = null;
+			for (Direction side : Direction.values()) {
+				int there = level.getBrightness(LightLayer.BLOCK, pos.relative(side));
+				if (there > light) {
+					light = there;
+					brighter = pos.relative(side);
+				}
+			}
+			if (brighter == null) {
+				return null;
+			}
+			pos = brighter;
+		}
+		return null;
 	}
 
 	private static void sing(ClientLevel level, BlockPos ear, RandomSource random) {

@@ -41,7 +41,7 @@ final class FireflyParticle extends TextureSheetParticle {
 		startZ = z;
 		rhythm = 0.055F + random.nextFloat() * 0.05F;
 		beat = random.nextFloat() * Mth.TWO_PI;
-		fullSize = inJar ? 0.045F + random.nextFloat() * 0.02F : 0.10F + random.nextFloat() * 0.05F;
+		fullSize = inJar ? 0.06F + random.nextFloat() * 0.02F : 0.20F + random.nextFloat() * 0.09F;
 		lifetime = inJar ? 50 + random.nextInt(50) : 240 + random.nextInt(360);
 		height = 0.5 + random.nextDouble() * 1.9;
 		ground = Mth.floor(y);
@@ -89,8 +89,9 @@ final class FireflyParticle extends TextureSheetParticle {
 			remove();
 			return;
 		}
-		float light = Mth.sin(age * (inJar ? rhythm * 2.0F : rhythm) + beat);
-		float glow = inJar ? 0.5F + 0.5F * light : light <= 0.0F ? 0.0F : (float) Math.pow(light, 1.4);
+		// A little longer dark than bright.
+		float light = Mth.sin(age * (inJar ? rhythm * 2.0F : rhythm) + beat) - (inJar ? 0.0F : 0.15F);
+		float glow = inJar ? 0.5F + 0.5F * light : light <= 0.0F ? 0.0F : (float) Math.sqrt(light);
 		alpha = (inJar ? 0.15F + 0.85F * glow : glow) * Mth.clamp(Math.min(age, lifetime - age) / 14.0F, 0.0F, 1.0F);
 		quadSize = fullSize * (0.65F + 0.45F * glow);
 		if (inJar) {

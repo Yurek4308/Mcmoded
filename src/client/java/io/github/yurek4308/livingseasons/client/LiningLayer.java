@@ -47,11 +47,11 @@ final class LiningLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
 		PartDefinition parts = mesh.getRoot();
 		parts.addOrReplaceChild("cap", CubeListBuilder.create()
 				.texOffs(0, 0).addBox(-4.0F, -7.2F, -4.0F, 8.0F, 2.0F, 8.0F, new CubeDeformation(1.35F, 0.0F, 1.35F))
-				.texOffs(0, 10).addBox(-6.1F, -5.2F, -2.0F, 1.0F, 4.0F, 4.0F)
-				.texOffs(10, 10).addBox(5.1F, -5.2F, -2.0F, 1.0F, 4.0F, 4.0F), PartPose.ZERO);
+				.texOffs(0, 10).addBox(-5.4F, -5.2F, -2.5F, 1.0F, 5.0F, 5.0F)
+				.texOffs(12, 10).addBox(4.4F, -5.2F, -2.5F, 1.0F, 5.0F, 5.0F), PartPose.ZERO);
 		parts.addOrReplaceChild("coat", CubeListBuilder.create()
 				.texOffs(0, 20).addBox(-4.0F, -0.9F, -2.0F, 8.0F, 2.0F, 4.0F, new CubeDeformation(1.3F, 0.0F, 1.5F))
-				.texOffs(0, 28).addBox(-4.0F, 11.0F, -2.0F, 8.0F, 2.0F, 4.0F, new CubeDeformation(1.25F, 0.0F, 1.25F))
+				.texOffs(0, 28).addBox(-4.0F, 11.2F, -2.0F, 8.0F, 2.0F, 4.0F, new CubeDeformation(1.14F, -0.2F, 1.14F))
 				.texOffs(28, 20).addBox(-1.0F, 1.1F, -3.4F, 2.0F, 10.0F, 1.0F), PartPose.ZERO);
 		parts.addOrReplaceChild("right_cuff", cuff(-3.0F, 4), PartPose.ZERO);
 		parts.addOrReplaceChild("left_cuff", cuff(-1.0F, 4), PartPose.ZERO);
@@ -63,7 +63,7 @@ final class LiningLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
 	}
 
 	private static CubeListBuilder cuff(float x, int wide) {
-		return CubeListBuilder.create().texOffs(20, 36).addBox(x, 7.4F, -2.0F, wide, 2.0F, 4.0F, new CubeDeformation(1.25F, 0.0F, 1.25F));
+		return CubeListBuilder.create().texOffs(20, 36).addBox(x, 3.2F, -2.0F, wide, 2.0F, 4.0F, new CubeDeformation(1.16F, -0.15F, 1.16F));
 	}
 
 	@Override
