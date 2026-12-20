@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons.client;
 import io.github.yurek4308.livingseasons.CatchPayload;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Fireflies;
+import io.github.yurek4308.livingseasons.Ground;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
@@ -22,7 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -135,7 +135,9 @@ public final class SummerLife {
 	}
 
 	private static BlockPos groundNear(ClientLevel level, BlockPos eye, RandomSource random, int reach) {
-		return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, eye.offset(random.nextInt(reach * 2 + 1) - reach, 0, random.nextInt(reach * 2 + 1) - reach));
+		int x = eye.getX() + random.nextInt(reach * 2 + 1) - reach;
+		int z = eye.getZ() + random.nextInt(reach * 2 + 1) - reach;
+		return new BlockPos(x, Ground.height(level, x, z), z);
 	}
 
 	private static void releaseFireflies(ClientLevel level, BlockPos eye, RandomSource random) {

@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.Ground;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -8,7 +9,6 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -104,7 +104,7 @@ final class FireflyParticle extends TextureSheetParticle {
 				double speed = random.nextDouble() * 0.035;
 				wantedX = Math.cos(angle) * speed;
 				wantedZ = Math.sin(angle) * speed;
-				ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+				ground = Ground.height(level, Mth.floor(x), Mth.floor(z));
 			}
 			xd = Mth.lerp(0.06, xd, wantedX);
 			zd = Mth.lerp(0.06, zd, wantedZ);

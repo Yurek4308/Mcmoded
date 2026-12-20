@@ -100,7 +100,7 @@ public class TornadoEntity extends Entity {
 		tornado.lifetime = 1800 + random.nextInt(900);
 		tornado.entityData.set(SEVERITY, severity);
 		int ground = Snow.isLoaded(level, Mth.floor(x), Mth.floor(z))
-				? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)) : around.getY();
+				? Ground.height(level, Mth.floor(x), Mth.floor(z)) : around.getY();
 		tornado.moveTo(x, ground, z);
 		level.addFreshEntity(tornado);
 		return tornado;
@@ -192,7 +192,7 @@ public class TornadoEntity extends Entity {
 			end();
 			return;
 		}
-		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+		int ground = Ground.height(level, Mth.floor(x), Mth.floor(z));
 		setPos(x, Mth.approach((float) getY(), ground, 0.15F), z);
 	}
 
@@ -252,7 +252,7 @@ public class TornadoEntity extends Entity {
 
 	private void strip(ServerLevel level, int x, int z, boolean core) {
 		int crown = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
-		int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		int floor = Ground.height(level, x, z);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int y = crown; y >= floor && y > crown - 12; y--) {
 			pos.set(x, y, z);

@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.Ground;
 import io.github.yurek4308.livingseasons.Phase;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
@@ -81,7 +82,7 @@ final class PhaseDetails {
 		for (int i = 0; i < count; i++) {
 			int x = eye.getX() + random.nextInt(REACH * 2 + 1) - REACH;
 			int z = eye.getZ() + random.nextInt(REACH * 2 + 1) - REACH;
-			int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+			int ground = Ground.height(level, x, z);
 			double y = Math.max(ground, eye.getY() - 4) + 0.5 + random.nextDouble() * 9.0;
 			if (Math.abs(ground - eye.getY()) < 24 && level.getBiome(new BlockPos(x, ground, z)).value().getBaseTemperature() < 0.95F) {
 				level.addParticle(particle, x + random.nextDouble(), y, z + random.nextDouble(), 0.0, 0.0, 0.0);

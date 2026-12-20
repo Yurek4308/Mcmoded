@@ -59,6 +59,8 @@ final class ButterflyParticle extends TextureSheetParticle {
 		oldHeading = heading;
 		lifetime = 900 + random.nextInt(1200);
 		setSize(0.1F, 0.1F);
+		// Moths would only get stuck on their lamp.
+		hasPhysics = !moth;
 		alpha = 0.0F;
 		lastSeen = level.getGameTime();
 		ALL.add(this);
@@ -121,7 +123,7 @@ final class ButterflyParticle extends TextureSheetParticle {
 			target = here.add(xd * 20.0, 4.0, zd * 20.0);
 		} else if (moth) {
 			double angle = age * 0.16 + beat + Math.sin(age * 0.05) * 1.5;
-			double radius = 0.55 + 0.4 * Math.sin(age * 0.09 + beat * 2.0F);
+			double radius = 0.75 + 0.35 * Math.sin(age * 0.09 + beat * 2.0F);
 			target = Vec3.atCenterOf(lamp).add(Math.cos(angle) * radius, 0.15 + 0.35 * Math.sin(age * 0.13 + beat), Math.sin(angle) * radius);
 		} else if (here.distanceToSqr(target) < 0.03 || patience-- <= 0) {
 			if (isFlower(flower) && here.distanceToSqr(target) < 0.03) {
