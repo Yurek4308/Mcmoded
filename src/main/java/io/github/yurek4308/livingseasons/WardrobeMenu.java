@@ -60,7 +60,7 @@ public final class WardrobeMenu extends AbstractContainerMenu {
 		// Loading the class registers the menu.
 	}
 
-	static void open(ServerPlayer player) {
+	public static void open(ServerPlayer player) {
 		if (player.isSpectator() || !player.isAlive()) {
 			return;
 		}

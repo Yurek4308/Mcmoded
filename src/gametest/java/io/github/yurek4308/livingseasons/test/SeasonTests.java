@@ -35,6 +35,7 @@ import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.StrokePayload;
 import io.github.yurek4308.livingseasons.TornadoEntity;
 import io.github.yurek4308.livingseasons.Wardrobe;
+import io.github.yurek4308.livingseasons.WardrobeMenu;
 import io.github.yurek4308.livingseasons.Weather;
 import io.github.yurek4308.livingseasons.WeatherSystem;
 import io.github.yurek4308.livingseasons.Wildfires;
@@ -63,11 +64,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -80,12 +83,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -160,7 +166,9 @@ public final class SeasonTests implements FabricGameTest {
 		warmClothesKeepOutTheCold(helper, level);
 		lightClothesAndDrinksHelpInTheHeat(helper, level);
 		suitsGoBelowTheArmour(helper, level);
+		clothesAreNeitherLostNorCopied(helper, level);
 		thereAreManyWaysToCoolDown(helper, level);
+		flasksFillAndPour(helper, level);
 		iciclesGrowAndFall(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
@@ -872,6 +880,66 @@ public final class SeasonTests implements FabricGameTest {
 		level.setDayTime(time);
 		helper.assertTrue(Climate.heatOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) == 0.0F && Climate.coldOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) > 10.0F
 				&& Climate.heatOf(Blocks.CAMPFIRE.defaultBlockState()) > 10.0F, "the fire of souls should be cold");
+	}
+
+	private static void clothesAreNeitherLostNorCopied(GameTestHelper helper, ServerLevel level) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.getInventory().clearContent();
+		Wardrobe.wear(player, Clothes.HAT, new ItemStack(SeasonItems.WARM_HAT));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.STRAW_HAT));
+		WardrobeMenu.open(player);
+		helper.assertTrue(player.containerMenu instanceof WardrobeMenu, "the wardrobe should open");
+		player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+		hats(helper, player, SeasonItems.WARM_HAT, "using a hat while the wardrobe is open");
+		int hand = Clothes.values().length + 27;
+		player.containerMenu.quickMoveStack(player, 0);
+		hats(helper, player, null, "taking a hat out of the wardrobe");
+		player.containerMenu.quickMoveStack(player, hand);
+		hats(helper, player, SeasonItems.STRAW_HAT, "putting a hat into the wardrobe");
+		player.closeContainer();
+		hats(helper, player, SeasonItems.STRAW_HAT, "closing the wardrobe");
+		player.getInventory().clearContent();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SeasonItems.WARM_HAT));
+		player.setItemInHand(InteractionHand.MAIN_HAND, player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND).getObject());
+		hats(helper, player, SeasonItems.WARM_HAT, "changing hats from the hand");
+		level.getServer().getPlayerList().remove(player);
+	}
+
+	/** There must always be one warm hat and one of straw, worn or not. */
+	private static void hats(GameTestHelper helper, ServerPlayer player, Item worn, String when) {
+		ItemStack head = Wardrobe.worn(player, Clothes.HAT);
+		helper.assertTrue(worn == null ? head.isEmpty() : head.is(worn), "after " + when + " the player wears " + head);
+		for (Item hat : new Item[] {SeasonItems.WARM_HAT, SeasonItems.STRAW_HAT}) {
+			int count = player.getInventory().countItem(hat) + (head.is(hat) ? head.getCount() : 0);
+			helper.assertTrue(count == 1, "after " + when + " there are " + count + " of " + hat);
+		}
+	}
+
+	private static void flasksFillAndPour(GameTestHelper helper, ServerLevel level) {
+		clear(helper, Blocks.STONE);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		ItemStack flask = new ItemStack(SeasonItems.FLASK);
+		player.setItemInHand(InteractionHand.MAIN_HAND, flask);
+		BlockPos cauldron = new BlockPos(5, 2, 5);
+		helper.setBlock(cauldron, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+		BlockPos pot = helper.absolutePos(cauldron);
+		flask.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pot), Direction.UP, pot, false)));
+		helper.assertTrue(FlaskItem.sips(flask) == 3 && helper.getBlockState(cauldron).getValue(LayeredCauldronBlock.LEVEL) == 2,
+				"a cauldron should fill a flask, it holds " + FlaskItem.sips(flask));
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.WATER);
+		BlockPos river = helper.absolutePos(new BlockPos(3, 1, 3));
+		player.moveTo(river.getX() + 0.5, river.getY() + 1.0, river.getZ() + 0.5, 0.0F, 90.0F);
+		flask.use(level, player, InteractionHand.MAIN_HAND);
+		helper.assertTrue(FlaskItem.sips(flask) == FlaskItem.MOST, "a river should fill a flask, it holds " + FlaskItem.sips(flask));
+		player.setXRot(-60.0F);
+		player.setShiftKeyDown(true);
+		Body.set(player, 0.8F, 0.5F);
+		flask.use(level, player, InteractionHand.MAIN_HAND);
+		helper.assertTrue(FlaskItem.sips(flask) == FlaskItem.MOST - 2 && Body.swelter(player) < 0.7F, "pouring water over the head should cool");
+		level.getServer().getPlayerList().remove(player);
+		clear(helper, Blocks.STONE);
 	}
 
 	private static void iciclesGrowAndFall(GameTestHelper helper, ServerLevel level) {
