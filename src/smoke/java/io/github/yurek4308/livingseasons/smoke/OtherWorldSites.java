@@ -22,6 +22,9 @@ final class OtherWorldSites {
 	private static final String[] FUNGI = {"crimson_fungus -20 -8", "crimson_fungus -28 2", "crimson_fungus -14 -22", "crimson_fungus -26 -20", "crimson_fungus -17 8",
 			"warped_fungus 19 -10", "warped_fungus 27 0", "warped_fungus 15 -24", "warped_fungus 28 -18", "warped_fungus 18 9"};
 
+	private static boolean hasNether;
+	private static boolean hasEnd;
+
 	private OtherWorldSites() {
 	}
 
@@ -34,6 +37,10 @@ final class OtherWorldSites {
 
 	/** A great hall with a lake of lava, a crimson forest on the left and a warped one on the right. */
 	static void buildNether(MinecraftServer server) {
+		if (hasNether) {
+			return;
+		}
+		hasNether = true;
 		ServerLevel level = server.getLevel(Level.NETHER);
 		in(server, "forceload add -48 -48 48 48");
 		for (int x = -RADIUS; x <= RADIUS; x++) {
@@ -81,6 +88,10 @@ final class OtherWorldSites {
 
 	/** An island in the void with a grove of chorus trees. */
 	static void buildEnd(MinecraftServer server) {
+		if (hasEnd) {
+			return;
+		}
+		hasEnd = true;
 		ServerLevel level = server.getLevel(Level.END);
 		Site.command(server, "%s", "execute in minecraft:the_end run forceload add -48 552 48 648");
 		for (int x = -34; x <= 34; x++) {

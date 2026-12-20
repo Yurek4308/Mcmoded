@@ -45,7 +45,6 @@ final class WorldScenes {
 				ball("53-ball-1-room").at(-3, 1, 4, -122.0F, -4.0F).withShaders(),
 				ball("53-ball-2-window").at(5, 1, -5, 24.0F, 0.0F),
 				nether("52-nether-0-none", 130, 0.5F, 0L, 0L).start(stage -> {
-					OtherWorldSites.buildNether(stage.level().getServer());
 					SeasonConfig.get().netherSeasons = false;
 					inNether(stage, 0.5F, 0L, 0L);
 				}),
@@ -63,7 +62,6 @@ final class WorldScenes {
 				}),
 				nether("52-nether-4-cool", 140, 3.5F, 0L, 0L).withShaders(),
 				new Extra("52-end-1-bloom", 220).start(stage -> {
-					OtherWorldSites.buildEnd(stage.level().getServer());
 					inEnd(stage, 0.95F, 0L, 10.0F);
 				}),
 				new Extra("52-end-2-star-storm", 330).withShaders().start(stage -> inEnd(stage, 2.6F, 3000L, -14.0F)).everyTick((client, step) -> {
@@ -120,6 +118,7 @@ final class WorldScenes {
 	}
 
 	private static void inEnd(Stage stage, float year, long storm, float pitch) {
+		OtherWorldSites.buildEnd(stage.level().getServer());
 		stage.year(year);
 		long now = stage.level().getGameTime();
 		Happenings.forget();
@@ -131,6 +130,7 @@ final class WorldScenes {
 	}
 
 	private static void inNether(Stage stage, float year, long began, long lasts) {
+		OtherWorldSites.buildNether(stage.level().getServer());
 		stage.year(year);
 		long now = stage.level().getGameTime();
 		if (lasts > 0L) {
