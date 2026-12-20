@@ -128,6 +128,8 @@ public final class SeasonConfig {
 	public boolean birchSap = true;
 	/** Mushrooms and berries come up in the woods after rain. */
 	public boolean forage = true;
+	/** What blooms around a hive decides which kind of honey it gives. */
+	public boolean kindsOfHoney = true;
 	/** Mist on some mornings. */
 	public boolean morningMist = true;
 	/** Lamps and fires shine through mist and fog as soft glows. */

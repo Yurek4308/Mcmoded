@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cherry_leaves",
+    "minecraft:flowering_azalea",
+    "minecraft:flowering_azalea_leaves",
+    "minecraft:pink_petals",
+    "minecraft:peony",
+    "minecraft:lilac"
+  ]
+}

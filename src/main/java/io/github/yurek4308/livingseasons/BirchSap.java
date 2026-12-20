@@ -1,10 +1,12 @@
 package io.github.yurek4308.livingseasons;
 
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +51,9 @@ public final class BirchSap {
 	public static final Item SAP = SeasonItems.tea("birch_sap", TeaItem.Kind.SAP, 4, 1, 0.2F);
 	/** Keeps longer, and helps longer on a hot day. */
 	public static final Item KVASS = SeasonItems.tea("birch_kvass", TeaItem.Kind.KVASS, 12, 3, 0.4F);
+
+	/** A drop at the spout. */
+	public static final SimpleParticleType DROP = Registry.register(BuiltInRegistries.PARTICLE_TYPE, LivingSeasons.id("sap_drop"), FabricParticleTypes.simple());
 
 	/** What a tap does, and what to tell somebody who looks at it. */
 	enum Flow {

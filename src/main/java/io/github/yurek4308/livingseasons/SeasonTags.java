@@ -26,6 +26,10 @@ public final class SeasonTags {
 	public static final TagKey<Block> FORAGE_GROUND = tag("forage_ground");
 	public static final TagKey<Block> SETTLED = tag("settled");
 
+	/** What May honey and heather honey are made from. */
+	public static final TagKey<Block> BLOSSOMS = tag("honey/blossoms");
+	public static final TagKey<Block> HEATH = tag("honey/heath");
+
 	/** Armour of other mods that keeps its wearer warm. */
 	public static final TagKey<Item> WARM_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("warm_armor"));
 

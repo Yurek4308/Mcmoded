@@ -4,13 +4,18 @@ import io.github.yurek4308.livingseasons.BerryBushBlock;
 import io.github.yurek4308.livingseasons.BirchSap;
 import io.github.yurek4308.livingseasons.Forage;
 import io.github.yurek4308.livingseasons.GrowsWild;
+import io.github.yurek4308.livingseasons.Honey;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.NatureData;
 import io.github.yurek4308.livingseasons.SapTapBlock;
 import io.github.yurek4308.livingseasons.Wild;
 import io.github.yurek4308.livingseasons.WildMushroomBlock;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -18,6 +23,7 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Birch sap, mushrooms and berries, morning mist and honey. */
@@ -28,8 +34,13 @@ final class NatureScenes {
 	static List<Extra> all() {
 		return List.of(
 				new Extra("50-sap-tap", 120).at(31, 1, -3, 18.0F, 8.0F).start(NatureScenes::tapBirch),
-				new Extra("50-mushrooms", 60).at(32, 0, 24, 0.0F, 16.0F).start(NatureScenes::lineUpMushrooms),
-				new Extra("50-berries", 60).at(32, 0, 23, -3.0F, 9.0F).start(NatureScenes::lineUpBerries),
+				new Extra("50-mushrooms", 60).at(32, 1, 24, 0.0F, 36.0F).start(NatureScenes::lineUpMushrooms),
+				new Extra("50-berries", 60).at(32, 1, 23, -6.0F, 27.0F).start(NatureScenes::lineUpBerries),
+				new Extra("50-basket", 60).at(0, 1, -30, 0.0F, 10.0F).withGui().start(NatureScenes::fillBasket).everyTick((client, step) -> {
+					if (step == 20) {
+						client.setScreen(new InventoryScreen(client.player));
+					}
+				}).check(client -> client.setScreen(null)),
 				new Extra("50-wood-birch", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "birch_forest", "birch", 2.0F)),
 				new Extra("50-wood-taiga", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "taiga", "spruce", 1.6F)),
 				new Extra("50-mist", 260).at(5, 2, -29, 8.0F, 4.0F).withShaders().start(stage -> misty(stage, 23150)),
@@ -93,6 +104,32 @@ final class NatureScenes {
 				set(stage, x, 2, z, Blocks.AIR.defaultBlockState());
 			}
 		}
+	}
+
+	/** Honey, sap and everything from the woods, as it looks in the inventory. */
+	private static void fillBasket(Stage stage) {
+		calm(stage, 2.0F, 5000);
+		stage.player().setGameMode(GameType.SURVIVAL);
+		stage.player().getInventory().clearContent();
+		List<ItemStack> things = new ArrayList<>(List.of(new ItemStack(Items.HONEY_BOTTLE)));
+		for (Honey honey : Honey.values()) {
+			things.add(honey.bottle());
+		}
+		things.add(new ItemStack(BirchSap.SAP, 4));
+		things.add(new ItemStack(BirchSap.KVASS, 3));
+		things.add(new ItemStack(BirchSap.SAP_TAP_ITEM));
+		for (Wild wild : Wild.values()) {
+			things.add(new ItemStack(Forage.fruit(wild), 5));
+		}
+		for (Wild wild : Wild.values()) {
+			if (wild.berries) {
+				things.add(new ItemStack(Forage.plant(wild)));
+			}
+		}
+		things.add(new ItemStack(Forage.MUSHROOM_SKEWER));
+		things.add(new ItemStack(Forage.FRIED_MUSHROOM_SKEWER));
+		things.add(new ItemStack(Forage.MUSHROOM_SOUP));
+		things.forEach(stage.player().getInventory()::add);
 	}
 
 	private static void lineUpMushrooms(Stage stage) {

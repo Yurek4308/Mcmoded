@@ -80,7 +80,7 @@ public final class MistView {
 			for (int i = 0; i < SAMPLES; i++) {
 				int x = eye.getX() + random.nextInt(REACH * 2 + 1) - REACH;
 				int z = eye.getZ() + random.nextInt(REACH * 2 + 1) - REACH;
-				int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
 				lowest = Math.min(lowest, y);
 				sum += y;
 				water += level.getFluidState(new BlockPos(x, y - 1, z)).is(FluidTags.WATER) ? 1 : 0;

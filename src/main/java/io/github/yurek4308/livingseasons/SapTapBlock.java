@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -166,7 +165,7 @@ public final class SapTapBlock extends HorizontalDirectionalBlock {
 		Direction facing = state.getValue(FACING);
 		double x = pos.getX() + 0.5 + facing.getStepX() * 0.13;
 		double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.13;
-		level.addParticle(ParticleTypes.DRIPPING_WATER, x, pos.getY() + 0.62, z, 0.0, 0.0, 0.0);
+		level.addParticle(BirchSap.DROP, x, pos.getY() + 0.6, z, 0.0, 0.0, 0.0);
 		if (random.nextInt(2) == 0) {
 			level.playLocalSound(x, pos.getY() + 0.4, z, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.BLOCKS, 0.3F,
 					1.1F + 0.3F * random.nextFloat(), false);

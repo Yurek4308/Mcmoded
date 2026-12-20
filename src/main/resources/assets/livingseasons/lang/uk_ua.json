@@ -442,5 +442,22 @@
   "livingseasons.setting.morningMist": "Ранковий туман",
   "livingseasons.setting.morningMist.about": "Деякі ранки туманні, частіше після дощу й біля води.",
   "livingseasons.setting.lightsInMist": "Вогні в тумані",
-  "livingseasons.setting.lightsInMist.about": "Ліхтарі, вогнища й вікна світяться крізь туман."
+  "livingseasons.setting.lightsInMist.about": "Ліхтарі, вогнища й вікна світяться крізь туман.",
+  "livingseasons.honey.may": "Травневий мед",
+  "livingseasons.honey.may.about": "Із цвіту вишень та азалій",
+  "livingseasons.honey.may.help": "Трохи лікує",
+  "livingseasons.honey.linden": "Липовий мед",
+  "livingseasons.honey.linden.about": "Із листяних лісів на початку літа",
+  "livingseasons.honey.linden.help": "Зігріває зсередини",
+  "livingseasons.honey.meadow": "Лучний мед",
+  "livingseasons.honey.meadow.about": "Із лугу, де багато різних квітів",
+  "livingseasons.honey.meadow.help": "Додає жвавості ногам",
+  "livingseasons.honey.sunflower": "Соняшниковий мед",
+  "livingseasons.honey.sunflower.about": "Із соняшників",
+  "livingseasons.honey.sunflower.help": "Руки працюють швидше",
+  "livingseasons.honey.heather": "Вересовий мед",
+  "livingseasons.honey.heather.about": "Із вересу й темних лісів наприкінці літа",
+  "livingseasons.honey.heather.help": "Освіжає в спеку",
+  "livingseasons.setting.kindsOfHoney": "Сорти меду",
+  "livingseasons.setting.kindsOfHoney.about": "Який буде мед, залежить від того, що цвіте біля вулика."
 }

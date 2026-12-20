@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
-/** What the woods and meadows give through the year: birch sap, mushrooms and berries, and misty mornings. */
+/** What the woods and meadows give through the year: birch sap, mushrooms and berries and honey, and misty mornings. */
 public final class Nature {
 	private static final int INTERVAL = 20;
 	private static final long DAY = 24000L;
@@ -18,6 +18,7 @@ public final class Nature {
 		BirchSap.init();
 		Forage.init();
 		MorningMist.init();
+		Honey.init();
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			lastTime = -1L;
 			MorningMist.forget();

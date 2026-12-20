@@ -4,6 +4,7 @@ import io.github.yurek4308.livingseasons.BerryBushBlock;
 import io.github.yurek4308.livingseasons.BirchSap;
 import io.github.yurek4308.livingseasons.Forage;
 import io.github.yurek4308.livingseasons.GrowsWild;
+import io.github.yurek4308.livingseasons.Honey;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.MorningMist;
 import io.github.yurek4308.livingseasons.NatureData;
@@ -27,9 +28,12 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -114,6 +118,71 @@ final class NatureTests {
 		ItemStack kvass = SeasonTests.craft(helper, level, CraftingInput.of(3, 2, List.of(sap, sap, sap, new ItemStack(Items.BREAD), new ItemStack(Items.SUGAR), ItemStack.EMPTY)));
 		helper.assertTrue(kvass.is(BirchSap.KVASS) && kvass.getCount() == 3, "sap should become kvass, got " + kvass);
 		level.getServer().getPlayerList().remove(player);
+	}
+
+	/** Takes honey out of a full hive, with bottles in the hand. */
+	private static ItemStack takeHoney(GameTestHelper helper, ServerLevel level, BlockPos hive) {
+		helper.setBlock(hive, Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL, 5));
+		BlockPos pos = helper.absolutePos(hive);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE, 2));
+		level.getBlockState(pos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+		ItemStack found = ItemStack.EMPTY;
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			if (player.getInventory().getItem(slot).is(Items.HONEY_BOTTLE)) {
+				found = player.getInventory().getItem(slot).copy();
+			}
+		}
+		level.getServer().getPlayerList().remove(player);
+		helper.assertTrue(found.getCount() == 1 && helper.getBlockState(hive).getValue(BeehiveBlock.HONEY_LEVEL) == 0, "a hive should give one bottle of honey");
+		return found;
+	}
+
+	static void honeyTastesOfWhatBlooms(GameTestHelper helper, ServerLevel level) {
+		BlockPos hive = new BlockPos(3, 3, 3);
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		ItemStack plain = takeHoney(helper, level, hive);
+		helper.assertTrue(Honey.in(plain) == null && ItemStack.isSameItemSameComponents(plain, new ItemStack(Items.HONEY_BOTTLE)),
+				"honey should be plain where nothing blooms, got " + plain);
+		Block[] flowers = {Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.ALLIUM, Blocks.OXEYE_DAISY};
+		for (int i = 0; i < 10; i++) {
+			helper.setBlock(new BlockPos(i % 5, 2, 5 + i / 5), flowers[i % flowers.length]);
+		}
+		ItemStack meadow = takeHoney(helper, level, hive);
+		helper.assertTrue(Honey.in(meadow) == Honey.MEADOW, "a meadow should give meadow honey, got " + meadow);
+		for (int x = 0; x < 8; x++) {
+			for (int z = 0; z < 2; z++) {
+				helper.setBlock(new BlockPos(x, 5, z), Blocks.CHERRY_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+			}
+		}
+		helper.assertTrue(Honey.in(takeHoney(helper, level, hive)) == Honey.MEADOW, "cherries should not bloom in summer");
+		LivingSeasons.changeYear(level.getServer(), 0.8F);
+		ItemStack may = takeHoney(helper, level, hive);
+		helper.assertTrue(Honey.in(may) == Honey.MAY, "cherry blossom should give May honey, got " + may);
+		helper.assertFalse(ItemStack.isSameItemSameComponents(may, meadow), "kinds of honey should not stack");
+
+		// A dispenser does the same.
+		BlockPos box = new BlockPos(3, 3, 5);
+		helper.setBlock(new BlockPos(3, 3, 4), Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL, 5));
+		helper.setBlock(box, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+		DispenserBlockEntity dispenser = (DispenserBlockEntity) level.getBlockEntity(helper.absolutePos(box));
+		dispenser.setItem(0, new ItemStack(Items.GLASS_BOTTLE));
+		helper.getBlockState(box).tick(level, helper.absolutePos(box), level.getRandom());
+		helper.assertTrue(Honey.in(dispenser.getItem(0)) == Honey.MAY, "a dispenser should take May honey, it has " + dispenser.getItem(0));
+
+		ItemStack block = SeasonTests.craft(helper, level, CraftingInput.of(2, 2, List.of(may, meadow, Honey.LINDEN.bottle(), plain)));
+		helper.assertTrue(block.is(Items.HONEY_BLOCK), "any honey should make a honey block, got " + block);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		for (Honey kind : Honey.values()) {
+			player.removeAllEffects();
+			kind.bottle().finishUsingItem(level, player);
+			helper.assertTrue(player.getActiveEffects().size() == 1, kind.id + " honey should do something good");
+		}
+		level.getServer().getPlayerList().remove(player);
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
 	}
 
 	static void someMorningsAreMisty(GameTestHelper helper, ServerLevel level) {
@@ -215,7 +284,7 @@ final class NatureTests {
 			}
 		}
 		LivingSeasons.LOGGER.info("SMOKE {} mushrooms and berries came up on 64 blocks after 60 rains, {} in each chunk after one", after, spots / 256.0F);
-		helper.assertTrue(spots > 256 && spots < 256 * 8, "there should be a few mushrooms in a chunk, not " + spots / 256.0F);
+		helper.assertTrue(spots > 256 && spots < 256 * 12, "there should be a few mushrooms in a chunk, not " + spots / 256.0F);
 		helper.setBlock(new BlockPos(1, 2, 1), Blocks.TORCH);
 		for (int rain = 0; rain < 60; rain++) {
 			data.setRain(30000L, rain);

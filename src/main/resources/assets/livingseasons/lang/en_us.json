@@ -442,5 +442,22 @@
   "livingseasons.setting.morningMist": "Morning Mist",
   "livingseasons.setting.morningMist.about": "Some mornings are misty, more often after rain and near water.",
   "livingseasons.setting.lightsInMist": "Lights in the Mist",
-  "livingseasons.setting.lightsInMist.about": "Lamps, fires and windows glow through mist and fog."
+  "livingseasons.setting.lightsInMist.about": "Lamps, fires and windows glow through mist and fog.",
+  "livingseasons.honey.may": "May Honey",
+  "livingseasons.honey.may.about": "From cherry and azalea blossom",
+  "livingseasons.honey.may.help": "Heals a little",
+  "livingseasons.honey.linden": "Linden Honey",
+  "livingseasons.honey.linden.about": "From leafy woods in early summer",
+  "livingseasons.honey.linden.help": "Warms from the inside",
+  "livingseasons.honey.meadow": "Meadow Honey",
+  "livingseasons.honey.meadow.about": "From a meadow of many flowers",
+  "livingseasons.honey.meadow.help": "Puts a spring in your step",
+  "livingseasons.honey.sunflower": "Sunflower Honey",
+  "livingseasons.honey.sunflower.about": "From sunflowers",
+  "livingseasons.honey.sunflower.help": "Makes hands quicker",
+  "livingseasons.honey.heather": "Heather Honey",
+  "livingseasons.honey.heather.about": "From heath and dark woods in late summer",
+  "livingseasons.honey.heather.help": "Refreshes on hot days",
+  "livingseasons.setting.kindsOfHoney": "Kinds of Honey",
+  "livingseasons.setting.kindsOfHoney.about": "What blooms around a hive decides which honey it gives."
 }

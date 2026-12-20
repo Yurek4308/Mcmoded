@@ -3,9 +3,12 @@
   "package": "io.github.yurek4308.livingseasons.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BeehiveBlockMixin",
     "BiomeMixin",
     "BlockStateBaseMixin",
+    "DispenserBlockAccessor",
     "ExplosionMixin",
+    "HoneyBottleItemMixin",
     "ItemStackMixin",
     "MobAccessor",
     "PlayerMixin",

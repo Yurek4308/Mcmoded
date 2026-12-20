@@ -8,6 +8,7 @@ def build(k):
     berries(k)
     forest_food(k)
     mist(k)
+    honey(k)
 
 def more(k,path,values):
     """Adds to a tag that another part of the tools has written."""
@@ -58,6 +59,7 @@ def sap(k):
               "..eabacabacbe...","..eabacabacbe...","..ehhhhhhhhHe...","...eabacabce....","...eeeeeeeee....","................"],dict(wood,e=0x4A321C,i=0x7C8288,w=0xBFE0EE)).save(k.TX+'item/sap_tap.png')
     k.bottle("birch_sap",(0xF4F8EC,0xDDEADF,0xB6CEC6),False); k.bottle("birch_kvass",(0xF0D090,0xCE8E3E,0x965A24),False)
     for name in("sap_tap","birch_sap","birch_kvass"): k.item(name)
+    k.w(k.A+'particles/sap_drop.json',{"textures":["minecraft:drip_hang","minecraft:drip_fall"]})
     k.recipe("sap_tap",[" S ","P P"," P "],{"S":"minecraft:stick","P":"#minecraft:planks"},"#minecraft:birch_logs")
     one={"item":"livingseasons:birch_sap"}
     recipe_any(k,"birch_kvass",{"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[one,one,one,{"item":"minecraft:bread"},{"item":"minecraft:sugar"}],"result":{"id":"livingseasons:birch_kvass","count":3}},"livingseasons:birch_sap")
@@ -134,11 +136,11 @@ def mushroom(name,cx,cz,size):
     """One mushroom, size 1 for a grown one."""
     z=lambda v: round(v*size,2); out=[]
     stem=lambda a,b,w,e=0: out.append(stem_box(cx,cz,z(a),z(b),z(w),e)); cap=lambda a,b,w,p="rim": out.append(cap_box(cx,cz,z(a),z(b),z(w),p))
-    if name=="porcini": stem(0,2.2,3.8); stem(2.2,4.4,3); cap(4,6.6,7); cap(6.6,7.7,5,"top")
-    elif name=="birch_bolete": stem(0,6,2); cap(5.6,7.7,5.6); cap(7.7,8.6,3.8,"top")
-    elif name=="russula": stem(0,3.6,2.2); cap(3.4,4.8,6); cap(4.8,5.3,4.4,"top")
+    if name=="porcini": stem(0,2.2,3.8); stem(2.2,4.4,3); cap(4,4.7,5.6); cap(4.7,7.2,6.8); cap(7.2,8.5,5.2); cap(8.5,9.1,3,"top")
+    elif name=="birch_bolete": stem(0,6,2); cap(5.4,7.7,5.4); cap(7.7,8.9,4); cap(8.9,9.4,2.2,"top")
+    elif name=="russula": stem(0,3.6,2.2); cap(3.2,3.8,4.6); cap(3.8,5.2,5.8); cap(5.2,5.8,4.2,"top")
     elif name=="death_cap":
-        stem(0,1.3,2.8,4); stem(1.3,5.6,1.5); cap(5.2,6.9,5.4); cap(6.9,7.8,3.6,"top")
+        stem(0,1.3,2.8,4); stem(1.3,5.6,1.5); cap(5.1,6.9,5); cap(6.9,8,3.8); cap(8,8.5,2.2,"top")
         h=z(1.35); out.append(box((cx-h,z(3.7),cz-h),(cx+h,z(4.2),cz+h),"#all",{"side":(12,8,16,9),"up":(12,8,16,12),"down":(12,8,16,12)}))
     else:   # the chanterelle widens upwards like a funnel and has a wavy rim
         stem(0,1.6,1.6); stem(1.6,2.6,2.4); cap(2.6,3.5,3.8,"top"); cap(3.5,4.2,5.4,"top")
@@ -208,7 +210,7 @@ SPOTS={"wild_strawberry":[[(3.4,2.2,5),(12.2,1.6,6.4),(6,1.4,12.4),(10.6,2.6,11.
 SPOTS["blackberry"]=[[(x,y-1,16-z) for x,y,z in spots] for spots in SPOTS["raspberry"]]
 def berries(k):
     berry_dots(k)
-    swatch={"wild_strawberry":0,"blueberry":4,"raspberry":8,"blackberry":12}; big={"wild_strawberry":1.7,"blueberry":1.4,"raspberry":1.7,"blackberry":1.8}
+    swatch={"wild_strawberry":0,"blueberry":4,"raspberry":8,"blackberry":12}; big={"wild_strawberry":1.6,"blueberry":1.4,"raspberry":1.5,"blackberry":1.5}
     for name,c in BUSHES.items():
         for turn in range(2): bush_picture(k,name,turn)
         u=swatch[name]
@@ -304,3 +306,20 @@ def mist(k):
     k.both("livingseasons.command.mist","Mist is rising","Здіймається туман"); k.both("livingseasons.command.mist_off","The mist is gone","Туман розвіявся")
     setting(k,"morningMist","Morning Mist","Ранковий туман","Some mornings are misty, more often after rain and near water.","Деякі ранки туманні, частіше після дощу й біля води.")
     setting(k,"lightsInMist","Lights in the Mist","Вогні в тумані","Lamps, fires and windows glow through mist and fog.","Ліхтарі, вогнища й вікна світяться крізь туман.")
+
+# ---------------------------------------------------------------- honey
+def honey(k):
+    jar=["................","......kKKk......","......ekke......","......egge......",".....eghgge.....","....eghgggge....","...eaaaaaaaae...","...eabbbbbbde...","...ehbwpwbbde...","...ehbpypbbde...",
+         "...eabwpwbbde...","...eabbbbbbde...","...eabbabbbde...","...eabbbbbdde...","....eeeeeeee....","................"]
+    glass=dict(g=0xE4F0F0,h=0xFFFFFF,k=0x8A6240,K=0xB88A5C)
+    KINDS=(("may",(0xFFF4BC,0xF4DE92,0xD6B868),0x8A7440,(0xFFD4E4,0xF08CB4,0xFFF0A0),"May Honey","Травневий мед","From cherry and azalea blossom","Із цвіту вишень та азалій","Heals a little","Трохи лікує"),
+     ("linden",(0xFBE486,0xEAC850,0xC09A30),0x7A5C1C,(0xFFFAD0,0xFFF29A,0x7CA83E),"Linden Honey","Липовий мед","From leafy woods in early summer","Із листяних лісів на початку літа","Warms from the inside","Зігріває зсередини"),
+     ("meadow",(0xFFCC58,0xF2A82C,0xC47C18),0x6E4410,(0xA8C0FF,0x5C7CE8,0xFFF0A0),"Meadow Honey","Лучний мед","From a meadow of many flowers","Із лугу, де багато різних квітів","Puts a spring in your step","Додає жвавості ногам"),
+     ("sunflower",(0xFFE040,0xFFC014,0xDC9208),0x7E5204,(0xFFF678,0xFFFFB0,0x5E3818),"Sunflower Honey","Соняшниковий мед","From sunflowers","Із соняшників","Makes hands quicker","Руки працюють швидше"),
+     ("heather",(0xCC7836,0xA04E1E,0x703214),0x3E1A0A,(0xE4B4F0,0xB46CD0,0xFFE4A0),"Heather Honey","Вересовий мед","From heath and dark woods in late summer","Із вересу й темних лісів наприкінці літа","Refreshes on hot days","Освіжає в спеку"))
+    for id,(a,b,d),e,(w,p,y),en,uk,from_en,from_uk,help_en,help_uk in KINDS:
+        k.pixels(jar,dict(glass,a=a,b=b,d=d,e=e,w=w,p=p,y=y)).save(k.TX+f'item/{id}_honey.png'); k.item(id+"_honey")
+        k.both("livingseasons.honey."+id,en,uk); k.both(f"livingseasons.honey.{id}.about",from_en,from_uk); k.both(f"livingseasons.honey.{id}.help",help_en,help_uk)
+    k.w(k.TB+'honey/blossoms.json',k.tag(["minecraft:"+n for n in("cherry_leaves","flowering_azalea","flowering_azalea_leaves","pink_petals","peony","lilac")]))
+    k.w(k.TB+'honey/heath.json',k.tag(["minecraft:"+n for n in("spruce_leaves","dark_oak_leaves","fern","large_fern")]+["livingseasons:blueberry_bush","livingseasons:blackberry_bush"]))
+    setting(k,"kindsOfHoney","Kinds of Honey","Сорти меду","What blooms around a hive decides which honey it gives.","Який буде мед, залежить від того, що цвіте біля вулика.")

@@ -172,6 +172,7 @@ public final class SeasonTests implements FabricGameTest {
 		iciclesGrowAndFall(helper, level);
 		NatureTests.birchesGiveSap(helper, level);
 		NatureTests.someMorningsAreMisty(helper, level);
+		NatureTests.honeyTastesOfWhatBlooms(helper, level);
 		NatureTests.woodsGiveMushroomsAndBerries(helper, level);
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
