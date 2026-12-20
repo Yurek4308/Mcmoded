@@ -69,15 +69,16 @@ public final class SnowCover {
 	/**
 	 * Draws something in snow: thin where it only faces the sky a little, and as a heap where it is flat.
 	 *
+	 * @param sides how much of it also sticks to upright sides, 0 to 1
 	 * @param grow how far heaps reach over the edges, in dots. What is worn over the body has to fit below.
 	 * @param smallest the narrowest face that carries a heap, in dots
 	 */
-	static void cover(PoseStack poses, MultiBufferSource buffers, int light, float amount, float grow, float lift, float smallest, int seed,
+	static void cover(PoseStack poses, MultiBufferSource buffers, int light, float amount, float sides, float grow, float lift, float smallest, int seed,
 			Consumer<VertexConsumer> drawing) {
 		// In the inventory everything is drawn as in a mirror, and upside down.
 		float upwards = poses.last().pose().determinant3x3() < 0.0F ? -1.0F : 1.0F;
 		HEAP.clear();
-		drawing.accept(new Settling(buffers.getBuffer(Layer.SNOW), amount, upwards, smallest < NO_HEAPS));
+		drawing.accept(new Settling(buffers.getBuffer(Layer.SNOW), amount, sides, upwards, smallest < NO_HEAPS));
 		if (!HEAP.isEmpty()) {
 			HEAP.build(buffers.getBuffer(Layer.HEAPS), light, amount, grow, lift, smallest, upwards, seed);
 		}
@@ -182,7 +183,7 @@ public final class SnowCover {
 				boolean bare = entity instanceof Slime || ClothesLayer.wearsWinterHat(entity);
 				List<ModelPart> see = model instanceof VillagerModel<?> villager ? brims(villager.root()) : List.of();
 				see.forEach(part -> part.visible = false);
-				cover(poses, buffers, light, amount, woolly ? 1.9F : 0.3F, woolly ? 1.75F : 0.0F, bare ? NO_HEAPS : BROAD, entity.getId(),
+				cover(poses, buffers, light, amount, 0.9F, woolly ? 1.9F : 0.3F, woolly ? 1.75F : 0.0F, bare ? NO_HEAPS : BROAD, entity.getId(),
 						out -> model.renderToBuffer(poses, out, light, UNHURT, -1));
 				see.forEach(part -> part.visible = true);
 			}
@@ -205,16 +206,16 @@ public final class SnowCover {
 			}
 			int seed = entity.getId();
 			if (entity.isBaby()) {
-				cover(poses, buffers, light, amount, 0.6F, 0.0F, BROAD, seed, out -> body.renderToBuffer(poses, out, light, UNHURT, -1));
+				cover(poses, buffers, light, amount, 0.5F, 0.6F, 0.0F, BROAD, seed, out -> body.renderToBuffer(poses, out, light, UNHURT, -1));
 			} else {
 				boolean hat = ClothesLayer.wearsHat(entity);
-				cover(poses, buffers, light, amount, entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 0.6F : 1.2F, 0.0F, hat ? NO_HEAPS : BROAD, seed,
+				cover(poses, buffers, light, amount, 0.3F, entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 0.6F : 1.2F, 0.0F, hat ? NO_HEAPS : BROAD, seed,
 						out -> body.head.render(poses, out, light, UNHURT));
-				cover(poses, buffers, light, amount, entity.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0.45F : 1.2F, 0.0F, 1.5F, seed + 5, out -> {
+				cover(poses, buffers, light, amount, 0.7F, entity.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0.45F : 1.2F, 0.0F, 1.5F, seed + 5, out -> {
 					body.rightArm.render(poses, out, light, UNHURT);
 					body.leftArm.render(poses, out, light, UNHURT);
 				});
-				cover(poses, buffers, light, amount, 0.0F, 0.0F, NO_HEAPS, seed, out -> {
+				cover(poses, buffers, light, amount, 0.55F, 0.0F, 0.0F, NO_HEAPS, seed, out -> {
 					body.body.render(poses, out, light, UNHURT);
 					body.rightLeg.render(poses, out, light, UNHURT);
 					body.leftLeg.render(poses, out, light, UNHURT);
@@ -231,18 +232,22 @@ public final class SnowCover {
 		private static final float DOTS = 16.0F;
 		/** The picture is this wide. Its upper half is closed snow, its lower half are flakes. */
 		private static final float WIDE = 64.0F;
+		/** On anything steeper snow only sticks in clumps. */
+		private static final float STEEP = 0.72F;
 
 		private final VertexConsumer target;
 		private final float amount;
+		private final float sides;
 		private final float upwards;
 		private final boolean heaps;
 		private final float[] quad = new float[12];
 		private int corner;
 		private int face;
 
-		Settling(VertexConsumer target, float amount, float upwards, boolean heaps) {
+		Settling(VertexConsumer target, float amount, float sides, float upwards, boolean heaps) {
 			this.target = target;
 			this.amount = amount;
+			this.sides = sides;
 			this.upwards = upwards;
 			this.heaps = heaps;
 		}
@@ -264,9 +269,10 @@ public final class SnowCover {
 
 		private void side(int overlay, int light, float nx, float ny, float nz) {
 			float slope = ny * upwards;
-			float closed = Mth.clamp((slope - 0.25F) / 0.45F, 0.0F, 1.0F) * Math.min(1.0F, amount * 1.8F);
-			boolean flakes = closed <= 0.0F;
-			float sticking = flakes && slope > -0.5F ? Mth.clamp((amount - 0.12F) * 1.3F, 0.0F, 1.0F) : 0.0F;
+			boolean flakes = slope < STEEP;
+			float closed = Math.min(1.0F, amount * 1.8F);
+			// What leans back a little catches more than what is upright.
+			float sticking = slope > -0.5F ? Mth.clamp((amount - 0.12F) * 1.3F, 0.0F, 1.0F) * Mth.lerp(Mth.clamp(slope * 2.0F, 0.0F, 1.0F), sides, 1.0F) : 0.0F;
 			// The picture is laid on by the size of the face, so that a dot of snow is as large as a dot of the skin.
 			float wide = distance(0, 1) * DOTS;
 			float high = Math.min(distance(1, 2) * DOTS, WIDE);
@@ -281,7 +287,7 @@ public final class SnowCover {
 			for (int i = 0; i < 4; i++) {
 				// More of it sticks near the upper edge.
 				float height = top - bottom < 0.01F ? 1.0F : (quad[i * 3 + 1] * upwards - bottom) / (top - bottom);
-				float alpha = flakes ? sticking * Mth.lerp(height, 0.35F, 1.0F) : closed;
+				float alpha = flakes ? sticking * Mth.lerp(height, Mth.clamp(slope, 0.1F, 0.7F), 1.0F) : closed;
 				float u = fromU + (i == 1 || i == 2 ? wide / WIDE : 0.0F);
 				float v = fromV + (i >= 2 ? high / WIDE * 0.5F : 0.0F);
 				target.addVertex(quad[i * 3], quad[i * 3 + 1], quad[i * 3 + 2], Math.round(alpha * 255.0F) << 24 | 0xFFFFFF, u, v, overlay, light, nx, ny, nz);

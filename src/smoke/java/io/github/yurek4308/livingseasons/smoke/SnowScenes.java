@@ -15,14 +15,14 @@ import java.util.List;
 /** Everybody who stands out in the snow, up close. */
 final class SnowScenes {
 	private static final String[] HERD = {"cow", "horse", "wolf", "chicken", "pig", "sheep"};
-	private static final String[] CROWD = {"villager", "creeper", "husk", "iron_golem", "skeleton", "llama"};
+	private static final String[] CROWD = {"villager", "fox", "donkey", "iron_golem", "cat", "llama"};
 
 	private SnowScenes() {
 	}
 
 	static List<Extra> all() {
 		return List.of(
-				new Extra("56-snow-herd", 60).at(0, 4, -33, 0.0F, 34.0F).withShaders().start(stage -> {
+				new Extra("56-snow-herd", 60).at(0, 3, -25, 180.0F, 30.0F).withShaders().start(stage -> {
 					stage.year(3.3F);
 					stage.command("time set 6500");
 					stage.command("season weather clear");
@@ -35,20 +35,20 @@ final class SnowScenes {
 							Snow.add(stage.level(), ground.getX(), ground.getZ(), 3, 8, false);
 						}
 					}
-					line(stage, HERD, -29, 150);
+					line(stage, HERD, -29, 330);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
-				new Extra("56-snow-herd-begins", 40).at(0, 4, -33, 0.0F, 34.0F).everyTick((client, step) -> cover(client, 0.25F)),
-				new Extra("56-snow-herd-half", 40).at(0, 4, -33, 0.0F, 34.0F).everyTick((client, step) -> cover(client, 0.5F)),
+				new Extra("56-snow-herd-begins", 40).at(0, 3, -25, 180.0F, 30.0F).everyTick((client, step) -> cover(client, 0.25F)),
+				new Extra("56-snow-herd-half", 40).at(0, 3, -25, 180.0F, 30.0F).everyTick((client, step) -> cover(client, 0.5F)),
 				new Extra("56-snow-crowd", 60).at(0, 4, -33, 0.0F, 30.0F).withShaders().start(stage -> {
 					stage.command("tp @e[tag=snowy] 0 -200 0");
 					line(stage, CROWD, -29, 200);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
-				new Extra("56-snow-player", 40).at(0, 2, -34, 180.0F, 8.0F).withShaders().posing().start(stage -> {
+				new Extra("56-snow-player", 40).at(0, 2, -34, 20.0F, 8.0F).withShaders().posing().start(stage -> {
 					stage.command("tp @e[tag=snowy] 0 -200 0");
 					stage.player().getInventory().clearContent();
 					stage.player().setGameMode(GameType.CREATIVE);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
-				new Extra("56-snow-player-from-behind", 40).at(0, 2, -34, 180.0F, 42.0F).withShaders().fromBehind()
+				new Extra("56-snow-player-from-behind", 40).at(0, 2, -34, 20.0F, 24.0F).withShaders().fromBehind()
 						.start(stage -> stage.player().setGameMode(GameType.CREATIVE)).everyTick((client, step) -> cover(client, 1.0F)));
 	}
 
