@@ -271,7 +271,8 @@ final class InstrumentHud {
 
 	private static int barometer(Font font, GuiGraphics graphics, LocalPlayer player, int x, int y) {
 		if (!SeasonClock.isRunning() || player.level().dimension() != Level.OVERWORLD) {
-			return nothing(font, graphics, x, y);
+			List<Component> report = OtherSkies.report(player.level());
+			return report.isEmpty() ? nothing(font, graphics, x, y) : note(font, graphics, x, y, report, INK);
 		}
 		float coming = SeasonClock.forecast().isEmpty() ? pressure
 				: Climate.pressureOf(SeasonClock.forecast().getFirst());
@@ -322,10 +323,15 @@ final class InstrumentHud {
 	}
 
 	private static int nothing(Font font, GuiGraphics graphics, int x, int y) {
-		Component line = Component.translatable("livingseasons.instrument.nothing");
-		int height = PADDING * 2 + LINE;
-		paper(graphics, x, y, font.width(line) + PADDING * 2, height);
-		graphics.drawString(font, line, x + PADDING, y + PADDING + 1, FAINT, false);
+		return note(font, graphics, x, y, List.of(Component.translatable("livingseasons.instrument.nothing")), FAINT);
+	}
+
+	private static int note(Font font, GuiGraphics graphics, int x, int y, List<Component> lines, int color) {
+		int height = PADDING * 2 + LINE * lines.size();
+		paper(graphics, x, y, lines.stream().mapToInt(font::width).max().orElse(0) + PADDING * 2, height);
+		for (int i = 0; i < lines.size(); i++) {
+			graphics.drawString(font, lines.get(i), x + PADDING, y + PADDING + 1 + i * LINE, color, false);
+		}
 		return y + height;
 	}
 }

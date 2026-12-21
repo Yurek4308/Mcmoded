@@ -377,5 +377,119 @@
         "name": "livingseasons:step/leaves_soft_3"
       }
     ]
+  },
+  "event.eclipse": {
+    "subtitle": "livingseasons.subtitle.event.eclipse",
+    "sounds": [
+      {
+        "name": "livingseasons:event/eclipse"
+      }
+    ]
+  },
+  "event.meteor.fall": {
+    "subtitle": "livingseasons.subtitle.event.meteor.fall",
+    "sounds": [
+      {
+        "name": "livingseasons:event/meteor_fall"
+      }
+    ]
+  },
+  "event.meteor.impact": {
+    "subtitle": "livingseasons.subtitle.event.meteor.impact",
+    "sounds": [
+      {
+        "name": "livingseasons:event/meteor_impact"
+      }
+    ]
+  },
+  "weather.ash_storm": {
+    "subtitle": "livingseasons.subtitle.weather.ash_storm",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/ash_storm"
+      }
+    ]
+  },
+  "weather.ash_rumble": {
+    "subtitle": "livingseasons.subtitle.weather.ash_rumble",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/ash_rumble"
+      }
+    ]
+  },
+  "ambient.draught": {
+    "subtitle": "livingseasons.subtitle.ambient.draught",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/draught_0"
+      },
+      {
+        "name": "livingseasons:ambient/draught_1"
+      },
+      {
+        "name": "livingseasons:ambient/draught_2"
+      }
+    ]
+  },
+  "event.star.fall": {
+    "subtitle": "livingseasons.subtitle.event.star.fall",
+    "sounds": [
+      {
+        "name": "livingseasons:event/star_fall_0",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "livingseasons:event/star_fall_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "livingseasons:event/star_fall_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "event.star.chime": {
+    "subtitle": "livingseasons.subtitle.event.star.chime",
+    "sounds": [
+      {
+        "name": "livingseasons:event/star_chime_0",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "livingseasons:event/star_chime_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "livingseasons:event/star_chime_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "livingseasons:event/star_chime_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.ball_lightning.hum": {
+    "subtitle": "livingseasons.subtitle.entity.ball_lightning.hum",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/ball_lightning",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.ball_lightning.burst": {
+    "subtitle": "livingseasons.subtitle.entity.ball_lightning.burst",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/ball_burst_0",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "livingseasons:entity/ball_burst_1",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -5,10 +5,12 @@
   "mixins": [
     "BiomeMixin",
     "BlockStateBaseMixin",
+    "EnderManMixin",
     "ExplosionMixin",
     "ItemStackMixin",
     "MobAccessor",
     "PlayerMixin",
+    "SkyDarknessMixin",
     "SnowLayerBlockMixin",
     "SnowballMixin",
     "SnowyDirtBlockMixin",

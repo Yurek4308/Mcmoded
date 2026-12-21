@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "livingseasons:block/star_lantern"
+    },
+    "hanging=true": {
+      "model": "livingseasons:block/hanging_star_lantern"
+    }
+  }
+}

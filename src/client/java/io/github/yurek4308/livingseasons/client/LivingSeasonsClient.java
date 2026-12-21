@@ -61,6 +61,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		SeasonColors.register();
+		Wonders.register();
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.RIVER_ICE, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.GRASS_FIRE, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(SeasonBlocks.HAILSTONES, RenderType.cutout());

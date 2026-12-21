@@ -1,0 +1,263 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "frame": "livingseasons:block/star_lantern",
+    "star": "livingseasons:block/star_lantern_star",
+    "particle": "livingseasons:block/star_lantern"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        8,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#frame",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#frame",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#frame",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#frame",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        8,
+        5
+      ],
+      "to": [
+        11,
+        9,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            6,
+            14,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            6,
+            14,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            6,
+            14,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            6,
+            14,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            0,
+            14,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        9,
+        8
+      ],
+      "to": [
+        9.5,
+        11,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            8,
+            11,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            8,
+            8,
+            11,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.4,
+        0.5,
+        8
+      ],
+      "to": [
+        11.6,
+        7.7,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#star",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#star",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.4,
+        0.5,
+        8
+      ],
+      "to": [
+        11.6,
+        7.7,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#star",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#star",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

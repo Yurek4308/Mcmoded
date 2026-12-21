@@ -43,6 +43,18 @@ public final class SeasonSounds {
 	public static final SoundEvent CRICKET = register("ambient.cricket");
 	public static final SoundEvent HEARTBEAT = register("player.heartbeat");
 
+	// Rare events, and the seasons of the Nether and the End.
+	public static final SoundEvent ECLIPSE = register("event.eclipse");
+	public static final SoundEvent METEOR = register("event.meteor.fall");
+	public static final SoundEvent METEOR_IMPACT = register("event.meteor.impact");
+	public static final SoundEvent ASH_STORM = register("weather.ash_storm");
+	public static final SoundEvent ASH_RUMBLE = register("weather.ash_rumble");
+	public static final SoundEvent DRAUGHT = register("ambient.draught");
+	public static final SoundEvent STAR_FALL = register("event.star.fall", 48.0F);
+	public static final SoundEvent STAR_CHIME = register("event.star.chime", 48.0F);
+	public static final SoundEvent BALL_LIGHTNING = register("entity.ball_lightning.hum");
+	public static final SoundEvent BALL_LIGHTNING_BURST = register("entity.ball_lightning.burst", 32.0F);
+
 	private SeasonSounds() {
 	}
 

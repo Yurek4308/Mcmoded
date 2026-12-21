@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "blown=false,layers=1": [
+      {
+        "model": "livingseasons:block/ash_1"
+      },
+      {
+        "model": "livingseasons:block/ash_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_1",
+        "y": 270
+      }
+    ],
+    "blown=false,layers=2": [
+      {
+        "model": "livingseasons:block/ash_2"
+      },
+      {
+        "model": "livingseasons:block/ash_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_2",
+        "y": 270
+      }
+    ],
+    "blown=false,layers=3": [
+      {
+        "model": "livingseasons:block/ash_3"
+      },
+      {
+        "model": "livingseasons:block/ash_3",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_3",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_3",
+        "y": 270
+      }
+    ],
+    "blown=false,layers=4": [
+      {
+        "model": "livingseasons:block/ash_4"
+      },
+      {
+        "model": "livingseasons:block/ash_4",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_4",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_4",
+        "y": 270
+      }
+    ],
+    "blown=true,layers=1": [
+      {
+        "model": "livingseasons:block/ash_1"
+      },
+      {
+        "model": "livingseasons:block/ash_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_1",
+        "y": 270
+      }
+    ],
+    "blown=true,layers=2": [
+      {
+        "model": "livingseasons:block/ash_2"
+      },
+      {
+        "model": "livingseasons:block/ash_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_2",
+        "y": 270
+      }
+    ],
+    "blown=true,layers=3": [
+      {
+        "model": "livingseasons:block/ash_3"
+      },
+      {
+        "model": "livingseasons:block/ash_3",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_3",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_3",
+        "y": 270
+      }
+    ],
+    "blown=true,layers=4": [
+      {
+        "model": "livingseasons:block/ash_4"
+      },
+      {
+        "model": "livingseasons:block/ash_4",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/ash_4",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/ash_4",
+        "y": 270
+      }
+    ]
+  }
+}

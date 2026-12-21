@@ -70,7 +70,7 @@ public final class Climate {
 		if (state.is(SeasonTags.HEAT_MEDIUM) || block instanceof AbstractFurnaceBlock || block instanceof MagmaBlock) {
 			return 10.0F;
 		}
-		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && !(block instanceof FireflyJarBlock)
+		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && !(block instanceof FireflyJarBlock) && !(block instanceof StarLanternBlock)
 				|| block instanceof BaseTorchBlock && !(block instanceof RedstoneTorchBlock)) {
 			return 8.0F;
 		}
@@ -138,7 +138,7 @@ public final class Climate {
 	public static float temperature(Level level, BlockPos pos) {
 		float heat = Math.max(0.0F, warmth(level, pos) - 2.0F) * 2.5F;
 		if (level.dimension() == Level.NETHER) {
-			return netherTemperature(level.getBiome(pos)) + Math.min(heat, MOST_NETHER_HEAT);
+			return netherTemperature(level.getBiome(pos)) + NetherTime.warmth() + Math.min(heat, MOST_NETHER_HEAT);
 		}
 		if (level.dimension() == Level.END) {
 			return -18.0F + heat;
@@ -161,8 +161,8 @@ public final class Climate {
 	}
 
 	private static float outdoorTemperature(Level level, Biome biome, BlockPos pos) {
-		return outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
-				SeasonClock.weather(), SeasonClock.severity());
+		return Eclipse.cool(level, outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
+				SeasonClock.weather(), SeasonClock.severity()));
 	}
 
 	/** The temperature under the open sky at this place when so many ticks have passed. */
@@ -218,7 +218,7 @@ public final class Climate {
 		}
 		float height = Mth.clamp(Mth.cos(level.getSunAngle(1.0F)) * 1.4F, 0.0F, 1.0F);
 		float clouds = SeasonClock.isRunning() ? Mth.clamp((SeasonClock.cloudiness() - 0.3F) / 0.7F, 0.0F, 1.0F) : 0.0F;
-		return height * (1.0F - 0.6F * clouds);
+		return height * (1.0F - 0.6F * clouds) * (1.0F - Eclipse.darkness(level, 0.0F));
 	}
 
 	public static float pressureOf(Forecast forecast) {
@@ -279,7 +279,7 @@ public final class Climate {
 
 	/** A torch or a lantern in the hand warms a little, a campfire or a bucket of lava a little more. */
 	public static int carriedWarmth(LivingEntity holder) {
-		int warmth = 0;
+		int warmth = WonderBlocks.hasEmber(holder) ? 2 : 0;
 		for (ItemStack stack : holder.getHandSlots()) {
 			float heat = stack.is(Items.LAVA_BUCKET) ? 14.0F
 					: stack.getItem() instanceof BlockItem item ? heatOf(item.getBlock().defaultBlockState()) : 0.0F;

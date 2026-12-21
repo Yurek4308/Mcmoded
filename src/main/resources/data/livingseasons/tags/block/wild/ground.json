@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:badlands_terracotta",
+    "#minecraft:coal_ores",
+    "#minecraft:iron_ores",
+    "#minecraft:copper_ores",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:snow_block",
+    "minecraft:powder_snow",
+    "minecraft:dripstone_block",
+    "livingseasons:scorched_earth",
+    {
+      "id": "#c:ores",
+      "required": false
+    }
+  ]
+}

@@ -15,7 +15,7 @@ import java.util.List;
 public final class Setting {
 	/** A page of the settings screen. */
 	public enum Page {
-		SEASONS, SNOW, DISASTERS, BODY, LOOKS, WINDOWS, SOUNDS
+		SEASONS, SNOW, DISASTERS, BODY, LOOKS, WINDOWS, SOUNDS, WONDERS
 	}
 
 	private static final List<Setting> ALL = new ArrayList<>();
@@ -73,6 +73,15 @@ public final class Setting {
 		toggle(Page.SOUNDS, false, "crickets");
 		number(Page.SOUNDS, false, "weatherVolume", 0, 2, 0.1);
 		number(Page.SOUNDS, false, "stepVolume", 0, 2, 0.1);
+		number(Page.WONDERS, true, "rareEvents", 0, 5, 0.25);
+		toggle(Page.WONDERS, true, "eclipses");
+		toggle(Page.WONDERS, true, "eclipseMonsters");
+		toggle(Page.WONDERS, true, "meteorites");
+		toggle(Page.WONDERS, true, "ballLightning");
+		toggle(Page.WONDERS, true, "netherSeasons");
+		toggle(Page.WONDERS, true, "ashStorms");
+		toggle(Page.WONDERS, true, "endSeasons");
+		toggle(Page.WONDERS, true, "starStorms");
 	}
 
 	public final Page page;

@@ -1,5 +1,7 @@
 """Makes every sound of the mod out of noise and sine waves. Run it from the root of the project: python3 tools/sounds.py"""
+import glob
 import os
+import runpy
 import subprocess
 import sys
 
@@ -513,3 +515,8 @@ rng = np.random.default_rng(1600)
 save('ambient/crickets', crickets(), loudness=0.075)
 for i in range(4):
     save(f'ambient/cricket_{i}', cricket(i), peak=0.6)
+
+# Newer parts of the mod have files of their own, which use everything above.
+for part in sorted(glob.glob('tools/sounds_*.py')):
+    rng = np.random.default_rng(1800)
+    runpy.run_path(part, init_globals=globals())

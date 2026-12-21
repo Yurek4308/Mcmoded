@@ -39,7 +39,7 @@ final class SkyRenderer {
 	private SkyRenderer() {
 	}
 
-	private static RenderType skyType(String name, boolean glowing) {
+	static RenderType skyType(String name, boolean glowing) {
 		return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
 				RenderType.CompositeState.builder()
 						.setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
@@ -81,7 +81,7 @@ final class SkyRenderer {
 		}
 		lights *= Mth.clamp(level.getStarBrightness(partialTick) * 2.2F, 0.0F, 1.0F);
 		if (lights > 0.0F) {
-			drawAurora(buffers.getBuffer(AURORA), (level.getGameTime() % 240000L + partialTick) / 20.0F, distance, lights);
+			drawAurora(buffers.getBuffer(AURORA), CURTAIN_COLOR, 1.0F, (level.getGameTime() % 240000L + partialTick) / 20.0F, distance, lights);
 			buffers.endBatch(AURORA);
 		}
 	}
@@ -151,12 +151,12 @@ final class SkyRenderer {
 		}
 	}
 
-	private static Vec3 onSky(float azimuth, float height, float distance) {
+	static Vec3 onSky(float azimuth, float height, float distance) {
 		return new Vec3(Mth.sin(azimuth) * Mth.cos(height), Mth.sin(height), Mth.cos(azimuth) * Mth.cos(height)).scale(distance);
 	}
 
-	/** Curtains of light that wave in the northern sky. */
-	private static void drawAurora(VertexConsumer buffer, float time, float distance, float strength) {
+	/** Curtains of light that wave in the northern sky, or in the southern one if the side is -1. */
+	static void drawAurora(VertexConsumer buffer, int[] colors, float side, float time, float distance, float strength) {
 		for (int curtain = 0; curtain < CURTAINS; curtain++) {
 			float spread = 1.05F + 0.12F * curtain;
 			float far = distance * (0.98F - 0.13F * curtain);
@@ -167,16 +167,16 @@ final class SkyRenderer {
 				float a = fold / (float) FOLDS;
 				float b = (fold + 1) / (float) FOLDS;
 				for (int step = 0; step < CURTAIN_HEIGHT.length - 1; step++) {
-					curtainPoint(buffer, curtain, a, step, time, spread, far, low, tall, dim);
-					curtainPoint(buffer, curtain, b, step, time, spread, far, low, tall, dim);
-					curtainPoint(buffer, curtain, b, step + 1, time, spread, far, low, tall, dim);
-					curtainPoint(buffer, curtain, a, step + 1, time, spread, far, low, tall, dim);
+					curtainPoint(buffer, colors, side, curtain, a, step, time, spread, far, low, tall, dim);
+					curtainPoint(buffer, colors, side, curtain, b, step, time, spread, far, low, tall, dim);
+					curtainPoint(buffer, colors, side, curtain, b, step + 1, time, spread, far, low, tall, dim);
+					curtainPoint(buffer, colors, side, curtain, a, step + 1, time, spread, far, low, tall, dim);
 				}
 			}
 		}
 	}
 
-	private static void curtainPoint(VertexConsumer buffer, int curtain, float along, int step, float time, float spread,
+	private static void curtainPoint(VertexConsumer buffer, int[] colors, float side, int curtain, float along, int step, float time, float spread,
 			float far, float low, float tall, float strength) {
 		float seed = curtain * 7.3F;
 		float wave = Mth.sin(along * 9.0F + time * 0.16F + seed) * 0.09F + Mth.sin(along * 23.0F - time * 0.23F + seed * 2.0F) * 0.035F;
@@ -188,12 +188,12 @@ final class SkyRenderer {
 		float y = low + 0.05F * far * Mth.sin(along * 6.0F + time * 0.13F + seed) + tall * height * (0.65F + 0.5F * rays);
 		// The curtain leans over a little towards the top, as it follows the magnetic field.
 		double lean = 1.0 - 0.10 * height;
-		Vec3 point = new Vec3(Mth.sin(direction) * depth * lean, y, -Mth.cos(direction) * depth * lean);
+		Vec3 point = new Vec3(Mth.sin(direction) * depth * lean, y, -Mth.cos(direction) * depth * lean * side);
 		float ends = Mth.clamp(Math.min(along, 1.0F - along) * 5.0F, 0.0F, 1.0F);
-		vertex(buffer, point, CURTAIN_COLOR[step], CURTAIN_ALPHA[step] * strength * ends * Mth.clamp(0.35F + rays, 0.1F, 1.0F));
+		vertex(buffer, point, colors[step], CURTAIN_ALPHA[step] * strength * ends * Mth.clamp(0.35F + rays, 0.1F, 1.0F));
 	}
 
-	private static void vertex(VertexConsumer buffer, Vec3 point, int color, float alpha) {
+	static void vertex(VertexConsumer buffer, Vec3 point, int color, float alpha) {
 		buffer.addVertex((float) point.x, (float) point.y, (float) point.z)
 				.setColor((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, Mth.clamp(alpha, 0.0F, 1.0F));
 	}

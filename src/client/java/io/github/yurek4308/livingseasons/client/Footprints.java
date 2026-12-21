@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.yurek4308.livingseasons.AshBlock;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
@@ -8,6 +9,7 @@ import io.github.yurek4308.livingseasons.SeasonSounds;
 import io.github.yurek4308.livingseasons.SledEntity;
 import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
+import io.github.yurek4308.livingseasons.WonderBlocks;
 import io.github.yurek4308.livingseasons.RoofSnowBlock;
 import io.github.yurek4308.livingseasons.Weather;
 import net.minecraft.client.Minecraft;
@@ -426,6 +428,9 @@ final class Footprints {
 		BlockState state = level.getBlockState(pos);
 		if (state.is(SeasonBlocks.MUD_PUDDLE)) {
 			return new Spot(PrintArt.Ground.MUD, pos.getY() + 0.3 / 16.0, false);
+		}
+		if (state.is(WonderBlocks.ASH)) {
+			return new Spot(PrintArt.Ground.SAND, pos.getY() + state.getValue(AshBlock.LAYERS) * AshBlock.LAYER_HEIGHT / 16.0, false);
 		}
 		if (Snow.isSnow(state)) {
 			int layers = state.getValue(SnowLayerBlock.LAYERS);
