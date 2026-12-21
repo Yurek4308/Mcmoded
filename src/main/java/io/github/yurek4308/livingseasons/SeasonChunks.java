@@ -52,7 +52,7 @@ final class SeasonChunks {
 				CHUNKS.remove(chunk.getPos().toLong());
 			}
 		});
-		ServerTickEvents.END_WORLD_TICK.register(SeasonChunks::tick);
+		ServerTickEvents.END_WORLD_TICK.register(Speed.timedWorld(SeasonChunks::tick));
 	}
 
 	static void clear() {
@@ -73,7 +73,12 @@ final class SeasonChunks {
 				|| level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) <= 0) {
 			return;
 		}
+		long began = System.nanoTime();
+		int tried = 0;
+		int changes = 0;
 		RandomSource random = level.getRandom();
+		// Less while the server is behind, and more afterwards, to make up for it.
+		double share = Speed.share();
 		int changesLeft = (int) Math.max(1.0, MAX_CHANGES_PER_TICK * Math.max(1.0, speed));
 		List<Entry> entries = new ArrayList<>(CHUNKS.values());
 		// Start somewhere else every tick, so that the limit treats all chunks alike.
@@ -88,15 +93,20 @@ final class SeasonChunks {
 				entry.catchUp--;
 				columns = Math.max(columns, CATCH_UP_COLUMNS_PER_TICK);
 			}
+			columns *= share;
 			int count = (int) columns;
 			if (random.nextDouble() < columns - count) {
 				count++;
 			}
 			for (int i = 0; i < count; i++) {
-				changesLeft -= SeasonTicker.tickColumn(level,
+				int changed = SeasonTicker.tickColumn(level,
 						entry.chunk.getPos().getMinBlockX() + random.nextInt(16),
 						entry.chunk.getPos().getMinBlockZ() + random.nextInt(16), random, entry.catchUp <= 0);
+				changesLeft -= changed;
+				changes += changed;
 			}
+			tried += count;
 		}
+		Speed.columnsDone(tried, changes, System.nanoTime() - began);
 	}
 }

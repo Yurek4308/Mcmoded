@@ -26,7 +26,7 @@ public final class Happenings {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> HappeningData.get(server.overworld()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> forget());
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tell(handler.player));
-		ServerTickEvents.END_SERVER_TICK.register(Happenings::tick);
+		ServerTickEvents.END_SERVER_TICK.register(Speed.timed(Happenings::tick));
 		Eclipse.init();
 		Meteors.init();
 		NetherLife.init();

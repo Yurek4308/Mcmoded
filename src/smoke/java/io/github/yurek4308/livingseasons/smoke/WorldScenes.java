@@ -117,7 +117,7 @@ final class WorldScenes {
 		});
 	}
 
-	private static void inEnd(Stage stage, float year, long storm, float pitch) {
+	static void inEnd(Stage stage, float year, long storm, float pitch) {
 		OtherWorldSites.buildEnd(stage.level().getServer());
 		stage.year(year);
 		long now = stage.level().getGameTime();
@@ -129,7 +129,7 @@ final class WorldScenes {
 		stage.player().teleportTo(end, OtherWorldSites.END.getX() + 0.5, OtherWorldSites.END.getY() + 6, OtherWorldSites.END.getZ() + 24.5, 180.0F, pitch);
 	}
 
-	private static void inNether(Stage stage, float year, long began, long lasts) {
+	static void inNether(Stage stage, float year, long began, long lasts) {
 		OtherWorldSites.buildNether(stage.level().getServer());
 		stage.year(year);
 		long now = stage.level().getGameTime();

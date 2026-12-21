@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -49,6 +50,7 @@ public final class SettingsScreen extends Screen {
 	private static final int LABEL = 0xFFF2F2F2;
 	private static final int FAINT = 0xFFA8B4C0;
 	private static final int OPERATOR = 2;
+	private static final int LIGHT_WIDTH = 176;
 
 	/** A page: the weather of now, or one page of settings. */
 	private enum Tab {
@@ -95,6 +97,8 @@ public final class SettingsScreen extends Screen {
 	private boolean changedWorld;
 	private boolean changedLooks;
 	private boolean changedTextures;
+	@Nullable
+	private Button lightButton;
 
 	public SettingsScreen(@Nullable Screen parent) {
 		super(Component.translatable("livingseasons.settings"));
@@ -118,6 +122,11 @@ public final class SettingsScreen extends Screen {
 			y += tabHeight;
 		}
 		int right = width - 6;
+		// For slow computers, on every page. It only changes what this computer shows.
+		lightButton = addRenderableWidget(Button.builder(LightMode.label(), button -> {
+			LightMode.next(this::change);
+			rebuildWidgets();
+		}).bounds(right - LIGHT_WIDTH, 3, LIGHT_WIDTH, 20).tooltip(Tooltip.create(Component.translatable("livingseasons.light.about"))).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).bounds(right - 90, height - FOOT + 5, 90, 20).build());
 		if (tab.page != null) {
 			addRenderableWidget(Button.builder(Component.translatable("livingseasons.settings.reset"), button -> resetPage())
@@ -291,6 +300,9 @@ public final class SettingsScreen extends Screen {
 		}
 		setting.set(SeasonConfig.get(), value);
 		changedWorld |= setting.world;
+		if (lightButton != null) {
+			lightButton.setMessage(LightMode.label());
+		}
 		switch (setting.name) {
 			case "windowDetail" -> {
 				WindowPanes.repaint();
@@ -425,8 +437,9 @@ public final class SettingsScreen extends Screen {
 		if (isInGame() && SeasonClock.isRunning()) {
 			Component now = Component.empty().append(SeasonClock.phase().displayName()).append(", ")
 					.append(SeasonClock.weather().describe(SeasonClock.severity()));
-			if (font.width(now) + font.width(title) + 24 < width) {
-				graphics.drawString(font, now, width - 8 - font.width(now), 8, FAINT);
+			int room = width - LIGHT_WIDTH - 14;
+			if (font.width(now) + font.width(title) + 24 < room) {
+				graphics.drawString(font, now, room - 8 - font.width(now), 8, FAINT);
 			}
 		}
 		int top = listTop();

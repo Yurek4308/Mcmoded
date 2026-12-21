@@ -152,7 +152,8 @@ public final class ClientWeather {
 
 	private static void blow(ClientLevel level, BlockPos eye, RandomSource random, ParticleOptions particle, int count, double speed) {
 		Direction wind = SeasonClock.wind();
-		for (int i = 0; i < count; i++) {
+		int shown = ParticleBudget.of(count, random);
+		for (int i = 0; i < shown; i++) {
 			double x = eye.getX() + (random.nextDouble() - 0.5) * 24.0 - wind.getStepX() * 5.0;
 			double y = eye.getY() + (random.nextDouble() - 0.4) * 10.0;
 			double z = eye.getZ() + (random.nextDouble() - 0.5) * 24.0 - wind.getStepZ() * 5.0;
@@ -163,7 +164,8 @@ public final class ClientWeather {
 	}
 
 	private static void hail(ClientLevel level, BlockPos eye, RandomSource random, int count) {
-		for (int i = 0; i < count; i++) {
+		int shown = ParticleBudget.of(count, random);
+		for (int i = 0; i < shown; i++) {
 			double x = eye.getX() + (random.nextDouble() - 0.5) * 36.0;
 			double z = eye.getZ() + (random.nextDouble() - 0.5) * 36.0;
 			double y = eye.getY() + 8.0 + random.nextDouble() * 8.0;
@@ -175,7 +177,7 @@ public final class ClientWeather {
 
 	private static void dropLeaves(ClientLevel level, BlockPos eye, RandomSource random, float wind) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		int tries = Math.round(LEAF_TRIES * (0.5F + 2.0F * wind));
+		int tries = ParticleBudget.of(Math.round(LEAF_TRIES * (0.5F + 2.0F * wind)), random);
 		for (int i = 0; i < tries; i++) {
 			pos.set(eye.getX() + random.nextInt(LEAF_RADIUS * 2 + 1) - LEAF_RADIUS,
 					eye.getY() + random.nextInt(LEAF_RADIUS + 1) - LEAF_RADIUS / 4,

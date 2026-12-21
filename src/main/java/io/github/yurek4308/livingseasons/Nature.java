@@ -23,7 +23,7 @@ public final class Nature {
 			lastTime = -1L;
 			MorningMist.forget();
 		});
-		ServerTickEvents.END_SERVER_TICK.register(Nature::tick);
+		ServerTickEvents.END_SERVER_TICK.register(Speed.timed(Nature::tick));
 	}
 
 	private static void tick(MinecraftServer server) {

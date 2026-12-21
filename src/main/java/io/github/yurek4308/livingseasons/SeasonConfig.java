@@ -11,7 +11,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Settings from config/livingseasons.json. */
 public final class SeasonConfig {
@@ -159,6 +161,17 @@ public final class SeasonConfig {
 	/** Lamps and fires shine through mist and fog as soft glows. */
 	public boolean lightsInMist = true;
 
+	/** How many of the mod's particles there are, from a quarter to all of them. */
+	public double particles = 1.0;
+	/** While the game draws only a few frames per second, the mod shows fewer particles by itself. */
+	public boolean autoParticles = true;
+	/** The step of the light mode: 0 is everything as the player set it, 1 is balanced, 2 is light. */
+	public int lightMode = 0;
+	/** What the player had set before the light mode, so that it can be given back exactly. */
+	public Map<String, Double> beforeLightMode = new LinkedHashMap<>();
+	/** The light mode is suggested only once on a slow computer. */
+	public boolean lightModeSuggested = false;
+
 	public static SeasonConfig get() {
 		return instance;
 	}
@@ -228,5 +241,10 @@ public final class SeasonConfig {
 		instance.textureDetail = instance.textureDetail <= 0 ? 0 : instance.textureDetail < 32 ? 16 : instance.textureDetail < 64 ? 32 : 64;
 		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);
 		instance.stepVolume = Math.clamp(instance.stepVolume, 0.0, 2.0);
+		instance.particles = Math.clamp(instance.particles, 0.25, 1.0);
+		instance.lightMode = Math.clamp(instance.lightMode, 0, 2);
+		if (instance.beforeLightMode == null) {
+			instance.beforeLightMode = new LinkedHashMap<>();
+		}
 	}
 }
