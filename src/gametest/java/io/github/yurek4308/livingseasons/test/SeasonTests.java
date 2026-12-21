@@ -176,6 +176,7 @@ public final class SeasonTests implements FabricGameTest {
 		WorldTests.ashComesAndGoes(helper, level);
 		WorldTests.starsLeaveShards(helper, level);
 		WorldTests.ballLightningIsTame(helper, level);
+		LeisureTests.all(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(

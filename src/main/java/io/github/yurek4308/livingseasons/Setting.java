@@ -52,11 +52,14 @@ public final class Setting {
 		choice(Page.BODY, true, "thirst", 0, 1, 2);
 		toggle(Page.BODY, true, "hardening");
 		toggle(Page.BODY, true, "animalsSeekShade");
+		toggle(Page.BODY, true, "splashes");
+		toggle(Page.BODY, true, "hammockNaps");
 		toggle(Page.BODY, false, "bodyIcon");
 		toggle(Page.BODY, false, "showClothes");
 		toggle(Page.BODY, false, "dressedVillagers");
 		toggle(Page.BODY, false, "snowOnBodies");
 		toggle(Page.BODY, false, "breath");
+		toggle(Page.BODY, false, "dripping");
 		choice(Page.LOOKS, false, "textureDetail", 0, 16, 32, 64);
 		toggle(Page.LOOKS, false, "bushyLeaves");
 		toggle(Page.LOOKS, false, "weatherClouds");

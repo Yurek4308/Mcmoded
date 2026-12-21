@@ -12,6 +12,8 @@
     "EclipseLightMixin",
     "GuiGraphicsMixin",
     "LevelMixin",
+    "PlayerModelMixin",
+    "PlayerPlaceMixin",
     "PlayerRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }

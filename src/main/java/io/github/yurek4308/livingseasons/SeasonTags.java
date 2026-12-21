@@ -40,6 +40,9 @@ public final class SeasonTags {
 	/** Wild ground of the End on which the shards of stars stay lying. */
 	public static final TagKey<Block> STARS_REST = tag("stars_rest");
 
+	/** What a hammock can be tied to, besides anything with a firm side. */
+	public static final TagKey<Block> HAMMOCK_POSTS = tag("hammock_posts");
+
 	private SeasonTags() {
 	}
 

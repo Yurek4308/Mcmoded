@@ -79,7 +79,7 @@ public final class ClothesLayer {
 					continue;
 				}
 				if (kind == Clothes.UNDER) {
-					SuitModel.render(body, slim, poses, buffers, light, overlay, stack, colorOf(stack, item));
+					SuitModel.render(player, body, slim, poses, buffers, light, overlay, stack, colorOf(stack, item));
 					continue;
 				}
 				if (item.isLight()) {
@@ -171,7 +171,7 @@ public final class ClothesLayer {
 		boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
 		ItemStack suit = Wardrobe.worn(player, Clothes.UNDER);
 		if (suit.getItem() instanceof ClothesItem item) {
-			SuitModel.renderArm(arm, right, slim, poses, buffers, light, suit, colorOf(suit, item));
+			SuitModel.renderArm(player, arm, right, slim, poses, buffers, light, suit, colorOf(suit, item));
 		}
 		ItemStack mittens = Wardrobe.worn(player, Clothes.MITTENS);
 		if (mittens.getItem() instanceof ClothesItem item) {

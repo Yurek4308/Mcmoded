@@ -378,6 +378,76 @@
       }
     ]
   },
+  "entity.splash.small": {
+    "subtitle": "livingseasons.subtitle.entity.splash.small",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/splash_small_0"
+      },
+      {
+        "name": "livingseasons:entity/splash_small_1"
+      },
+      {
+        "name": "livingseasons:entity/splash_small_2"
+      }
+    ]
+  },
+  "entity.splash.big": {
+    "subtitle": "livingseasons.subtitle.entity.splash.big",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/splash_big_0"
+      },
+      {
+        "name": "livingseasons:entity/splash_big_1"
+      },
+      {
+        "name": "livingseasons:entity/splash_big_2"
+      }
+    ]
+  },
+  "block.hammock.creak": {
+    "subtitle": "livingseasons.subtitle.block.hammock.creak",
+    "sounds": [
+      {
+        "name": "livingseasons:block/hammock_0"
+      },
+      {
+        "name": "livingseasons:block/hammock_1"
+      },
+      {
+        "name": "livingseasons:block/hammock_2"
+      }
+    ]
+  },
+  "entity.swim_ring.pop": {
+    "subtitle": "livingseasons.subtitle.entity.swim_ring.pop",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/ring_pop_0"
+      },
+      {
+        "name": "livingseasons:entity/ring_pop_1"
+      },
+      {
+        "name": "livingseasons:entity/ring_pop_2"
+      }
+    ]
+  },
+  "entity.swim_ring.squeak": {
+    "subtitle": "livingseasons.subtitle.entity.swim_ring.squeak",
+    "sounds": [
+      {
+        "name": "livingseasons:entity/ring_squeak_0"
+      },
+      {
+        "name": "livingseasons:entity/ring_squeak_1"
+      },
+      {
+        "name": "livingseasons:entity/ring_squeak_2"
+      }
+    ]
+  },
   "event.eclipse": {
     "subtitle": "livingseasons.subtitle.event.eclipse",
     "sounds": [
