@@ -9,7 +9,7 @@ import numpy as np
 from scipy import ndimage
 
 from hd_common import read, sheet
-from hd_items import LIGHT, Art, both, cork, keep, mix, ramp, rgb, shine, stamp, vessel, weave
+from hd_items import GREY, LIGHT, Art, both, bottle, cork, crease, keep, mix, ramp, rgb, shine, stamp, vessel, weave
 
 OUT = 0x3A2A1E   # the outline of everything that grows
 WANTED = ('ash', 'birch_bolete', 'birch_kvass', 'birch_sap', 'blackberries', 'blueberries', 'bottled_lightning', 'chanterelle', 'death_cap', 'doughnut_swim_ring', 'ember_stone',
@@ -162,25 +162,24 @@ def russula(s):
 
 
 def death_cap(s):
-    cap, under, stem = (0xD2D8A2, 0xB2BC78, 0x98A45E), ((0xF6F6EA, 0xDCDCCA), (5, 7)), (0xF4F4E4, 0xFFFFFF, 0xDEE0C6, 0xCED0BA, 0xDCDCCA)
-    def look(art, part, m, v, u):
-        big = art.s == 4
-        if part == 'stem':
-            u = np.clip((art.x - 7.5) / 2.1, -1, 1); paint(art, m, stem[:4], .62 - .3 * u - .4 * np.clip(np.abs(u) - .6, 0, 1) + .04 * art.noise(.4, 4, 3), 0xAAAC92, 0xFFFFFF)
-            skirt = m & (art.y > 7.75) & (art.y < 10.0) & (np.abs(art.x - 7.3) < 4.0)
-            pleat = np.sin((art.x - 7.3) * (4.2 if big else 2.6)) * (art.y - 7.8) / 2.2
-            art.tone(skirt, ramp((0xB4B69C, 0xD6D8C2, 0xECECDC, 0xFAFAF0, 0xFFFFFF), 7), .66 - .22 * (art.x - 7.3) / 3.5 + .22 * pleat - .25 * np.clip(art.y - 9.3, 0, 1))
-            art.put(art.move(skirt, 0, 1) & ~skirt & m, 0xA4A68C); art.put(skirt & ~art.move(skirt, 0, -1) & (art.y < 8.5) & (np.abs(art.x - 7.4) > 2.1), 0x9C9E86) if big else None
-            cup = m & (art.y > 11.85); lip = .25 * np.abs(np.sin(art.x * (3.4 if big else 2))) * big
-            art.tone(cup, ramp((0x9A9C82, 0xBEC0A6, 0xDCDEC8, 0xF2F2E4), 6), .64 - .32 * (art.x - 7.4) / 3.5 + .08 * art.noise(.45, 8) - .3 * np.clip(art.y - 14.2, 0, 1) + .25 * (art.y < 12.6 + lip))
-            art.put(cup & (np.abs(art.y - 12.55 - lip) < (.13 if big else .25)) & (np.abs(art.x - 7.5) > 1.6) & ~art.rim(m, 2), 0x8C8E74)
-        elif part == 'under':
-            gills(art, m, under[0], v, 7.6, 6.0, 9 if big else 5, 0xCBCBB6)
-        else:
-            a = np.arctan2(art.y - 7.5, art.x - 7.2); fib = np.sin(a * (34 if big else 18) + 2 * art.noise(.8, 9)) > .6
-            v = v - .45 * np.clip(art.y - 5.6, 0, 1) + .25 * np.clip(1 - art.deep(m) / 1.2, 0, 1) * (art.y > 4) * (art.y < 6)
-            paint(art, m, cap, v, 0x748040, 0xEEF2CE); art.put(m & fib & (art.y < 5.4) & (art.deep(m) > .5), 0x9AA664) if big else None
-    return mushroom(s, 'death_cap', cap, under, stem, look)
+    """The pale cap, white gills, a skirt hanging from the stem and the cup it grew from."""
+    art = Art(s); big = s == 4; cap, under = (0xD2D8A2, 0xB2BC78, 0x98A45E), (0xF6F6EA, 0xDCDCCA)
+    p = split(art, 'death_cap', cap=cap, under=((0xF6F6EA, 0xDCDCCA), (5, 7)), stem=((0xF4F4E4, 0xFFFFFF, 0xDEE0C6, 0xCED0BA, 0xDCDCCA), (7, 16)))
+    white = ramp((0xA8AA90, 0xC8CAB2, 0xE2E4D0, 0xF4F4E8, 0xFFFFFF), 9)
+    stem = art.box(5.55, 6.4, 9.45, 14.6, .3); u = np.clip((art.x - 7.5) / 1.95, -1, 1)
+    art.tone(stem, white, .66 - .3 * u - .4 * np.clip(np.abs(u) - .6, 0, 1) + .04 * art.noise(.4, 4, 3)); edge(art, stem, OUT, 0x6A5442)
+    cup = art.poly([(3.1, 15.0, 0), (3.0, 13.6), (3.7, 12.3), (4.6, 12.0), (5.6, 12.6), (7.5, 12.9), (9.4, 12.6), (10.4, 12.0), (11.3, 12.3), (11.9, 13.6), (11.8, 15.0, 0)], True)
+    art.tone(cup, white, .6 - .3 * (art.x - 7.4) / 4 + .07 * art.noise(.45, 8) - .35 * np.clip(art.y - 14.0, 0, 1) + .2 * art.round(cup, 1.2)); edge(art, cup, OUT, 0x6A5442)
+    art.put(art.move(cup, 0, -1 if big else 0) & stem & ~cup, 0xB4B69C) if big else None
+    skirt = art.poly([(5.4, 7.6), (9.6, 7.6), (10.7, 9.0), (10.9, 10.15, 0), (3.9, 10.15, 0), (4.2, 9.0)], True); pleat = np.sin((art.x - 7.5) * (4.0 if big else 2.4)) * np.clip((art.y - 7.8) / 2.2, 0, 1)
+    art.put(art.move(skirt, 0, 1) & stem & ~skirt, 0x9C9E86)
+    art.tone(skirt, white, .64 - .25 * (art.x - 7.4) / 3.5 + .22 * pleat + .1 * (art.y < 8.3)); edge(art, skirt, OUT, 0x6A5442)
+    m = p['under']; gills(art, m, under, .2 + .7 * level(art, 'death_cap', under), 7.6, 6.0, 9 if big else 5, 0xCBCBB6)
+    m = p['cap']; a = np.arctan2(art.y - 7.5, art.x - 7.2); fib = np.sin(a * (34 if big else 18) + 2 * art.noise(.8, 9)) > .6
+    v = .3 + .62 * level(art, 'death_cap', cap) + .55 * art.round(m, 2.2) - .45 * np.clip(art.y - 5.6, 0, 1)
+    paint(art, m, cap, v, 0x748040, 0xEEF2CE); art.put(m & fib & (art.y < 5.4) & (art.deep(m) > .5), 0x9AA664) if big else None
+    edge(art, m | p['under'], OUT, 0x6A5442)
+    return art
 
 
 def chanterelle(s):
@@ -279,11 +278,205 @@ def wild_strawberries(s):
     return art
 
 
+# ---- drinks and honey --------------------------------------------------------------------------------------------
+
+FLASK = [(2.45, 2.0, 0), (2.45, 4.7), (3.5, 5.5), (4.6, 6.4), (5.45, 7.5), (5.5, 9.5), (5.45, 12.2), (4.8, 13.6), (3.6, 14.6), (2.6, 14.98, 0)]
+SAPS = dict(birch_sap=(0x8EADA4, 0xB6CEC6, 0xDDEADF, 0xF0F6EE, 0xFFFFFF), birch_kvass=(0x6E3A14, 0x965A24, 0xCE8E3E, 0xE8B262, 0xF8E2AC))
+
+
+def sap(s, name):
+    """Birch sap, clear and a little milky, or kvass made from it, in a round flask."""
+    art, mid, d, inside, liquid = bottle(s, 'sap', False, SAPS[name], 7.5, FLASK); shine(art, mid, d, inside, y0=8.4, y1=11.4)
+    if s == 4: art.put(art.box(6.0, 2.9, 6.3, 4.9) & inside, 0xFFFFFF); art.put(art.box(4.9, 2.45, 10.1, 3.2, .3), 0x6E8C98); art.put(art.box(5.2, 2.7, 9.3, 2.95), 0xB4CED8)
+    if name == 'birch_sap':   # a sliver of birch bark floats in it
+        m = art.box(8.6, 11.9, 10.4, 12.5 if s == 4 else 12.6, .2) & liquid; art.put(m, 0xF4F2EA); art.put(m & art.box(9.3, 11.9, 9.6, 12.6), 0x3A3430)
+    return art
+
+
+HONEY = dict(may=((0xFFF4BC, 0xF4DE92, 0xD6B868), 0x8A7440, (0xFFD4E4, 0xF08CB4, 0xFFF0A0)), linden=((0xFBE486, 0xEAC850, 0xC09A30), 0x7A5C1C, (0xFFFAD0, 0xFFF29A, 0x7CA83E)),
+             meadow=((0xFFCC58, 0xF2A82C, 0xC47C18), 0x6E4410, (0xA8C0FF, 0x5C7CE8, 0xFFF0A0)), sunflower=((0xFFE040, 0xFFC014, 0xDC9208), 0x7E5204, (0xFFF678, 0xFFFFB0, 0x5E3818)),
+             heather=((0xCC7836, 0xA04E1E, 0x703214), 0x3E1A0A, (0xE4B4F0, 0xB46CD0, 0xFFE4A0)))
+JAR = [(2.0, 1.9, 0), (2.0, 3.9), (2.9, 4.6), (3.9, 5.4), (4.95, 6.3), (5.0, 8), (5.0, 13.3), (4.55, 14.5), (3.7, 14.98, 0)]
+
+
+def flower(art, kind, x, y, w, p, c, line):
+    """The sign of the honey on a round label: the flower the bees took it from."""
+    big = art.s == 4; r = 1.85 if big else 1.75; label = art.oval(x, y, r); art.put(label, w); art.put(art.rim(label, 1), line)
+    if big: art.put(label & ~art.rim(label, 1) & art.rim(label, 2) & (art.x + art.y > x + y + .6), mix(w, line, .3))
+    a = np.arctan2(art.y - y, art.x - x); far = np.hypot(art.x - x, art.y - y)
+    if not big:
+        stamp(art, [".p.", "pcp", ".p."] if kind != 'sunflower' else ["ppp", "pcp", "ppp"], x, y, dict(p=p, c=c)); return
+    if kind == 'heather':   # bells along a bent twig
+        art.put(art.line([(x - 1.0, y + 1.1), (x - .2, y - .2), (x + .5, y - 1.2)]), 0x6A4A3A)
+        for bx, by in ((x - .9, y + .5), (x + .2, y + .35), (x - .55, y - .45), (x + .65, y - .6), (x - .05, y - 1.2)): m = art.oval(bx, by, .42, .36); art.put(m, p); dot(art, bx - .15, by - .15, mix(p, 0xFFFFFF, .5))
+        return
+    petals = 12 if kind == 'sunflower' else 5; size = 1.3 if kind != 'sunflower' else 1.35
+    shape = far < size * (.55 + .45 * np.abs(np.cos(a * petals / 2 + .3))) if kind != 'linden' else far < size * (.3 + .7 * np.abs(np.cos(a * petals / 2 + .3))**2)
+    art.put(shape & label, p); art.put(shape & label & (far > size * .55) & (np.cos(a * petals / 2 + .3)**2 > .85), mix(p, line, .35))
+    heart = far < (.62 if kind == 'sunflower' else .4); art.put(heart, c); dot(art, x - .25, y - .25, mix(c, 0xFFFFFF, .45))
+
+
+def honey(s, kind):
+    """A jar full of honey: deep at the sides, glowing in the middle, with a label."""
+    art = Art(s); big = s == 4; (a, b, d), e, (w, p, c) = HONEY[kind]; mid = 8.0
+    out = vessel(art, JAR, mid); dd = art.deep(out) * s; inside = dd > (3 if big else 1.5)
+    art.put(out, e); art.put(out & ~inside & (dd > 2.05), mix(e, d, .45)) if big else None
+    glass = inside & (art.y < 6.3); art.tone(glass, ramp((0xB8CCCC, 0xD4E4E4, 0xE4F0F0, 0xF4FAFA, 0xFFFFFF), 6), .55 - .2 * (art.x - mid) / 3 + .3 * (art.x < mid - 1.2))
+    jar = inside & ~glass; dx, dy = (art.x - mid) / 4.6, (art.y - 10.6) / 4.2
+    v = .58 - .2 * dx - .08 * dy - .4 * np.clip(dx * dx + dy * dy * .5 - .5, 0, 1) + .2 * np.exp(-((dx + .05)**2 / .1 + (dy - .3)**2 / .12)) + .03 * art.noise(1, 3)
+    art.tone(jar, ramp((mix(e, d, .5), d, b, a, mix(a, 0xFFFFFF, .5)), 10), v)
+    top = jar & ~art.move(jar, 0, 2 if big else 1); art.put(top, mix(a, 0xFFFFFF, .3)); art.put(jar & art.move(top, 0, 1 if big else 0) & ~top, b) if big else None
+    for bx, by, r in ((5.4, 12.6, .32), (10.4, 11.4, .26), (6.3, 13.6, .22), (11.0, 13.2, .2)):   # air caught in the honey
+        if big: m = art.oval(bx, by, r); art.put(m, mix(a, 0xFFFFFF, .25)); dot(art, bx - .1, by - .1, 0xFFFFFF)
+        elif r > .3: dot(art, bx, by, a)
+    for x0, y0, x1, y1 in (((4.05, 7.2, 4.55, 10.6), (4.05, 11.2, 4.55, 12.2)) if big else ((4.0, 7.5, 4.5, 10.5),)): art.put(art.box(x0, y0, x1, y1) & jar, 0xFFFFFF)
+    if big: art.put(jar & (dd > 3.05) & (dd < 4.05) & (art.x > mid) & (art.y > 7.5) & (art.y < 13.4), mix(d, a, .35)); art.put(art.box(6.1, 3.0, 6.4, 5.0) & glass, 0xFFFFFF)
+    flower(art, kind, 7.6, 9.6, w, p, c, mix(p, e, .55))
+    cork(art, 5.9, .8, 10.1, 2.9, 17)
+    return art
+
+
+# ---- swim rings --------------------------------------------------------------------------------------------------
+
+def ring_colors(design, art, u, over, far):
+    """The pattern of a swim ring: u runs around it (0 to 64 like the texture of the thing in the water), over around the tube from -90 inside to 90 outside."""
+    big = art.s == 4; c = np.zeros(u.shape + (3,)); fill = lambda m, q: c.__setitem__(m, rgb(q))
+    arc = lambda du: du / 64 * 2 * math.pi * far   # from steps around to units
+    if design == 'swim_ring':
+        red = (u // 8) % 2 == 1; seam = np.minimum(u % 8, 8 - u % 8) < (.28 if big else .45)
+        fill(np.ones(u.shape, bool), 0xF7F3EA); fill(red, 0xD8362E); fill(seam & red, 0xA82420); fill(seam & ~red, 0xD6CEBE)
+    elif design == 'watermelon_swim_ring':
+        stripe = ((u + 1.1 * np.sin(over / 18 * math.pi)) % 8) < 3
+        fill(np.ones(u.shape, bool), 0x7CC257); fill(stripe, 0x2E7A34); fill(stripe & (((u + 1.1 * np.sin(over / 18 * math.pi)) % 8) > 2.4), 0x3F9440)
+        fill(over < 66, 0xF0F4D2); fill(over < 48, 0xF6B8A4); flesh = over < 32; fill(flesh, 0xE23C44); fill(flesh & (np.sin(u * 1.7 + over * .2) > .6), 0xEC4A50)
+        for cu, co in ((2.5, 9), (6.5, -27)):
+            du = (u - cu + 4) % 8 - 4; along, side = arc(du), (over - co) / 90 * 2.75; seed = (along / (.36 if big else .5))**2 + (side / (.62 if big else .75))**2 < 1
+            fill(seed & flesh, 0x2A1214); fill(seed & flesh & (along < 0) & (side < -.1), 0x7A4A40) if big else None
+    elif design == 'doughnut_swim_ring':
+        drip = 62 + 22 * np.sin(u * math.pi / 8) + 14 * np.sin(u * math.pi * 3 / 16 + 1); icing = over < drip
+        fill(np.ones(u.shape, bool), 0xD99A52); fill((np.sin(u * 2.3) * np.sin(over * .21) > .55), 0xCC8B44); fill(icing, 0xF48CBA); fill(icing & (over > drip - (10 if big else 16)), 0xD95F98)
+        rng = random.Random(4)
+        for i in range(44 if big else 26):
+            cu, co, turn, q = rng.uniform(0, 64), rng.uniform(-70, 50), rng.uniform(0, math.pi), rng.choice((0xFFE14D, 0x4FC3E8, 0xFFFFFF, 0x8BD450, 0xFF9F43))
+            du = (u - cu + 32) % 64 - 32; along, side = arc(du), (over - co) / 90 * 2.75; a_, b_ = along * math.cos(turn) + side * math.sin(turn), side * math.cos(turn) - along * math.sin(turn)
+            fill((np.abs(a_) < (.45 if big else .5)) & (np.abs(b_) < (.17 if big else .26)) & icing & (over < drip - 14), q)
+    elif design == 'orange_swim_ring':
+        fill(np.ones(u.shape, bool), 0xF08A1C); fill((np.sin(u * 5.1) * np.sin(over * .5) > .82), 0xD9700F)
+        flesh = over < 38; fill(flesh, 0xFF9C1F); fill(flesh & (np.sin(u * 3.7 + np.sin(over * .3) * 2) * np.sin(over * .33) > .35), 0xFFB84A)
+        fill(flesh & (np.sin(u * 2.9 - over * .11) * np.sin(over * .27 + 1) < -.6), 0xFFAB2E)
+        fill(flesh & (over >= 21), 0xFFE9BE); fill(flesh & (np.minimum(u % 8, 8 - u % 8) < (.25 if big else .4)), 0xFFE9BE)
+    else:   # the sea with white waves and a starfish on every side
+        fill(np.ones(u.shape, bool), 0x35C3D8); fill((np.sin(u * 2.4 + over * .1) * np.sin(over * .22) > .5), 0x2EB7CF); fill(np.abs(over) > 82, 0x1F9FC4)
+        for at, k in ((-70, 1), (74, -1)):
+            fill(np.abs(over - at - 7 * np.sin(u * math.pi / 4)) < (5 if big else 7), 0xF2FBFF)
+        for i in range(4):
+            du = (u - 16 * i - 8.5 + 32) % 64 - 32; x, y = arc(du), (over - 6) / 90 * 2.75; a = np.arctan2(x, -y); r = np.hypot(x, y)
+            star = r < 1.45 * (.42 + .58 * np.clip(np.cos(a * 5 / 2)**2, 0, 1)**1.6); fill(star, 0xFFB13D); fill(star & (r < .45), 0xFF8A2E)
+            fill(star & (np.sin(x * 7) * np.sin(y * 7) > .7) & (r > .5), 0xFFD27A) if big else None
+    return c
+
+
+def swim_ring(s, design):
+    """A swim ring seen from above, lit like a tube of wet rubber."""
+    art = Art(s); big = s == 4; dx, dy = art.x - 8.0, (art.y - 8.0) * 1.08; far = np.hypot(dx, dy); m = (far > 2.6) & (far < 8.1)
+    over = np.clip((far - 5.35) / 2.75 * 90, -90, 90); u = np.arctan2(dy, dx) / (2 * math.pi) % 1 * 64; o = np.radians(over); th = np.arctan2(dy, dx)
+    n = np.stack([np.cos(th) * np.sin(o), np.sin(th) * np.sin(o), np.cos(o)], -1); light = n @ (LIGHT / np.linalg.norm(LIGHT))
+    k = np.round((.72 + .42 * light) * 7) / 7; c = ring_colors(design, art, u, over, far) * k[..., None]
+    gloss = (light > .93) & (np.abs(over + 8) < 30); c[gloss] = c[gloss] * .45 + 255 * .55
+    art.c[m] = np.clip(c[m], 0, 255); art.a |= m
+    ring = art.rim(m, 2 if big else 1); art.c[ring] *= .5
+    if big: inner = art.rim(m, 3) & ~ring; art.c[inner] *= .78
+    return art
+
+
+# ---- what one wears and lies in: grey to be dyed, and a trim that keeps its colour -------------------------------
+
+CREAM = ramp((0xA89E86, 0xC8BEA6, 0xDCD2BC, 0xF0E8D6, 0xF8F2E2, 0xFFFCF4), 8)
+ROPE = ramp((0x7A6040, 0x9C7E52, 0xB89A66, 0xC9A974, 0xDEC494, 0xEEDCB4), 8)
+
+
+def layered(name, draw):
+    """Both pictures of something dyeable in both sizes: draw gets the grey one and the trim, which lies exactly over it."""
+    big, middle = [[Art(s), Art(s)] for s in (4, 2)]
+    for grey, trim in (big, middle): draw(grey, trim)
+    for k, part in enumerate(('', '_trim')): keep(f'item/{name}{part}', big[k], middle[k])
+
+
+def cloth(g, m, v, outline):
+    g.tone(m, GREY, v); edge(g, m, outline, mix(outline, 0xFFFFFF, .18))
+
+
+def ribbed(t, m, v, wide):
+    """Elastic: cream ribs across a band, lit like the cloth under it."""
+    rib = (t.px // max(1, wide)) % 2 == 0; t.tone(m, CREAM, v + np.where(rib, .08, -.08))
+    t.put(t.rim(m, 1) & (t.y > t.y[m].mean()), CREAM[1]) if t.s == 4 else None
+
+
+def hammock(g, t):
+    s = g.s; big = s == 4
+    top = [(1.7, 5.3), (4.4, 6.75), (8, 7.35), (11.6, 6.75), (14.3, 5.3)]; low = [(14.3, 5.3), (13.5, 8.3), (11.9, 10.7), (9.6, 11.9), (8, 12.1), (6.4, 11.9), (4.1, 10.7), (2.5, 8.3)]
+    m = g.poly(top + low[1:], True); fold = 0 * g.x
+    for x in (4.4, 6.2, 8.0, 9.8, 11.6):   # the cloth is gathered at both ends, so it falls in long folds
+        sag = 7.6 + 3.9 * (1 - ((x - 8) / 6.5)**2); fold += crease(g, [(2.0, 5.6), (x, sag), (14.0, 5.6)], .9 if big else 1.2, .16)
+    v = .8 + .45 * g.round(m, 1.8) - .05 * (g.x - 8) / 5 + fold + weave(g, 5) * .8 - .18 * np.clip(g.y - 10.6, 0, 1)
+    inside = m & (g.y < 7.4 + .6 * ((g.x - 8) / 6)**2 * 0) & ~g.move(m, 0, -2 if big else 1); v += .1 * inside
+    cloth(g, m, v, 0x6A6A6A)
+    rim = g.stroke(top, .55 if big else .7)[0] & m; g.put(rim, 0xBEBEBE); g.put(rim & (g.y < 6.8) & (g.x < 8), 0xE4E4E4); g.put(g.rim(rim, 1) & ~g.move(rim, 0, -1), 0x6A6A6A)
+    # what keeps its colour: a stripe along the cloth, the ropes and a fringe
+    band = t.stroke([(2.2, 7.5), (5.0, 9.4), (8, 10.0), (11.0, 9.4), (13.8, 7.5)], 1.0 if big else 1.2)[0] & g.poly(top + low[1:], True) & ~g.rim(m, 3 if big else 1)
+    ribbed(t, band, .62 - .1 * (t.x - 8) / 5 + weave(t, 6), 1); t.put(band & ~t.move(band, 0, 1), 0xD9C9A6); t.put(band & ~t.move(band, 0, -1), 0xFFFCF4) if big else None
+    for k in (1, -1):
+        at = lambda x: x if k > 0 else 16 - x
+        r, along, side = t.stroke([(at(.55), 1.6), (at(.9), 3.6), (at(2.1), 5.9)], .9 if big else 1.0)
+        twist = ((along * 18 + side * .9) % 1) < .5; t.tone(r, ROPE, .55 - .2 * side * k + np.where(twist, .12, -.1)); t.put(t.rim(r, 1), 0x7A6040) if big else None
+        knot = t.oval(at(2.0), 5.8, .7); t.tone(knot, ROPE, .6 - .3 * (t.x - at(2.0)) - .2 * (t.y - 5.8)); t.put(t.rim(knot, 1), 0x7A6040)
+    for i, x in enumerate(np.linspace(4.4, 11.6, 7 if big else 5)):
+        y0 = 12.1 - 1.2 * ((x - 8) / 4.2)**2; f, along, side = t.stroke([(x, y0 - .2), (x + .15 * math.sin(i * 2.1), y0 + 1.1 + .3 * (i % 2)), (x + .3 * math.sin(i * 1.3), y0 + 2.0 + .4 * (i % 2))], .55 if big else .6, .4)
+        t.put(f, 0xD9C9A6); t.put(f & (side < 0), 0xEEE2C6) if big else None; t.put(t.rim(f, 1) & (side > 0), 0xA8946E) if big else None
+        t.put(t.oval(x, y0 + .25, .42 if big else .5) , 0xC4B28C)
+
+
+def swim_trunks(g, t):
+    s = g.s; big = s == 4
+    m = g.poly([(2.0, 2.0, 0), (14.0, 2.0, 0), (14.1, 7.5), (14.95, 8.3), (15.0, 13.95, 0), (9.1, 13.95, 0), (8.95, 11.5), (8.0, 10.6), (7.05, 11.5), (6.9, 13.95, 0), (1.0, 13.95, 0), (1.05, 8.3), (1.9, 7.5)])
+    v = .84 + .4 * g.round(m, 1.6) - .07 * (g.x - 8) / 4 - .12 * (g.x > 12.6) + .04 * g.noise(1.2, 3)
+    for x in (4.2, 6.4, 9.6, 11.8): v += crease(g, [(x, 4.0), (x + .15, 5.2), (x, 6.0)], .7 if big else 1, .14)   # gathered under the elastic
+    v += crease(g, [(3.6, 10.2), (5.2, 11.0), (6.1, 12.2)], .8, .18) + crease(g, [(12.4, 10.2), (10.8, 11.0), (9.9, 12.2)], .8, .18)
+    cloth(g, m, v, 0x5E5E5E); g.put(g.line([(8.0, 8.4), (8.0, 10.7)]), 0x5E5E5E); g.put(g.line([(8.25, 8.4), (8.25, 10.7)]), 0x9A9A9A) if big else None
+    shade = .64 - .08 * (t.x - 8) / 4
+    ribbed(t, t.box(2.0 + (.75 if big else .5), 2.0 + (.75 if big else .5), 14.0 - (.75 if big else .5), 4.15), shade + .08, 2 if big else 1)
+    for a, b in (((1.8, 12.2), (6.3, 13.3)), ((9.7, 12.2), (14.2, 13.3))): ribbed(t, t.box(a[0], a[1], b[0], b[1]) & m & ~g.rim(m, 3 if big else 1), shade, 2 if big else 1)
+    wave = 7.0 + .55 * np.abs(((t.x - 2.6) / 3.0) % 2 - 1) * 2 - .55; zig = t.poly([(1.9, 6.0), (14.1, 6.0), (14.1, 8.2), (1.9, 8.2)]) & (np.abs(t.y - wave) < (.42 if big else .5)) & ~g.rim(m, 3 if big else 1)
+    t.tone(zig, CREAM, shade + .1 - .12 * (t.y > wave)); t.put(zig & ~t.move(zig, 0, -1), CREAM[2]) if big else None
+    for pts in ([(8.0, 3.5), (7.5, 4.6), (7.35, 6.0)], [(8.1, 3.5), (8.9, 4.4), (9.3, 5.3)]):   # the drawstring and its ends
+        c = t.stroke(pts, .5 if big else .55)[0]; t.put(t.grow(c) & ~c, 0x8E8676) if big else None; t.put(c, 0xF8F2E2); t.put(c & t.move(c, -1, 0) & ~t.move(c, 1, 0), 0xDCD2BC) if big else None
+        e = t.oval(*pts[-1], .32 if big else .4); t.put(e, 0xBCB29C)
+    k = t.oval(8.0, 3.45, .55 if big else .6); t.put(k, 0xFFFCF4); t.put(t.rim(k, 1) & (t.y > 3.45), 0xBCB29C) if big else None
+
+
+def swimsuit(g, t):
+    s = g.s; big = s == 4
+    m = g.poly([(4.0, 1.0, 0), (6.9, 1.0, 0), (7.0, 2.7), (8.0, 3.5), (9.0, 2.7), (9.1, 1.0, 0), (12.0, 1.0, 0), (12.05, 4.2), (11.8, 6.3), (11.05, 7.2), (11.0, 8.9), (11.9, 10.4), (13.0, 11.2),
+                (13.0, 14.95, 0), (9.05, 14.95, 0), (8.7, 13.5), (8.0, 13.2), (7.3, 13.5), (6.95, 14.95, 0), (3.0, 14.95, 0), (3.0, 11.2), (4.1, 10.4), (5.0, 8.9), (4.95, 7.2), (4.2, 6.3), (3.95, 4.2)], True)
+    straps = m & (g.y < 3.4) & ((g.x < 7.05) | (g.x > 8.95))
+    v = .84 + .42 * g.round(m, 1.7) - .08 * (g.x - 8) / 3.5 + crease(g, [(5.6, 6.6), (6.6, 7.6), (7.4, 8.0)], .8, .14) + crease(g, [(10.4, 6.6), (9.4, 7.6), (8.6, 8.0)], .8, .14)
+    cloth(g, m, v, 0x5E5E5E); g.put(straps & (g.x > 5.5) & (g.x < 6.2) & ~g.rim(m, 3 if big else 1), 0xBEBEBE) if big else None
+    g.put(g.line([(8.0, 13.2), (8.0, 14.4)]), 0x5E5E5E)
+    inner = m & ~g.rim(m, 3 if big else 1)
+    for y in (5.5, 7.5, 9.5, 11.5):   # four stripes that keep their colour, bent a little round the body
+        band = inner & (np.abs(t.y - y - .18 * np.cos((t.x - 8) / 4.5 * math.pi / 2) + .1) < (.5 if big else .5))
+        t.tone(band, CREAM, .66 - .12 * (t.x - 8) / 3.5 + .5 * g.round(m, 1.7) + (.08 if big else 0) * ((t.py % 2) == 0)); t.put(band & ~t.move(band, 0, -1), CREAM[2]) if big else None
+
+
 # ---- everything --------------------------------------------------------------------------------------------------
 
 def draw():
     for thing in (birch_bolete, porcini, russula, death_cap, chanterelle, blackberries, raspberries, blueberries, wild_strawberries):
         both('item/' + thing.__name__, thing)
+    for name in SAPS: both('item/' + name, sap, name)
+    for kind in HONEY: both(f'item/{kind}_honey', honey, kind)
+    for thing in (hammock, swim_trunks, swimsuit): layered(thing.__name__, thing)
+    for design in ('swim_ring', 'watermelon_swim_ring', 'doughnut_swim_ring', 'orange_swim_ring', 'starfish_swim_ring'): both('item/' + design, swim_ring, design)
 
 
 if __name__ == '__main__':
