@@ -25,9 +25,9 @@ final class MistParticle extends TextureSheetParticle {
 	private MistParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
 		super(level, x, y, z);
 		pickSprite(sprites);
-		fullSize = 2.2F + random.nextFloat() * 2.2F;
+		fullSize = 4.5F + random.nextFloat() * 3.0F;
 		quadSize = fullSize;
-		dense = 0.16F + random.nextFloat() * 0.14F;
+		dense = 0.06F + random.nextFloat() * 0.05F;
 		lifetime = 180 + random.nextInt(160);
 		hasPhysics = false;
 		alpha = 0.0F;
