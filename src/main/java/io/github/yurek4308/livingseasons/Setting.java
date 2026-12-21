@@ -28,6 +28,10 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "winterStopsGrowth");
 		toggle(Page.SEASONS, true, "skyShows");
 		toggle(Page.SEASONS, true, "mud");
+		toggle(Page.SEASONS, true, "birchSap");
+		toggle(Page.SEASONS, true, "forage");
+		toggle(Page.SEASONS, true, "kindsOfHoney");
+		toggle(Page.SEASONS, true, "morningMist");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);
 		toggle(Page.SNOW, true, "freezeWater");
@@ -63,6 +67,7 @@ public final class Setting {
 		choice(Page.LOOKS, false, "textureDetail", 0, 16, 32, 64);
 		toggle(Page.LOOKS, false, "bushyLeaves");
 		toggle(Page.LOOKS, false, "weatherClouds");
+		toggle(Page.LOOKS, false, "lightsInMist");
 		toggle(Page.LOOKS, false, "fireflies");
 		toggle(Page.LOOKS, false, "butterflies");
 		toggle(Page.LOOKS, false, "footprints");

@@ -37,6 +37,7 @@ final class SeasonCommand {
 				.then(WonderCommand.event())
 				.then(WonderCommand.nether())
 				.then(WonderCommand.end())
+				.then(MorningMist.command())
 				.then(Commands.literal("windows").requires(source -> source.hasPermission(2))
 						.then(Commands.literal("dust").then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
 								.executes(context -> setCoating(context.getSource(), IntegerArgumentType.getInteger(context, "percent"), -1))))
@@ -163,6 +164,10 @@ final class SeasonCommand {
 			if (ticks > 24000) {
 				break;
 			}
+		}
+		Component mist = MorningMist.outlook();
+		if (mist != null) {
+			source.sendSuccess(() -> mist, false);
 		}
 		ServerLevel level = source.getServer().overworld();
 		BlockPos pos = BlockPos.containing(source.getPosition());

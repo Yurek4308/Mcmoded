@@ -1,0 +1,115 @@
+{
+  "variants": {
+    "age=0": [
+      {
+        "model": "livingseasons:block/chanterelle_young"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_young",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_young",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_young",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "livingseasons:block/chanterelle_0"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "livingseasons:block/chanterelle_0"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2"
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/chanterelle_2",
+        "y": 270
+      }
+    ]
+  }
+}

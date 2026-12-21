@@ -94,6 +94,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		for (Block jar : SeasonBlocks.FIREFLY_JARS) {
 			BlockRenderLayerMap.INSTANCE.putBlock(jar, RenderType.cutout());
 		}
+		NatureClient.init();
 		TextureDetail.register();
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ArmorTips.add(stack, lines));
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
@@ -142,8 +143,11 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			CanvasView.render(context.world(), camera, buffers);
 			TornadoRenderer.renderAll(context.world(), camera, context.tickCounter().getGameTimeDeltaPartialTick(false), buffers);
 		});
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> SkyRenderer.render(Minecraft.getInstance(), context.world(),
-				context.tickCounter().getGameTimeDeltaPartialTick(false)));
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
+			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
+			SkyRenderer.render(Minecraft.getInstance(), context.world(), partialTick);
+			MistLights.render(Minecraft.getInstance(), context.world(), context.camera(), partialTick);
+		});
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> AmbientSounds.follow(entity));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeasonColors.adoptOtherMods());
 

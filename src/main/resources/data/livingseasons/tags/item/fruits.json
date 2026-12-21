@@ -14,6 +14,10 @@
     {
       "id": "#c:foods/berry",
       "required": false
-    }
+    },
+    "livingseasons:wild_strawberries",
+    "livingseasons:blueberries",
+    "livingseasons:raspberries",
+    "livingseasons:blackberries"
   ]
 }

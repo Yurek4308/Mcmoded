@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "livingseasons:birch_sap"
+    },
+    {
+      "item": "livingseasons:birch_sap"
+    },
+    {
+      "item": "livingseasons:birch_sap"
+    },
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "minecraft:sugar"
+    }
+  ],
+  "result": {
+    "id": "livingseasons:birch_kvass",
+    "count": 3
+  }
+}

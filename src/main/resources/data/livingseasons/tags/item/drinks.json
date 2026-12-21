@@ -24,6 +24,8 @@
     {
       "id": "farmersdelight:hot_cocoa",
       "required": false
-    }
+    },
+    "livingseasons:birch_sap",
+    "livingseasons:birch_kvass"
   ]
 }

@@ -1,0 +1,115 @@
+{
+  "variants": {
+    "age=0": [
+      {
+        "model": "livingseasons:block/russula_young"
+      },
+      {
+        "model": "livingseasons:block/russula_young",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_young",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_young",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "livingseasons:block/russula_0"
+      },
+      {
+        "model": "livingseasons:block/russula_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/russula_1"
+      },
+      {
+        "model": "livingseasons:block/russula_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/russula_2"
+      },
+      {
+        "model": "livingseasons:block/russula_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_2",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "livingseasons:block/russula_0"
+      },
+      {
+        "model": "livingseasons:block/russula_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/russula_1"
+      },
+      {
+        "model": "livingseasons:block/russula_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/russula_2"
+      },
+      {
+        "model": "livingseasons:block/russula_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/russula_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/russula_2",
+        "y": 270
+      }
+    ]
+  }
+}

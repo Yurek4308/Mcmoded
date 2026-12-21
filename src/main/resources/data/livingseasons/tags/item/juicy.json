@@ -11,6 +11,7 @@
     {
       "id": "#c:foods/soup",
       "required": false
-    }
+    },
+    "livingseasons:forest_soup"
   ]
 }

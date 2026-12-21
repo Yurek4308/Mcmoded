@@ -1,0 +1,115 @@
+{
+  "variants": {
+    "age=0": [
+      {
+        "model": "livingseasons:block/death_cap_young"
+      },
+      {
+        "model": "livingseasons:block/death_cap_young",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_young",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_young",
+        "y": 270
+      }
+    ],
+    "age=1": [
+      {
+        "model": "livingseasons:block/death_cap_0"
+      },
+      {
+        "model": "livingseasons:block/death_cap_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/death_cap_1"
+      },
+      {
+        "model": "livingseasons:block/death_cap_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/death_cap_2"
+      },
+      {
+        "model": "livingseasons:block/death_cap_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_2",
+        "y": 270
+      }
+    ],
+    "age=2": [
+      {
+        "model": "livingseasons:block/death_cap_0"
+      },
+      {
+        "model": "livingseasons:block/death_cap_0",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_0",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_0",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/death_cap_1"
+      },
+      {
+        "model": "livingseasons:block/death_cap_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/death_cap_2"
+      },
+      {
+        "model": "livingseasons:block/death_cap_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/death_cap_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/death_cap_2",
+        "y": 270
+      }
+    ]
+  }
+}

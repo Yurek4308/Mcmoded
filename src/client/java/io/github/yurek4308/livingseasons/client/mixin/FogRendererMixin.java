@@ -2,6 +2,7 @@ package io.github.yurek4308.livingseasons.client.mixin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.yurek4308.livingseasons.client.ClientWeather;
+import io.github.yurek4308.livingseasons.client.MistView;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
@@ -30,6 +31,20 @@ abstract class FogRendererMixin {
 		if (strength > 0.0F && camera.getFluidInCamera() == FogType.NONE) {
 			RenderSystem.setShaderFogStart(Mth.lerp(strength, RenderSystem.getShaderFogStart(), 2.0F));
 			RenderSystem.setShaderFogEnd(Mth.lerp(strength, RenderSystem.getShaderFogEnd(), ClientWeather.fogDistance()));
+		}
+	}
+
+	/** Mist is pale, so it takes the colour out of the air. */
+	@Inject(method = "setupColor", at = @At("TAIL"))
+	private static void livingseasons$paleAir(Camera camera, float partialTick, ClientLevel level, int renderDistance,
+			float darken, CallbackInfo ci) {
+		float mist = 0.6F * MistView.thickness();
+		if (mist > 0.0F && camera.getFluidInCamera() == FogType.NONE) {
+			float light = Math.max(0.09F, 0.5F * Math.max(fogRed, Math.max(fogGreen, fogBlue)) + 0.5F * (fogRed + fogGreen + fogBlue) / 3.0F);
+			fogRed = Mth.lerp(mist, fogRed, 0.95F * light);
+			fogGreen = Mth.lerp(mist, fogGreen, 0.99F * light);
+			fogBlue = Mth.lerp(mist, fogBlue, 1.04F * light);
+			RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0.0F);
 		}
 	}
 

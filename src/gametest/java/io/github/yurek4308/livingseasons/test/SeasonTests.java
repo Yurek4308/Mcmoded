@@ -170,6 +170,10 @@ public final class SeasonTests implements FabricGameTest {
 		thereAreManyWaysToCoolDown(helper, level);
 		flasksFillAndPour(helper, level);
 		iciclesGrowAndFall(helper, level);
+		NatureTests.birchesGiveSap(helper, level);
+		NatureTests.someMorningsAreMisty(helper, level);
+		NatureTests.honeyTastesOfWhatBlooms(helper, level);
+		NatureTests.woodsGiveMushroomsAndBerries(helper, level);
 		settingsTravel(helper, level);
 		WorldTests.theSunGoesDarkAndComesBack(helper, level);
 		WorldTests.meteoritesSpareWhatIsBuilt(helper, level);
@@ -1047,7 +1051,7 @@ public final class SeasonTests implements FabricGameTest {
 		}
 	}
 
-	private static void run(GameTestHelper helper, ServerLevel level, BlockPos... columns) {
+	static void run(GameTestHelper helper, ServerLevel level, BlockPos... columns) {
 		for (BlockPos column : columns) {
 			BlockPos pos = helper.absolutePos(column);
 			for (int i = 0; i < 200; i++) {

@@ -76,7 +76,7 @@ public final class SeasonItems {
 		});
 	}
 
-	private static Item tea(String name, TeaItem.Kind kind, int minutes, int nutrition, float saturation) {
+	static Item tea(String name, TeaItem.Kind kind, int minutes, int nutrition, float saturation) {
 		FoodProperties drink = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).alwaysEdible().build();
 		return register(name, new TeaItem(kind, minutes * 1200, new Item.Properties().stacksTo(16).food(drink)));
 	}

@@ -19,6 +19,17 @@ public final class SeasonTags {
 	public static final TagKey<Block> WINDOWS = tag("windows");
 	public static final TagKey<Block> NOT_WINDOWS = tag("not_windows");
 
+	/** Trunks that a tap for sap can hang on. */
+	public static final TagKey<Block> SAP_LOGS = tag("sap_logs");
+
+	/** Where mushrooms and berries come up by themselves, and what tells that people live near. */
+	public static final TagKey<Block> FORAGE_GROUND = tag("forage_ground");
+	public static final TagKey<Block> SETTLED = tag("settled");
+
+	/** What May honey and heather honey are made from. */
+	public static final TagKey<Block> BLOSSOMS = tag("honey/blossoms");
+	public static final TagKey<Block> HEATH = tag("honey/heath");
+
 	/** Armour of other mods that keeps its wearer warm. */
 	public static final TagKey<Item> WARM_ARMOR = TagKey.create(Registries.ITEM, LivingSeasons.id("warm_armor"));
 

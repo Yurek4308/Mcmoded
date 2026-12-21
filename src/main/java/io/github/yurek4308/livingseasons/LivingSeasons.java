@@ -62,6 +62,7 @@ public final class LivingSeasons implements ModInitializer {
 		Wardrobe.init();
 		Body.init();
 		Lining.init();
+		Nature.init();
 		SeasonChunks.init();
 		Happenings.init();
 		Leisure.init();
