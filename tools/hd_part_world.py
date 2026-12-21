@@ -777,6 +777,507 @@ def star_shard(s, name):
     return p
 
 
+# ---------------------------------------------------------------- the hammock
+# Cloth 35 x 13 at 0,0 (grey, dyed by the game); in the trim picture over it stripes and diamonds, below it the fringe (0,14 35 x 4),
+# the rope (0,19 32 x 1), the wooden bar (0,22 16 x 4) and the knot (36,0 4 x 4), as HammockRenderer reads them.
+
+def greys(p, mask, value):
+    p.put(mask, np.repeat(np.clip(value, 0, 255)[..., None], 3, axis=2))
+
+
+def weave(p, light=6.):
+    """Threads over and under each other, two fine pixels wide: lighter along the middle of each, darker where they dive."""
+    k = p.s / 2
+    tx, ty = np.floor(p.x * k), np.floor(p.y * k)
+    fx, fy = (p.x * k) % 1 - .5, (p.y * k) % 1 - .5
+    over = (tx + ty) % 2 == 0
+    return np.where(over, light - 10 * fy * fy * (p.s == 4), -light * .6 - 10 * fx * fx * (p.s == 4))
+
+
+@drawn('entity/hammock')
+def hammock_cloth(s, name):
+    p = Pic(s, 64, 32)
+    cloth = p.box(0, 0, 35, 13)
+    v = 238 + weave(p) + p.seamless((6, 4), 100) * 4
+    row = np.minimum(p.y, 13 - p.y)
+    rib = (row > 3) & (row < 4)
+    v = v - rib * 30 + rib * ((p.y % 1) < 1 / p.s) * 18 * (p.y < 6.5) + rib * ((p.y % 1) > 1 - 1 / p.s) * 18 * (p.y > 6.5)
+    hem = row < 1
+    stitch = hem & (np.abs(row - .55) < .5 / p.s + .01) & (p.x % 1 < .55)
+    v = v - hem * 16 - stitch * 14
+    greys(p, cloth, v)
+    return p
+
+
+CREAM = ramp((0xB8A47E, 0xD9C9A6, 0xF3E8CF, 0xFFF8E8), 7)   # shade 2, cream 4
+ROPE = ramp((0x7A5C34, 0x9C7C4C, 0xC9A974, 0xE4CC9C), 7)    # 9C7C4C 2, C9A974 4
+
+
+@drawn('entity/hammock_trim')
+def hammock_trim(s, name):
+    p = Pic(s, 64, 32)
+    # embroidered stripes and diamonds: little crossed stitches over the same pixels
+    old = read(name)
+    sewn = np.repeat(np.repeat(old[:13, :35, 3] > 0, s, 0), s, 1)
+    sewn = np.pad(sewn, ((0, 32 * s - 13 * s), (0, 64 * s - 35 * s)))
+    fx, fy = p.x % 1, p.y % 1
+    cross = np.abs(fx - fy) < .3
+    other = np.abs(fx + fy - 1) < .3
+    t = np.where(cross, 4.6, np.where(other, 3.6, 2.6)) - (fx > .8) * 1 - (fy > .8) * 1
+    p.tone(sewn, CREAM, t)
+    # the fringe: a knotted band and threads that hang from it, twisted and thinner at their ends
+    band = p.box(0, 14, 35, 15)
+    knot = np.hypot((p.x % 2) - 1, (p.y - 14.5) * 1.4) < .55
+    p.tone(band, CREAM, 3.2 + knot * 1.4 - (p.y > 14.75) * 1.4 + (p.y < 14.25) * .6)
+    for x in range(0, 35, 2):
+        end = 17 if x % 4 else 18
+        mask, along, side = p.stroke([(x + .5, 14.8), (x + .5, end)], .8, .45)
+        twist = ((p.y * 2.4 + side * .5) % 1) < .5
+        p.tone(mask & (p.y > 15), CREAM, 3.6 + twist * .8 - side * .9 - along * .6)
+    # the rope: strands that wind around it
+    rope = p.box(0, 19, 32, 20)
+    strand = ((p.x * 1.5 + p.y * 1.5) % 1)
+    p.tone(rope, ROPE, 4.2 - np.abs(strand - .5) * 4 + (p.y < 19.3) * .8 - (p.y > 19.75) * 1.2)
+    # the bar: wood with its grain along it
+    bar = p.box(0, 22, 16, 26)
+    oak = ramp((0x6A4828, 0x7C5530, 0x8C6238, 0x9B6F41, 0xA87B4A, 0xC0965E), 11)
+    grain = np.sin(p.y * 5.5 + p.seamless((3, 2), 101) * 3 + np.sin(p.x * .7) * .8)
+    face = (p.y - 22) % 1
+    p.tone(bar, oak, 5 + grain * 1.6 + p.grain(102, .25) * .5 + (face < .2) * 1.2 - (face > .8) * 1.4)
+    # the knot: rope crossing itself
+    knot = p.box(36, 0, 40, 4)
+    a = ((p.x + p.y) * 1.2) % 2 < 1
+    b = ((p.x - p.y) * 1.2) % 2 < 1
+    p.tone(knot, ROPE, np.where(a ^ b, 4.6, 2.2) + p.seamless(4, 103) * .5)
+    return p
+
+
+# ---------------------------------------------------------------- swim rings
+# x goes once around the ring, y once around the tube: over is 0 on top, 90 outside, 180 below and -90 inside, as in part_leisure.
+
+def tube(p):
+    """Where on the tube every pixel lies, in degrees."""
+    over = p.y * 360 / 20
+    return np.where(over > 180, over - 360, over)
+
+
+def shaded(p, colors, over, x):
+    """Wet rubber: darker below, a shine where the tube looks at the sky, and a fine seam all around its outside."""
+    shine = 1 - .22 * np.clip((np.abs(over) - 90) / 90, 0, None)
+    c = colors * shine[..., None]
+    gap = x % 16
+    spot = ((gap >= 1) & (gap < 5) | (gap >= 6) & (gap < 7)) & (over > 8) & (over < 28)
+    soft = ((gap >= .5) & (gap < 5.5)) & (over > 4) & (over < 32) & ~spot
+    c = np.where(spot[..., None], c + (255 - c) * .5, c)
+    c = np.where(soft[..., None] & (p.s == 4), c + (255 - c) * .18, c)
+    seam = np.abs(over - 90) < 9 / p.s
+    c = np.where(seam[..., None], c * .9, c)
+    p.put(p.x >= 0, c)
+
+
+def hexes(*colors):
+    return np.array([rgb(c) for c in colors])
+
+
+@drawn('entity/swim_ring')
+def swim_ring(s, name):
+    p = Pic(s, 64, 20)
+    over, x = tube(p), p.x
+    red = (x // 8) % 2 == 1
+    f = x % 8
+    weld = (f < .45) | (f > 7.55)
+    edge = ((f < 1) | (f > 7)) & ~weld
+    c = np.where(red[..., None], np.where(edge[..., None], rgb(0xC22A26), rgb(0xD8362E)), np.where(edge[..., None], rgb(0xE4DED0), rgb(0xF7F3EA)))
+    c = np.where(weld[..., None], c * .86, c)
+    shaded(p, c + p.seamless((16, 5), 110)[..., None] * 3, over, x)
+    return p
+
+
+@drawn('entity/watermelon_swim_ring')
+def watermelon_ring(s, name):
+    p = Pic(s, 64, 20)
+    over, x = tube(p), p.x
+    flesh = (over > -110) & (over < 30)
+    cell = (np.floor(x) * 5 + np.floor(over / 18) * 3) % 3
+    juice = np.sin(x * 2.3 + np.sin(over * .2) * 1.5) * .5 + .5
+    c = np.where((juice > .6)[..., None], rgb(0xF05A5C), np.where((cell == 0)[..., None], rgb(0xEC4A50), rgb(0xE23C44)))
+    for x0, lo, hi in ((2, 0, 18), (6, -36, -18)):
+        dx = (x - x0 - .5 + 4) % 8 - 4
+        mid = (lo + hi) / 2
+        seed = (dx / .42) ** 2 + ((over - mid) / 10) ** 2 * (1 + .5 * (over > mid)) < 1
+        shine = seed & (dx < -.1) & (over < mid - 2)
+        c = np.where((flesh & seed)[..., None], np.where(shine[..., None], rgb(0x6A3A3C), rgb(0x3A1A1C)), c)
+    c = np.where(((over >= 30) & (over < 48))[..., None], rgb(0xF6B8A4), c)
+    c = np.where(((over >= 48) & (over < 66))[..., None], rgb(0xF0F4D2), c)
+    band = (x + np.where(np.floor(over / 18) % 2 == 1, 1, 0) + .7 * np.sin(over / 9)) % 8
+    rind = np.where((band < 3)[..., None], rgb(0x2E7A34), np.where((band < 4)[..., None], rgb(0x3F9440), rgb(0x7CC257)))
+    rind = rind + p.seamless((32, 6), 111)[..., None] * 6
+    c = np.where(((over >= 66) | (over <= -110))[..., None], rind, c)
+    shaded(p, c, over, x)
+    return p
+
+
+@drawn('entity/doughnut_swim_ring')
+def doughnut_ring(s, name):
+    p = Pic(s, 64, 20)
+    over, x = tube(p), p.x
+    drip = 62 + 22 * np.sin(x * math.pi / 8) + 14 * np.sin(x * math.pi * 3 / 16 + 1)
+    crumb = ((np.floor(x * 3) * 3 + np.floor((over + 180) / 6)) % 3 == 0) & (p.grain(120) > -.2)
+    dough = np.where(((over > 98) & (over < 118))[..., None], rgb(0xF0CF92), np.where(crumb[..., None], rgb(0xCC8B44), rgb(0xD99A52)))
+    pore = (p.grain(121) > .93) & (p.s == 4)
+    dough = np.where(pore[..., None], dough * .88, dough)
+    icing = (over > -95) & (over < drip)
+    ice = np.where((over > drip - 19)[..., None], rgb(0xD95F98), np.where((p.seamless((20, 5), 122) > 0)[..., None], rgb(0xF07FB2), rgb(0xF48CBA)))
+    ice = np.where(((over > drip - 26) & (over <= drip - 19))[..., None], rgb(0xE86EA6), ice)
+    c = np.where(icing[..., None], ice, dough)
+    rng = random.Random(123)
+    for cx in range(64):   # the sprinkles: at the places of part_leisure, each a little stick at its own angle
+        for band in range(20):
+            o = band * 18 - 180 + 9
+            if (cx * 7 + (band * 18) // 18 * 5) % 23 not in (0, 11):
+                continue
+            ov = o - 360 if o > 180 else o
+            ov = band * 18 + 9 - 180
+            d = 62 + 22 * math.sin(cx * math.pi / 8) + 14 * math.sin(cx * math.pi * 3 / 16 + 1)
+            if not (-95 < ov < d - 18):
+                continue
+            colour = (0xFFE14D, 0x4FC3E8, 0xFFFFFF, 0x8BD450, 0xFF9F43)[(cx + band * 18) % 5]
+            turn = rng.uniform(0, math.pi)
+            y = (ov + 360) % 360 / 18
+            stick = p.stroke([(cx + .5 - .45 * math.cos(turn), y - .3 * math.sin(turn)), (cx + .5 + .45 * math.cos(turn), y + .3 * math.sin(turn))], .5)[0]
+            c = np.where(stick[..., None], rgb(colour), c)
+    shaded(p, c, over, x)
+    return p
+
+
+@drawn('entity/orange_swim_ring')
+def orange_ring(s, name):
+    p = Pic(s, 64, 20)
+    over, x = tube(p), p.x
+    inside = (over > -110) & (over < 40)
+    pith = ((x % 8) < 1) | (over >= 22)
+    cell = (np.floor(x * 2) * 3 + np.floor((over + 180) / 9)) % 3
+    vesicle = np.abs(((x % 8) - 4) * .9 + np.sin(over / 7) * .4) % 1 < .25
+    flesh = np.where((cell == 0)[..., None], rgb(0xFFAB2E), np.where((cell == 1)[..., None], rgb(0xFF9C1F), rgb(0xFFB84A)))
+    flesh = np.where(vesicle[..., None], flesh * .94, flesh)
+    c = np.where(pith[..., None], rgb(0xFFE9BE), flesh)
+    rng = np.random.default_rng(130)
+    peel = np.broadcast_to(rgb(0xF08A1C), p.c.shape).copy()
+    for _ in range(150):   # little pits with oil in them, lit on their lower edge
+        cx, cy = rng.uniform(0, 64), rng.uniform(0, 20)
+        dx, dy = (p.x - cx + 32) % 64 - 32, (p.y - cy + 10) % 20 - 10
+        d = np.hypot(dx, dy * 1.2)
+        peel = np.where((d < .32)[..., None], rgb(0xD9700F), np.where(((d < .55) & (dy > .15))[..., None], rgb(0xFFA040), peel))
+    c = np.where(inside[..., None], c, peel)
+    shaded(p, c, over, x)
+    return p
+
+
+@drawn('entity/starfish_swim_ring')
+def starfish_ring(s, name):
+    p = Pic(s, 64, 20)
+    over, x = tube(p), p.x
+    row = over / 18
+    wave_in = np.abs(row - 4.5 - .5 * np.sin((x % 8 - 1.5) * math.pi / 4)) < .55
+    wave_top = np.abs(row + 4) < .5 + .12 * np.sin(x * math.pi / 2)
+    ripple = np.sin(x * 2.2 + row * 3.1 + np.sin(row * 2) * 1.5) > .2
+    sea = np.where(ripple[..., None], rgb(0x35C3D8), rgb(0x2EB7CF))
+    sea = np.where((np.abs(row) > 4.5)[..., None], rgb(0x1F9FC4), sea)
+    c = np.where((wave_in | wave_top)[..., None], rgb(0xF2FBFF), sea)
+    dx, dy = (x % 16) - 8.5, row - .15
+    d, turn = np.hypot(dx, dy * 1.1), np.arctan2(dy, dx) + math.pi / 2
+    reach = 1.0 + 1.9 * ((np.cos(5 * turn) + 1) / 2) ** 2.2
+    starfish = d < reach
+    middle = d < .75
+    bumps = (np.hypot((p.x * 2) % 1 - .5, (p.y * 2) % 1 - .5) < .24) & (p.s == 4) & (d < reach - .35)
+    c = np.where(starfish[..., None], np.where(middle[..., None], rgb(0xFF8A2E), np.where(bumps[..., None], rgb(0xFFD27A), rgb(0xFFB13D))), c)
+    c = np.where((starfish & (d > reach - .35) & (np.sin(turn) * dx > 0))[..., None], rgb(0xE8892A), c)
+    shaded(p, c, over, x)
+    return p
+
+
+# ---------------------------------------------------------------- swimwear on the picture of a player
+
+def faces(box):
+    """The six sides of a limb as boxes in the picture: right side first, as part_leisure.sides gives them."""
+    return part_leisure.sides(*box)
+
+
+def worn(name, s, fabric):
+    """The normal picture with each pixel drawn anew: the same grey or colour, with knitted stitches, soft folds and seams."""
+    p = Pic(s, 64, 64)
+    old = read(name).astype(float)
+    big = np.repeat(np.repeat(old, s, 0), s, 1)
+    seen = big[..., 3] > 0
+    fx, fy = p.x % 1, p.y % 1
+    if fabric:
+        stitch = np.where(p.s == 4, (np.abs(np.abs(fx - .5) - fy * .5) < .14) * 5 - (fx < .25) * 3, ((p.x * 2 // 1 + p.y * 2 // 1) % 2) * 3)
+        value = big[..., :3].mean(axis=2, keepdims=True)
+        smooth = ndimage.median_filter(np.where(seen, value[..., 0], np.nan), size=(1, 4 * s), mode='nearest')
+        smooth = np.where(np.isnan(smooth), value[..., 0], smooth)
+        fold = p.seamless((16, 8), 140) * 4
+        v = smooth + stitch + fold
+        greys(p, seen, v)
+    else:
+        p.put(seen, big[..., :3])
+    return p
+
+
+@drawn('entity/swim_trunks', 'entity/swim_trunks_trim', 'entity/swimsuit', 'entity/swimsuit_trim')
+def swimwear(s, name):
+    if not name.endswith('_trim'):
+        p = worn(name, s, True)
+        return p
+    p = worn(name, s, False)
+    seen = p.a > 0
+    fx, fy = p.x % 1, p.y % 1
+    cord = ((p.x + p.y * .8) * 2) % 1 < .5
+    t = np.where(cord, 4.2, 3) + (fy < .25) * .8 - (fy > .78) * 1.4
+    p.tone(seen, CREAM, t)
+    return p
+
+
+@drawn('entity/bare_skin')
+def bare_skin(s, name):
+    """Plain skin that the game tints: each side a little darker or lighter as before, soft round knees, and toes with gaps between."""
+    p = Pic(s, 64, 64)
+    old = read(name).astype(float)
+    for box in (part_leisure.BODY, *part_leisure.ARMS, *part_leisure.LEGS):
+        for side, (x0, y0, wide, high) in enumerate(faces(box)):
+            here = p.box(x0, y0, x0 + wide, y0 + high)
+            light = 250 - (12 if side in (2, 4) else 6 if side == 5 else 0)
+            u, v = (p.x - x0) / wide, (p.y - y0) / high
+            value = light - 4 * (u - .4) ** 2 * (side in (3, 5)) - 3 * v * (side > 1)
+            if box in part_leisure.LEGS and side > 1:
+                knee = np.hypot((u - .5) * wide, (v * high - 6.5) * 1.3) < 1.3
+                value = value - knee * (6 if side == 3 else 3)
+                if side == 3:
+                    toes = (v * high > 11) & (((p.x - x0) % 1 < .22) | (v * high > 11.8))
+                    value = value - toes * 30 - (v * high > 11) * 6
+            greys(p, here, value)
+    return p
+
+
+# ---------------------------------------------------------------- particles
+# Most are white and get their colour from the game, so they are drawn in greys and with alpha.
+
+def outline(name, s, threshold=0):
+    """The shape of a small particle, larger and with round corners."""
+    return rounded(name, s)[..., 3] > threshold
+
+
+@drawn('particle/ash_flake_0', 'particle/ash_flake_1', 'particle/ash_flake_2')
+def ash_flake(s, name):
+    """A thin flake: lighter on its upper edge, curled a little, with a hole or two burnt through."""
+    p = Pic(s, 8, 8)
+    shape = outline(name, s)
+    i = int(name[-1])
+    lit = p.dome(shape, .8)
+    t = 220 + lit * 60 + p.seamless(3, 150 + i) * 12 - p.rim(shape) * (p.x + p.y > 8) * 22
+    hole = (np.hypot(p.x - 3.6 - i * .4, p.y - 3.4) < .35) & (p.deep(shape) > .7)
+    greys(p, shape & ~hole, t)
+    return p
+
+
+@drawn('particle/chorus_petal_0', 'particle/chorus_petal_1')
+def chorus_petal(s, name):
+    p = Pic(s, 8, 8)
+    big = rounded(name, s)
+    role = roles(big, (0xB79AD0, 0xF4E4FF, WHITE))
+    shape = role >= 0
+    colors = ramp((0x9C80B8, 0xB79AD0, 0xD8C2EC, 0xF4E4FF, WHITE), 9)   # d 2, p 6, l 8
+    t = np.choose(np.maximum(role, 0), (2, 6, 8)).astype(float)
+    crease = Line([(2.2, 5.6), (5.4, 2.6)], p.x, p.y).far < .5 / s + .02
+    p.tone(shape, colors, t - crease * (role == 1) * 1.4 + p.dome(shape, .8) * 2)
+    return p
+
+
+def glow(p, cx, cy, r, core, alpha_at, white=255):
+    """A soft light: alpha falls from the middle by the table (distance, alpha), the core is white."""
+    d = np.hypot(p.x - cx, p.y - cy)
+    alpha = np.interp(d, *zip(*alpha_at))
+    p.put(alpha > 0, np.repeat(np.full(p.x.shape, white, float)[..., None], 3, axis=2), alpha)
+    p.put(d < core, rgb(WHITE), 255)
+    return d
+
+
+@drawn('particle/ember_0', 'particle/ember_1')
+def ember(s, name):
+    """A spark: a white hot core in a soft, warm halo of the same size as before."""
+    p = Pic(s, 8, 8)
+    if name.endswith('0'):
+        glow(p, 4, 4, 2, .95, ((0, 255), (.95, 255), (1.2, 190), (1.7, 120), (2.15, 40), (2.3, 0)))
+    else:
+        glow(p, 3.6, 4.2, 1.6, .6, ((0, 255), (.6, 255), (.85, 180), (1.3, 100), (1.7, 0)))
+    p.c[p.a < 255] = rgb(0xFFEBDC)
+    return p
+
+
+@drawn('particle/spore_0', 'particle/spore_1', soft=True)
+def spore(s, name):
+    p = Pic(s, 8, 8)
+    if name.endswith('0'):
+        glow(p, 4, 4, 3, .8, ((0, 255), (.8, 255), (1.3, 175), (2.1, 85), (2.9, 34), (3.4, 0)))
+    else:
+        glow(p, 4, 4, 2, .7, ((0, 255), (.7, 255), (1.2, 120), (1.9, 50), (2.3, 0)))
+    return p
+
+
+@drawn('particle/frost_0', 'particle/frost_1')
+def frost(s, name):
+    """An ice crystal: six thin arms with side twigs, or a small star."""
+    p = Pic(s, 8, 8)
+    cx, cy = 3.5, 4.5
+    if name.endswith('1'):
+        cx, cy = 3.5, 3.5
+    reach = 3.4 if name.endswith('0') else 1.5
+    shape = p.none()
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 2
+        ux, uy = math.cos(a), math.sin(a)
+        shape |= p.stroke([(cx, cy), (cx + ux * reach, cy + uy * reach)], .75, .5)[0]
+        if reach > 2:
+            for f, l in ((.5, .9), (.75, .6)):
+                bx, by = cx + ux * reach * f, cy + uy * reach * f
+                for turn in (-.9, .9):
+                    v = (math.cos(a + turn), math.sin(a + turn))
+                    shape |= p.stroke([(bx, by), (bx + v[0] * l, by + v[1] * l)], .5)[0]
+    shape |= p.oval(cx, cy, .7)
+    shape &= (p.x > 0) & (p.x < 8) & (p.y > 0) & (p.y < 8)
+    greys(p, shape, 236 + p.dome(shape, .4) * 40)
+    return p
+
+
+@drawn('particle/glitter_0', 'particle/glitter_1', soft=True)
+def glitter(s, name):
+    """A twinkle: four thin rays that fade out, and a bright middle."""
+    p = Pic(s, 8, 8)
+    big = name.endswith('0')
+    cx, cy = (3.5, 3.5) if big else (3.5, 3.5)
+    reach = 3.5 if big else 1.5
+    dx, dy = np.abs(p.x - cx), np.abs(p.y - cy)
+    ray = np.maximum(np.clip(1 - dx / reach, 0, 1) * (dy < .5 * (1 - dx / reach) + .5 / s), np.clip(1 - dy / reach, 0, 1) * (dx < .5 * (1 - dy / reach) + .5 / s))
+    alpha = np.clip(ray * 300, 0, 255) * (ray > .08)
+    alpha = np.maximum(alpha, np.clip(255 - np.hypot(dx, dy) * (200 if big else 260), 0, 255) * (np.hypot(dx, dy) < (1.0 if big else .8)))
+    p.put(alpha > 0, rgb(WHITE), alpha)
+    return p
+
+
+@drawn('particle/water_drop_0', 'particle/water_drop_1', 'particle/water_drop_2')
+def water_drop(s, name):
+    p = Pic(s, 8, 8)
+    shape = outline(name, s)
+    colors = ramp((0xA4C4E0, 0xC0DAF0, 0xE6F2FC, WHITE), 7)   # d 1, b 3, w 6
+    t = 3 + p.dome(shape, 1.0) * 6
+    cx, cy = np.average(p.x[shape]), np.average(p.y[shape])
+    t = np.where(np.hypot(p.x - cx + .55, p.y - cy + .55) < .38, 6, t)
+    p.tone(shape, colors, t)
+    return p
+
+
+@drawn('particle/mist_0', 'particle/mist_1', 'particle/mist_2', soft=True)
+def mist(s, name):
+    """The same soft clouds as part_nature.mist draws, with a finer layer of wisps; no edge anywhere."""
+    i = int(name[-1])
+    size = 32 * s
+    r = np.random.default_rng(40 + i)
+    y, x = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
+    noise = np.zeros((size, size))
+    for cells, share in ((4, .55), (8, .33)):
+        grid = r.random((cells + 1, cells + 1))
+        at = np.linspace(0, cells - 1e-6, size)
+        a = at.astype(int)
+        f = at - a
+        f = f * f * (3 - 2 * f)
+        rows = grid[a] * (1 - f[:, None]) + grid[a + 1] * f[:, None]
+        noise += share * (rows[:, a] * (1 - f) + rows[:, a + 1] * f)
+    fine = np.random.default_rng(140 + i).random((17, 17))
+    noise += .12 * ndimage.map_coordinates(fine, [y * 8 + 8, x * 8 + 8 + y * 2], order=3, mode='nearest')
+    soft = np.clip(1 - (x ** 2 * .95 + (y * 1.7) ** 2), 0, 1) ** 1.4 * (.35 + .9 * noise)
+    p = Pic(s, 32, 32)
+    p.c[:] = 255
+    p.a = np.clip(soft * 255, 0, 255)
+    return p
+
+
+def water(shade):
+    """part_leisure.water for whole pictures: grey for the colour of the water, a little blue in the shadows."""
+    shade = np.clip(shade, 0, 255)
+    return np.stack([shade, np.minimum(255, shade + (255 - shade) / 5), np.minimum(255, shade + (255 - shade) / 3)], -1)
+
+
+@drawn('particle/splash_column')
+def splash_column(s, name):
+    """Strands of water that shoot up side by side: bright where they catch the light, thinner between them."""
+    p = Pic(s)
+    flow = (p.x - p.y * .2) / 3.2 + p.seamless((4, 2), 160) * .12
+    strand = flow % 1
+    shade = np.where(strand < .2, 255, np.where((strand > .55) & (strand < .72), 206, 232)) - (np.abs(strand - .21) < .5 / s / 3.2) * 12
+    alpha = np.where(shade >= 250, 250, 168 + 50 * ((flow * 2) % 1))
+    bubbles = (p.grain(161) > .97) & (p.s == 4)
+    shade = np.where(bubbles, 255, shade)
+    p.put(p.x >= 0, water(shade), np.where(bubbles, 255, alpha))
+    return p
+
+
+@drawn('particle/splash_crown_0', 'particle/splash_crown_1', 'particle/splash_crown_2')
+def splash_crown(s, name):
+    """The wall of a splash: streaked water that rises into fingers, each with a round drop at its tip and a bright rim."""
+    frame = int(name[-1])
+    p = Pic(s)
+    heights = np.array(((8, 9, 10, 11, 10, 9, 8, 9, 11, 12, 11, 9, 8, 9, 9, 8), (9, 11, 15, 16, 13, 9, 8, 10, 13, 14, 11, 8, 10, 14, 13, 9),
+                        (6, 10, 15, 16, 12, 4, 3, 8, 13, 14, 7, 3, 9, 14, 12, 4))[frame], float)
+    xs = np.arange(-16, 32) + .5
+    tall = np.interp(p.x[0], xs, np.tile(heights, 3))
+    tall = np.broadcast_to(tall, p.x.shape)
+    up = 16 - p.y
+    body = up < tall
+    tips = p.none()
+    for x, h in enumerate(heights):
+        if h >= 11 and (heights[(x - 1) % 16] < h or heights[(x + 1) % 16] < h):
+            tips |= p.oval(x + .5, 16 - h + .55, .62)
+    body |= tips
+    rim = body & ~(np.roll(body, s, 0) & np.roll(body, 2 * s, 0)) | tips
+    streak = ((p.x + up * .08) * 6 / 16 + p.seamless((3, 2), 171) * .1) % 1
+    shade = np.where(streak < .22, 246, np.where((streak > .55) & (streak < .72), 206, 228))
+    alpha = 150 + 70 * up / 16 + (streak < .22) * 30
+    if frame == 2:   # it tears: holes open and drops fly off
+        torn = (p.seamless((8, 6), 170) > .3) & (up > 3) & ~rim
+        body &= ~torn
+    shade = np.where(rim, 255, shade)
+    alpha = np.where(rim, 255, alpha)
+    shine = rim & (np.roll(body, -s // 2, 1) == 0)
+    shade = np.where(shine, 255, shade)
+    p.put(body, water(shade), np.clip(alpha, 0, 255))
+    foot = p.y > 15
+    p.put(foot, water(np.full(p.x.shape, 255.)), 235 if frame else 200)
+    return p
+
+
+@drawn('particle/splash_foam_0', 'particle/splash_foam_1', 'particle/splash_foam_2')
+def splash_foam(s, name):
+    """Foam: lace of little bubbles, densest at the outer edge, which breaks up into single bubbles as it fades."""
+    frame = int(name[-1])
+    dense = (.95, .66, .36)[frame]
+    p = Pic(s)
+    middle = np.sin(np.pi * p.y / 16)
+    lace = .5 + .5 * np.sin(p.x * math.pi / 4 + frame * 2 + 2.2 * np.sin(p.y * .8)) * np.cos(p.y * math.pi / 5 + frame)
+    rough_ = (p.seamless((12, 12), 180 + frame) + 1) / 2 * .82 + (p.grain(183 + frame) + 1) / 2 * .18
+    foam = lace * .55 + rough_ * .45 < dense * (.35 + .65 * middle) * .92
+    bubble = p.none()
+    rng = random.Random(185 + frame)
+    for _ in range(70):
+        x, y, r = rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(.25, .6)
+        ring = np.abs(np.hypot(p.x - x, p.y - y) - r) < .5 / s + .05
+        if foam[min(int(y * s), 16 * s - 1), min(int(x * s), 16 * s - 1)]:
+            bubble |= ring
+            foam &= ~(np.hypot(p.x - x, p.y - y) < r - .5 / s)
+    edge = foam & ~ndimage.binary_erosion(foam)
+    alpha = np.where(edge | bubble, 235, 190)
+    p.put(foam | bubble, rgb(WHITE), alpha)
+    return p
+
+
 # ---------------------------------------------------------------- all of them
 
 def draw_all(wanted=()):
