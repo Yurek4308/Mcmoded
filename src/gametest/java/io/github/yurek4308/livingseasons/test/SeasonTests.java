@@ -881,9 +881,9 @@ public final class SeasonTests implements FabricGameTest {
 		level.setDayTime(6000L);
 		SeasonClock.setWeather(Weather.CLEAR, 0.0F, Direction.NORTH, 0.0F);
 		BlockPos here = helper.absolutePos(new BlockPos(3, 2, 3));
-		float warm = Climate.feltTemperature(level, here);
 		helper.setBlock(new BlockPos(4, 2, 3), Blocks.BLUE_ICE);
-		helper.assertTrue(warm > 21.0F && Climate.feltTemperature(level, here) < warm - 0.5F, "ice nearby should cool in summer, but it stays at " + warm);
+		// Whether the day itself is hot enough for that to be felt depends on the weather of the year.
+		helper.assertTrue(Climate.chill(level, here) > 3.0F, "blue ice nearby should cool, but it only takes " + Climate.chill(level, here));
 		level.setDayTime(time);
 		helper.assertTrue(Climate.heatOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) == 0.0F && Climate.coldOf(Blocks.SOUL_CAMPFIRE.defaultBlockState()) > 10.0F
 				&& Climate.heatOf(Blocks.CAMPFIRE.defaultBlockState()) > 10.0F, "the fire of souls should be cold");

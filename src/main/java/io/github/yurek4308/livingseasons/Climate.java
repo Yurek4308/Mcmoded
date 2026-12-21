@@ -113,7 +113,8 @@ public final class Climate {
 	}
 
 	/** How much ice nearby takes away from the heat, in degrees. */
-	private static float chill(Level level, BlockPos pos) {
+	/** How many degrees cold things nearby take off the heat. */
+	public static float chill(Level level, BlockPos pos) {
 		float most = 0.0F;
 		for (BlockPos near : BlockPos.betweenClosed(pos.offset(-CHILL_REACH, -CHILL_REACH_UP, -CHILL_REACH), pos.offset(CHILL_REACH, CHILL_REACH_UP, CHILL_REACH))) {
 			BlockState state = level.getBlockState(near);
