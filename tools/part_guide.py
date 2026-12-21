@@ -94,7 +94,8 @@ def the_book(k):
                         ('found', 'Found: %s', 'Знайдено: %s'), ('nothing', 'Nothing found', 'Нічого не знайдено'),
                         ('try', 'Try another word, in English or Ukrainian.', 'Спробуй інше слово, українською чи англійською.'),
                         ('now', 'Now: %s', 'Зараз: %s'), ('outside', '%2$s, %1$s °C', '%2$s, %1$s °C'),
-                        ('worth', 'Worth doing now:', 'Ось що варто зробити:'), ('seconds', '%s s', '%s с'),
+                        ('worth', 'Worth doing now:', 'Ось що варто зробити:'), ('next', 'Next page', 'Наступна сторінка'),
+                        ('previous', 'Previous page', 'Попередня сторінка'), ('seconds', '%s s', '%s с'),
                         ('how', 'Turn the pages with the mouse wheel or the arrow keys, or just type to search. Key %s opens the book.',
                          'Гортай коліщатком миші чи стрілками, а щоб шукати, просто пиши. Книгу відкриває клавіша %s.')):
         k.both('livingseasons.guide.' + key, en, uk)
@@ -242,7 +243,7 @@ def background(k):
         for x in range(16):
             im.putpixel((x, y), k.hx(r.choice(earth)))
     shapes = (((0, 0), (1, 0), (0, 1)), ((0, 0), (1, 1)), ((0, 0), (1, 0), (1, 1), (2, 1)), ((0, 0), (0, 1), (1, 1)))
-    for _ in range(9):
+    for _ in range(6):
         cx, cy, color, shape = r.randrange(16), r.randrange(16), r.choice(leaves), r.choice(shapes)
         for dx, dy in shape:
             im.putpixel(((cx + dx) % 16, (cy + dy) % 16), k.hx(color))

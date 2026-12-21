@@ -76,6 +76,20 @@ final class GuideLayout {
 		places.putIfAbsent(place, columns.size() - 1);
 	}
 
+	/** Goes on in the next column unless this much fits here, so that a title stays with what it names and a table stays whole. */
+	void room(int needed) {
+		if (current.used > 0 && current.used + needed > height && needed <= height) {
+			Column next = new Column();
+			next.place = current.place;
+			columns.add(next);
+			current = next;
+		}
+	}
+
+	boolean fits(int needed) {
+		return current.used + needed <= height;
+	}
+
 	void add(Piece piece) {
 		if (current.used + piece.height() > height && current.used > 0) {
 			Column next = new Column();
@@ -116,8 +130,10 @@ final class GuideLayout {
 			text(rich(block.get("tip").getAsString()), 0, true);
 			add(new Gap(5));
 		} else if (block.has("heading")) {
+			MutableComponent heading = rich(block.get("heading").getAsString()).withStyle(style -> style.withBold(true).withColor(TITLE));
+			room(3 + font.split(heading, width).size() * LINE + 2 + 3 * LINE);
 			add(new Gap(3));
-			text(rich(block.get("heading").getAsString()).withStyle(style -> style.withBold(true).withColor(TITLE)), 0, false);
+			text(heading, 0, false);
 			add(new Gap(2));
 		} else if (block.has("items")) {
 			items(GuideContents.strings(block.get("items")).stream().map(GuideLayout::stack).filter(stack -> !stack.isEmpty()).toList());
@@ -137,9 +153,12 @@ final class GuideLayout {
 			}
 		} else if (block.has("image")) {
 			ResourceLocation picture = LivingSeasons.id("textures/gui/guide/" + block.get("image").getAsString() + ".png");
-			add(new Picture(picture, width, width * PICTURE_HEIGHT / PICTURE_WIDTH));
-			if (block.has("caption")) {
-				centered(rich(block.get("caption").getAsString()).withStyle(style -> style.withItalic(true).withColor(FADED)));
+			Picture shown = new Picture(picture, width, width * PICTURE_HEIGHT / PICTURE_WIDTH);
+			MutableComponent caption = block.has("caption") ? rich(block.get("caption").getAsString()).withStyle(style -> style.withItalic(true).withColor(FADED)) : null;
+			room(shown.height() + (caption == null ? 0 : font.split(caption, width).size() * LINE));
+			add(shown);
+			if (caption != null) {
+				centered(caption);
 			}
 			add(new Gap(5));
 		} else if (block.has("table")) {
@@ -171,40 +190,44 @@ final class GuideLayout {
 		if (count == 0) {
 			return;
 		}
+		// Every column gets at least its longest word, and what is left goes to those that want more.
 		int[] natural = new int[count];
+		int[] least = new int[count];
 		for (List<Component> row : cells) {
 			for (int i = 0; i < row.size(); i++) {
 				natural[i] = Math.max(natural[i], font.width(row.get(i)) + 4);
+				for (String word : row.get(i).getString().split(" ")) {
+					least[i] = Math.max(least[i], font.width(row.get(i).copy().getStyle().isBold() ? Component.literal(word).withStyle(ChatFormatting.BOLD) : Component.literal(word)) + 4);
+				}
 			}
-		}
-		int total = 0;
-		for (int each : natural) {
-			total += each;
 		}
 		int[] widths = new int[count];
-		int fair = width / count;
-		int spare = width;
-		int wanting = 0;
+		int wanted = 0;
+		int needed = 0;
 		for (int i = 0; i < count; i++) {
-			if (natural[i] <= fair || total <= width) {
-				widths[i] = Math.min(natural[i], total <= width ? natural[i] : fair);
-				spare -= widths[i];
+			least[i] = Math.min(least[i], natural[i]);
+			wanted += natural[i];
+			needed += least[i];
+		}
+		for (int i = 0; i < count; i++) {
+			if (wanted <= width) {
+				widths[i] = natural[i];
+			} else if (needed >= width) {
+				widths[i] = least[i] * width / needed;
 			} else {
-				wanting += natural[i];
+				widths[i] = least[i] + (width - needed) * (natural[i] - least[i]) / Math.max(1, wanted - needed);
 			}
 		}
-		for (int i = 0; i < count; i++) {
-			if (widths[i] == 0) {
-				widths[i] = Math.max(16, spare * natural[i] / Math.max(1, wanting));
-			}
-		}
+		List<Row> made = new ArrayList<>();
 		for (int r = 0; r < cells.size(); r++) {
 			List<List<FormattedCharSequence>> wrapped = new ArrayList<>();
 			for (int i = 0; i < count; i++) {
 				wrapped.add(i < cells.get(r).size() ? font.split(cells.get(r).get(i), widths[i] - 4) : List.of());
 			}
-			add(new Row(wrapped, widths, r == 0));
+			made.add(new Row(wrapped, widths, r == 0));
 		}
+		room(made.stream().mapToInt(Row::height).sum());
+		made.forEach(this::add);
 	}
 
 	static ItemStack stack(String id) {

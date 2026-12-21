@@ -414,6 +414,8 @@
   "livingseasons.guide.now": "Now: %s",
   "livingseasons.guide.outside": "%2$s, %1$s °C",
   "livingseasons.guide.worth": "Worth doing now:",
+  "livingseasons.guide.next": "Next page",
+  "livingseasons.guide.previous": "Previous page",
   "livingseasons.guide.seconds": "%s s",
   "livingseasons.guide.how": "Turn the pages with the mouse wheel or the arrow keys, or just type to search. Key %s opens the book.",
   "advancements.livingseasons.root.title": "Living Seasons",

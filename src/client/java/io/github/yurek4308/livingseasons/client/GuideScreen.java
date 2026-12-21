@@ -16,7 +16,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -85,8 +84,8 @@ public final class GuideScreen extends Screen {
 	private int foundShown;
 	private String query = "";
 	private EditBox search;
-	private PageButton previous;
-	private PageButton next;
+	private Arrow previous;
+	private Arrow next;
 	private int left;
 	private int top;
 	private int bookWidth;
@@ -172,8 +171,8 @@ public final class GuideScreen extends Screen {
 		int foot = top + bookHeight - COVER - FOOT + 4;
 		int firstX = left + COVER;
 		int lastX = left + COVER + (sides - 1) * pageWidth;
-		previous = addRenderableWidget(new PageButton(firstX + PAD - 3, foot, false, button -> turn(-1), false));
-		next = addRenderableWidget(new PageButton(lastX + pageWidth - PAD - 20, foot, true, button -> turn(1), false));
+		previous = addRenderableWidget(new Arrow(firstX + PAD - 3, foot, false, () -> turn(-1)));
+		next = addRenderableWidget(new Arrow(lastX + pageWidth - PAD - 20, foot, true, () -> turn(1)));
 		int buttons = sides == 2 ? lastX + SPINE_PAD : lastX + pageWidth - PAD - 20 - 36;
 		addRenderableWidget(new Corner(buttons, foot - 1, new ItemStack(GuideBook.GUIDE), Component.translatable("livingseasons.guide.contents"),
 				() -> go(CONTENTS)));
@@ -183,7 +182,6 @@ public final class GuideScreen extends Screen {
 		search = new EditBox(font, searchLeft + 3, foot + 3, searchRight - searchLeft - 6, 10, Component.translatable("livingseasons.guide.search"));
 		search.setBordered(false);
 		search.setTextColor(GuideLayout.INK & 0xFFFFFF);
-		search.setHint(Component.translatable("livingseasons.guide.search").withStyle(ChatFormatting.ITALIC));
 		search.setMaxLength(40);
 		search.setValue(query);
 		search.setResponder(this::find);
@@ -272,13 +270,20 @@ public final class GuideScreen extends Screen {
 			if (!fitting.isEmpty()) {
 				layout.add(new GuideLayout.Gap(4));
 				layout.text(Component.translatable("livingseasons.guide.worth").withColor(GuideLayout.INK & 0xFFFFFF), 0, false);
-				fitting.stream().limit(MOST_SUGGESTIONS).forEach(page ->
-						layout.add(new GuideLayout.Entry(GuideLayout.stack(page.icon()), Component.literal(page.title()), page.id(), null)));
+				for (GuideContents.Page page : fitting.subList(0, Math.min(MOST_SUGGESTIONS, fitting.size()))) {
+					GuideLayout.Entry entry = new GuideLayout.Entry(GuideLayout.stack(page.icon()), Component.literal(page.title()), page.id(), null);
+					if (layout.fits(entry.height())) {
+						layout.add(entry);
+					}
+				}
 			}
 		}
-		layout.add(new GuideLayout.Gap(4));
-		layout.text(Component.translatable("livingseasons.guide.how", GuideLayout.key("key.livingseasons.guide"))
-				.withStyle(style -> style.withItalic(true).withColor(GuideLayout.FADED)), 0, false);
+		Component how = Component.translatable("livingseasons.guide.how", GuideLayout.key("key.livingseasons.guide"))
+				.withStyle(style -> style.withItalic(true).withColor(GuideLayout.FADED));
+		if (layout.fits(4 + font.split(how, textWidth).size() * GuideLayout.LINE)) {
+			layout.add(new GuideLayout.Gap(4));
+			layout.text(how, 0, false);
+		}
 	}
 
 	/** The pages that have every word that was typed, those with the words in their titles first. */
@@ -435,6 +440,10 @@ public final class GuideScreen extends Screen {
 			int middle = left + COVER + pageWidth + pageWidth / 2;
 			graphics.drawString(font, number, middle - font.width(number) / 2 + 10, foot, GuideLayout.FADED, false);
 		}
+		if (search.getValue().isEmpty() && !search.isFocused()) {
+			graphics.drawString(font, Component.translatable("livingseasons.guide.search").withStyle(ChatFormatting.ITALIC), search.getX(), search.getY(),
+					GuideLayout.FADED, false);
+		}
 		GuideContents.Chapter tab = tabAt(mouseX, mouseY);
 		if (hovered != null) {
 			graphics.renderTooltip(font, hovered, mouseX, mouseY);
@@ -512,15 +521,15 @@ public final class GuideScreen extends Screen {
 
 	/** A red silk ribbon from the top of the book to below its edge. */
 	private void drawRibbon(GuiGraphics graphics) {
-		int x = sides == 2 ? left + COVER + pageWidth + pageWidth - 34 : left + bookWidth - COVER - 24;
+		int x = sides == 2 ? left + COVER + pageWidth + 3 : left + bookWidth - COVER - 8;
 		int y0 = top - 2;
 		int y1 = top + bookHeight + 9;
-		graphics.fill(x, y0, x + 5, y1 - 2, 0xFFA82E2A);
+		graphics.fill(x + 1, y0 + 1, x + 5, y1 - 1, 0x30000000);
+		graphics.fill(x, y0, x + 4, y1 - 2, 0xFFA82E2A);
 		graphics.fill(x + 1, y0, x + 2, y1 - 2, 0xFFC8504A);
-		graphics.fill(x + 4, y0, x + 5, y1 - 2, 0xFF7E1E1C);
-		graphics.fill(x, y1 - 2, x + 2, y1, 0xFFA82E2A);
-		graphics.fill(x + 3, y1 - 2, x + 5, y1, 0xFF8E2422);
-		graphics.fill(x, y0 + 2, x + 5, y0 + 3, 0x40000000);
+		graphics.fill(x + 3, y0, x + 4, y1 - 2, 0xFF7E1E1C);
+		graphics.fill(x, y1 - 2, x + 1, y1, 0xFFA82E2A);
+		graphics.fill(x + 3, y1 - 2, x + 4, y1, 0xFF8E2422);
 	}
 
 	/** Bookmarks for the chapters, sticking out on the right. */
@@ -683,6 +692,30 @@ public final class GuideScreen extends Screen {
 	@Override
 	public void onClose() {
 		minecraft.setScreen(parent);
+	}
+
+	/** An arrow drawn in ink, to turn the page. */
+	private static final class Arrow extends Button {
+		private final boolean forward;
+
+		Arrow(int x, int y, boolean forward, Runnable action) {
+			super(x, y, 20, 13, Component.translatable(forward ? "livingseasons.guide.next" : "livingseasons.guide.previous"), button -> action.run(),
+					DEFAULT_NARRATION);
+			this.forward = forward;
+		}
+
+		@Override
+		protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+			int color = isHoveredOrFocused() ? GuideLayout.TITLE : 0xFF8A6A44;
+			int y = getY() + 6;
+			int tip = forward ? getX() + 17 : getX() + 2;
+			int tail = forward ? getX() + 2 : getX() + 17;
+			graphics.fill(Math.min(tip, tail) + (forward ? 0 : 5), y - 1, Math.max(tip, tail) - (forward ? 5 : 0), y + 2, color);
+			for (int i = 0; i < 6; i++) {
+				int x = forward ? tip - i : tip + i;
+				graphics.fill(x, y - i, x + 1, y + 1 + i, color);
+			}
+		}
 	}
 
 	/** A small picture button in the corner of a page. */

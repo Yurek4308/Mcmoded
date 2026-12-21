@@ -62,15 +62,25 @@ final class GuideScenes {
 		return new Extra(name, 24).withGui().everyTick(scaled(scale, screen)).check(GuideScenes::autoScale);
 	}
 
-	/** Sets the size of the interface, then opens a screen once the world has caught up. */
+	/**
+	 * Sets the size of the interface, then opens a screen once the world has caught up. The game allows no more than 2
+	 * in this small window; 3 is forced to see the book even smaller than any player can make it.
+	 */
 	private static ObjIntConsumer<Minecraft> scaled(int scale, Supplier<Screen> screen) {
 		return (client, step) -> {
-			if (step == 1 && client.options.guiScale().get() != scale) {
+			if (step == 1) {
 				client.options.guiScale().set(scale);
 				client.resizeDisplay();
+				if (client.getWindow().getGuiScale() != scale) {
+					client.getWindow().setGuiScale(scale);
+				}
 			}
-			if (step == OPEN_AT && screen != null) {
-				client.setScreen(screen.get());
+			if (step == OPEN_AT) {
+				client.getToasts().clear();
+				client.gui.getChat().clearMessages(false);
+				if (screen != null) {
+					client.setScreen(screen.get());
+				}
 			}
 		};
 	}
