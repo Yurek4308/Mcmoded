@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:warm_hat"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.dressed.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.dressed.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "dressed": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "dressed_from_head_to_foot"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "dressed"
+    ]
+  ],
+  "parent": "livingseasons:seasons/undersuit"
+}

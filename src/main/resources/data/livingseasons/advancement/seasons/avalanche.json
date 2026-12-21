@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:snow_block"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.avalanche.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.avalanche.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "avalanche": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "avalanche"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "avalanche"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

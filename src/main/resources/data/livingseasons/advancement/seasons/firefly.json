@@ -1,0 +1,66 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:firefly_jar"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.firefly.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.firefly.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "caught_meadow"
+      }
+    },
+    "1": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "caught_dipper"
+      }
+    },
+    "2": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "caught_choir"
+      }
+    },
+    "3": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "caught_canopy"
+      }
+    },
+    "4": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "caught_ghost"
+      }
+    },
+    "5": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "caught_glowworm"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

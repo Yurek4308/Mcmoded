@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:icicle"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.icicle_eaten.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.icicle_eaten.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "icicle_eaten": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:icicle"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "icicle_eaten"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

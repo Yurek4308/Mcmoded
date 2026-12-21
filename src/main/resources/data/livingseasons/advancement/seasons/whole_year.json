@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:calendar"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.whole_year.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.whole_year.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "whole_year": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "whole_year"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "whole_year"
+    ]
+  ],
+  "parent": "livingseasons:seasons/deep_winter"
+}

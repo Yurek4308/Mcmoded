@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:leaf_pile"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.leaf_pile.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.leaf_pile.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "leaf_pile": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:leaf_pile"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "leaf_pile"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

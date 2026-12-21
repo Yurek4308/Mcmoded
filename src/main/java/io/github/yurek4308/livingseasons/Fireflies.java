@@ -12,6 +12,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
+import java.util.Locale;
+
 /** When and where fireflies come out: on warm, still and dry summer evenings. */
 public final class Fireflies {
 	/** Shortly after sunset. */
@@ -48,6 +50,7 @@ public final class Fireflies {
 		bottle.consume(1, player);
 		player.getInventory().placeItemBackInInventory(new ItemStack(SeasonBlocks.FIREFLY_JARS.get(kind.glow.ordinal())));
 		player.swing(InteractionHand.MAIN_HAND, true);
+		SeasonTriggers.happened(player, "caught_" + kind.name().toLowerCase(Locale.ROOT));
 		player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.7F, 1.6F);
 	}
 }

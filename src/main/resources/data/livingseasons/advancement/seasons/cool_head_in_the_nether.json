@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:ice_undersuit"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.cool_head_in_the_nether.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.cool_head_in_the_nether.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "cool_head_in_the_nether": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "cool_head_in_the_nether"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "cool_head_in_the_nether"
+    ]
+  ],
+  "parent": "livingseasons:seasons/coolness"
+}

@@ -173,6 +173,9 @@ public final class SeasonTests implements FabricGameTest {
 		settingsTravel(helper, level);
 		weatherFollowsCommands(helper, level);
 		tornadoPullsAndStrips(helper, level);
+		GuideTests.advancementsLoad(helper, level);
+		GuideTests.fireflyCatcherNeedsAllSix(helper, level);
+		GuideTests.deepWinterAndAWholeYear(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
 				level.getServer().createCommandSourceStack().withSuppressedOutput(), "season weather clear");
 		helper.succeed();

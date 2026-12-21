@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:phantom_membrane"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.tornado.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.tornado.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tornado": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "lived_through_a_tornado"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "tornado"
+    ]
+  ],
+  "parent": "livingseasons:seasons/hid_from_hail"
+}

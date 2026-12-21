@@ -127,6 +127,9 @@ public final class Paintings extends SavedData {
 			return;
 		}
 		int changed = get(level).draw(level, stroke, tool);
+		if (changed > 0 && tool != Canvas.CLEAN) {
+			SeasonTriggers.happened(player, tool == Canvas.MUD ? "drew_with_mud" : "drew_with_snow");
+		}
 		if (tool != Canvas.CLEAN && changed > 0 && !player.getAbilities().instabuild) {
 			Paintings paintings = get(level);
 			int used = paintings.paintUsed.merge(player.getUUID(), changed, Integer::sum);

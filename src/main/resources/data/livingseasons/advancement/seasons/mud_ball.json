@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:mud_ball"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.mud_ball.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.mud_ball.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "mud_ball": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:mud_ball"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "mud_ball"
+    ]
+  ],
+  "parent": "livingseasons:seasons/leaf_pile"
+}
