@@ -176,6 +176,7 @@ public final class SeasonTests implements FabricGameTest {
 		GuideTests.advancementsLoad(helper, level);
 		GuideTests.fireflyCatcherNeedsAllSix(helper, level);
 		GuideTests.deepWinterAndAWholeYear(helper, level);
+		GuideTests.avalancheSurvivorsAreNoticed(helper, level);
 		GuideTests.bookIsGivenOnce(helper, level);
 		GuideTests.bookNamesWhatExists(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(

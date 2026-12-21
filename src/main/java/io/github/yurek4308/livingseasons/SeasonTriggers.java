@@ -14,7 +14,13 @@ import java.util.Optional;
 /**
  * One advancement trigger for everything that happens in the seasons. An advancement waits for an event by name,
  * {@code {"trigger": "livingseasons:happened", "conditions": {"event": "avalanche"}}}, and whatever sees it happen
- * calls {@link #happened}. Nobody waiting costs one look into a map.
+ * calls {@link #happened}. Nobody waiting costs one look into a map. A new event needs that one call and an
+ * advancement made with advancement() in tools/part_guide.py.
+ * <p>
+ * Events so far: first_snow, rainbow, aurora, hid_from_hail, sandstorm, flood, lived_through_a_tornado, avalanche,
+ * deep_winter, whole_year, faster_than_a_horse, cool_head_in_the_nether, dressed_from_head_to_foot, undersuit,
+ * summer_clothes, hardened (all from {@link Feats}), caught_meadow, caught_dipper, caught_choir, caught_canopy,
+ * caught_ghost, caught_glowworm ({@link Fireflies}), drew_with_mud and drew_with_snow ({@link Paintings}).
  */
 public final class SeasonTriggers extends SimpleCriterionTrigger<SeasonTriggers.Event> {
 	public static final SeasonTriggers HAPPENED = Registry.register(BuiltInRegistries.TRIGGER_TYPES, LivingSeasons.id("happened"), new SeasonTriggers());

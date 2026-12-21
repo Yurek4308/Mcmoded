@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.test;
 
 import com.google.gson.JsonObject;
+import io.github.yurek4308.livingseasons.Avalanche;
 import io.github.yurek4308.livingseasons.Feats;
 import io.github.yurek4308.livingseasons.GuideBook;
 import io.github.yurek4308.livingseasons.GuideContents;
@@ -68,6 +69,18 @@ final class GuideTests {
 		helper.assertFalse(done(level, player, "all_fireflies"), "five kinds of fireflies are not all of them");
 		SeasonTriggers.happened(player, "caught_" + FIREFLIES[FIREFLIES.length - 1]);
 		helper.assertTrue(done(level, player, "all_fireflies"), "six kinds of fireflies are all of them");
+		level.getServer().getPlayerList().remove(player);
+	}
+
+	/** Whoever an avalanche swept along has lived through it once it has stopped. */
+	static void avalancheSurvivorsAreNoticed(GameTestHelper helper, ServerLevel level) {
+		ServerPlayer player = player(helper);
+		Avalanche.finishAll();
+		Feats.check(player);
+		helper.assertFalse(done(level, player, "avalanche"), "nobody should survive an avalanche that never came");
+		Feats.sweptAway(player);
+		Feats.check(player);
+		helper.assertTrue(done(level, player, "avalanche"), "who came out of an avalanche alive should be noticed");
 		level.getServer().getPlayerList().remove(player);
 	}
 

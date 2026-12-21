@@ -91,17 +91,14 @@ final class GuideLayout {
 	}
 
 	void add(Piece piece) {
+		if (piece instanceof Gap && (current.used == 0 || !fits(piece.height()))) {
+			return;
+		}
 		if (current.used + piece.height() > height && current.used > 0) {
 			Column next = new Column();
 			next.place = current.place;
 			columns.add(next);
 			current = next;
-			if (piece instanceof Gap) {
-				return;
-			}
-		}
-		if (piece instanceof Gap && current.used == 0) {
-			return;
 		}
 		current.pieces.add(piece);
 		current.tops.add(current.used);
@@ -131,7 +128,7 @@ final class GuideLayout {
 			add(new Gap(5));
 		} else if (block.has("heading")) {
 			MutableComponent heading = rich(block.get("heading").getAsString()).withStyle(style -> style.withBold(true).withColor(TITLE));
-			room(3 + font.split(heading, width).size() * LINE + 2 + 3 * LINE);
+			room(3 + font.split(heading, width).size() * LINE + 2 + 60);
 			add(new Gap(3));
 			text(heading, 0, false);
 			add(new Gap(2));
@@ -226,7 +223,8 @@ final class GuideLayout {
 			}
 			made.add(new Row(wrapped, widths, r == 0));
 		}
-		room(made.stream().mapToInt(Row::height).sum());
+		// A table may go on over the page, but not right after its head.
+		room(made.stream().limit(3).mapToInt(Row::height).sum());
 		made.forEach(this::add);
 	}
 

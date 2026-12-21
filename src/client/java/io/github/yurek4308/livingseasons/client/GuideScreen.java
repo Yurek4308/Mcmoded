@@ -267,7 +267,7 @@ public final class GuideScreen extends Screen {
 			for (GuideContents.Chapter chapter : chapters) {
 				chapter.pages().stream().filter(page -> !page.blocks().isEmpty() && page.phases().contains(phase.id)).forEach(fitting::add);
 			}
-			if (!fitting.isEmpty()) {
+			if (!fitting.isEmpty() && layout.fits(4 + 2 * GuideLayout.LINE + 18)) {
 				layout.add(new GuideLayout.Gap(4));
 				layout.text(Component.translatable("livingseasons.guide.worth").withColor(GuideLayout.INK & 0xFFFFFF), 0, false);
 				for (GuideContents.Page page : fitting.subList(0, Math.min(MOST_SUGGESTIONS, fitting.size()))) {
@@ -437,8 +437,8 @@ public final class GuideScreen extends Screen {
 		if (sides == 2) {
 			Component number = Component.literal(Math.min(first() + 2, layout.columns.size()) + " / " + layout.columns.size());
 			int foot = top + bookHeight - COVER - FOOT + 7;
-			int middle = left + COVER + pageWidth + pageWidth / 2;
-			graphics.drawString(font, number, middle - font.width(number) / 2 + 10, foot, GuideLayout.FADED, false);
+			int middle = (left + COVER + pageWidth + SPINE_PAD + 34 + next.getX()) / 2;
+			graphics.drawString(font, number, middle - font.width(number) / 2, foot, GuideLayout.FADED, false);
 		}
 		if (search.getValue().isEmpty() && !search.isFocused()) {
 			graphics.drawString(font, Component.translatable("livingseasons.guide.search").withStyle(ChatFormatting.ITALIC), search.getX(), search.getY(),
