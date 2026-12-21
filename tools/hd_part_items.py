@@ -9,7 +9,7 @@ import numpy as np
 from scipy import ndimage
 
 from hd_common import read, sheet
-from hd_items import GREY, LIGHT, Art, both, bottle, cork, crease, keep, mix, ramp, rgb, shine, stamp, vessel, weave
+from hd_items import GREY, LIGHT, Art, both, bottle, cells, cork, crease, keep, mix, ramp, rgb, shine, stamp, vessel, weave
 
 OUT = 0x3A2A1E   # the outline of everything that grows
 WANTED = ('ash', 'birch_bolete', 'birch_kvass', 'birch_sap', 'blackberries', 'blueberries', 'bottled_lightning', 'chanterelle', 'death_cap', 'doughnut_swim_ring', 'ember_stone',
@@ -468,6 +468,190 @@ def swimsuit(g, t):
         t.tone(band, CREAM, .66 - .12 * (t.x - 8) / 3.5 + .5 * g.round(m, 1.7) + (.08 if big else 0) * ((t.py % 2) == 0)); t.put(band & ~t.move(band, 0, -1), CREAM[2]) if big else None
 
 
+# ---- from the sky and the fire -----------------------------------------------------------------------------------
+
+def ash(s):
+    """A soft heap of ash with flakes on it and bits of coal in it."""
+    art = Art(s); big = s == 4; cols = (0x928C88, 0xB3ADA8, 0x78726F, 0x5F5A58, 0x3E3A39); m = split(art, 'ash', all=cols)['all']
+    v = .25 + .6 * level(art, 'ash', cols, .8) + .45 * art.round(m, 2.6) + .06 * art.noise(.5, 3) + .07 * art.grain(4, .45); paint(art, m, cols, v, 0x2E2A2A, 0xD8D2CC)
+    rng = random.Random(5)
+    for i in range(26 if big else 10):
+        x, y = rng.uniform(3, 13), rng.uniform(5, 13.5)
+        if not m[int(y * s), int(x * s)] or art.deep(m)[int(y * s), int(x * s)] < .5: continue
+        if i % 3 == 0: dot(art, x, y, 0x2A2626); dot(art, x + 1 / s, y, 0x46403E) if big else None
+        else: dot(art, x, y, 0xE4E0DA); dot(art, x + 1 / s, y + 1 / s, 0x8A8480) if big else None
+    line = art.rim(m, 2 if big else 1); low = art.y > 9.2; art.put(line & low, 0x3E3A39); art.put(line & ~low, 0x6A6462)
+    return art
+
+
+def meteoric_iron(s):
+    """A lump of iron from the sky: pitted where it burned, with the criss-cross grain of star iron on its polished face."""
+    art = Art(s); big = s == 4; cols = (0x252A38, 0x9FB0C6, 0xDCE9F5, 0x6E7C92, 0x4A5468); m = split(art, 'meteoric_iron', all=cols)['all']
+    n, o, which = cells(art, 18, 9); lump = ndimage.gaussian_filter(np.sqrt(np.clip((o - n) / 1.4, 0, 1)), .3 * s)
+    v = .2 + .65 * level(art, 'meteoric_iron', cols, .7) + .4 * art.round(m, 2.4) + .25 * art.relief(lump * 1.2) + .03 * art.grain(3, .3); paint(art, m, cols, v, 0x1A1E2A, 0xF4FAFF)
+    face = m & art.oval(6.4, 6.4, 3.0, 2.2, -.6) & (art.deep(m) > .6)
+    if big:
+        for turn in (0, math.pi / 3, -math.pi / 3):   # the grain of iron that cooled for a million years
+            q = (art.x * math.cos(turn) + art.y * math.sin(turn)) * 1.9 + 3 * art.noise(2, 4) * .2; art.put(face & (np.abs(q % 1 - .5) < .09), 0xB8C8DA)
+        art.put(face & ~art.move(face, -1, -1), 0xF4FAFF)
+    else: art.put(face & ((art.px + art.py) % 3 == 0), 0xB8C8DA)
+    for x, y, r in ((10.6, 9.4, .55), (8.6, 11.3, .45), (11.4, 6.6, .4), (6.0, 10.6, .35), (9.4, 8.2, .3)):   # pits
+        pit = art.oval(x, y, r, r * .8) & m; art.put(pit, 0x3A4254); art.put(pit & ~art.move(pit, -1, -1), 0x8E9EB4) if big else None
+    edge(art, m, 0x252A38, 0x3A4254)
+    return art
+
+
+def ember_stone(s):
+    """A dark stone that holds a fire: it glows from the middle and through its cracks."""
+    art = Art(s); big = s == 4; shell, core = (0x1A171D, 0x38323C, 0x57505A), (0x7A4A3C, 0xC4401A, 0xF58A28, 0xFFC85A, 0xFFF6C8)
+    m = split(art, 'ember_stone', all=shell + core)['all']; heat = level(art, 'ember_stone', core + shell, .9)
+    n, o, which = cells(art, 22, 7); rock = .15 * art.relief(ndimage.gaussian_filter(np.sqrt(np.clip((o - n) / 1.2, 0, 1)), .25 * s))
+    paint(art, m, shell, .45 + .45 * art.round(m, 2.2) + rock + .05 * art.grain(2, .3), 0x100E12, 0x6E6672)
+    glow = m & (heat > .35); r = np.hypot(art.x - 7.9, art.y - 7.9)
+    art.tone(glow, ramp((0x5A2A20, 0x7A4A3C, 0xC4401A, 0xF58A28, 0xFFC85A, 0xFFF6C8), 10), np.clip(1.05 - r / 3.4, 0, 1) + .06 * art.noise(.5, 6))
+    rng = random.Random(3)
+    for i in range(6):   # cracks the fire shows through
+        a = i * math.tau / 6 + rng.uniform(-.3, .3); pts = [(7.9 + 2.0 * math.cos(a), 7.9 + 2.0 * math.sin(a))]
+        for k in range(3): a += rng.uniform(-.5, .5); pts.append((pts[-1][0] + 1.1 * math.cos(a), pts[-1][1] + 1.1 * math.sin(a)))
+        c = art.line(pts) & m & (art.deep(m) > (.8 if big else .9)); art.put(art.move(c, 1, 1) & m & ~c & ~glow, 0x0E0C10); art.put(c, 0xC4401A); art.put(c & (np.hypot(art.x - 7.9, art.y - 7.9) < 3.6), 0xF58A28)
+    edge(art, m, 0x1A171D, 0x2A2630)
+    return art
+
+
+def star_shard(s):
+    """A splinter of a fallen star: flat facets, bright edges between them and a twinkle on the tip."""
+    art = Art(s); big = s == 4; cols = (0x3B3E86, 0x6A78D6, 0x94AAF2, 0xC8DCFF, 0xFFFFFF); m = split(art, 'star_shard', all=cols)['all']
+    n, o, which = cells(art, 30, 14, 1.4); lit = level(art, 'star_shard', cols, .6)
+    flat = ndimage.mean(lit, which, np.arange(30))[which] + np.random.default_rng(15).uniform(-.18, .18, 30)[which]
+    paint(art, m, cols, .1 + .9 * flat + .2 * art.round(m, 1.4)); art.put(m & ((o - n) < (.13 if big else .2)) & (flat > .45), 0xE4EEFF); art.put(m & ((o - n) < (.13 if big else .2)) & (flat <= .45), 0x5C68C4)
+    edge(art, m, 0x3B3E86, 0x5560B8)
+    if big: stamp(art, ["...w...", "...w...", "..wcw..", "wwcwcww", "..wcw..", "...w...", "...w..."], 10.4, 2.9, dict(w=0xFFFFFF, c=0xC8DCFF))
+    else: stamp(art, [".w.", "www", ".w."], 10.4, 2.9, dict(w=0xFFFFFF))
+    return art
+
+
+def star_lantern(s):
+    """A lantern of dark metal with a star caught inside; it glows through the open sides."""
+    art = Art(s); big = s == 4; metal = ramp((0x2A2440, 0x4A3F6E, 0x6E5F9C, 0x8E7EC0, 0xA493D8, 0xC8BCF0), 8); line = 1 / s
+    loop = art.oval(8, 2.35, 1.5) & ~art.oval(8, 2.35, .75); art.tone(loop, metal, .55 - .3 * (art.x - 8) - .2 * (art.y - 2.35)); art.put(art.rim(loop, 1) & (art.y > 2.35), 0x2A2440)
+    cap = art.poly([(4.6, 5.1), (5.2, 3.95), (10.8, 3.95), (11.4, 5.1)]); art.tone(cap, metal, .8 - .3 * (art.x - 8) / 3 - .35 * (art.y - 4.0)); edge(art, cap, 0x2A2440, 0x4A3F6E)
+    star = art.oval(8, 9.6, 2.9); a = np.arctan2(art.y - 9.6, art.x - 8) + math.pi / 2; r = np.hypot(art.x - 8, art.y - 9.6); arms = r < 2.55 * (.42 + .58 * np.cos(a * 5 / 2)**8)
+    arms = r < 2.7 * (.36 + .64 * np.abs(np.cos(a * 5 / 2))**3)
+    halo = (r < 3.7) & (r > 1.2) & ~art.grow(arms, 1); art.put(halo & ((art.px + 2 * art.py) % (4 if big else 3) == 0), 0x7E93E6)
+    art.put(art.grow(arms, 1) & ~arms, 0x7E93E6); art.put(arms, 0xFFFFFF); art.put(arms & (art.x > 8.1) & (art.y > 9.5), 0xCFE2FF)
+    for x0 in (3.0, 12.0):   # posts
+        post = art.box(x0, 5.0, x0 + 1.0, 15.0); art.tone(post, metal, .62 - .4 * (art.x - x0 - .5)); art.put(art.rim(post, 1), 0x2A2440)
+    for y0, y1 in ((5.0, 6.0), (14.0, 15.0)):
+        bar = art.box(3.0, y0, 13.0, y1); art.tone(bar, metal, .55 - .25 * (art.y - y0) - .1 * (art.x - 8) / 5); art.put(art.rim(bar, 1), 0x2A2440)
+        for x in (3.5, 12.5): dot(art, x, (y0 + y1) / 2, 0xC8BCF0) if big else None
+    art.put(art.box(4.0, 15.0, 12.0, 16.0), 0x2A2440); art.put(art.box(4.0, 15.0, 12.0, 15.0 + line), 0x4A3F6E) if big else None
+    for x in (4.3, 11.5):   # the open sides catch a little starlight
+        art.put(art.box(x, 6.4, x + line, 13.6) & ~art.a, 0xA493D8) if big else None
+    return art
+
+
+def bottled_lightning(s):
+    """A clear round flask with a ball of lightning that throws sparks at the glass."""
+    art = Art(s); big = s == 4; cx, cy = 7.95, 9.15
+    globe = art.oval(cx, cy, 5.55, 5.35); neck = art.box(6.6, 2.0, 9.4, 4.4); glass = (art.rim(globe, 2 if big else 1) | art.rim(neck, 2 if big else 1)) & ~(neck & globe & (art.y > 4.6))
+    glass = (art.rim(globe, 2 if big else 1) & ~neck) | (art.rim(neck, 2 if big else 1) & ~art.oval(cx, cy, 5.55 - 2 / s, 5.35 - 2 / s))
+    side = (art.x - cx) * LIGHT[0] + (art.y - cy) * LIGHT[1]
+    art.put(glass, 0xC9D6E2); art.put(glass & (side > 2.5), 0xFFFFFF); art.put(glass & (side < -2.5), 0x98A8BC)
+    if big: art.put(art.oval(cx, cy, 4.6, 4.4) & ~art.oval(cx + .25, cy + .25, 4.6, 4.4) & (side > 1.5), 0xFFFFFF)
+    rng = random.Random(8)
+    for i in range(7):   # bolts: a jagged line that forks
+        a = i * math.tau / 7 + rng.uniform(-.25, .25); pts = [(cx, cy - .4)]; far = rng.uniform(3.2, 4.6)
+        while math.hypot(pts[-1][0] - cx, pts[-1][1] - cy + .4) < far: a += rng.uniform(-.6, .6); pts.append((pts[-1][0] + .75 * math.cos(a), pts[-1][1] + .75 * math.sin(a)))
+        bolt = art.line(pts) & art.oval(cx, cy, 5.1, 4.9); art.put(art.grow(bolt) & ~bolt & ~art.a, 0x6C7CF4) if big else None; art.put(bolt, 0xB8C6FF)
+        if big and i % 2: k = len(pts) // 2; b = art.line([pts[k], (pts[k][0] + .8 * math.cos(a + .9), pts[k][1] + .8 * math.sin(a + .9))]) & art.oval(cx, cy, 5.1, 4.9); art.put(b, 0x6C7CF4)
+    r = np.hypot(art.x - cx, art.y - cy + .4); art.put(r < 1.9, 0x6C7CF4); art.put(r < 1.4, 0xB8C6FF); art.put(r < .85, 0xFFFFFF)
+    cork(art, 5.9, .1, 10.1, 2.2, 23)
+    return art
+
+
+# ---- cooked in the woods -----------------------------------------------------------------------------------------
+
+def forest_soup(s):
+    """A wooden bowl of soup with mushrooms, carrot, potato and herbs in it."""
+    art = Art(s); big = s == 4; broth = (0xC89048, 0xE0B070, 0xB07038)
+    p = split(art, 'forest_soup', soup=((0xC89048, 0xE0B070, 0xE88828, 0xB07038, 0xF0DCB0, 0x7E4A22, 0x5E9A3E), (0, 8)), bowl=((0x9C7244, 0x7A5630), (8, 16)))
+    wood = ramp((0x4A3018, 0x6A4828, 0x7A5630, 0x9C7244, 0xB48A58, 0xCCA472), 9); m = p['bowl']; grain = np.sin((art.y + .25 * (art.x - 8)**2 / 3) * (5.5 if big else 3.2) + 2 * art.noise(1.2, 3, .3))
+    art.tone(m, wood, .62 - .22 * (art.x - 8) / 6 + .35 * art.round(m, 1.8) + .08 * grain - .25 * np.clip(art.y - 13.4, 0, 1)); edge(art, m, 0x3A2818, 0x5A3E24)
+    m = p['soup']; art.tone(m, ramp((0x8A5428, 0xB07038, 0xC89048, 0xD8A460, 0xE6BC7C), 7), .55 - .2 * (art.x - 8) / 6 - .1 * (art.y - 5.8) + .08 * art.noise(.7, 5))
+    rim = m & ~art.move(m, 0, 2 if big else 1) | art.rim(m, 1); art.put(rim, 0x9C7244); art.put(rim & (art.y > 6.5), 0xB48A58)
+    for x, y, turn in ((4.6, 6.2, .3), (11.4, 6.9, -.4), (7.4, 4.6, .1)):   # slices of mushroom
+        c = art.oval(x, y, 1.15, .62, turn) & ~art.oval(x, y + .55, 1.05, .45, turn) & m; art.put(c, 0x7E4A22); art.put(c & (art.y < y - .2) & (art.x < x), 0xA06A38)
+        st = art.box(x - .35, y - .05, x + .35, y + .7) & m; art.put(st, 0xF0DCB0); art.put(st & (art.x > x + .1), 0xD4BC8C) if big else None
+    for x, y in ((9.3, 4.9), (10.4, 5.6), (5.6, 4.8)):   # carrot
+        c = art.box(x - .45, y - .4, x + .45, y + .4, .15) & m; art.put(c, 0xE88828); art.put(c & ~art.move(c, 1, 1), 0xF8B060)
+    for x, y in ((11.6, 4.9), (9.4, 7.1), (3.6, 4.9)):   # potato
+        c = art.box(x - .5, y - .4, x + .5, y + .4, .2) & m; art.put(c, 0xF0DCB0); art.put(c & art.move(c, -1, -1) & ~art.move(c, 1, 1), 0xCDB080)
+    for x, y in ((7.0, 6.6), (6.0, 5.4), (12.5, 5.7), (8.6, 6.0), (10.4, 7.4)):   # herbs
+        h = art.oval(x, y, .38, .22, .6) & m; art.put(h, 0x5E9A3E); art.put(h & ~art.move(h, 1, 0), 0x8ACC5C) if big else None
+    for x, y in ((5.2, 5.4), (8.2, 5.3)): dot(art, x, y, 0xFFF4D8)
+    return art
+
+
+def skewer(s, name, c):
+    """Three mushrooms on a stick, fresh or roasted."""
+    art = Art(s); big = s == 4; fried = name.startswith('fried')
+    stick = art.stroke([(.3, 15.7), (15.7, .3)], .9 if big else 1.0)[0]; side = art.stroke([(.3, 15.7), (15.7, .3)], .9 if big else 1.0)[2]
+    art.tone(stick, ramp((0x4A3420, 0x6A4A2E, 0x8A6240, 0xA88058), 5), .55 + .3 * side); art.put(art.rim(stick, 1) & (side < 0), 0x4A3420)
+    p = split(art, name, brown=(c['d'], c['e'], c['f']), orange=(c['h'], c['j']), pale=(c['g'], c['i']))
+    for part, cols, dark, light in (('brown', (c['d'], c['e'], c['f']), mix(c['f'], 0, .3), mix(c['d'], 0xFFFFFF, .3)), ('orange', (c['h'], c['j']), mix(c['j'], 0, .25), mix(c['h'], 0xFFFFFF, .35)),
+                                    ('pale', (c['g'], c['i']), mix(c['i'], 0, .2), mix(c['g'], 0xFFFFFF, .4))):
+        m = p[part]; v = .15 + .8 * level(art, name, cols, .5) + .45 * art.round(m, 1.0); paint(art, m, cols, v, dark, light)
+        if part == 'pale' and big: art.put(m & (np.sin((art.x + art.y) * 4.4) > .7) & (art.deep(m) > .35), mix(c['i'], 0, .12))
+        if fried and part != 'pale':   # marks of the grill and a shine of butter
+            art.put(m & (np.abs(((art.x - art.y) / 2.6) % 1 - .5) < (.07 if big else .1)) & (art.deep(m) > .5), mix(c['f'], 0, .2))
+            art.put(m & (art.round(m, 1.0) > .3) & (art.deep(m) > .5) & ((art.px + 2 * art.py) % 5 == 0), mix(light, 0xFFFFFF, .4)) if big else None
+        elif part != 'pale' and big: art.put(m & (art.round(m, 1.0) > .33) & (art.deep(m) > .45), light)
+    whole = p['brown'] | p['orange'] | p['pale']
+    labels, count = ndimage.label(whole)
+    for k in range(1, count + 1): edge(art, labels == k, c['c'], mix(c['c'], c['e'], .5))
+    return art
+
+
+SKEWERS = dict(mushroom_skewer=dict(c=0x3A2A1E, d=0xC48A48, e=0xA5682E, f=0x8A5222, g=0xE8D8B4, h=0xF2B02C, i=0xC8B088, j=0xDD9218),
+               fried_mushroom_skewer=dict(c=0x2E1A10, d=0xB87434, e=0x7E4418, f=0x5E2E10, g=0xD8A860, h=0xD88820, i=0xA87838, j=0xB06A14))
+
+
+def sap_tap(s):
+    """A wooden spout in the bark with a bucket hanging from it on a wire, and a drop of sap on its way down."""
+    art = Art(s); big = s == 4; wood = ramp((0x5E4022, 0x7C5A34, 0x9C7240, 0xBE9054, 0xD6AC70, 0xEAC890), 9); line = 1 / s
+    for a, b in (((3.3, 7.3), (6.2, 4.7)), ((11.7, 7.3), (9.2, 4.7))):
+        w = art.line([a, b], 2 if big else 1); art.put(w, 0x7C8288); art.put(w & art.move(w, 1, 0) & ~art.move(w, -1, 0), 0xB4BAC0) if big else None
+    spout = art.poly([(6.0, 2.6), (9.6, 2.05), (10.0, 1.0), (14.0, 1.0), (14.0, 4.0), (11.0, 4.0), (10.3, 5.0), (6.0, 5.0)])
+    art.tone(spout, wood, .62 - .45 * (art.y - 2.5) / 2.5 + .1 * np.sin(art.y * (7 if big else 4) + art.x * .4) + .2 * (art.y < 2.0)); edge(art, spout, 0x4A321C, 0x6A4A2A)
+    art.put(art.oval(6.75, 3.8, .55, .65) & spout, 0x4A321C) if big else dot(art, 6.5, 3.5, 0x4A321C)
+    drop = art.poly([(8.3, 4.9), (8.85, 6.0), (8.75, 6.6), (8.3, 6.9), (7.85, 6.6), (7.75, 6.0)], True); art.put(drop, 0xBFE0EE); art.put(drop & ~art.move(drop, -1, -1), 0x8EB4C6); art.put(drop & art.oval(8.1, 6.1, .22, .3), 0xF6FCF8)
+    pail = art.poly([(2.3, 7.0), (13.7, 7.0), (12.9, 15.0), (3.1, 15.0)]); u = (art.x - 8) / (5.7 - .1 * (art.y - 7)); stave = np.floor((u + 1) * (4 if big else 3))
+    v = .58 - .32 * u - .4 * np.clip(np.abs(u) - .7, 0, 1) + .1 * np.where(stave % 2 == 0, 1, -1) + .06 * np.sin(art.y * 6 + stave * 2) * big; art.tone(pail, wood, v)
+    art.put(pail & (np.abs(((u + 1) * (4 if big else 3)) % 1) < (.09 if big else .15)) & (art.y > 8.2), 0x7A5630)
+    mouth = art.oval(8, 7.9, 5.45, .85) & pail; art.tone(mouth, ramp((0x3E2A16, 0x5E4022, 0x7A5630), 3), .2 + .4 * (art.y - 7.4)); art.put(mouth & ~art.move(mouth, 0, -1), 0x9C7240)
+    for y in (9.15, 12.15):   # iron hoops with rivets
+        hoop = pail & art.box(0, y, 16, y + .85); art.tone(hoop, ramp((0x4A5056, 0x5C6268, 0x8E949A, 0xB4BAC0, 0xD4D8DC), 6), .55 - .35 * u + .25 * (art.y < y + .3))
+        for x in (4.4, 8.0, 11.6): dot(art, x, y + .4, 0xD4D8DC) if big else None
+    edge(art, pail, 0x4A321C, 0x6A4A2A)
+    return art
+
+
+def rubber_patch(s):
+    """A square of dark rubber with a stitched edge and a thicker middle."""
+    art = Art(s); big = s == 4; rub = ramp((0x241C20, 0x3C3138, 0x4A3D44, 0x5A4B52, 0x6A5A60, 0x8A7A80, 0x9C8C92), 9)
+    m = art.box(2.0, 2.0, 14.0, 15.0, 1.3); art.tone(m, rub, .55 + .45 * art.round(m, 1.0) - .05 * (art.x - 8) / 6 + .03 * art.grain(3, .5) + .03 * art.noise(.4, 4))
+    mid = art.box(5.0, 5.6, 10.6, 11.4, .5); art.tone(mid, rub, .38 + .4 * art.round(mid, .7) + .03 * art.grain(5, .5)); art.put(art.rim(mid, 1) & (art.x + art.y < 16.5), 0x8A7A80); art.put(art.rim(mid, 1) & (art.x + art.y >= 16.5), 0x241C20)
+    path = art.box(3.4, 3.4, 12.6, 13.6, .6) & ~art.box(3.4 + (2 if big else 1) * line_(s), 3.4 + (2 if big else 1) * line_(s), 12.6 - (2 if big else 1) * line_(s), 13.6 - (2 if big else 1) * line_(s), .4)
+    run = np.where(np.abs(art.x - 8) > np.abs(art.y - 8.5) * 9.2 / 10.2, art.y, art.x); stitch = path & ((run * (1.0 if big else 1.0)) % 1.5 < .9)
+    art.put(art.move(stitch, 1, 1) & ~stitch & m, 0x241C20) if big else None; art.put(stitch, 0xD8C8A8); art.put(stitch & ~art.move(stitch, -1, 0), 0xF0E4C8) if big else None
+    edge(art, m, 0x241C20, 0x3C3138)
+    return art
+
+
+def line_(s):
+    return 1 / s
+
+
 # ---- everything --------------------------------------------------------------------------------------------------
 
 def draw():
@@ -475,6 +659,8 @@ def draw():
         both('item/' + thing.__name__, thing)
     for name in SAPS: both('item/' + name, sap, name)
     for kind in HONEY: both(f'item/{kind}_honey', honey, kind)
+    for thing in (ash, meteoric_iron, ember_stone, star_shard, star_lantern, bottled_lightning, forest_soup, sap_tap, rubber_patch): both('item/' + thing.__name__, thing)
+    for name, colors in SKEWERS.items(): both('item/' + name, skewer, name, colors)
     for thing in (hammock, swim_trunks, swimsuit): layered(thing.__name__, thing)
     for design in ('swim_ring', 'watermelon_swim_ring', 'doughnut_swim_ring', 'orange_swim_ring', 'starfish_swim_ring'): both('item/' + design, swim_ring, design)
 
