@@ -19,6 +19,7 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -83,7 +84,7 @@ final class LeisureScenes {
 	/** A splash in the river as seen from the bank, some ticks after it began. */
 	private static Extra splash(String name, float size, int after) {
 		Stage[] here = new Stage[1];
-		return new Extra(name, READY + after).at(0, 3, -7, 180, 22).start(stage -> here[0] = stage).everyTick((client, step) -> {
+		return new Extra(name, READY + after).at(0, 4, -6, 180, 30).start(stage -> here[0] = stage).everyTick((client, step) -> {
 			if (step == READY) {
 				client.getSingleplayerServer().execute(() -> {
 					BlockPos water = here[0].at(0, 0, -13);
@@ -103,6 +104,12 @@ final class LeisureScenes {
 	private static void grove(Stage stage) {
 		// Spectators may not hang anything up.
 		stage.player().setGameMode(GameType.SURVIVAL);
+		// Flowers would stand between the camera and whoever lies in a hammock.
+		for (BlockPos pos : BlockPos.betweenClosed(stage.at(-17, 1, -12), stage.at(0, 2, -1))) {
+			if (stage.level().getBlockState(pos).getBlock() instanceof BushBlock) {
+				stage.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			}
+		}
 		for (int i = 0; i < 4; i++) {
 			BlockPos foot = stage.at(-14 + i * 4, 1, -5);
 			for (int y = 0; y < 5; y++) {
