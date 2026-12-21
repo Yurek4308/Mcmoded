@@ -1,0 +1,26 @@
+{
+  "id": "leisure",
+  "order": 65,
+  "title": "Літній відпочинок",
+  "icon": "minecraft:water_bucket",
+  "pages": [
+    {
+      "id": "swimming",
+      "title": "Купання",
+      "icon": "minecraft:water_bucket",
+      "phases": [
+        "high_summer"
+      ],
+      "content": []
+    },
+    {
+      "id": "hammock",
+      "title": "Гамак",
+      "icon": "minecraft:white_wool",
+      "phases": [
+        "high_summer"
+      ],
+      "content": []
+    }
+  ]
+}

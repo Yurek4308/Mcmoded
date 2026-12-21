@@ -1,5 +1,10 @@
 """The Book of Seasons and the advancements of the mod.
 
+The pages of the book are in guide_pages.py. Another part adds a chapter with
+    from part_guide import book, chapter, page, text, recipe
+    book(k, [chapter('gifts', 18, 'minecraft:honey_bottle', ('Gifts of Nature', 'Дари природи'), [page(...), ...])])
+or fills in a page that guide_pages.py already names, by giving it blocks there.
+
 Other parts add their own advancements with one line each, for example
     from part_guide import advancement, happened
     advancement(k, 'meteor', 'first_snow', 'minecraft:raw_iron', ('Fallen Star', 'Find a meteorite'), ('Зірка впала', 'Знайди метеорит'), happened('meteor'))
@@ -11,6 +16,97 @@ import random
 from PIL import Image
 
 TAB = 'seasons/'
+LANGUAGES = ('en_us', 'uk_ua')
+# Pictures for the book, cut from the photographs of the mod: name, zoom, middle of the cut as a share of the width and height.
+PICTURES = {'winter': (1, .5, .5), 'autumn': (1, .5, .5), 'leaves': (1.2, .5, .5), 'avalanche': (1.2, .5, .55), 'sled': (2, .5, .6),
+            'aurora': (1, .5, .5), 'rainbow': (1, .5, .5), 'flood': (1, .5, .5), 'hail': (1.2, .55, .5), 'tornado': (1, .5, .5),
+            'sandstorm': (1, .5, .5), 'dressed': (2.2, .5, .6), 'wardrobe': (1.3, .55, .5), 'heat': (1, .5, .5), 'light-clothes': (1, .5, .5),
+            'suits': (1, .5, .5), 'lined-armor': (1.2, .5, .5), 'icicles': (1.3, .5, .45), 'fireflies': (1.4, .5, .55), 'butterflies': (1.2, .5, .5),
+            'hoarfrost': (1, .5, .5), 'snowdrops': (1.2, .5, .5), 'windows': (1.2, .5, .5), 'drawing': (1.8, .78, .42), 'footprints': (1.3, .5, .55),
+            'instruments': (1.3, .35, .4), 'snowy-animals': (1, .5, .5), 'settings': (1, .5, .5)}
+
+
+def page(id, icon, title, phases, *blocks):
+    """One subject of the book. title is (English, Ukrainian); phases are the parts of the year when it is worth reading."""
+    return {'id': id, 'icon': icon, 'title': title, 'phases': list(phases), 'blocks': blocks}
+
+
+def chapter(id, order, icon, title, pages):
+    return {'id': id, 'order': order, 'icon': icon, 'title': title, 'pages': pages}
+
+
+def text(en, uk): return ('text', en, uk)
+def tip(en, uk): return ('tip', en, uk)
+def heading(en, uk): return ('heading', en, uk)
+def items(*ids): return ('items', list(ids))
+def recipe(*ids): return ('recipe', list(ids))
+def brewing(potion): return ('brewing', potion)
+def image(name, en, uk): return ('image', name, en, uk)
+def table(*rows):
+    """Rows of cells; a cell is the same text in both languages or (English, Ukrainian)."""
+    return ('table', rows)
+
+
+def block(b, n):
+    """A block in the language number n."""
+    kind = b[0]
+    if kind in ('text', 'tip', 'heading'):
+        return {kind: b[1 + n]}
+    if kind == 'image':
+        return {'image': b[1], 'caption': b[2 + n]}
+    if kind == 'table':
+        return {'table': [[cell if isinstance(cell, str) else cell[n] for cell in row] for row in b[1]]}
+    return {kind: b[1]}
+
+
+def book(k, chapters):
+    for n, language in enumerate(LANGUAGES):
+        for c in chapters:
+            pages = [{'id': p['id'], 'title': p['title'][n], 'icon': p['icon'], 'phases': p['phases'], 'content': [block(b, n) for b in p['blocks']]}
+                     for p in c['pages']]
+            k.w(k.A + f'guide/{language}/{c["id"]}.json', {'id': c['id'], 'order': c['order'], 'title': c['title'][n], 'icon': c['icon'], 'pages': pages})
+
+
+def pictures(k):
+    """Small cuts of the photographs, with few colours so that they stay small."""
+    folder = k.TX + 'gui/guide/'
+    os.makedirs(folder, exist_ok=True)
+    for name, (zoom, x, y) in PICTURES.items():
+        im = Image.open(f'docs/{name}.jpg').convert('RGB')
+        w, h = im.width / zoom, im.height / zoom
+        left = min(max(0, im.width * x - w / 2), im.width - w)
+        top = min(max(0, im.height * y - h / 2), im.height - h)
+        im = im.resize((256, 144), Image.LANCZOS, box=(left, top, left + w, top + h))
+        im.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(folder + name + '.png', optimize=True)
+
+
+def the_book(k):
+    import guide_pages
+    k.item('guide')
+    k.pixels(ICON, PALETTE).save(k.TX + 'item/guide.png')
+    k.shapeless('guide', [{'item': 'minecraft:book'}, {'tag': 'minecraft:leaves'}], 'minecraft:book')
+    k.both('item.livingseasons.guide', 'Book of Seasons', 'Книга пір року')
+    k.both('key.livingseasons.guide', 'Book of Seasons', 'Книга пір року')
+    k.both('livingseasons.setting.giveGuide', 'Give the book', 'Давати книгу')
+    k.both('livingseasons.setting.giveGuide.about', 'Everybody gets the Book of Seasons once, the first time they come into the world.',
+           'Кожен отримує Книгу пір року один раз, коли вперше заходить у світ.')
+    for key, en, uk in (('contents', 'Contents', 'Зміст'), ('back', 'Back', 'Назад'), ('search', 'Search…', 'Пошук…'),
+                        ('found', 'Found: %s', 'Знайдено: %s'), ('nothing', 'Nothing found', 'Нічого не знайдено'),
+                        ('try', 'Try another word, in English or Ukrainian.', 'Спробуй інше слово, українською чи англійською.'),
+                        ('now', 'Now: %s', 'Зараз: %s'), ('outside', '%2$s, %1$s °C', '%2$s, %1$s °C'),
+                        ('worth', 'Worth doing now:', 'Ось що варто зробити:'), ('seconds', '%s s', '%s с'),
+                        ('how', 'Turn the pages with the mouse wheel or the arrow keys, or just type to search. Key %s opens the book.',
+                         'Гортай коліщатком миші чи стрілками, а щоб шукати, просто пиши. Книгу відкриває клавіша %s.')):
+        k.both('livingseasons.guide.' + key, en, uk)
+    book(k, guide_pages.contents())
+    pictures(k)
+
+
+ICON = ["................", "..ooooooooooooo.", "..oSllllllllllo.", "..oSlcccwwwccco.", "..oSlccwwwOOcco.", "..oSlcGGwOOOOco.",
+        "..oSlcGGGOOOOco.", "..oSlcGGGOOOOco.", "..oSlccGGOOOcco.", "..oSlcccctcccco.", "..oSlccctttccco.", "..oSddddddddddo.",
+        "..oqpppppppppqo.", "..ooooooorRoooo.", ".........rR.....", ".........R......"]
+PALETTE = dict(o=0x2A1A0E, S=0x2C5424, l=0x6AA04A, c=0x4A7A34, d=0x355E26, w=0xF4F8FF, G=0x8ED45A, O=0xE8862E, t=0x6A4A2A,
+               p=0xF4EAD2, q=0xCDBB92, r=0xC0383A, R=0x7E1E1C)
 
 
 def happened(event):
@@ -58,6 +154,7 @@ def advancements(k):
     teas = [ls + t for t in ('herb_tea', 'berry_tea', 'cold_herb_tea', 'cold_berry_tea', 'iced_tea', 'warped_juice')]
     a('root', None, ls + 'season_clock', ('Living Seasons', 'The year turns, and you turn with it'),
       ('Живі пори року', 'Рік обертається, і ти разом із ним'), {'trigger': 'minecraft:tick'})
+    a('guide', 'root', ls + 'guide', ('Read the Manual', 'Open the Book of Seasons'), ('Хто читає, той знає', 'Візьми Книгу пір року'), has(ls + 'guide'))
     # spring
     a('snowdrop', 'root', ls + 'snowdrop', ('First Flower', 'Pick a snowdrop where the last snow melted'),
       ('Перша квітка', 'Зірви пролісок там, де розтанув останній сніг'), has(ls + 'snowdrop'))
@@ -157,4 +254,5 @@ def background(k):
 
 
 def build(k):
+    the_book(k)
     advancements(k)

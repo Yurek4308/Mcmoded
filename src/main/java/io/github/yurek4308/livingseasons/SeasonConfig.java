@@ -121,6 +121,8 @@ public final class SeasonConfig {
 	/** Loudness of wind, rain and the like, and of steps. 1 is normal. */
 	public double weatherVolume = 1.0;
 	public double stepVolume = 1.0;
+	/** Everybody gets the Book of Seasons the first time they come into the world. */
+	public boolean giveGuide = true;
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
 	public boolean tornadoBreaksBlocks = false;
 

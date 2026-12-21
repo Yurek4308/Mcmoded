@@ -78,7 +78,7 @@ final class Menus {
 	}
 
 	/** A button with the picture of an item instead of a word. */
-	private static final class IconButton extends Button {
+	static final class IconButton extends Button {
 		private final ItemStack icon;
 
 		IconButton(int x, int y, int width, int height, Item icon, Component name, Runnable action) {

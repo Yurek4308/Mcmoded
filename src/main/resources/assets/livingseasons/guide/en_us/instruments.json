@@ -1,0 +1,82 @@
+{
+  "id": "instruments",
+  "order": 20,
+  "title": "Instruments",
+  "icon": "livingseasons:thermometer",
+  "pages": [
+    {
+      "id": "season_clock",
+      "title": "Season clock",
+      "icon": "livingseasons:season_clock",
+      "phases": [],
+      "content": [
+        {
+          "text": "Shows the season, how long until the next one, the time and tomorrow's weather. It works while you hold it in either hand."
+        },
+        {
+          "recipe": [
+            "livingseasons:season_clock"
+          ]
+        },
+        {
+          "image": "instruments",
+          "caption": "The clock and the thermometer at work."
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "title": "Season calendar",
+      "icon": "livingseasons:calendar",
+      "phases": [],
+      "content": [
+        {
+          "text": "The days of the season, with the past ones crossed out, and the name of the part of the year."
+        },
+        {
+          "recipe": [
+            "livingseasons:calendar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thermometer",
+      "title": "Thermometer",
+      "icon": "livingseasons:thermometer",
+      "phases": [
+        "deep_winter",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "The temperature where you stand, and how it feels in the wind. Fires, roofs and the sun change it."
+        },
+        {
+          "recipe": [
+            "livingseasons:thermometer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barometer",
+      "title": "Weather station",
+      "icon": "livingseasons:barometer",
+      "phases": [
+        "spring",
+        "early_summer"
+      ],
+      "content": [
+        {
+          "text": "Pressure, wind, how wet the ground is, the next changes of the weather and the forecast for tomorrow. When the pressure falls, bad weather is coming."
+        },
+        {
+          "recipe": [
+            "livingseasons:barometer"
+          ]
+        }
+      ]
+    }
+  ]
+}

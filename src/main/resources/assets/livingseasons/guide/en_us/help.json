@@ -1,0 +1,142 @@
+{
+  "id": "help",
+  "order": 110,
+  "title": "Settings and Commands",
+  "icon": "minecraft:command_block",
+  "pages": [
+    {
+      "id": "settings",
+      "title": "Settings",
+      "icon": "livingseasons:season_clock",
+      "phases": [],
+      "content": [
+        {
+          "text": "Key {key:key.livingseasons.settings} opens them, as does the season clock button in the pause menu, the command /livingseasons or Mod Menu. Every name explains itself when you point at it."
+        },
+        {
+          "text": "On the **Weather now** page buttons choose the season, the weather, a rainbow and the time of day (cheats needed). On a server only operators change what counts for the whole world."
+        },
+        {
+          "tip": "Everything noticeable can be switched off there, this book too: it is given once, unless \"Give the book\" is off."
+        },
+        {
+          "image": "settings",
+          "caption": "Weather at the press of a button."
+        }
+      ]
+    },
+    {
+      "id": "commands",
+      "title": "Commands",
+      "icon": "minecraft:command_block",
+      "phases": [],
+      "content": [
+        {
+          "text": "All but looking need cheats or operator rights."
+        },
+        {
+          "table": [
+            [
+              "Command",
+              "Does"
+            ],
+            [
+              "/season",
+              "shows the season"
+            ],
+            [
+              "/season set winter",
+              "middle of winter"
+            ],
+            [
+              "/season weather hail extreme 5",
+              "terrible hail for 5 min"
+            ],
+            [
+              "/season weather next",
+              "next weather"
+            ],
+            [
+              "/season wind north 80",
+              "wind to the north"
+            ],
+            [
+              "/season length 12",
+              "12 days a season"
+            ],
+            [
+              "/season forecast",
+              "the forecast"
+            ],
+            [
+              "/season temperature",
+              "temperature here"
+            ],
+            [
+              "/season sky rainbow",
+              "rainbow or aurora"
+            ],
+            [
+              "/season mud 100",
+              "wet ground, %"
+            ],
+            [
+              "/season windows dust 100",
+              "dust or snow on windows"
+            ],
+            [
+              "/season wildfire",
+              "lightning in dry grass"
+            ],
+            [
+              "/windows detail 64",
+              "sharpness of windows"
+            ]
+          ]
+        },
+        {
+          "text": "Weather: clear, windy, fog, heatwave, drizzle, rain, downpour, thunderstorm, hail, snowfall, blizzard, tornado, sandstorm. Strength: light, moderate, severe, extreme."
+        }
+      ]
+    },
+    {
+      "id": "looks",
+      "title": "Textures and shaders",
+      "icon": "minecraft:painting",
+      "phases": [],
+      "content": [
+        {
+          "text": "Every picture of the mod comes in 16×, 32× and 64×. By default it follows your resource pack; choose yourself in the [settings](settings)."
+        },
+        {
+          "text": "Works with Sodium and Iris shaders. If the game is slow in forests, switch off bushy leaves."
+        }
+      ]
+    },
+    {
+      "id": "advancements",
+      "title": "Advancements",
+      "icon": "minecraft:golden_apple",
+      "phases": [],
+      "content": [
+        {
+          "text": "The tab **Living Seasons** in the advancements ({key:key.advancements}) holds about thirty goals, from the first snow to a whole year in the world. Some are hidden until you get them."
+        },
+        {
+          "tip": "The hardest: survive the whole deep winter without dying, and catch all six kinds of fireflies."
+        }
+      ]
+    },
+    {
+      "id": "other_mods",
+      "title": "Other mods",
+      "icon": "minecraft:oak_leaves",
+      "phases": [],
+      "content": [
+        {
+          "text": "Leaves of other mods fall by themselves; conifers and palms are recognised by name. Crops and flowers of mods hide under snow too. Do not combine this with other season mods."
+        }
+      ]
+    }
+  ]
+}

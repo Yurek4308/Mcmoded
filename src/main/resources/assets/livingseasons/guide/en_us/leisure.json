@@ -1,0 +1,26 @@
+{
+  "id": "leisure",
+  "order": 65,
+  "title": "Summer Leisure",
+  "icon": "minecraft:water_bucket",
+  "pages": [
+    {
+      "id": "swimming",
+      "title": "Swimming",
+      "icon": "minecraft:water_bucket",
+      "phases": [
+        "high_summer"
+      ],
+      "content": []
+    },
+    {
+      "id": "hammock",
+      "title": "Hammock",
+      "icon": "minecraft:white_wool",
+      "phases": [
+        "high_summer"
+      ],
+      "content": []
+    }
+  ]
+}

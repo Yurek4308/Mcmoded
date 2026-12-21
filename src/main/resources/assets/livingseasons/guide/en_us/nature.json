@@ -1,0 +1,97 @@
+{
+  "id": "nature",
+  "order": 15,
+  "title": "Nature",
+  "icon": "livingseasons:leaf_pile",
+  "pages": [
+    {
+      "id": "leaves",
+      "title": "Falling leaves",
+      "icon": "livingseasons:leaf_pile",
+      "phases": [
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts"
+      ],
+      "content": [
+        {
+          "text": "In autumn every tree turns its own colour, from the mountain tops down, and drops its leaves. They lie on the ground and drift into piles by the walls. Conifers stay green."
+        },
+        {
+          "text": "Jump into a deep **leaf pile**: it is soft and does not hurt. Bare trees grow their leaves back in spring."
+        },
+        {
+          "items": [
+            "livingseasons:leaf_pile"
+          ]
+        },
+        {
+          "image": "leaves",
+          "caption": "Piles of leaves by a house."
+        }
+      ]
+    },
+    {
+      "id": "snowdrops",
+      "title": "Snowdrops and blossom",
+      "icon": "livingseasons:snowdrop",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom"
+      ],
+      "content": [
+        {
+          "text": "Where the last snow melts in early spring, **snowdrops** come up. Pick them: they count as small flowers, for tea too."
+        },
+        {
+          "text": "Petals fly from the trees in blossom time, poplar fluff in early summer, gossamer in Indian summer, and stars fall at the end of summer."
+        },
+        {
+          "items": [
+            "livingseasons:snowdrop"
+          ]
+        },
+        {
+          "image": "snowdrops",
+          "caption": "Snowdrops where the snow lay."
+        }
+      ]
+    },
+    {
+      "id": "animals",
+      "title": "Animals and villagers",
+      "icon": "minecraft:wheat",
+      "phases": [
+        "high_summer",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "On hot days animals look for shade. In winter villagers wear hats and scarves, in summer straw hats. Snow settles on the backs of animals in a snowfall."
+        },
+        {
+          "image": "snowy-animals",
+          "caption": "Snow on everybody."
+        }
+      ]
+    },
+    {
+      "id": "crops",
+      "title": "Fields in winter",
+      "icon": "minecraft:wheat_seeds",
+      "phases": [
+        "first_frosts",
+        "early_winter"
+      ],
+      "content": [
+        {
+          "text": "In winter nothing grows under the open sky. Crops under snow do not die: in spring they stand just as they were. In a greenhouse or under a roof they keep growing."
+        },
+        {
+          "tip": "Sow early in spring and harvest before the first frosts."
+        }
+      ]
+    }
+  ]
+}

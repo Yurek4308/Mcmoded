@@ -1,0 +1,129 @@
+{
+  "id": "suits",
+  "order": 70,
+  "title": "Undersuits and Enchantments",
+  "icon": "livingseasons:wool_undersuit",
+  "pages": [
+    {
+      "id": "undersuits",
+      "title": "Undersuits",
+      "icon": "livingseasons:wool_undersuit",
+      "phases": [
+        "first_frosts",
+        "early_summer"
+      ],
+      "content": [
+        {
+          "text": "An undersuit has its own place in the [clothes window](wardrobe) and goes below any armour. When the weather changes or you go to the Nether, change only the suit."
+        },
+        {
+          "table": [
+            [
+              "Suit",
+              "Frost",
+              "Heat"
+            ],
+            [
+              "Wool",
+              "+14 °C",
+              "−2 °C"
+            ],
+            [
+              "Fur",
+              "+22 °C",
+              "−4 °C"
+            ],
+            [
+              "Linen",
+              "",
+              "+6 °C"
+            ],
+            [
+              "Ice",
+              "−4 °C",
+              "+14 °C"
+            ],
+            [
+              "All-season",
+              "+12 °C",
+              "+8 °C"
+            ]
+          ]
+        },
+        {
+          "recipe": [
+            "livingseasons:wool_undersuit",
+            "livingseasons:fur_undersuit",
+            "livingseasons:linen_undersuit",
+            "livingseasons:ice_undersuit",
+            "livingseasons:all_season_undersuit"
+          ]
+        },
+        {
+          "image": "suits",
+          "caption": "Five suits."
+        }
+      ]
+    },
+    {
+      "id": "lining",
+      "title": "Old linings",
+      "icon": "minecraft:shears",
+      "phases": [],
+      "content": [
+        {
+          "text": "Armour lined in version 1.6 keeps working. There are no new linings; shears in a crafting grid take an old one out again."
+        },
+        {
+          "image": "lined-armor",
+          "caption": "Fur below the armour."
+        }
+      ]
+    },
+    {
+      "id": "enchantments",
+      "title": "Enchantments",
+      "icon": "minecraft:enchanted_book",
+      "phases": [],
+      "content": [
+        {
+          "table": [
+            [
+              "Enchantment",
+              "Gives"
+            ],
+            [
+              "Thermoregulation I–III",
+              "1 °C more frost and heat per level, on armour and all clothes"
+            ],
+            [
+              "Dew I–III",
+              "a quarter slower thirst per level, on helmets and hats"
+            ],
+            [
+              "Fire Protection",
+              "1 °C more heat per level"
+            ]
+          ]
+        },
+        {
+          "tip": "Undersuits can be enchanted too."
+        }
+      ]
+    },
+    {
+      "id": "hardening",
+      "title": "Hardening",
+      "icon": "minecraft:flint",
+      "phases": [
+        "deep_winter",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "Whoever spends a long time at the edge of what they can stand slowly gets used to it: up to 6 °C in 40 minutes. It fades just as slowly. Frost and heat count separately; the [clothes window](wardrobe) shows both."
+        }
+      ]
+    }
+  ]
+}

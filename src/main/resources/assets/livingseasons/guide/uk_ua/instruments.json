@@ -1,0 +1,82 @@
+{
+  "id": "instruments",
+  "order": 20,
+  "title": "Прилади",
+  "icon": "livingseasons:thermometer",
+  "pages": [
+    {
+      "id": "season_clock",
+      "title": "Годинник пір року",
+      "icon": "livingseasons:season_clock",
+      "phases": [],
+      "content": [
+        {
+          "text": "Показує пору року, скільки лишилося до наступної, час і погоду на завтра. Працює, поки тримаєш у будь-якій руці."
+        },
+        {
+          "recipe": [
+            "livingseasons:season_clock"
+          ]
+        },
+        {
+          "image": "instruments",
+          "caption": "Годинник і термометр за роботою."
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "title": "Календар пір року",
+      "icon": "livingseasons:calendar",
+      "phases": [],
+      "content": [
+        {
+          "text": "Дні пори року, минулі закреслені, і назва частини року."
+        },
+        {
+          "recipe": [
+            "livingseasons:calendar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thermometer",
+      "title": "Термометр",
+      "icon": "livingseasons:thermometer",
+      "phases": [
+        "deep_winter",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "Температура там, де ти стоїш, і як вона відчувається на вітрі. Вогонь, дах і сонце її змінюють."
+        },
+        {
+          "recipe": [
+            "livingseasons:thermometer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barometer",
+      "title": "Метеостанція",
+      "icon": "livingseasons:barometer",
+      "phases": [
+        "spring",
+        "early_summer"
+      ],
+      "content": [
+        {
+          "text": "Тиск, вітер, вологість землі, найближчі зміни погоди й прогноз на завтра. Тиск падає — буде негода."
+        },
+        {
+          "recipe": [
+            "livingseasons:barometer"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "id": "year",
+  "order": 10,
+  "title": "The Year",
+  "icon": "livingseasons:season_clock",
+  "pages": [
+    {
+      "id": "seasons",
+      "title": "Four seasons",
+      "icon": "livingseasons:season_clock",
+      "phases": [
+        "first_thaw",
+        "early_summer",
+        "golden_autumn",
+        "early_winter"
+      ],
+      "content": [
+        {
+          "text": "The year turns: spring, summer, autumn and winter, each with its own weather. Snow really lies, rivers freeze, leaves fall, the ground turns to mud and dries again."
+        },
+        {
+          "text": "A season lasts **8 game days** by default, so a whole year takes about 10 hours and 40 minutes of play. Sleeping through the night makes it go faster."
+        },
+        {
+          "tip": "Playing with friends? 12 to 16 days a season feel better: [/season length 12](commands)."
+        },
+        {
+          "image": "autumn",
+          "caption": "The mountain tops turn first."
+        }
+      ]
+    },
+    {
+      "id": "phases",
+      "title": "Twelve parts of the year",
+      "icon": "livingseasons:calendar",
+      "phases": [],
+      "content": [
+        {
+          "text": "Every season has a beginning, a height and an end. The [season clock](season_clock) and the [calendar](calendar) show which part it is, and the game announces each one."
+        },
+        {
+          "table": [
+            [
+              "Part",
+              "What happens"
+            ],
+            [
+              "Early spring",
+              "Snow melts, roofs drip, snowdrops"
+            ],
+            [
+              "Spring",
+              "Everything turns green"
+            ],
+            [
+              "Blossom",
+              "Petals fly from the trees"
+            ],
+            [
+              "Early summer",
+              "Poplar fluff, thunderstorms"
+            ],
+            [
+              "High summer",
+              "Heat"
+            ],
+            [
+              "Late summer",
+              "Dry grass, shooting stars"
+            ],
+            [
+              "Indian summer",
+              "Warm still days, gossamer"
+            ],
+            [
+              "Golden autumn",
+              "The brightest leaves"
+            ],
+            [
+              "First frosts",
+              "Hoarfrost in the morning"
+            ],
+            [
+              "Early winter",
+              "Snowfalls"
+            ],
+            [
+              "Deep winter",
+              "Hardest frosts, blizzards"
+            ],
+            [
+              "Thaw",
+              "A day or two of dripping"
+            ]
+          ]
+        },
+        {
+          "image": "hoarfrost",
+          "caption": "Hoarfrost before the winter."
+        }
+      ]
+    },
+    {
+      "id": "warm_lands",
+      "title": "Lands without winter",
+      "icon": "minecraft:cactus",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Deserts, savannas and jungles have no winter, and the sea never freezes. Mountains get their snow first and keep it longest."
+        },
+        {
+          "tip": "Tired of the cold? A trip south to the desert is a holiday."
+        }
+      ]
+    },
+    {
+      "id": "your_builds",
+      "title": "Your builds are safe",
+      "icon": "minecraft:oak_planks",
+      "phases": [],
+      "content": [
+        {
+          "text": "Leaves you placed never fall, ice you placed never melts, and floods, fires and snow do not break what you built. A tornado only tears at buildings if [tornadoBreaksBlocks](settings) is on."
+        },
+        {
+          "text": "Snow layers placed by hand melt in spring like any other snow."
+        },
+        {
+          "tip": "Make a copy of an old world before you first play it with the mod: snow, floods and fires change the land."
+        }
+      ]
+    }
+  ]
+}

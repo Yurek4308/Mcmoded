@@ -1,0 +1,72 @@
+{
+  "id": "traces",
+  "order": 100,
+  "title": "Traces and Drawings",
+  "icon": "livingseasons:mud_ball",
+  "pages": [
+    {
+      "id": "footprints",
+      "title": "Footprints",
+      "icon": "minecraft:leather_boots",
+      "phases": [
+        "early_winter",
+        "first_thaw"
+      ],
+      "content": [
+        {
+          "text": "Players, animals, monsters and sleds leave tracks. In snow, sand and mud blocks they are pressed in, with walls and shade; in mud puddles they are painted. A boot, a bare foot, a felt boot, a hoof and a paw all look different."
+        },
+        {
+          "text": "Snow covers them, wind blows them away and rain washes them out. After mud or snow your feet leave prints on a clean floor for a few steps."
+        },
+        {
+          "image": "footprints",
+          "caption": "Every animal has its own."
+        }
+      ]
+    },
+    {
+      "id": "drawing",
+      "title": "Drawing",
+      "icon": "livingseasons:mud_ball",
+      "phases": [
+        "first_thaw",
+        "early_winter"
+      ],
+      "content": [
+        {
+          "text": "Take a snowball or a [mud ball](mud), hold {key:key.sneak} and {key:key.use}, and move the crosshair over a wall or the floor. Without sneaking the ball flies as usual."
+        },
+        {
+          "text": "Wet mud is dark and dries lighter in two minutes. An empty hand wipes. Rain washes drawings away bit by bit, snow melts in the warmth."
+        },
+        {
+          "image": "drawing",
+          "caption": "A smile with mud."
+        }
+      ]
+    },
+    {
+      "id": "windows",
+      "title": "Windows",
+      "icon": "minecraft:glass_pane",
+      "phases": [
+        "spring",
+        "golden_autumn",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Weather leaves marks on glass where the wind reaches: rain runs down in drops, dry wind brings dust, autumn sticks leaves on, frost grows from the frame, and snow settles on the sill."
+        },
+        {
+          "text": "Wipe a window with an empty hand and {key:key.use}, or draw with a finger in the frost. Rain washes the dust off."
+        },
+        {
+          "image": "windows",
+          "caption": "Rain and frost."
+        }
+      ]
+    }
+  ]
+}

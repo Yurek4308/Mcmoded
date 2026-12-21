@@ -1,0 +1,129 @@
+{
+  "id": "suits",
+  "order": 70,
+  "title": "Піддівки й зачарування",
+  "icon": "livingseasons:wool_undersuit",
+  "pages": [
+    {
+      "id": "undersuits",
+      "title": "Піддівки",
+      "icon": "livingseasons:wool_undersuit",
+      "phases": [
+        "first_frosts",
+        "early_summer"
+      ],
+      "content": [
+        {
+          "text": "Піддівка має своє місце у [вікні одягу](wardrobe) й носиться під будь-якою бронею. Змінилася погода чи йдеш у Незер, міняєш лише її."
+        },
+        {
+          "table": [
+            [
+              "Піддівка",
+              "Мороз",
+              "Спека"
+            ],
+            [
+              "Вовняна",
+              "+14 °C",
+              "−2 °C"
+            ],
+            [
+              "Хутряна",
+              "+22 °C",
+              "−4 °C"
+            ],
+            [
+              "Лляна",
+              "",
+              "+6 °C"
+            ],
+            [
+              "Крижана",
+              "−4 °C",
+              "+14 °C"
+            ],
+            [
+              "Всесезонна",
+              "+12 °C",
+              "+8 °C"
+            ]
+          ]
+        },
+        {
+          "recipe": [
+            "livingseasons:wool_undersuit",
+            "livingseasons:fur_undersuit",
+            "livingseasons:linen_undersuit",
+            "livingseasons:ice_undersuit",
+            "livingseasons:all_season_undersuit"
+          ]
+        },
+        {
+          "image": "suits",
+          "caption": "П'ять піддівок."
+        }
+      ]
+    },
+    {
+      "id": "lining",
+      "title": "Старі підкладки",
+      "icon": "minecraft:shears",
+      "phases": [],
+      "content": [
+        {
+          "text": "Броню з підкладкою з версії 1.6 можна носити далі. Нових підкладок немає, а стару виймають ножиці на верстаку."
+        },
+        {
+          "image": "lined-armor",
+          "caption": "Хутро під бронею."
+        }
+      ]
+    },
+    {
+      "id": "enchantments",
+      "title": "Зачарування",
+      "icon": "minecraft:enchanted_book",
+      "phases": [],
+      "content": [
+        {
+          "table": [
+            [
+              "Зачарування",
+              "Дає"
+            ],
+            [
+              "Терморегуляція I–III",
+              "на 1 °C більше морозу й спеки за рівень, на броню й увесь одяг"
+            ],
+            [
+              "Роса I–III",
+              "спрага повільніша на чверть за рівень, на шоломи й шапки"
+            ],
+            [
+              "Вогнетривкість",
+              "ще 1 °C спеки за рівень"
+            ]
+          ]
+        },
+        {
+          "tip": "Піддівки теж можна зачаровувати."
+        }
+      ]
+    },
+    {
+      "id": "hardening",
+      "title": "Загартування",
+      "icon": "minecraft:flint",
+      "phases": [
+        "deep_winter",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "Хто довго буває на межі того, що витримує, поволі звикає: до 6 °C за 40 хвилин. Потім це так само поволі минає. Окремо для морозу й спеки, обидва видно у [вікні одягу](wardrobe)."
+        }
+      ]
+    }
+  ]
+}

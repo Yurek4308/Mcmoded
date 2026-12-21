@@ -1,0 +1,48 @@
+{
+  "id": "gifts",
+  "order": 18,
+  "title": "Gifts of Nature",
+  "icon": "minecraft:honey_bottle",
+  "pages": [
+    {
+      "id": "birch_sap",
+      "title": "Birch sap",
+      "icon": "minecraft:birch_log",
+      "phases": [
+        "first_thaw",
+        "spring"
+      ],
+      "content": []
+    },
+    {
+      "id": "honey",
+      "title": "Honey",
+      "icon": "minecraft:honey_bottle",
+      "phases": [
+        "blossom",
+        "early_summer"
+      ],
+      "content": []
+    },
+    {
+      "id": "mushrooms_berries",
+      "title": "Mushrooms and berries",
+      "icon": "minecraft:brown_mushroom",
+      "phases": [
+        "late_summer",
+        "golden_autumn"
+      ],
+      "content": []
+    },
+    {
+      "id": "morning_mist",
+      "title": "Morning mist",
+      "icon": "minecraft:lantern",
+      "phases": [
+        "golden_autumn",
+        "first_frosts"
+      ],
+      "content": []
+    }
+  ]
+}

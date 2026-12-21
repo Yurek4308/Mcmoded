@@ -1,0 +1,120 @@
+{
+  "id": "cold",
+  "order": 50,
+  "title": "Cold and Warm Clothes",
+  "icon": "livingseasons:warm_hat",
+  "pages": [
+    {
+      "id": "freezing",
+      "title": "Freezing",
+      "icon": "minecraft:powder_snow_bucket",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Without warm clothes you are fine down to about **−7 °C**, fully dressed down to **−31 °C**. Below that you slowly freeze: first a flame by the hotbar, then frost on the screen, then the cold hurts."
+        },
+        {
+          "text": "Fire, a roof against the wind, warm clothes and [hot tea](hot_tea) warm you. A torch or lantern in the hand warms a little, a lava bucket more. Wet clothes hardly warm at all, so dry off by a fire."
+        },
+        {
+          "tip": "Leather armour warms too: 4 °C for each piece."
+        }
+      ]
+    },
+    {
+      "id": "warm_clothes",
+      "title": "Warm clothes",
+      "icon": "livingseasons:warm_hat",
+      "phases": [
+        "first_frosts",
+        "early_winter"
+      ],
+      "content": [
+        {
+          "text": "A hat, a scarf, mittens and felt boots go on top of armour, in their own places. They can be dyed like leather armour."
+        },
+        {
+          "table": [
+            [
+              "Clothes",
+              "Gives"
+            ],
+            [
+              "Warm hat",
+              "8 °C, the warmest"
+            ],
+            [
+              "Scarf",
+              "6 °C, half the wind"
+            ],
+            [
+              "Mittens",
+              "4 °C, quick hands"
+            ],
+            [
+              "Felt boots",
+              "6 °C, soft prints"
+            ]
+          ]
+        },
+        {
+          "recipe": [
+            "livingseasons:warm_hat",
+            "livingseasons:scarf",
+            "livingseasons:mittens",
+            "livingseasons:felt_boots"
+          ]
+        },
+        {
+          "image": "dressed",
+          "caption": "Ready for the winter."
+        }
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "title": "The clothes window",
+      "icon": "minecraft:chest",
+      "phases": [],
+      "content": [
+        {
+          "text": "Put clothes on with {key:key.use}, or in the **Clothes** window: key {key:key.livingseasons.wardrobe} or the hat button in the inventory. Armour stays where it is."
+        },
+        {
+          "text": "The window also shows down to what frost and up to what heat you are fine, what you feel right now, and how [hardened](hardening) you are."
+        },
+        {
+          "image": "wardrobe",
+          "caption": "The clothes window."
+        }
+      ]
+    },
+    {
+      "id": "hot_tea",
+      "title": "Hot tea",
+      "icon": "livingseasons:herb_tea",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Mix a water bottle, sugar and two small flowers or two sweet berries into cold tea, then heat it on a campfire, in a smoker or a furnace. Hot tea warms you at once and keeps warming: herb tea 4 minutes, berry tea 6."
+        },
+        {
+          "recipe": [
+            "livingseasons:cold_herb_tea",
+            "livingseasons:herb_tea_from_campfire_cooking",
+            "livingseasons:cold_berry_tea",
+            "livingseasons:berry_tea"
+          ]
+        }
+      ]
+    }
+  ]
+}

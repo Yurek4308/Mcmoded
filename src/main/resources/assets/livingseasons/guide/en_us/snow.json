@@ -1,0 +1,137 @@
+{
+  "id": "snow",
+  "order": 40,
+  "title": "Snow and Ice",
+  "icon": "minecraft:snowball",
+  "pages": [
+    {
+      "id": "snow",
+      "title": "Snow",
+      "icon": "minecraft:snow",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Snow lies on fields, crops, tall grass, bushes, stairs and slabs, up to 8 layers deep. Wind blows it into drifts, and it slides off steep roofs. It stays longest in the shade."
+        },
+        {
+          "text": "Walking the same way again and again treads a path through deep snow."
+        },
+        {
+          "image": "winter",
+          "caption": "A village in deep winter."
+        }
+      ]
+    },
+    {
+      "id": "fire_and_snow",
+      "title": "Fire and snow",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "early_winter"
+      ],
+      "content": [
+        {
+          "text": "Campfires, lava, a lit furnace, lanterns, candles and torches melt the snow around them. A torch placed in snow melts its own place. Glowstone and redstone lamps give light but no warmth."
+        },
+        {
+          "text": "On blue and packed ice snow never melts. Over a lit furnace with a chimney to the sky you will see smoke."
+        }
+      ]
+    },
+    {
+      "id": "ice",
+      "title": "River ice",
+      "icon": "minecraft:ice",
+      "phases": [
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Rivers and lakes freeze in winter. The ice holds while you walk but cracks when you run. A boat glides over it safely."
+        },
+        {
+          "tip": "Falling into icy water freezes you fast: get out and warm up by a fire."
+        }
+      ]
+    },
+    {
+      "id": "avalanche",
+      "title": "Avalanches",
+      "icon": "minecraft:snow_block",
+      "phases": [
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "A snowball thrown at a steep slope with at least 3 layers of snow can set off an avalanche; so can an explosion. A big one buries a house up to the roof."
+        },
+        {
+          "tip": "Do not build at the foot of a snowy slope."
+        },
+        {
+          "image": "avalanche",
+          "caption": "An avalanche came down on a house."
+        }
+      ]
+    },
+    {
+      "id": "icicles",
+      "title": "Icicles",
+      "icon": "livingseasons:icicle",
+      "phases": [
+        "deep_winter",
+        "winter_thaw",
+        "first_thaw"
+      ],
+      "content": [
+        {
+          "text": "In winter icicles grow under the edges of roofs and cliffs, never near a fire. In a thaw they drip, crack and fall. A falling icicle hurts up to 6 hearts; a helmet protects."
+        },
+        {
+          "text": "Knock them down with a snowball or an arrow. A picked icicle can hang under any block (it never melts there), go into [iced tea](cold_drinks), or be eaten to cool down."
+        },
+        {
+          "items": [
+            "livingseasons:icicle"
+          ]
+        },
+        {
+          "image": "icicles",
+          "caption": "Icicles on a thatched roof."
+        }
+      ]
+    },
+    {
+      "id": "sled",
+      "title": "Sled",
+      "icon": "livingseasons:sled",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "A fast ride down snowy slopes, with room for two. Put it on snow and sit down with {key:key.use}."
+        },
+        {
+          "text": "{key:key.forward} pushes, {key:key.back} brakes, {key:key.left} and {key:key.right} steer. Downhill it goes by itself, faster on ice and hardly at all on grass."
+        },
+        {
+          "recipe": [
+            "livingseasons:sled"
+          ]
+        },
+        {
+          "image": "sled",
+          "caption": "Down the hill!"
+        }
+      ]
+    }
+  ]
+}
