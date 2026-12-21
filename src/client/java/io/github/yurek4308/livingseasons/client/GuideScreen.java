@@ -430,7 +430,7 @@ public final class GuideScreen extends Screen {
 			}
 		}
 		if (sides == 2) {
-			Component number = Component.literal((first() + 2) + " / " + layout.columns.size());
+			Component number = Component.literal(Math.min(first() + 2, layout.columns.size()) + " / " + layout.columns.size());
 			int foot = top + bookHeight - COVER - FOOT + 7;
 			int middle = left + COVER + pageWidth + pageWidth / 2;
 			graphics.drawString(font, number, middle - font.width(number) / 2 + 10, foot, GuideLayout.FADED, false);

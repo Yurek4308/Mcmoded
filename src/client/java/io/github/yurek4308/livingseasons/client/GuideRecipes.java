@@ -185,7 +185,7 @@ final class GuideRecipes {
 
 		@Override
 		int height() {
-			return SLOT + 16;
+			return SLOT + 14 + (note == null ? 2 : GuideLayout.LINE + 1);
 		}
 
 		@Override
@@ -203,7 +203,7 @@ final class GuideRecipes {
 			slot(graphics, screen, result, arrowX + 23, y + 14, mouseX, mouseY);
 			if (note != null) {
 				Font font = screen.font();
-				graphics.drawString(font, note, arrowX + 8 - font.width(note) / 2, y + 28 + 2, GuideLayout.FADED, false);
+				graphics.drawString(font, note, arrowX + 8 - font.width(note) / 2, y + 14 + SLOT + 2, GuideLayout.FADED, false);
 			}
 		}
 	}
