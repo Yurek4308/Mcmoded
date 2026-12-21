@@ -63,7 +63,7 @@ final class GuideRecipes {
 			Item station = cooking.getType() == RecipeType.SMOKING ? Items.SMOKER : cooking.getType() == RecipeType.CAMPFIRE_COOKING ? Items.CAMPFIRE
 					: cooking.getType() == RecipeType.BLASTING ? Items.BLAST_FURNACE : Items.FURNACE;
 			Component time = Component.translatable("livingseasons.guide.seconds", cooking.getCookingTime() / 20);
-			return new Flow(List.of(parts.get(0)), new ItemStack(station), time, result);
+			return new Flow(parts.subList(0, 1), new ItemStack(station), time, result);
 		}
 		if (recipe instanceof CraftingRecipe) {
 			int count = parts.size();
