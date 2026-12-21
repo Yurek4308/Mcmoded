@@ -5,16 +5,24 @@ import io.github.yurek4308.livingseasons.BirchSap;
 import io.github.yurek4308.livingseasons.Forage;
 import io.github.yurek4308.livingseasons.GrowsWild;
 import io.github.yurek4308.livingseasons.Honey;
+import io.github.yurek4308.livingseasons.Leisure;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.NatureData;
 import io.github.yurek4308.livingseasons.SapTapBlock;
+import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.SeasonItems;
 import io.github.yurek4308.livingseasons.Wild;
 import io.github.yurek4308.livingseasons.WildMushroomBlock;
+import io.github.yurek4308.livingseasons.WonderBlocks;
+import io.github.yurek4308.livingseasons.client.TextureDetail;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,6 +49,19 @@ final class ArtScenes {
 						client.setScreen(new InventoryScreen(client.player));
 					}
 				}).check(client -> client.setScreen(null)),
+				new Extra("57-new-items-64", 140).at(0, 1, -30, 0.0F, 10.0F).withGui().start(ArtScenes::showNewItems).everyTick((client, step) -> {
+					if (step == 1) {
+						SeasonConfig.get().textureDetail = 64;
+						TextureDetail.apply(client);
+					}
+					if (step == 100) {
+						client.setScreen(new InventoryScreen(client.player));
+					}
+				}).check(client -> {
+					client.setScreen(null);
+					SeasonConfig.get().textureDetail = 0;
+					TextureDetail.apply(client);
+				}),
 				new Extra("50-wood-birch", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "birch_forest", "birch", 2.0F)),
 				new Extra("50-wood-taiga", 160).at(-28, 1, 24, 10.0F, 24.0F).start(stage -> wood(stage, "taiga", "spruce", 1.6F)),
 				new Extra("50-mist", 260).at(5, 2, -29, 8.0F, 4.0F).withShaders().start(stage -> misty(stage, 23150)),
@@ -130,6 +151,37 @@ final class ArtScenes {
 		things.add(new ItemStack(Forage.FRIED_MUSHROOM_SKEWER));
 		things.add(new ItemStack(Forage.MUSHROOM_SOUP));
 		things.forEach(stage.player().getInventory()::add);
+	}
+
+	/** Every item of 1.8 at once, to see their fine textures side by side. */
+	private static void showNewItems(Stage stage) {
+		calm(stage, 2.0F, 5000);
+		stage.player().setGameMode(GameType.SURVIVAL);
+		stage.player().getInventory().clearContent();
+		List<ItemStack> things = new ArrayList<>();
+		for (Honey honey : Honey.values()) {
+			things.add(honey.bottle());
+		}
+		things.add(new ItemStack(BirchSap.SAP));
+		things.add(new ItemStack(BirchSap.KVASS));
+		things.add(new ItemStack(BirchSap.SAP_TAP_ITEM));
+		for (Wild wild : Wild.values()) {
+			things.add(new ItemStack(Forage.fruit(wild)));
+		}
+		things.add(new ItemStack(Forage.MUSHROOM_SKEWER));
+		things.add(new ItemStack(Forage.FRIED_MUSHROOM_SKEWER));
+		things.add(new ItemStack(Forage.MUSHROOM_SOUP));
+		for (Item item : new Item[] {Leisure.HAMMOCK_ITEM, SeasonItems.SWIM_TRUNKS, SeasonItems.SWIMSUIT, Leisure.RUBBER_PATCH, WonderBlocks.ASH_ITEM, WonderBlocks.STAR_SHARD,
+				WonderBlocks.STAR_LANTERN_ITEM, WonderBlocks.METEORIC_IRON, WonderBlocks.EMBER_STONE, WonderBlocks.BOTTLED_LIGHTNING}) {
+			things.add(new ItemStack(item));
+		}
+		Leisure.SWIM_RINGS.forEach(ring -> things.add(new ItemStack(ring)));
+		ItemStack dyed = new ItemStack(Leisure.HAMMOCK_ITEM);
+		dyed.set(DataComponents.DYED_COLOR, new DyedItemColor(0x3C8ED8, true));
+		things.add(dyed);
+		for (int i = 0; i < things.size() && i < 36; i++) {
+			stage.player().getInventory().setItem((i + 9) % 36, things.get(i));
+		}
 	}
 
 	private static void lineUpMushrooms(Stage stage) {
