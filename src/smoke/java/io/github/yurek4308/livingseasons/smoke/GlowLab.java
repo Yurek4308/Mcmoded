@@ -8,6 +8,7 @@ import io.github.yurek4308.livingseasons.SeasonConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -33,11 +34,12 @@ final class GlowLab {
 	private static final float[] RINGS = {0.0F, 0.14F, 0.4F, 1.0F};
 	private static final float[] POWER = {1.0F, 0.52F, 0.17F, 0.0F};
 
+	private static final RenderStateShard.ShaderStateShard PARTICLE_SHADER = new RenderStateShard.ShaderStateShard(GameRenderer::getParticleShader);
 	private static final RenderType LIGHTNING = ringType("livingseasons_lab_lightning", RenderStateShard.RENDERTYPE_LIGHTNING_SHADER);
 	private static final RenderType PLAIN = ringType("livingseasons_lab_plain", RenderStateShard.POSITION_COLOR_SHADER);
-	private static final RenderType PARTICLE_ADDED = textured("livingseasons_lab_particle_added", DefaultVertexFormat.PARTICLE, RenderStateShard.PARTICLE_SHADER,
+	private static final RenderType PARTICLE_ADDED = textured("livingseasons_lab_particle_added", DefaultVertexFormat.PARTICLE, PARTICLE_SHADER,
 			RenderStateShard.LIGHTNING_TRANSPARENCY, true);
-	private static final RenderType PARTICLE_BLENDED = textured("livingseasons_lab_particle_blended", DefaultVertexFormat.PARTICLE, RenderStateShard.PARTICLE_SHADER,
+	private static final RenderType PARTICLE_BLENDED = textured("livingseasons_lab_particle_blended", DefaultVertexFormat.PARTICLE, PARTICLE_SHADER,
 			RenderStateShard.TRANSLUCENT_TRANSPARENCY, true);
 	private static final RenderType TEXTURED = textured("livingseasons_lab_textured", DefaultVertexFormat.POSITION_TEX_COLOR, RenderStateShard.POSITION_TEX_COLOR_SHADER,
 			RenderStateShard.LIGHTNING_TRANSPARENCY, false);
