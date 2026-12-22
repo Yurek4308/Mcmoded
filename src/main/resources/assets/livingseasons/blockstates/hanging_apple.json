@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "ripe=0": {
+      "model": "livingseasons:block/hanging_apple_0"
+    },
+    "ripe=1": {
+      "model": "livingseasons:block/hanging_apple_1"
+    },
+    "ripe=2": {
+      "model": "livingseasons:block/hanging_apple_2"
+    },
+    "ripe=3": {
+      "model": "livingseasons:block/hanging_apple_3"
+    }
+  }
+}

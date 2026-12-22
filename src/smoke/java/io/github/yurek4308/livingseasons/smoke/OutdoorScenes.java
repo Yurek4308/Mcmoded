@@ -1,0 +1,178 @@
+package io.github.yurek4308.livingseasons.smoke;
+
+import io.github.yurek4308.livingseasons.Gear;
+import io.github.yurek4308.livingseasons.MeltwaterBlock;
+import io.github.yurek4308.livingseasons.Orchard;
+import io.github.yurek4308.livingseasons.WinterThings;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+
+import java.util.List;
+
+/** The outdoors of 1.9: freezing rain, an igloo, a hot spring, floes, an apple tree, the halo, hoarfrost, winter coats and the new gear. */
+final class OutdoorScenes {
+	private OutdoorScenes() {
+	}
+
+	static List<Extra> all() {
+		return List.of(
+				new Extra("59-glaze", 60).at(0, 2, -25, 180.0F, 30.0F).withShaders().start(stage -> {
+					calm(stage, 2.95F, 6000);
+					for (int x = -9; x <= 9; x++) {
+						for (int z = -36; z <= -26; z++) {
+							BlockPos pos = stage.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, stage.at(x, 0, z));
+							if (stage.level().getBlockState(pos).isAir() && WinterThings.GLAZE.defaultBlockState().canSurvive(stage.level(), pos)) {
+								stage.level().setBlockAndUpdate(pos, WinterThings.GLAZE.defaultBlockState());
+							}
+						}
+					}
+				}),
+				new Extra("59-igloo", 60).at(0, 3, -24, 180.0F, 20.0F).withShaders().start(stage -> {
+					calm(stage, 3.4F, 6000);
+					igloo(stage, stage.at(0, 1, -32));
+				}),
+				new Extra("59-hot-spring", 120).at(0, 3, -24, 180.0F, 28.0F).withShaders().start(stage -> {
+					calm(stage, 3.4F, 23600);
+					spring(stage, stage.at(0, 0, -30));
+				}),
+				new Extra("59-floes", 80).at(0, 4, -24, 180.0F, 34.0F).withShaders().start(stage -> {
+					calm(stage, 0.05F, 5000);
+					for (int i = 0; i < 5; i++) {
+						BlockPos water = stage.at(-8 + i * 4, 0, -14 - i % 2 * 2);
+						stage.command("summon livingseasons:ice_floe %d %d %d".formatted(water.getX(), water.getY() + 1, water.getZ()));
+					}
+				}),
+				new Extra("59-orchard-blossom", 60).at(0, 3, -24, 180.0F, 12.0F).withShaders().start(stage -> {
+					calm(stage, 0.86F, 6000);
+					appleTree(stage, false);
+				}),
+				new Extra("59-orchard-apples", 60).at(0, 3, -24, 180.0F, 12.0F).withShaders().start(stage -> {
+					calm(stage, 2.1F, 6000);
+					appleTree(stage, true);
+				}),
+				new Extra("59-halo", 300).at(0, 2, -25, -90.0F, -20.0F).withShaders().start(stage -> calm(stage, 3.45F, 1200)),
+				new Extra("59-hoarfrost", 120).at(0, 2, -25, 180.0F, 30.0F).withShaders().start(stage -> {
+					calm(stage, 2.85F, 23900);
+					for (int x = -6; x <= 6; x++) {
+						stage.level().setBlockAndUpdate(stage.at(x, 1, -29), Blocks.OAK_FENCE.defaultBlockState());
+						stage.level().setBlockAndUpdate(stage.at(x, 1, -33), Blocks.COBBLESTONE_WALL.defaultBlockState());
+					}
+				}),
+				new Extra("59-winter-coats", 60).at(0, 2, -25, 180.0F, 24.0F).withShaders().start(stage -> {
+					calm(stage, 3.45F, 6000);
+					stage.command("tp @e[tag=snowy] 0 -200 0");
+					for (int i = 0; i < 3; i++) {
+						BlockPos rabbit = stage.at(-4 + i * 2, 1, -29);
+						stage.command("summon minecraft:rabbit %d %d %d {Tags:[\"snowy\"],NoAI:1b,RabbitType:0,Rotation:[160f,0f]}".formatted(rabbit.getX(), rabbit.getY(), rabbit.getZ()));
+						BlockPos fox = stage.at(-3 + i * 3, 1, -32);
+						stage.command("summon minecraft:fox %d %d %d {Tags:[\"snowy\"],NoAI:1b,Type:\"red\",Rotation:[150f,0f]}".formatted(fox.getX(), fox.getY(), fox.getZ()));
+					}
+				}),
+				new Extra("59-gear", 60).at(0, 3, -24, 180.0F, 34.0F).withShaders().start(stage -> {
+					calm(stage, 3.3F, 6000);
+					BlockPos foot = stage.at(-2, 1, -28);
+					BlockState bag = Gear.SLEEPING_BAG.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
+					stage.level().setBlockAndUpdate(foot, bag.setValue(BedBlock.PART, BedPart.FOOT));
+					stage.level().setBlockAndUpdate(foot.north(), bag.setValue(BedBlock.PART, BedPart.HEAD));
+					stage.level().setBlockAndUpdate(stage.at(3, 1, -29), Blocks.OAK_FENCE.defaultBlockState());
+					stage.level().setBlockAndUpdate(stage.at(3, 2, -29), Gear.WEATHER_VANE.defaultBlockState());
+				}),
+				new Extra("59-meltwater", 60).at(0, 5, -22, 180.0F, 34.0F).withShaders().start(stage -> {
+					calm(stage, 0.1F, 6000);
+					// A slope of stone with snow at the top and a stream running down it.
+					for (int step = 0; step < 5; step++) {
+						for (int x = -2; x <= 2; x++) {
+							for (int y = 1; y <= 5 - step; y++) {
+								stage.level().setBlockAndUpdate(stage.at(x, y, -34 + step), Blocks.STONE.defaultBlockState());
+							}
+						}
+						stage.level().setBlockAndUpdate(stage.at(0, 6 - step, -34 + step), WinterThings.MELTWATER.defaultBlockState().setValue(MeltwaterBlock.FACING, Direction.SOUTH));
+					}
+					for (int x = -2; x <= 2; x++) {
+						stage.level().setBlockAndUpdate(stage.at(x, 6, -35), Blocks.SNOW_BLOCK.defaultBlockState());
+					}
+				}));
+	}
+
+	private static void calm(Stage stage, float year, int time) {
+		stage.year(year);
+		stage.command("season weather clear");
+		stage.command("time set " + time);
+	}
+
+	/** A dome of snow bricks with a way in at the front. */
+	private static void igloo(Stage stage, BlockPos middle) {
+		for (int x = -3; x <= 3; x++) {
+			for (int y = 0; y <= 3; y++) {
+				for (int z = -3; z <= 3; z++) {
+					double far = Math.sqrt(x * x + y * y * 1.4 + z * z);
+					BlockPos pos = middle.offset(x, y, z);
+					if (far > 2.4 && far <= 3.4) {
+						stage.level().setBlockAndUpdate(pos, WinterThings.SNOW_BRICKS.defaultBlockState());
+					} else if (far <= 2.4) {
+						stage.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+					}
+				}
+			}
+		}
+		stage.level().setBlockAndUpdate(middle.offset(0, 0, 3), Blocks.AIR.defaultBlockState());
+		stage.level().setBlockAndUpdate(middle.offset(0, 1, 3), Blocks.AIR.defaultBlockState());
+		stage.level().setBlockAndUpdate(middle.offset(0, 0, 0), Blocks.TORCH.defaultBlockState());
+	}
+
+	/** A pool of warm water in a rim of its stone. */
+	private static void spring(Stage stage, BlockPos middle) {
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -3; z <= 3; z++) {
+				double far = Math.sqrt(x * x + z * z);
+				BlockPos pos = middle.offset(x, 0, z);
+				if (far <= 2.2) {
+					stage.level().setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+					stage.level().setBlockAndUpdate(pos.below(), WinterThings.HOT_SPRING_STONE.defaultBlockState());
+				} else if (far <= 3.3) {
+					stage.level().setBlockAndUpdate(pos, WinterThings.HOT_SPRING_STONE.defaultBlockState());
+				}
+				stage.level().setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+			}
+		}
+	}
+
+	/** An oak where the noise says apple trees grow, near the place the camera looks at. */
+	private static void appleTree(Stage stage, boolean apples) {
+		BlockPos root = stage.at(0, 1, -31);
+		search:
+		for (int dx = -12; dx <= 12; dx++) {
+			for (int dz = -6; dz <= 2; dz++) {
+				if (Orchard.isAppleTree(root.offset(dx, 4, dz))) {
+					root = root.offset(dx, 0, dz);
+					break search;
+				}
+			}
+		}
+		for (int y = 0; y < 4; y++) {
+			stage.level().setBlockAndUpdate(root.above(y), Blocks.OAK_LOG.defaultBlockState());
+		}
+		for (int x = -2; x <= 2; x++) {
+			for (int y = 3; y <= 5; y++) {
+				for (int z = -2; z <= 2; z++) {
+					if (Math.abs(x) + Math.abs(z) + Math.max(0, y - 4) * 2 <= 3 && !(x == 0 && z == 0 && y < 4)) {
+						stage.level().setBlockAndUpdate(root.offset(x, y, z), Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+					}
+				}
+			}
+		}
+		if (!apples) {
+			return;
+		}
+		for (int[] at : new int[][] {{-2, 2, 0}, {1, 2, 1}, {2, 2, -1}, {0, 2, 2}, {-1, 2, -2}}) {
+			stage.level().setBlockAndUpdate(root.offset(at[0], at[1], at[2]), Orchard.HANGING_APPLE.defaultBlockState().setValue(Orchard.Hanging.RIPE, 3));
+		}
+		for (int[] at : new int[][] {{-3, 0, 1}, {2, 0, 2}, {1, 0, -3}}) {
+			stage.level().setBlockAndUpdate(root.offset(at[0], at[1], at[2]), Orchard.FALLEN_APPLE.defaultBlockState().setValue(Orchard.Fallen.ROT, Math.abs(at[0]) % 3));
+		}
+	}
+}

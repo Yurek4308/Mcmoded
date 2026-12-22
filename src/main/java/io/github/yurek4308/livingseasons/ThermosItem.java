@@ -81,6 +81,7 @@ public final class ThermosItem extends Item {
 			player.addEffect(new MobEffectInstance(SeasonItems.WARMED, lasts));
 			player.removeEffect(SeasonItems.REFRESHED);
 			Body.warm(player, 0.35F);
+			SeasonTriggers.happened(player, "thermos");
 			if (!player.hasInfiniteMaterials()) {
 				thermos.set(HOT_SIPS, sips(thermos) - 1);
 			}

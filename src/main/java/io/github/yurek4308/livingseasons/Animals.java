@@ -85,6 +85,9 @@ public final class Animals {
 		RandomSource random = level.getRandom();
 		for (ServerPlayer player : level.players()) {
 			List<Wolf> pack = level.getEntitiesOfClass(Wolf.class, player.getBoundingBox().inflate(PACK_REACH), wolf -> wolf.getTags().contains(WINTER_WOLF));
+			if (pack.isEmpty() && !(night && winter)) {
+				continue;
+			}
 			Optional<BlockPos> bell = level.getPoiManager().findClosest(type -> type.is(PoiTypes.MEETING), player.blockPosition(), VILLAGE_REACH,
 					PoiManager.Occupancy.ANY);
 			if (night && winter) {

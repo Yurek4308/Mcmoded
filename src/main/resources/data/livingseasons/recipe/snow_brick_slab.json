@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "livingseasons:snow_bricks"
+    }
+  },
+  "result": {
+    "id": "livingseasons:snow_brick_slab",
+    "count": 6
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:thermos"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.thermos.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.thermos.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "thermos": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "thermos"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "thermos"
+    ]
+  ],
+  "parent": "livingseasons:seasons/tea"
+}

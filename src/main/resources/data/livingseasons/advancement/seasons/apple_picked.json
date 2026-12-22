@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:apple"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.apple_picked.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.apple_picked.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "apple_picked": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "apple_picked"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "apple_picked"
+    ]
+  ],
+  "parent": "livingseasons:seasons/leaf_pile"
+}

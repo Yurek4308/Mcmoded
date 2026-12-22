@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "livingseasons:burbot"
+  },
+  "result": {
+    "id": "livingseasons:cooked_burbot"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

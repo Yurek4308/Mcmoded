@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:ice",
+    "minecraft:snow_block",
+    "minecraft:hay_block",
+    "#minecraft:wool",
+    "#minecraft:dirt",
+    "livingseasons:snow_bricks"
+  ]
+}

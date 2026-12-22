@@ -183,6 +183,9 @@
     },
     "livingseasons:roof_snow",
     "livingseasons:scorched_earth",
+    "livingseasons:snow_bricks",
+    "livingseasons:snow_brick_stairs",
+    "livingseasons:snow_brick_slab",
     "livingseasons:ash"
   ]
 }

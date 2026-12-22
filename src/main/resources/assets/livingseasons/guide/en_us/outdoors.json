@@ -1,0 +1,255 @@
+{
+  "id": "outdoors",
+  "order": 45,
+  "title": "Out in the Open",
+  "icon": "livingseasons:skates",
+  "pages": [
+    {
+      "id": "freezing_rain",
+      "title": "Freezing rain",
+      "icon": "minecraft:ice",
+      "phases": [
+        "first_frosts",
+        "first_thaw"
+      ],
+      "content": [
+        {
+          "text": "Just before the winter and just after it, rain sometimes falls on frozen ground and freezes as it lands. A glassy **glaze** covers the ground, roofs and treetops: it is as slippery as ice, the trees tinkle in the wind, and now and then a branch snaps under its ice."
+        },
+        {
+          "tip": "The glaze melts as soon as it thaws."
+        }
+      ]
+    },
+    {
+      "id": "frost_morning",
+      "title": "Hoarfrost and the halo",
+      "icon": "minecraft:oak_fence",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "After a clear frosty night the grass, the leaves and the fences are white with **hoarfrost**. It melts as the sun rises, later under a grey sky."
+        },
+        {
+          "text": "In a hard frost the air is full of ice: a ring stands around the sun or the moon, bright **false suns** beside a low sun, and tiny crystals glitter in the still air."
+        },
+        {
+          "text": "Window frost grows through the night and thaws by a stove inside. In a quiet snowfall everything sounds softer. Coming in from the frost, your eyes mist over for a moment."
+        }
+      ]
+    },
+    {
+      "id": "igloo",
+      "title": "Igloo",
+      "icon": "livingseasons:snow_bricks",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Use a **shovel** on a block of snow, and it becomes **snow bricks** right where it stands. Four snow blocks also make four bricks."
+        },
+        {
+          "recipe": [
+            "livingseasons:snow_bricks"
+          ]
+        },
+        {
+          "text": "A room walled with snow bricks keeps your warmth in: an **igloo** is warm even in a blizzard. A torch inside does no harm; the walls melt only when it thaws outside or right beside a fire."
+        }
+      ]
+    },
+    {
+      "id": "skates",
+      "title": "Skates and thin ice",
+      "icon": "livingseasons:skates",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:skates"
+          ]
+        },
+        {
+          "text": "Wear skates in the [clothes window](wardrobe) instead of boots. On ice they glide fast and far, but a sharp turn at full speed can put you on the ice."
+        },
+        {
+          "tip": "New ice in late autumn and old ice in the thaw is **thin**: it creaks and cracks under anyone on it, sooner under heavy armour. Sneak to spread your weight."
+        }
+      ]
+    },
+    {
+      "id": "ice_fishing",
+      "title": "Ice fishing",
+      "icon": "livingseasons:burbot",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Break a block of river ice with a pickaxe and cast your rod into the hole. **Perch** and **burbot** bite only under the ice, and in a hole the fish come twice as fast."
+        },
+        {
+          "items": [
+            "livingseasons:perch",
+            "livingseasons:burbot"
+          ]
+        },
+        {
+          "tip": "All year round fish bite best at dawn and at dusk, when they leap out of the still water."
+        }
+      ]
+    },
+    {
+      "id": "hot_springs",
+      "title": "Hot springs",
+      "icon": "livingseasons:hot_spring_stone",
+      "phases": [
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "High in the mountains there are **hot springs**: pools of warm water in a rim of pale stone, steaming in the cold. A bath there warms you through, and the water never freezes."
+        },
+        {
+          "tip": "Bring the stone home and lay it under water for a hot pool of your own. Wet clothes freeze fast when you climb out!"
+        }
+      ]
+    },
+    {
+      "id": "thaw",
+      "title": "The thaw",
+      "icon": "minecraft:water_bucket",
+      "phases": [
+        "first_thaw"
+      ],
+      "content": [
+        {
+          "text": "On sunny days of the thaw **meltwater** runs down the slopes below the snow, the steepest way, until it reaches flat ground or water."
+        },
+        {
+          "text": "When the river ice melts in spring, some of it breaks into **floes** that drift with the wind, grind against each other and melt away. You can jump on one and ride along."
+        }
+      ]
+    },
+    {
+      "id": "orchard",
+      "title": "Apple trees",
+      "icon": "minecraft:apple",
+      "phases": [
+        "blossom",
+        "high_summer",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "text": "Some oaks are **apple trees**. In late spring they blossom white and pink, in summer small green apples hang on them, and towards autumn they redden."
+        },
+        {
+          "text": "Pick them by hand once they turn red. In autumn they fall, more in a strong wind, and lie on the ground for a few days before they brown and rot."
+        }
+      ]
+    },
+    {
+      "id": "autumn_life",
+      "title": "Animals through the year",
+      "icon": "minecraft:white_wool",
+      "phases": [
+        "golden_autumn",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Hares and foxes put on a white coat for the winter. Sheep grow thick wool, so they give more in autumn. Hens lay much less in winter."
+        },
+        {
+          "tip": "On winter nights hungry **wolves** come in packs to the edge of the villages, after the sheep and the hens. At dawn they go back into the woods."
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "title": "Thermos, sleeping bag, weather vane",
+      "icon": "livingseasons:thermos",
+      "phases": [],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:thermos"
+          ]
+        },
+        {
+          "text": "Hot tea in a bottle goes cold in the frost. Hold a **thermos** with hot tea in the other hand and use it to pour the tea in: it stays hot all day."
+        },
+        {
+          "recipe": [
+            "livingseasons:sleeping_bag"
+          ]
+        },
+        {
+          "text": "A **sleeping bag** lets you sleep through the night anywhere, warm in any frost. It does not move the place where you wake up after dying."
+        },
+        {
+          "recipe": [
+            "livingseasons:weather_vane"
+          ]
+        },
+        {
+          "text": "A **weather vane** turns its arrow into the wind and trembles in a gale."
+        }
+      ]
+    },
+    {
+      "id": "ice_house",
+      "title": "Ice house",
+      "icon": "minecraft:ice",
+      "phases": [
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "In summer ice melts in the warmth. In an **ice house** it keeps: in a dark cellar, or packed tightly among other ice, snow, straw, wool or earth."
+        },
+        {
+          "recipe": [
+            "livingseasons:ice_cream"
+          ]
+        },
+        {
+          "recipe": [
+            "livingseasons:iced_compote"
+          ]
+        },
+        {
+          "tip": "If food spoiling is on in the settings, ice in the bag keeps raw meat and fish fresh in the heat."
+        }
+      ]
+    },
+    {
+      "id": "summer_sky",
+      "title": "Hot days, storm nights",
+      "icon": "minecraft:glowstone_dust",
+      "phases": [
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "At midday in the heat the air trembles over sand and stone. On some hot summer nights a storm flashes far away on the horizon, and long after a soft rumble comes, without a drop of rain."
+        },
+        {
+          "text": "In autumn a gust now and then whirls the fallen leaves up into a little turning column."
+        }
+      ]
+    }
+  ]
+}

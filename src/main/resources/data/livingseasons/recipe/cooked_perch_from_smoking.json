@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "livingseasons:perch"
+  },
+  "result": {
+    "id": "livingseasons:cooked_perch"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

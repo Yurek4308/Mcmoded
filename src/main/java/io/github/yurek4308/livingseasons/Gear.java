@@ -8,7 +8,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
@@ -51,6 +52,9 @@ public final class Gear {
 			new Item.Properties().stacksTo(16).food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.4F).alwaysEdible().build())));
 	public static final Item ICED_COMPOTE = SeasonItems.tea("iced_compote", TeaItem.Kind.ICED, 6, 3, 0.4F);
 
+	/** What keeps ice from melting when packed around it: ice, snow, straw, wool, earth. Data packs can add sawdust and the like. */
+	public static final TagKey<net.minecraft.world.level.block.Block> INSULATES_ICE = TagKey.create(Registries.BLOCK, LivingSeasons.id("insulates_ice"));
+
 	private Gear() {
 	}
 
@@ -84,7 +88,8 @@ public final class Gear {
 	}
 
 	/**
-	 * Ice keeps through the summer in an ice house: in a cellar out of the sun, or packed among other ice, snow, straw, wool or earth.
+	 * Ice keeps through the summer in an ice house: in a cellar out of the sun, or packed among other ice, snow, straw, wool or earth
+	 * (the block tag livingseasons:insulates_ice).
 	 * Anywhere else it melts away when it is warm.
 	 */
 	public static boolean meltsInTheWarmth(ServerLevel level, BlockPos pos, BlockState state) {
@@ -102,8 +107,7 @@ public final class Gear {
 		int packed = 0;
 		for (Direction side : Direction.values()) {
 			BlockState next = level.getBlockState(pos.relative(side));
-			packed += next.is(BlockTags.ICE) || next.is(Blocks.SNOW_BLOCK) || next.is(Blocks.HAY_BLOCK) || next.is(BlockTags.WOOL) || next.is(BlockTags.DIRT)
-					|| next.is(WinterThings.SNOW_BRICKS) ? 1 : 0;
+			packed += next.is(INSULATES_ICE) ? 1 : 0;
 		}
 		return packed < 5 && level.getRandom().nextFloat() < Math.min(0.6F, (warm - 4.0F) / 25.0F);
 	}

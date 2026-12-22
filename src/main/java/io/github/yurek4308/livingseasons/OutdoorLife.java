@@ -43,6 +43,10 @@ public final class OutdoorLife {
 			if (player.tickCount % 10 == 0) {
 				bite(player);
 			}
+			if (player.tickCount % 40 == 0 && player.isInWater() && HotSprings.isHotWater(player.level(), player.blockPosition())
+					&& Climate.outdoorTemperature(player.level(), player.blockPosition()) < 0.0F) {
+				SeasonTriggers.happened(player, "hot_spring");
+			}
 			if (player.tickCount % 400 == 0) {
 				Gear.coolDown(player);
 				Spoiling.tick(player);

@@ -43,7 +43,7 @@ public final class WinterThings {
 	public static final Item COOKED_PERCH = item("cooked_perch", new Item(new Item.Properties().food(fish(5, 0.6F))));
 
 	public static final EntityType<IceFloeEntity> ICE_FLOE = Registry.register(BuiltInRegistries.ENTITY_TYPE, LivingSeasons.id("ice_floe"),
-			EntityType.Builder.<IceFloeEntity>of(IceFloeEntity::new, MobCategory.MISC).sized(2.0F, 0.35F).clientTrackingRange(10).noSummon()
+			EntityType.Builder.<IceFloeEntity>of(IceFloeEntity::new, MobCategory.MISC).sized(2.0F, 0.35F).clientTrackingRange(10)
 					.build("livingseasons_ice_floe"));
 
 	private WinterThings() {

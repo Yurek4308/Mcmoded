@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "livingseasons:block/snow_bricks",
+    "top": "livingseasons:block/snow_bricks",
+    "side": "livingseasons:block/snow_bricks"
+  }
+}

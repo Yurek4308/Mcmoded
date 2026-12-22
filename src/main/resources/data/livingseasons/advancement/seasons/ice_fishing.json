@@ -1,0 +1,50 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:burbot"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.ice_fishing.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.ice_fishing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:perch"
+            ]
+          }
+        ]
+      }
+    },
+    "1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:burbot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0",
+      "1"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

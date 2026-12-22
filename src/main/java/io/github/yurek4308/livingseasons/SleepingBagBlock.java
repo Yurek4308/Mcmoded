@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -43,6 +44,12 @@ public class SleepingBagBlock extends BedBlock {
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPE;
+	}
+
+	/** Lies flat on the ground: nothing to bounce on, unlike a bed. */
+	@Override
+	public void updateEntityAfterFallOn(BlockGetter level, Entity entity) {
+		entity.setDeltaMovement(entity.getDeltaMovement().multiply(1.0, 0.0, 1.0));
 	}
 
 	@Override

@@ -185,6 +185,9 @@ public final class Orchard {
 				level.removeBlock(pos, false);
 				Block.popResource(level, pos, new ItemStack(Items.APPLE));
 				level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 0.8F, 1.1F);
+				if (player instanceof ServerPlayer picker) {
+					SeasonTriggers.happened(picker, "apple_picked");
+				}
 			}
 			return InteractionResult.sidedSuccess(level.isClientSide);
 		}

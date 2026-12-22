@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "rot=0": {
+      "model": "livingseasons:block/fallen_apple_0"
+    },
+    "rot=1": {
+      "model": "livingseasons:block/fallen_apple_1"
+    },
+    "rot=2": {
+      "model": "livingseasons:block/fallen_apple_2"
+    }
+  }
+}

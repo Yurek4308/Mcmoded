@@ -52,7 +52,7 @@ final class DryStorm {
 			return false;
 		}
 		long night = Math.floorDiv(level.getDayTime(), 24000L);
-		return Noise.at((int) night, 91, 17) < 0.25F && Climate.outdoorTemperature(level, eye) > 16.0F;
+		return Noise.at((int) night, 91, 17) < 0.25F && Climate.outdoorTemperature(level, eye) > 14.0F;
 	}
 
 	static void tick(Minecraft client, ClientLevel level, BlockPos eye) {

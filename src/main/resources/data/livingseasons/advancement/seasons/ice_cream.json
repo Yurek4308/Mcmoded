@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:ice_cream"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.ice_cream.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.ice_cream.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ice_cream": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:ice_cream"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ice_cream"
+    ]
+  ],
+  "parent": "livingseasons:seasons/tea"
+}

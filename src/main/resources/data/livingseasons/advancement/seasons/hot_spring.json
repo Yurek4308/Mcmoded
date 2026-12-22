@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:hot_spring_stone"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.hot_spring.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.hot_spring.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "hot_spring": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "hot_spring"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "hot_spring"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

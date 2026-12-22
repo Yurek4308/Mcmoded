@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -58,7 +59,7 @@ public final class Skates {
 		if (at.is(WinterThings.GLAZE)) {
 			return true;
 		}
-		return entity.level().getBlockState(entity.getBlockPosBelowThatAffectsMyMovement()).is(BlockTags.ICE);
+		return entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ())).is(BlockTags.ICE);
 	}
 
 	/** On skates the ice is more slippery still: one pushes off and glides. */

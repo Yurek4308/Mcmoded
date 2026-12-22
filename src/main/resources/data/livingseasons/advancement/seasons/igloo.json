@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:snow_bricks"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.igloo.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.igloo.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "igloo": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:snow_bricks"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "igloo"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

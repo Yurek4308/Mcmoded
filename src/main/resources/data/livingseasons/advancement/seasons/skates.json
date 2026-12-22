@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:skates"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.skates.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.skates.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "skates": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:skates"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "skates"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}
