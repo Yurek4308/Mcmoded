@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:guide"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.guide.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.guide.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "guide": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:guide"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "guide"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

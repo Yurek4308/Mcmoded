@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.flood.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.flood.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "flood": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "flood"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "flood"
+    ]
+  ],
+  "parent": "livingseasons:seasons/snowdrop"
+}

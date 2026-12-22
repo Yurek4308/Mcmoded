@@ -1,0 +1,100 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:iced_tea"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.all_teas.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.all_teas.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:herb_tea"
+          ]
+        }
+      }
+    },
+    "1": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:berry_tea"
+          ]
+        }
+      }
+    },
+    "2": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:cold_herb_tea"
+          ]
+        }
+      }
+    },
+    "3": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:cold_berry_tea"
+          ]
+        }
+      }
+    },
+    "4": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:iced_tea"
+          ]
+        }
+      }
+    },
+    "5": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:warped_juice"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ],
+    [
+      "1"
+    ],
+    [
+      "2"
+    ],
+    [
+      "3"
+    ],
+    [
+      "4"
+    ],
+    [
+      "5"
+    ]
+  ],
+  "parent": "livingseasons:seasons/tea"
+}

@@ -1,0 +1,117 @@
+{
+  "id": "heat",
+  "order": 60,
+  "title": "Heat and Thirst",
+  "icon": "livingseasons:straw_hat",
+  "pages": [
+    {
+      "id": "overheating",
+      "title": "Heat",
+      "icon": "minecraft:sunflower",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "In summer you are fine up to about **+35 °C**, in light clothes up to **+42 °C**. The sun adds about 5 °C; under a roof or a tree it is cooler."
+        },
+        {
+          "text": "When it is too hot, a sun shows by the hotbar, the edges of the screen turn red, your legs grow heavy, and then comes a heatstroke. Wool and armour make it worse."
+        },
+        {
+          "tip": "Shade, a swim, cold drinks, a [fan](flask_and_fan), light clothes and the night all help. Walking is cooler than running."
+        },
+        {
+          "image": "heat",
+          "caption": "The edges of the screen burn."
+        }
+      ]
+    },
+    {
+      "id": "thirst",
+      "title": "Thirst",
+      "icon": "minecraft:potion",
+      "phases": [
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "In the heat ten drops appear above the food bar. Without water you overheat faster and walk slower, and with no drops left you lose health (thirst only kills on hard difficulty)."
+        },
+        {
+          "text": "Drink from a bottle, a cauldron, or straight from a river, lake or sea: empty hand and {key:key.use}. Stews, honey, melons, berries, apples and carrots help a little."
+        }
+      ]
+    },
+    {
+      "id": "light_clothes",
+      "title": "Light clothes",
+      "icon": "livingseasons:straw_hat",
+      "phases": [
+        "early_summer",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "A straw hat keeps off three quarters of the sun, an embroidered shirt gives 4 °C, sandals 2 °C. They are worn in the places of the hat, the scarf and the boots."
+        },
+        {
+          "recipe": [
+            "livingseasons:straw_hat",
+            "livingseasons:linen_shirt",
+            "livingseasons:sandals"
+          ]
+        },
+        {
+          "image": "light-clothes",
+          "caption": "Dressed for summer."
+        }
+      ]
+    },
+    {
+      "id": "cold_drinks",
+      "title": "Cold drinks",
+      "icon": "livingseasons:iced_tea",
+      "phases": [
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "Cold tea, the one you do not heat, quenches thirst and refreshes for 3 to 4 minutes. With ice, a snowball or an icicle it becomes **iced tea**: the best, for 8 minutes."
+        },
+        {
+          "recipe": [
+            "livingseasons:cold_berry_tea",
+            "livingseasons:iced_tea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flask_and_fan",
+      "title": "Flask and fan",
+      "icon": "livingseasons:flask",
+      "phases": [
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "A **flask** holds 8 sips of water. Fill it at a river or a cauldron. Sneak and use it to pour water over yourself."
+        },
+        {
+          "text": "Hold {key:key.use} with a **fan** to cool down slowly."
+        },
+        {
+          "recipe": [
+            "livingseasons:flask",
+            "livingseasons:fan"
+          ]
+        }
+      ]
+    }
+  ]
+}

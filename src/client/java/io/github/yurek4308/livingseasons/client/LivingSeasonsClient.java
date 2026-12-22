@@ -109,6 +109,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		EntityRendererRegistry.register(SeasonEntities.TORNADO, TornadoRenderer::new);
 		InstrumentHud.register();
 		Menus.register();
+		GuideClient.register();
 		EntityModelLayerRegistry.registerModelLayer(ClothesModel.LAYER, ClothesModel::createLayer);
 		EntityModelLayerRegistry.registerModelLayer(SuitModel.WIDE, () -> SuitModel.createLayer(false));
 		EntityModelLayerRegistry.registerModelLayer(SuitModel.SLIM, () -> SuitModel.createLayer(true));

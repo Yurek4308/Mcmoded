@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:season_clock"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.root.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "livingseasons:textures/gui/advancements/backgrounds/seasons.png"
+  },
+  "criteria": {
+    "root": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "requirements": [
+    [
+      "root"
+    ]
+  ]
+}

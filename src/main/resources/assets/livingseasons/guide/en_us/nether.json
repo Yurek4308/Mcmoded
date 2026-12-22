@@ -1,0 +1,74 @@
+{
+  "id": "nether",
+  "order": 80,
+  "title": "The Nether",
+  "icon": "minecraft:soul_lantern",
+  "pages": [
+    {
+      "id": "nether_heat",
+      "title": "Heat in the Nether",
+      "icon": "minecraft:netherrack",
+      "phases": [],
+      "content": [
+        {
+          "table": [
+            [
+              "Biome",
+              "Heat"
+            ],
+            [
+              "Nether wastes",
+              "+41 °C"
+            ],
+            [
+              "Crimson forest",
+              "+39 °C"
+            ],
+            [
+              "Basalt deltas",
+              "+45 °C"
+            ],
+            [
+              "Warped forest, soul sand valley",
+              "+33…34 °C"
+            ]
+          ]
+        },
+        {
+          "text": "The dry air heats you more slowly than the summer sun. Iron armour makes it 3 °C worse, netherite does not. The heat of the Nether can be switched off in the [settings](settings)."
+        }
+      ]
+    },
+    {
+      "id": "nether_cooling",
+      "title": "Keeping cool",
+      "icon": "livingseasons:warped_juice",
+      "phases": [],
+      "content": [
+        {
+          "text": "**Soul fire is cold:** a soul campfire, lantern or torch nearby cools you, and a soul lantern in the hand helps a little on the way."
+        },
+        {
+          "text": "Take a [linen or ice undersuit](undersuits), a [flask](flask_and_fan), iced tea and icicles. A splash water bottle, standing in a water cauldron and Fire Resistance help too."
+        },
+        {
+          "heading": "Warped juice"
+        },
+        {
+          "recipe": [
+            "livingseasons:warped_juice"
+          ]
+        },
+        {
+          "heading": "Potion of Coolness"
+        },
+        {
+          "text": "Lasts 3 minutes, 8 with redstone."
+        },
+        {
+          "brewing": "livingseasons:coolness"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "summer_nights",
+  "order": 90,
+  "title": "Summer Nights",
+  "icon": "livingseasons:firefly_jar",
+  "pages": [
+    {
+      "id": "fireflies",
+      "title": "Fireflies",
+      "icon": "livingseasons:firefly_jar",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "On warm, still summer nights fireflies come out. There are six kinds, each at its own height:"
+        },
+        {
+          "table": [
+            [
+              "Kind",
+              "Where",
+              "Height"
+            ],
+            [
+              "Meadow",
+              "meadows, banks",
+              "0.4–1.8"
+            ],
+            [
+              "Dipper",
+              "meadows, banks",
+              "0.5–2.4"
+            ],
+            [
+              "Choir",
+              "swamps",
+              "0.6–3.2"
+            ],
+            [
+              "Canopy",
+              "among branches",
+              "2.5–7"
+            ],
+            [
+              "Blue ghost",
+              "under trees",
+              "0.15–0.7"
+            ],
+            [
+              "Glowworm",
+              "in the grass",
+              "ground"
+            ]
+          ]
+        },
+        {
+          "text": "Hold a glass bottle, aim at a firefly and press {key:key.use}: you get a jar with the same light. Jars come in four colours and do not melt snow."
+        },
+        {
+          "items": [
+            "livingseasons:firefly_jar",
+            "livingseasons:amber_firefly_jar",
+            "livingseasons:blue_firefly_jar",
+            "livingseasons:glowworm_jar"
+          ]
+        },
+        {
+          "image": "fireflies",
+          "caption": "Fireflies over the river."
+        }
+      ]
+    },
+    {
+      "id": "butterflies",
+      "title": "Butterflies and crickets",
+      "icon": "minecraft:poppy",
+      "phases": [
+        "spring",
+        "blossom",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "By day butterflies sit on flowers and flee when you run up. At night moths circle the lanterns. Crickets sing at night, faster when it is warm; the one beside you falls silent when you come close."
+        },
+        {
+          "image": "butterflies",
+          "caption": "Butterflies on flowers."
+        }
+      ]
+    }
+  ]
+}

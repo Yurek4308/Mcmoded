@@ -1021,5 +1021,4 @@ def draw():
 
 if __name__ == '__main__':
     draw(); missing = set(names('item') + names('mob_effect')) - DRAWN
-    if missing:
-        print(f'still rounded by hd_base only: {sorted(missing)}')
+    if missing: print('left to hd_base and the hd_part_ scripts:', *sorted(missing))

@@ -387,6 +387,9 @@ public final class Avalanche {
 			entity.setTicksFrozen(Math.min(entity.getTicksRequiredToFreeze(), entity.getTicksFrozen() + 30));
 			entity.push(flow.direction.getStepX() * 0.5, 0.2, flow.direction.getStepZ() * 0.5);
 			entity.hurtMarked = true;
+			if (entity instanceof ServerPlayer player) {
+				Feats.sweptAway(player);
+			}
 		}
 	}
 

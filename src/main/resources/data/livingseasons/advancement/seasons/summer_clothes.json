@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:straw_hat"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.summer_clothes.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.summer_clothes.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "summer_clothes": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "summer_clothes"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "summer_clothes"
+    ]
+  ],
+  "parent": "livingseasons:seasons/firefly"
+}

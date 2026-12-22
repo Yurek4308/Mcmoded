@@ -1,0 +1,41 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:sled"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.sled.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.sled.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sled": {
+      "trigger": "minecraft:started_riding",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "vehicle": {
+                "type": "livingseasons:sled"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "sled"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

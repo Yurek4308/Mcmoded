@@ -1,0 +1,43 @@
+{
+  "id": "wonders",
+  "order": 85,
+  "title": "Wonders of the World",
+  "icon": "minecraft:amethyst_shard",
+  "pages": [
+    {
+      "id": "nether_seasons",
+      "title": "Seasons of the Nether",
+      "icon": "minecraft:netherrack",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "end_storms",
+      "title": "Star storms of the End",
+      "icon": "minecraft:end_stone",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "eclipse",
+      "title": "Eclipse",
+      "icon": "minecraft:clock",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "meteorite",
+      "title": "Meteorites",
+      "icon": "minecraft:raw_iron",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "ball_lightning",
+      "title": "Ball lightning",
+      "icon": "minecraft:lightning_rod",
+      "phases": [],
+      "content": []
+    }
+  ]
+}

@@ -32,6 +32,7 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "forage");
 		toggle(Page.SEASONS, true, "kindsOfHoney");
 		toggle(Page.SEASONS, true, "morningMist");
+		toggle(Page.SEASONS, true, "giveGuide");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);
 		toggle(Page.SNOW, true, "freezeWater");

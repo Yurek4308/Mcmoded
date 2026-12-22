@@ -145,6 +145,9 @@ public final class SeasonConfig {
 	public boolean dripping = true;
 	/** A nap in a hammock by day moves time on to the late afternoon. */
 	public boolean hammockNaps = true;
+
+	/** Everybody gets the Book of Seasons the first time they come into the world. */
+	public boolean giveGuide = true;
 	/** Whether a severe tornado may tear thatch, fences, glass and the like out of buildings. */
 	public boolean tornadoBreaksBlocks = false;
 

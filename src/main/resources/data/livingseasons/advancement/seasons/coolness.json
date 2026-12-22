@@ -1,0 +1,38 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:potion"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.coolness.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.coolness.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:brewed_potion",
+      "conditions": {
+        "potion": "livingseasons:coolness"
+      }
+    },
+    "1": {
+      "trigger": "minecraft:brewed_potion",
+      "conditions": {
+        "potion": "livingseasons:long_coolness"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0",
+      "1"
+    ]
+  ],
+  "parent": "livingseasons:seasons/tea"
+}

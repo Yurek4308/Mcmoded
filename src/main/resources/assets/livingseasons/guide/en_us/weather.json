@@ -1,0 +1,205 @@
+{
+  "id": "weather",
+  "order": 30,
+  "title": "Weather",
+  "icon": "minecraft:water_bucket",
+  "pages": [
+    {
+      "id": "weather_kinds",
+      "title": "Kinds of weather",
+      "icon": "livingseasons:barometer",
+      "phases": [],
+      "content": [
+        {
+          "text": "Thirteen kinds, each light, moderate, severe or extreme. Every part of the year has its favourites."
+        },
+        {
+          "table": [
+            [
+              "Weather",
+              "When"
+            ],
+            [
+              "Clear, windy, fog",
+              "all year"
+            ],
+            [
+              "Drizzle, rain, downpour",
+              "warm months"
+            ],
+            [
+              "Thunderstorm, hail",
+              "spring and summer"
+            ],
+            [
+              "Heatwave",
+              "summer"
+            ],
+            [
+              "Snowfall, blizzard",
+              "winter only"
+            ],
+            [
+              "Tornado",
+              "never in winter"
+            ],
+            [
+              "Sandstorm",
+              "deserts, badlands"
+            ]
+          ]
+        },
+        {
+          "text": "Clouds gather before bad weather and part after it. Sometimes it rains in sunshine, sometimes a grey day stays dry."
+        }
+      ]
+    },
+    {
+      "id": "mud",
+      "title": "Mud",
+      "icon": "livingseasons:mud_ball",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "text": "After rain and thaw the ground turns to mud in places and slows you down. Sun and wind dry it."
+        },
+        {
+          "text": "Click a mud puddle with an empty hand to scoop up two **mud balls**. Throw them, or [draw](drawing) with them."
+        },
+        {
+          "items": [
+            "livingseasons:mud_ball"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hail",
+      "title": "Hail",
+      "icon": "minecraft:iron_helmet",
+      "phases": [
+        "blossom",
+        "early_summer"
+      ],
+      "content": [
+        {
+          "text": "Light hail only rattles. Severe hail hurts everybody under the open sky and beats down crops. A helmet takes most of it but wears out."
+        },
+        {
+          "text": "Hailstones stay on the ground, from a few balls to a white layer, and melt a few minutes after the storm."
+        },
+        {
+          "tip": "Hide under a roof or a tree until it is over."
+        },
+        {
+          "image": "hail",
+          "caption": "Hail lies like snow."
+        }
+      ]
+    },
+    {
+      "id": "wildfire",
+      "title": "Grass fires",
+      "icon": "minecraft:flint_and_steel",
+      "phases": [
+        "late_summer",
+        "indian_summer"
+      ],
+      "content": [
+        {
+          "text": "At the end of summer the grass dries and lightning can set it alight. The fire stops at water; houses and trees do not burn. Trees grow back fast on burnt ground."
+        },
+        {
+          "tip": "A strip of water or bare ground around a farm keeps the fire away."
+        }
+      ]
+    },
+    {
+      "id": "tornado",
+      "title": "Tornado",
+      "icon": "minecraft:phantom_membrane",
+      "phases": [
+        "early_summer",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "The rarest weather. It pulls you in, lifts and throws you, strips trees and tramples crops. Houses stay whole unless [tornadoBreaksBlocks](settings) is on."
+        },
+        {
+          "tip": "Run sideways from its path and hide under a roof."
+        },
+        {
+          "image": "tornado",
+          "caption": "A tornado in a storm."
+        }
+      ]
+    },
+    {
+      "id": "sandstorm",
+      "title": "Sandstorm",
+      "icon": "minecraft:sand",
+      "phases": [
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "Sweeps over deserts and badlands; a thunderstorm there raises sand too. You can hardly see, and windows get covered with yellow dust. Elsewhere it is just a strong wind."
+        },
+        {
+          "image": "sandstorm",
+          "caption": "Sand everywhere."
+        }
+      ]
+    },
+    {
+      "id": "flood",
+      "title": "Spring floods",
+      "icon": "minecraft:water_bucket",
+      "phases": [
+        "first_thaw",
+        "spring"
+      ],
+      "content": [
+        {
+          "text": "Meltwater makes rivers and mountain lakes overflow and flood low fields. The edge of the water is smooth, without a step. In summer it goes back."
+        },
+        {
+          "tip": "Build your farm a little higher than the river."
+        },
+        {
+          "image": "flood",
+          "caption": "A mountain lake overflows."
+        }
+      ]
+    },
+    {
+      "id": "sky",
+      "title": "Rainbow and aurora",
+      "icon": "minecraft:light_blue_dye",
+      "phases": [
+        "spring",
+        "early_summer",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "A rainbow often appears when rain ends in the daytime, even in rain with sunshine. The northern lights shine on clear frosty nights."
+        },
+        {
+          "image": "rainbow",
+          "caption": "After the rain."
+        },
+        {
+          "image": "aurora",
+          "caption": "A frosty night."
+        }
+      ]
+    }
+  ]
+}

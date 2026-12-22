@@ -1,0 +1,40 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:herb_tea"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.tea.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.tea.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tea": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "livingseasons:herb_tea",
+            "livingseasons:berry_tea",
+            "livingseasons:cold_herb_tea",
+            "livingseasons:cold_berry_tea",
+            "livingseasons:iced_tea",
+            "livingseasons:warped_juice"
+          ]
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "tea"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

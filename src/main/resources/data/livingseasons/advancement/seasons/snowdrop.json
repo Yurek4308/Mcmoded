@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:snowdrop"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.snowdrop.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.snowdrop.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "snowdrop": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:snowdrop"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "snowdrop"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

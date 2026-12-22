@@ -1,0 +1,43 @@
+{
+  "id": "wonders",
+  "order": 85,
+  "title": "Дива світу",
+  "icon": "minecraft:amethyst_shard",
+  "pages": [
+    {
+      "id": "nether_seasons",
+      "title": "Пори Незеру",
+      "icon": "minecraft:netherrack",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "end_storms",
+      "title": "Зоряні бурі Енду",
+      "icon": "minecraft:end_stone",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "eclipse",
+      "title": "Затемнення",
+      "icon": "minecraft:clock",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "meteorite",
+      "title": "Метеорити",
+      "icon": "minecraft:raw_iron",
+      "phases": [],
+      "content": []
+    },
+    {
+      "id": "ball_lightning",
+      "title": "Кульова блискавка",
+      "icon": "minecraft:lightning_rod",
+      "phases": [],
+      "content": []
+    }
+  ]
+}

@@ -162,6 +162,12 @@ public final class Body {
 		return of(player).water;
 	}
 
+	/** Whether the body has got used to the frost or to the heat as far as it can. */
+	public static boolean isHardened(ServerPlayer player) {
+		State state = of(player);
+		return state.hardyCold >= 1.0F || state.hardyHeat >= 1.0F;
+	}
+
 	/** For tests and commands: how hot and how thirsty somebody is from now on. */
 	public static void set(ServerPlayer player, float swelter, float water) {
 		State state = of(player);

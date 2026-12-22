@@ -1,0 +1,120 @@
+{
+  "id": "cold",
+  "order": 50,
+  "title": "Холод і теплий одяг",
+  "icon": "livingseasons:warm_hat",
+  "pages": [
+    {
+      "id": "freezing",
+      "title": "Мороз",
+      "icon": "minecraft:powder_snow_bucket",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Без теплого одягу ти не мерзнеш приблизно до **−7 °C**, у повному теплому одязі до **−31 °C**. Коли холодніше, поволі мерзнеш: спершу біля панелі предметів вогник, потім іній на екрані, а далі мороз ранить."
+        },
+        {
+          "text": "Зігрівають вогонь, дах від вітру, теплий одяг і [гарячий чай](hot_tea). Факел чи ліхтар у руці трішки гріє, відро лави більше. Мокрий одяг майже не гріє, тож висушися біля вогню."
+        },
+        {
+          "tip": "Шкіряна броня теж гріє: по 4 °C за кожну річ."
+        }
+      ]
+    },
+    {
+      "id": "warm_clothes",
+      "title": "Теплий одяг",
+      "icon": "livingseasons:warm_hat",
+      "phases": [
+        "first_frosts",
+        "early_winter"
+      ],
+      "content": [
+        {
+          "text": "Шапка, шарф, рукавиці й валянки носяться разом із бронею, на своїх місцях. Їх можна фарбувати, як шкіряну броню."
+        },
+        {
+          "table": [
+            [
+              "Одяг",
+              "Дає"
+            ],
+            [
+              "Тепла шапка",
+              "8 °C, найтепліша"
+            ],
+            [
+              "Шарф",
+              "6 °C, половина вітру"
+            ],
+            [
+              "Рукавиці",
+              "4 °C, спритні руки"
+            ],
+            [
+              "Валянки",
+              "6 °C, гладкі сліди"
+            ]
+          ]
+        },
+        {
+          "recipe": [
+            "livingseasons:warm_hat",
+            "livingseasons:scarf",
+            "livingseasons:mittens",
+            "livingseasons:felt_boots"
+          ]
+        },
+        {
+          "image": "dressed",
+          "caption": "До зими готовий."
+        }
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "title": "Вікно одягу",
+      "icon": "minecraft:chest",
+      "phases": [],
+      "content": [
+        {
+          "text": "Одягнути можна кнопкою {key:key.use} або у вікні **«Одяг»**: клавіша {key:key.livingseasons.wardrobe} або кнопка з шапкою в інвентарі. Броню знімати не треба."
+        },
+        {
+          "text": "Там же видно, до якого морозу й до якої спеки тобі добре, що ти відчуваєш зараз і наскільки ти [загартований](hardening)."
+        },
+        {
+          "image": "wardrobe",
+          "caption": "Вікно одягу."
+        }
+      ]
+    },
+    {
+      "id": "hot_tea",
+      "title": "Гарячий чай",
+      "icon": "livingseasons:herb_tea",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Пляшка води, цукор і 2 дрібні квітки або 2 солодкі ягоди дають холодний чай. Підігрій його на багатті, в коптильні чи печі. Гарячий чай зігріває одразу й ще довго: трав'яний 4 хвилини, ягідний 6."
+        },
+        {
+          "recipe": [
+            "livingseasons:cold_herb_tea",
+            "livingseasons:herb_tea_from_campfire_cooking",
+            "livingseasons:cold_berry_tea",
+            "livingseasons:berry_tea"
+          ]
+        }
+      ]
+    }
+  ]
+}

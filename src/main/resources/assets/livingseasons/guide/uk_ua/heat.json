@@ -1,0 +1,117 @@
+{
+  "id": "heat",
+  "order": 60,
+  "title": "Спека й спрага",
+  "icon": "livingseasons:straw_hat",
+  "pages": [
+    {
+      "id": "overheating",
+      "title": "Спека",
+      "icon": "minecraft:sunflower",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "Улітку тобі добре приблизно до **+35 °C**, у легкому одязі до **+42 °C**. Сонце додає близько 5 °C, а під дахом чи деревом прохолодніше."
+        },
+        {
+          "text": "Коли надто гаряче, біля панелі предметів з'являється сонечко, краї екрана червоніють, ноги важчають, а далі б'є сонячний удар. Вовна й броня роблять гірше."
+        },
+        {
+          "tip": "Рятують тінь, купання, холодні напої, [віяло](flask_and_fan), легкий одяг і ніч. Іти прохолодніше, ніж бігти."
+        },
+        {
+          "image": "heat",
+          "caption": "Краї екрана пашать."
+        }
+      ]
+    },
+    {
+      "id": "thirst",
+      "title": "Спрага",
+      "icon": "minecraft:potion",
+      "phases": [
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "У спеку над їжею з'являється десять крапель. Без води перегріваєшся швидше й ходиш повільніше, а коли крапель не лишилося, втрачаєш здоров'я (убити спрага може лише на високій складності)."
+        },
+        {
+          "text": "Пий із пляшки, казана або просто з річки, озера чи моря: порожня рука й {key:key.use}. Трохи помагають юшки, мед, кавун, ягоди, яблука й морква."
+        }
+      ]
+    },
+    {
+      "id": "light_clothes",
+      "title": "Легкий одяг",
+      "icon": "livingseasons:straw_hat",
+      "phases": [
+        "early_summer",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "Солом'яний бриль затримує три чверті сонця, вишиванка дає 4 °C, сандалі 2 °C. Носяться на місцях шапки, шарфа й валянок."
+        },
+        {
+          "recipe": [
+            "livingseasons:straw_hat",
+            "livingseasons:linen_shirt",
+            "livingseasons:sandals"
+          ]
+        },
+        {
+          "image": "light-clothes",
+          "caption": "Вбраний для літа."
+        }
+      ]
+    },
+    {
+      "id": "cold_drinks",
+      "title": "Холодні напої",
+      "icon": "livingseasons:iced_tea",
+      "phases": [
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "Холодний чай, який не підігрівали, тамує спрагу й освіжає на 3–4 хвилини. З льодом, сніжкою чи бурулькою виходить **чай із льодом**: найкращий, на 8 хвилин."
+        },
+        {
+          "recipe": [
+            "livingseasons:cold_berry_tea",
+            "livingseasons:iced_tea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flask_and_fan",
+      "title": "Фляга й віяло",
+      "icon": "livingseasons:flask",
+      "phases": [
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "**Фляга** вміщує 8 ковтків води. Наповни її біля річки або з казана. Присядь і натисни, щоб облитися."
+        },
+        {
+          "text": "Тримай {key:key.use} з **віялом**, щоб поволі охолонути."
+        },
+        {
+          "recipe": [
+            "livingseasons:flask",
+            "livingseasons:fan"
+          ]
+        }
+      ]
+    }
+  ]
+}

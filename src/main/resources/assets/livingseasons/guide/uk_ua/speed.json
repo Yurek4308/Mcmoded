@@ -1,0 +1,15 @@
+{
+  "id": "speed",
+  "order": 115,
+  "title": "Швидкість",
+  "icon": "minecraft:feather",
+  "pages": [
+    {
+      "id": "light_mode",
+      "title": "Легкий режим",
+      "icon": "minecraft:feather",
+      "phases": [],
+      "content": []
+    }
+  ]
+}
