@@ -86,7 +86,7 @@ final class NatureScenes {
 			set(stage, post[0], 1, post[1], Blocks.SPRUCE_FENCE.defaultBlockState());
 			set(stage, post[0], 2, post[1], Blocks.LANTERN.defaultBlockState());
 		}
-		set(stage, -8, 1, -5, Blocks.CAMPFIRE.defaultBlockState());
+		set(stage, 6, 1, -3, Blocks.CAMPFIRE.defaultBlockState());
 		set(stage, 10, 1, -20, Blocks.SOUL_LANTERN.defaultBlockState());
 		set(stage, -2, 3, -1, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.NORTH));
 		for (int x = -3; x <= 3; x += 3) {
