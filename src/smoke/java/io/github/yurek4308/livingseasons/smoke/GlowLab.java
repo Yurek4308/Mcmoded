@@ -41,7 +41,7 @@ final class GlowLab {
 			RenderStateShard.LIGHTNING_TRANSPARENCY, true);
 	private static final RenderType PARTICLE_BLENDED = textured("livingseasons_lab_particle_blended", DefaultVertexFormat.PARTICLE, PARTICLE_SHADER,
 			RenderStateShard.TRANSLUCENT_TRANSPARENCY, true);
-	private static final RenderType TEXTURED = textured("livingseasons_lab_textured", DefaultVertexFormat.POSITION_TEX_COLOR, RenderStateShard.POSITION_TEX_COLOR_SHADER,
+	private static final RenderType TEXTURED = textured("livingseasons_lab_textured", DefaultVertexFormat.POSITION_TEX_COLOR, new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader),
 			RenderStateShard.LIGHTNING_TRANSPARENCY, false);
 	private static final List<RenderType> WAYS = List.of(LIGHTNING, PLAIN, PARTICLE_ADDED, PARTICLE_BLENDED, RenderType.eyes(GLOW), RenderType.beaconBeam(GLOW, true),
 			RenderType.entityTranslucentEmissive(GLOW), TEXTURED);
