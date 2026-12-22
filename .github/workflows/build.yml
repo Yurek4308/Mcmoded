@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 95
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -52,7 +52,7 @@ jobs:
           { echo "photos=$photos"; echo "shaders=$shaders"; echo "scenes=$scenes"; } | tee -a "$GITHUB_OUTPUT"
       - name: Photograph every season in the game
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.choice.outputs.photos == 'true' }}
-        timeout-minutes: 45
+        timeout-minutes: 80
         env:
           SCENES: ${{ steps.choice.outputs.scenes }}
         run: |
@@ -81,7 +81,7 @@ jobs:
       - name: Photograph the seasons with a shader pack
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.choice.outputs.shaders == 'true' }}
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 45
         env:
           SCENES: ${{ steps.choice.outputs.scenes }}
         run: |
