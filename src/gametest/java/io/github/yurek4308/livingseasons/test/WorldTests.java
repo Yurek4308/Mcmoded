@@ -29,6 +29,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -72,10 +73,15 @@ final class WorldTests {
 			}
 		}
 		player.moveTo(land.getX() + 0.5, land.getY(), land.getZ() + 0.5);
+		// The test server keeps mobs from spawning, and the eclipse respects that rule.
+		GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+		boolean was = spawning.get();
+		spawning.set(true, level.getServer());
 		int summoned = 0;
 		for (int i = 0; i < 20 && summoned == 0; i++) {
 			summoned += Eclipse.summonMonsters(level);
 		}
+		spawning.set(was, level.getServer());
 		helper.assertTrue(summoned > 0 || level.getDifficulty() == Difficulty.PEACEFUL, "monsters should crawl out in the dark of an eclipse");
 		level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(64.0)).forEach(Entity::discard);
 		level.getServer().getPlayerList().remove(player);
