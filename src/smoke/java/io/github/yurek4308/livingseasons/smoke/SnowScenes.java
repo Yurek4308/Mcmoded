@@ -67,24 +67,44 @@ final class SnowScenes {
 						}
 					}
 				}),
-				// A boat, a minecart and a few things lying in the snow.
+				// A boat, two minecarts, one with a chest, and a few things lying in the snow, with snow along all their upper edges.
 				new Extra("56-snow-things", 60).at(0, 3, -25, 180.0F, 34.0F).withShaders().start(stage -> {
 					stage.command("tp @e[tag=snowy] 0 -200 0");
 					BlockPos boat = stage.at(-3, 2, -29);
-					BlockPos cart = stage.at(2, 2, -29);
 					stage.command("summon minecraft:oak_boat %d %d %d {Tags:[\"snowy\"],Rotation:[30f,0f]}".formatted(boat.getX(), boat.getY(), boat.getZ()));
-					stage.level().setBlockAndUpdate(cart, Blocks.RAIL.defaultBlockState());
-					stage.command("summon minecraft:minecart %d %d %d {Tags:[\"snowy\"]}".formatted(cart.getX(), cart.getY(), cart.getZ()));
-					for (int i = 0; i < 3; i++) {
-						BlockPos item = stage.at(-1 + i, 2, -26);
-						stage.command("summon minecraft:item %d %d %d {Item:{id:\"minecraft:%s\",count:1},PickupDelay:32767,Age:-32768}"
-								.formatted(item.getX(), item.getY(), item.getZ(), new String[] {"apple", "iron_sword", "oak_log"}[i]));
+					for (int i = 0; i < 2; i++) {
+						BlockPos cart = stage.at(2 + i * 2, 2, -29);
+						stage.level().setBlockAndUpdate(cart, Blocks.RAIL.defaultBlockState());
+						stage.command("summon minecraft:%s %d %d %d {Tags:[\"snowy\"]}".formatted(i == 0 ? "minecart" : "chest_minecart", cart.getX(), cart.getY(), cart.getZ()));
+					}
+					String[] things = {"apple", "iron_sword", "oak_log", "bone", "bread", "lantern"};
+					for (int i = 0; i < things.length; i++) {
+						BlockPos item = stage.at(-2 + i, 2, -26);
+						stage.command("summon minecraft:item %d %d %d {Tags:[\"snowy\"],Item:{id:\"minecraft:%s\",count:1},PickupDelay:32767,Age:-32768}"
+								.formatted(item.getX(), item.getY(), item.getZ(), things[i]));
 					}
 				}).everyTick((client, step) -> {
 					for (Entity entity : client.level.entitiesForRendering()) {
 						SnowCover.bury(entity, 1.0F);
 					}
-				}));
+				}),
+				// The same, up close, half as much snow: only the rims and edges are white yet.
+				new Extra("56-snow-things-close", 40).at(0, 3, -24, 180.0F, 50.0F).withShaders().everyTick((client, step) -> {
+					for (Entity entity : client.level.entitiesForRendering()) {
+						SnowCover.bury(entity, 0.45F);
+					}
+				}),
+				new Extra("56-snow-things-close-full", 40).at(0, 3, -24, 180.0F, 50.0F).everyTick((client, step) -> {
+					for (Entity entity : client.level.entitiesForRendering()) {
+						SnowCover.bury(entity, 1.0F);
+					}
+				}),
+				// Breath on a cold morning, out of every mouth the way the head is turned.
+				new Extra("56-breath", 50).at(0, 3, -24, 180.0F, 18.0F).withShaders().start(stage -> {
+					stage.command("tp @e[tag=snowy] 0 -200 0");
+					stage.command("time set 23500");
+					line(stage, HERD, -29, 330);
+				}).everyTick((client, step) -> cover(client, 0.3F)));
 	}
 
 	private static void line(Stage stage, String[] kinds, int z, int turn) {

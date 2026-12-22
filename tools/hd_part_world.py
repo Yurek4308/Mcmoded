@@ -1191,6 +1191,15 @@ def water_drop(s, name):
     return p
 
 
+@drawn(*[f'particle/breath_{i}' for i in range(part_nature.BREATHS)], soft=True)
+def breath(s, name):
+    """The same puffs as part_nature draws, only finer."""
+    p = Pic(s, 32, 32)
+    p.c[:] = 255
+    p.a = np.clip(part_nature.breath_alpha(32 * s, int(name[-1])) * 255, 0, 255)
+    return p
+
+
 @drawn('particle/mist_0', 'particle/mist_1', 'particle/mist_2', soft=True)
 def mist(s, name):
     """The same soft clouds as part_nature.mist draws, with a finer layer of wisps; no edge anywhere."""

@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -83,20 +84,33 @@ final class Breath {
 		if (time % 30L == 0L || !AIR.containsKey(entity.getId())) {
 			AIR.put(entity.getId(), Climate.temperature(level, BlockPos.containing(entity.getEyePosition())));
 		}
-		if (AIR.get(entity.getId()) > COLD) {
+		float air = AIR.get(entity.getId());
+		if (air > COLD) {
 			return;
 		}
-		// Faster after running. One breath is a few puffs in a row.
-		int rhythm = entity.isSprinting() ? 26 : 64;
-		if (time % rhythm > 6L || time % 2L != 0L) {
+		// The colder, the thicker the cloud.
+		float cold = Mth.clamp((COLD - air) / 18.0F, 0.15F, 1.0F);
+		// Faster after running, and not all at the same beat. One breath is a few puffs in a row.
+		int rhythm = (entity.isSprinting() ? 22 : 54) + (entity.getId() & 7);
+		long phase = time % rhythm;
+		if (phase > 8L || phase % 2L != 0L) {
 			return;
 		}
-		Vec3 look = entity.getViewVector(1.0F);
+		// Out of the mouth, the way the head is turned, not the body.
+		Vec3 look = Vec3.directionFromRotation(entity.getXRot(), entity.getYHeadRot());
 		boolean own = entity == client.player && client.options.getCameraType().isFirstPerson();
 		float size = entity.getBbWidth();
-		Vec3 mouth = entity.getEyePosition().add(look.scale(own ? 0.5 : 0.25 + size * 0.45)).add(0.0, own ? -0.22 : -0.12, 0.0);
-		level.addParticle(SeasonBlocks.BREATH_PARTICLE, mouth.x + (random.nextDouble() - 0.5) * 0.04, mouth.y, mouth.z + (random.nextDouble() - 0.5) * 0.04,
-				look.x * 0.045 + entity.getDeltaMovement().x, look.y * 0.045 + 0.006, look.z * 0.045 + entity.getDeltaMovement().z);
+		Vec3 mouth = own ? entity.getEyePosition().add(look.scale(0.55)).add(0.0, -0.26, 0.0)
+				: entity.getEyePosition().add(look.scale(0.2 + size * 0.5)).add(0.0, -0.1 - 0.08 * size, 0.0);
+		// Big animals breathe out more, and the last puffs of a breath are weaker.
+		int puffs = Math.max(1, Math.round(cold * (1.0F + size) * (phase < 6L ? 1.0F : 0.5F)));
+		Vec3 moving = entity.getDeltaMovement();
+		for (int i = 0; i < puffs; i++) {
+			double speed = 0.04 + 0.025 * random.nextDouble();
+			level.addParticle(SeasonBlocks.BREATH_PARTICLE, mouth.x + (random.nextDouble() - 0.5) * 0.05 * size, mouth.y + (random.nextDouble() - 0.5) * 0.03,
+					mouth.z + (random.nextDouble() - 0.5) * 0.05 * size, look.x * speed + random.nextGaussian() * 0.006 + moving.x,
+					look.y * speed + 0.006 + random.nextGaussian() * 0.004, look.z * speed + random.nextGaussian() * 0.006 + moving.z);
+		}
 	}
 
 	private static void search(ClientLevel level, BlockPos eye) {

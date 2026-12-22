@@ -18,7 +18,7 @@ final class FloatingParticle extends TextureSheetParticle {
 		FLUFF(0.05F, 0.05F, 260, -0.006F, 0.5F, 0.85F),
 		GOSSAMER(0.12F, 0.08F, 420, -0.002F, 0.4F, 0.45F),
 		PETAL(0.06F, 0.04F, 200, -0.028F, 0.8F, 1.0F),
-		BREATH(0.05F, 0.02F, 24, 0.004F, 0.15F, 0.30F),
+		BREATH(0.055F, 0.03F, 34, 0.004F, 0.15F, 0.44F),
 		SAND(0.04F, 0.05F, 40, -0.02F, 1.0F, 0.9F);
 
 		final float size;
@@ -55,11 +55,17 @@ final class FloatingParticle extends TextureSheetParticle {
 		quadSize = fullSize;
 		lifetime = Math.round(kind.life * (0.7F + 0.6F * random.nextFloat()));
 		sway = random.nextFloat() * Mth.TWO_PI;
-		spin = kind == Kind.PETAL ? (random.nextFloat() - 0.5F) * 0.15F : kind == Kind.GOSSAMER ? (random.nextFloat() - 0.5F) * 0.01F : 0.0F;
-		roll = kind == Kind.BREATH ? 0.0F : random.nextFloat() * Mth.TWO_PI;
+		spin = kind == Kind.PETAL ? (random.nextFloat() - 0.5F) * 0.15F : kind == Kind.GOSSAMER ? (random.nextFloat() - 0.5F) * 0.01F
+				: kind == Kind.BREATH ? (random.nextFloat() - 0.5F) * 0.04F : 0.0F;
+		roll = random.nextFloat() * Mth.TWO_PI;
 		oRoll = roll;
 		hasPhysics = kind != Kind.BREATH;
-		alpha = kind == Kind.BREATH ? kind.alpha : 0.0F;
+		alpha = 0.0F;
+		if (kind == Kind.BREATH) {
+			// A little grey and blue, as damp air is, so that it shows against snow and not only against the sky.
+			float tone = 0.84F + random.nextFloat() * 0.06F;
+			setColor(tone, tone + 0.015F, Math.min(1.0F, tone + 0.05F));
+		}
 		setSize(0.06F, 0.06F);
 		if (kind == Kind.BREATH) {
 			setSpriteFromAge(sprites);
@@ -85,11 +91,16 @@ final class FloatingParticle extends TextureSheetParticle {
 		float lived = age / (float) lifetime;
 		if (kind == Kind.BREATH) {
 			setSpriteFromAge(sprites);
-			quadSize = fullSize * (1.0F + 3.2F * lived);
-			alpha = kind.alpha * (1.0F - lived);
-			xd *= 0.88;
+			// A puff swells and thins out, with a soft start so that it does not pop up.
+			quadSize = fullSize * (1.0F + 4.2F * lived);
+			alpha = kind.alpha * Math.min(1.0F, age / 3.0F) * (1.0F - lived) * (1.0F - lived * 0.3F);
+			// Slows down in the still air, then drifts off with the wind and rises a little, turning slowly.
+			Direction wind = SeasonClock.wind();
+			double blow = kind.wind * (0.008 + SeasonClock.windStrength() * 0.2) * lived;
+			xd = xd * 0.88 + wind.getStepX() * blow * 0.12;
 			yd = yd * 0.88 + kind.rise * 0.3;
-			zd *= 0.88;
+			zd = zd * 0.88 + wind.getStepZ() * blow * 0.12;
+			roll += spin;
 		} else {
 			alpha = kind.alpha * Math.min(1.0F, Math.min(age / 12.0F, (lifetime - age) / 20.0F));
 			if (onGround) {

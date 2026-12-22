@@ -59,6 +59,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -147,6 +148,11 @@ public final class SnowCover {
 	}
 
 	private static final Map<Integer, Coat> COATS = new HashMap<>();
+	private static final Map<RenderType, Boolean> GLINTS = new IdentityHashMap<>();
+	/** Takes what is drawn into it and draws nothing. */
+	private static final VertexConsumer NOWHERE = new Nowhere();
+	@Nullable
+	private static ItemEntity drawnItem;
 	/** Two crouches at most this many ticks apart shake the snow off. */
 	private static final long CROUCH_TICKS = 8L;
 	private static boolean crouched;
@@ -460,16 +466,66 @@ public final class SnowCover {
 		return entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < reach * reach;
 	}
 
-	/** Snow in a boat or a minecart, drawn on the boat or the cart itself. */
+	/** Snow in a boat or a minecart, drawn on the boat or the cart itself, and on what it carries. */
 	public static void vehicle(Entity entity, PoseStack poses, MultiBufferSource buffers, int light, Consumer<VertexConsumer> drawing) {
 		Coat coat = COATS.get(entity.getId());
 		if (coat == null || coat.amount <= 0.005F || entity.isInvisible()) {
 			return;
 		}
+		thing(coat, entity, 0.15F, 1.0F, poses, buffers, light, drawing);
+	}
+
+	/**
+	 * Snow on something that lies on the ground, while the game draws it.
+	 *
+	 * @param size how much smaller than a block the game draws it there, so that the snow on it is measured in its own dots
+	 */
+	public static void item(PoseStack poses, MultiBufferSource buffers, int light, float size, Consumer<VertexConsumer> drawing) {
+		ItemEntity item = drawnItem;
+		if (item == null) {
+			return;
+		}
+		Coat coat = COATS.get(item.getId());
+		if (coat == null || coat.amount <= 0.005F || item.isInvisible()) {
+			return;
+		}
+		// Nothing on the sides: a flat thing is drawn as a picture with clear places around it, where no snow can stick.
+		thing(coat, item, 0.0F, size, poses, buffers, light, drawing);
+	}
+
+	/** Which thing on the ground is being drawn now, so that the snow on it can be drawn too. */
+	public static void itemStarts(ItemEntity item) {
+		drawnItem = item;
+	}
+
+	public static void itemEnds() {
+		drawnItem = null;
+	}
+
+	/**
+	 * Something that is not alive: a powder at first, then a crust, with ridges of snow along all its edges and rims that face up,
+	 * the way snow follows the outline of what it falls on. Upright sides catch a little near their upper edges.
+	 */
+	private static void thing(Coat coat, Entity entity, float sides, float size, PoseStack poses, MultiBufferSource buffers, int light,
+			Consumer<VertexConsumer> drawing) {
 		HEAP.bare(coat.bare, coat.spots);
+		HEAP.ridges(true);
+		// What a cart carries is drawn smaller than a block, and so is everything on the ground.
+		float drawn = (float) Math.cbrt(Math.abs(poses.last().pose().determinant3x3()));
+		HEAP.unit(Mth.clamp(drawn * size, 0.1F, 2.0F));
 		float amount = THINGS_START + coat.amount * (1.0F - THINGS_START);
-		cover(poses, buffers, light, amount, 0.0F, 0.0F, 0.0F, near(entity) ? 3.0F : NO_HEAPS, entity.getId(), drawing);
+		cover(poses, buffers, light, amount, sides, 0.0F, 0.0F, near(entity) ? 3.0F : NO_HEAPS, entity.getId(), drawing);
+		HEAP.unit(1.0F);
+		HEAP.ridges(false);
 		HEAP.bare(null, 0);
+	}
+
+	/**
+	 * Buffers that all lead to the snow, for drawing something once more in it, without its shine: that is drawn a second time on top of it
+	 * and would make the snow twice as thick.
+	 */
+	public static MultiBufferSource only(VertexConsumer snow) {
+		return type -> GLINTS.computeIfAbsent(type, kind -> kind.toString().contains("glint")) ? NOWHERE : snow;
 	}
 
 	/**
@@ -711,6 +767,38 @@ public final class SnowCover {
 		@Override
 		public VertexConsumer setNormal(float x, float y, float z) {
 			target.setNormal(x, y, z);
+			return this;
+		}
+	}
+
+	private static final class Nowhere implements VertexConsumer {
+		@Override
+		public VertexConsumer addVertex(float x, float y, float z) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv(float u, float v) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv1(int u, int v) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv2(int u, int v) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setNormal(float x, float y, float z) {
 			return this;
 		}
 	}

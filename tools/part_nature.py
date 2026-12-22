@@ -8,6 +8,7 @@ def build(k):
     berries(k)
     forest_food(k)
     mist(k)
+    breath(k)
     honey(k)
 
 def more(k,path,values):
@@ -288,6 +289,34 @@ def forest_food(k):
     k.both("livingseasons.death_cap.eaten","That was a death cap! Milk helps. Next time look at the stem","Це була бліда поганка! Допоможе молоко. Наступного разу глянь на ніжку")
     k.both("tag.item.livingseasons.forest_mushrooms","Forest Mushrooms","Лісові гриби"); k.both("tag.item.livingseasons.berries","Berries","Ягоди")
     setting(k,"forage","Mushrooms and Berries","Гриби та ягоди","After rain they come up in the woods, each kind in places of its own.","Після дощу з'являються в лісі, кожні у своєму місці.")
+
+# ---------------------------------------------------------------- breath
+BREATHS=6
+
+def breath_alpha(size,i):
+    """A puff of breath, from a dense little cloud just out of the mouth to thin wisps that are nearly gone. Drawn the same at any size."""
+    import numpy as np
+    t=i/(BREATHS-1); r=np.random.default_rng(70+i)
+    y,x=(np.mgrid[0:size,0:size]+.5)/size*2-1
+    def field(cells,seed):
+        grid=np.random.default_rng(seed).random((cells+2,cells+2)); fx=(x+1)/2*cells; fy=(y+1)/2*cells
+        a,b=fx.astype(int),fy.astype(int); u,v=fx-a,fy-b; u=u*u*(3-2*u); v=v*v*(3-2*v)
+        return (grid[b,a]*(1-u)+grid[b,a+1]*u)*(1-v)+(grid[b+1,a]*(1-u)+grid[b+1,a+1]*u)*v
+    # Bent by the air it meets, more as it spreads.
+    wx=x+(field(3,170+i)-.5)*(.25+.5*t); wy=y+(field(3,270+i)-.5)*(.25+.5*t)
+    lumps=field(4,370+i)*.55+field(7,470+i)*.3+field(13,570+i)*.15
+    reach=.62+.3*t
+    shape=np.clip(1-(wx**2+(wy*1.15)**2)/reach**2,0,1)
+    # Dense in the middle at first; later only wisps, with holes between them.
+    body=shape**(1.1+.6*t)*(1.15-.55*t)*(.45+.9*lumps)-.42*t*(1-lumps)
+    return np.clip(body,0,1)*(1-.35*t)
+
+def breath(k):
+    import numpy as np
+    for i in range(BREATHS):
+        out=np.zeros((32,32,4),np.uint8); out[...,:3]=255; out[...,3]=np.clip(breath_alpha(32,i)*255,0,255)
+        Image.fromarray(out,'RGBA').save(k.TX+f'particle/breath_{i}.png')
+    k.w(k.A+'particles/breath.json',{"textures":[f"livingseasons:breath_{i}" for i in range(BREATHS)]})
 
 # ---------------------------------------------------------------- morning mist
 def mist(k):

@@ -174,7 +174,6 @@ w(A+'blockstates/snowdrop.json',{"variants":{"":{"model":B+"snowdrop"}}})
 w(D+'loot_table/blocks/snowdrop.json',one("livingseasons:snowdrop"))
 w(T+'small_flowers.json',tag(["livingseasons:snowdrop"])); w('data/minecraft/tags/item/small_flowers.json',tag(["livingseasons:snowdrop"]))
 for name,count in(("fluff",3),("gossamer",3),("petal",3),("sand",2)): w(A+f'particles/{name}.json',{"textures":[f"livingseasons:{name}_{i}" for i in range(count)]})
-w(A+'particles/breath.json',{"textures":[f"minecraft:generic_{i}" for i in range(7,-1,-1)]})
 def recipe(name,pattern,key,hint):
     w(D+f'recipe/{name}.json',{"type":"minecraft:crafting_shaped","category":"equipment","pattern":pattern,"key":{k:({"tag":v[1:]} if v[0]=='#' else {"item":v}) for k,v in key.items()},"result":{"id":"livingseasons:"+name,"count":1}})
     w(D+f'advancement/recipes/tools/{name}.json',{"parent":"minecraft:recipes/root","criteria":{"has_ingredient":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":hint}]}},

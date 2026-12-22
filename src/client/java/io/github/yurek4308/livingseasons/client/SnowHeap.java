@@ -31,6 +31,8 @@ final class SnowHeap {
 	private static final float WHOLE = 0.75F;
 
 	private float[] faces = new float[FACE * 16];
+	/** How large a dot of the thing being covered is, in blocks: smaller on what the game draws smaller, such as things on the ground. */
+	private float dot = DOT;
 	private int count;
 	/** How high the snow lies above each corner of the grid, in dots; below zero where there is none. */
 	private final float[][] above = new float[MOST + 1][MOST + 1];
@@ -50,6 +52,7 @@ final class SnowHeap {
 	private float lift;
 	/** Where the grid begins, before the face where it reaches past its edges, in blocks, and how wide its cells are, in dots. */
 	private float ox;
+	private float oz;
 	private float stepU;
 	private float stepV;
 	/**
@@ -64,6 +67,8 @@ final class SnowHeap {
 	/** Some keep snow only along the back, as the warmth of the flanks melts it there. */
 	private float spine;
 	private float clumpy;
+	/** Whether faces too narrow for a heap get a ridge of snow along them instead, as the rim of a boat or the top edge of a thing does. */
+	private boolean ridges;
 	/** Places brushed or shaken bare, as SnowCover keeps them, and how many. */
 	private float[] bare = new float[0];
 	private int bareCount;
@@ -78,6 +83,15 @@ final class SnowHeap {
 
 	void clear() {
 		count = 0;
+	}
+
+	void ridges(boolean on) {
+		ridges = on;
+	}
+
+	/** Measures the snow in dots of the thing itself, as large as given in blocks, so that it fits a thing that is drawn smaller. */
+	void unit(float scale) {
+		dot = DOT * scale;
 	}
 
 	/** The bare places of the coat that is built next. */
@@ -164,7 +178,7 @@ final class SnowHeap {
 			float narrow = Math.min(wide, deep);
 			// Snow slides off where it is steep.
 			float flat = Mth.clamp((ny * upwards - 0.78F) / 0.15F, 0.0F, 1.0F);
-			if (narrow < smallest * DOT || flat <= 0.0F) {
+			if (flat <= 0.0F || narrow < smallest * dot && (!ridges || narrow < 0.25F * dot)) {
 				continue;
 			}
 			ux /= wide;
@@ -174,8 +188,12 @@ final class SnowHeap {
 			vy /= deep;
 			vz /= deep;
 			// Wool is much thinner on a head than on a back.
-			float most = narrow < HEAD * DOT ? Math.min(lift, 0.6F) : lift;
-			heap(wide, deep, narrow, amount * flat, Math.min(grow, lift > 0.0F ? most + 0.15F : grow) * DOT, most * DOT, seed * 31 + face * 7);
+			float most = narrow < HEAD * dot ? Math.min(lift, 0.6F) : lift;
+			if (narrow < smallest * dot) {
+				ridge(wide, deep, amount * flat, most * dot, seed * 31 + face * 7);
+			} else {
+				heap(wide, deep, narrow, amount * flat, Math.min(grow, lift > 0.0F ? most + 0.15F : grow) * dot, most * dot, seed * 31 + face * 7);
+			}
 		}
 	}
 
@@ -185,18 +203,19 @@ final class SnowHeap {
 			return;
 		}
 		// On wool and on armour the snow lies above the body and reaches past its edges, as far as what is worn does.
-		boolean worn = grow >= 0.95F * DOT;
+		boolean worn = grow >= 0.95F * dot;
 		float over = raised > 0.0F || worn ? grow : 0.0F;
-		lift = worn && raised <= 0.0F ? 1.05F * DOT : raised;
+		lift = worn && raised <= 0.0F ? 1.05F * dot : raised;
 		ox = -over;
-		float w = (wide + over * 2.0F) / DOT;
-		float d = (deep + over * 2.0F) / DOT;
+		oz = -over;
+		float w = (wide + over * 2.0F) / dot;
+		float d = (deep + over * 2.0F) / dot;
 		int columns = Mth.clamp(Math.round(w / CELL), 3, MOST);
 		int rows = Mth.clamp(Math.round(d / CELL), 3, MOST);
 		stepU = w / columns;
 		stepV = d / rows;
 		// Heads and shoulders hold less than a back.
-		float holds = narrow < HEAD * DOT ? 0.75F : 1.0F;
+		float holds = narrow < HEAD * dot ? 0.75F : 1.0F;
 		boolean longways = w >= d;
 		for (int i = 0; i <= columns; i++) {
 			for (int j = 0; j <= rows; j++) {
@@ -220,6 +239,64 @@ final class SnowHeap {
 			}
 		}
 		clumps(columns, rows, w, d, blanket, holds, longways, seed);
+		for (int i = 0; i < columns; i++) {
+			for (int j = 0; j < rows; j++) {
+				if (Math.max(Math.max(above[i][j], above[i + 1][j]), Math.max(above[i + 1][j + 1], above[i][j + 1])) <= 0.0F) {
+					continue;
+				}
+				point(i, j, columns, rows);
+				point(i, j + 1, columns, rows);
+				point(i + 1, j + 1, columns, rows);
+				point(i + 1, j, columns, rows);
+			}
+		}
+	}
+
+	/**
+	 * A ridge of snow along a narrow face, as on the rim of a boat or the top edge of a sword: rounded, a little wider than the edge,
+	 * so that it hangs over it on both sides, uneven along it, round at its ends, and broken where little has fallen yet.
+	 */
+	private void ridge(float wide, float deep, float amount, float raised, int seed) {
+		float blanket = Mth.clamp((amount - BLANKET - early) / (WHOLE - BLANKET), 0.0F, 1.0F);
+		if (blanket <= 0.0F) {
+			return;
+		}
+		lift = raised;
+		boolean longways = wide >= deep;
+		float edge = Math.min(wide, deep);
+		// It hangs over each side a little, more as more falls, and reaches past both ends just as far,
+		// so that the snow on the steps of a slanting edge runs into one band.
+		float over = Math.min(0.5F * dot, edge * (0.12F + 0.18F * blanket));
+		ox = -over;
+		oz = -over;
+		float w = (wide + over * 2.0F) / dot;
+		float d = (deep + over * 2.0F) / dot;
+		float length = longways ? w : d;
+		float across = longways ? d : w;
+		int cells = Mth.clamp(Math.round(length / CELL), 2, MOST);
+		int columns = longways ? cells : 4;
+		int rows = longways ? 4 : cells;
+		stepU = w / columns;
+		stepV = d / rows;
+		float spread = Math.min(1.0F, blanket / CRUST_FIRST);
+		// A narrow edge holds a lower ridge than a broad one, and never one higher than about half as wide.
+		float top = Math.min((0.3F + 0.55F * blanket) * Math.min(1.0F, across * 0.7F + 0.35F) * thickness, across * 0.55F);
+		// How far from an end it is rounded off: half of how wide it is, or less on a short edge.
+		float rounding = Math.min(across * 0.5F, length * 0.5F);
+		for (int i = 0; i <= columns; i++) {
+			for (int j = 0; j <= rows; j++) {
+				float a = longways ? i * stepU : j * stepV;
+				float b = (longways ? j * stepV : i * stepU) / across;
+				float there = Mth.clamp((smooth(seed, a / 2.5F, 0.5F) * 0.7F + smooth(seed + 9, a / 1.1F, 3.5F) * 0.3F - 1.0F + 0.95F * spread) / 0.1F, 0.0F, 1.0F);
+				there *= 1.0F - cleared(longways ? a / length : b, longways ? b : a / length);
+				// Round across, and round at both ends, like a roll of snow; just below the edge where it hangs over.
+				float side = 1.0F - (2.0F * b - 1.0F) * (2.0F * b - 1.0F);
+				float end = 1.0F - Mth.clamp(Math.min(a, length - a) / rounding, 0.0F, 1.0F);
+				float round = side * (1.0F - end * end);
+				float h = top * (float) Math.pow(round, 0.6F) * (0.8F + 0.4F * smooth(seed + 1, a / 0.9F, 7.5F)) - 0.12F;
+				above[i][j] = Mth.lerp(there, -0.3F, h);
+			}
+		}
 		for (int i = 0; i < columns; i++) {
 			for (int j = 0; j < rows; j++) {
 				if (Math.max(Math.max(above[i][j], above[i + 1][j]), Math.max(above[i + 1][j + 1], above[i][j + 1])) <= 0.0F) {
@@ -285,9 +362,9 @@ final class SnowHeap {
 		float sy = ny - du * uy - dv * vy;
 		float sz = nz - du * uz - dv * vz;
 		float length = Mth.sqrt(sx * sx + sy * sy + sz * sz);
-		float u = ox + i * stepU * DOT;
-		float v = ox + j * stepV * DOT;
-		at(u, v, lift + above[i][j] * DOT, u, v, sx / length, sy / length, sz / length);
+		float u = ox + i * stepU * dot;
+		float v = oz + j * stepV * dot;
+		at(u, v, lift + above[i][j] * dot, u, v, sx / length, sy / length, sz / length);
 	}
 
 	/** Noise from 0 to 1 that changes smoothly between whole numbers. */
