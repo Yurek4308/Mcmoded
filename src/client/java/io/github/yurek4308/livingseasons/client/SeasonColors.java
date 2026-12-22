@@ -4,6 +4,7 @@ import io.github.yurek4308.livingseasons.BareBranchesBlock;
 import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.LeafKind;
 import io.github.yurek4308.livingseasons.Noise;
+import io.github.yurek4308.livingseasons.Orchard;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SnowyPlantBlock;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
@@ -46,6 +47,8 @@ final class SeasonColors {
 	private static final int WHITE = 0xFFFFFF;
 	private static final int HOAR = 0xE4F0F6;
 	private static final int FRESH = 0x86C24A;
+	private static final int BLOSSOM_WHITE = 0xFFF6F2;
+	private static final int BLOSSOM_PINK = 0xFFD2DE;
 
 	/** Grass through the year: position, colour, and how strongly it replaces the biome colour. */
 	private static final float[] GRASS_YEAR = {0.0F, 0.35F, 1.3F, 1.8F, 2.2F, 2.7F, 3.2F, 4.0F};
@@ -80,11 +83,15 @@ final class SeasonColors {
 				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN, Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.SUGAR_CANE);
 		for (Block leaves : new Block[] {Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.ACACIA_LEAVES, Blocks.VINE}) {
 			LeafKind kind = leaves == Blocks.VINE ? LeafKind.ORANGE : LeafKind.of(leaves);
+			boolean apples = leaves == Blocks.OAK_LEAVES;
 			ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> view == null || pos == null ? FoliageColor.getDefaultColor()
-					: leaves(pos, BiomeColors.getAverageFoliageColor(view, pos), kind), leaves);
+					: blossoming(pos, leaves(pos, BiomeColors.getAverageFoliageColor(view, pos), kind), apples), leaves);
 		}
 		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> view == null || pos == null ? FoliageColor.getBirchColor()
 				: leaves(pos, FoliageColor.getBirchColor(), LeafKind.YELLOW), Blocks.BIRCH_LEAVES);
+		// Needles never turn, but the hoarfrost whitens them too.
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> view == null || pos == null ? FoliageColor.getEvergreenColor()
+				: rime(pos, FoliageColor.getEvergreenColor(), 0.7F), Blocks.SPRUCE_LEAVES);
 		// A plant in snow keeps the colour it has without snow.
 		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> Minecraft.getInstance().getBlockColors()
 				.getColor(((SnowyPlantBlock) state.getBlock()).plantIn(state), view, pos, tint),
@@ -163,6 +170,31 @@ final class SeasonColors {
 	}
 
 	private static int leaves(BlockPos pos, int summer, LeafKind kind, boolean painted) {
+		return rime(pos, turned(pos, summer, kind, painted), 0.6F);
+	}
+
+	/** Apple trees blossom in late spring: white and pale pink flowers all over the crown, thickest towards its edge. */
+	private static int blossoming(BlockPos pos, int color, boolean apples) {
+		if (!apples || shownYear < 0.5F || shownYear > 1.15F || !Orchard.isAppleTree(pos) || !hasSeasons(pos)) {
+			return color;
+		}
+		ClientLevel level = Minecraft.getInstance().level;
+		float bloom = level == null ? 0.0F : Orchard.blossom(level.getBiome(pos).value(), shownYear);
+		float flowers = Mth.clamp((Noise.at(pos.getX(), pos.getY(), pos.getZ()) - 0.25F) * 1.6F, 0.0F, 1.0F);
+		return mix(color, Noise.at(pos.getX(), pos.getY() + 7, pos.getZ()) > 0.5F ? BLOSSOM_PINK : BLOSSOM_WHITE, 0.75F * bloom * flowers);
+	}
+
+	/** Hoarfrost on a crown: whiter at the top and in patches, never as white as on the grass. */
+	private static int rime(BlockPos pos, int color, float most) {
+		float hoar = shownHoar;
+		if (hoar <= 0.0F || !hasSeasons(pos)) {
+			return color;
+		}
+		float patch = Mth.clamp(0.35F + 0.8F * Noise.smooth(pos.getX() + pos.getY() * 3, pos.getZ(), 5, 33), 0.0F, 1.0F);
+		return mix(color, HOAR, most * hoar * patch);
+	}
+
+	private static int turned(BlockPos pos, int summer, LeafKind kind, boolean painted) {
 		float year = shownYear;
 		if (year < 0.0F || !hasSeasons(pos)) {
 			return summer;

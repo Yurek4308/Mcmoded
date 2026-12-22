@@ -69,6 +69,15 @@ loom {
 }
 
 repositories {
+	// REI and what it is built on, only to build against; nothing of it goes into the mod.
+	maven {
+		name = 'Shedaniel'
+		url = 'https://maven.shedaniel.me/'
+	}
+	maven {
+		name = 'Architectury'
+		url = 'https://maven.architectury.dev/'
+	}
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -94,6 +103,12 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	// For the settings button in its list. The mod works without it.
 	modClientCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	// What looks at blocks and recipes in other mods: the plugins for them are only loaded when those mods are there.
+	modClientCompileOnly "maven.modrinth:jade:${project.jade_version}"
+	modClientCompileOnly "maven.modrinth:wthit:${project.wthit_version}"
+	modClientCompileOnly "maven.modrinth:emi:${project.emi_version}"
+	modClientCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}"
+	modClientCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }

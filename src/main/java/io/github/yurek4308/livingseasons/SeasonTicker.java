@@ -172,6 +172,8 @@ public final class SeasonTicker {
 		BlockState below = level.getBlockState(pos.below());
 		if (below.is(SeasonBlocks.RIVER_ICE)) {
 			level.setBlockAndUpdate(pos.below(), Blocks.WATER.defaultBlockState());
+			// In the spring some of it breaks off and drifts away.
+			IceFloeEntity.thawed(level, pos.below());
 			return 1;
 		}
 		if (below.is(SeasonBlocks.SCORCHED_EARTH)) {

@@ -333,8 +333,16 @@ public final class Body {
 		BlockPos pos = BlockPos.containing(entity.getEyePosition());
 		float felt = Climate.feltTemperature(level, pos, Wardrobe.worn(entity, Clothes.SCARF).is(SeasonItems.SCARF) ? 0.5F : 1.0F);
 		felt += Climate.SUN_DEGREES * sunOn(entity);
+		if (entity.isSleeping() && entity.getSleepingPos().map(bed -> level.getBlockState(bed).is(Gear.SLEEPING_BAG)).orElse(false)) {
+			// Snug in a sleeping bag, however cold the night.
+			felt = Math.max(felt, Math.min(felt + 16.0F, 16.0F));
+		}
 		if (!entity.isInWater()) {
 			return felt;
+		}
+		if (HotSprings.isHotWater(level, entity.blockPosition())) {
+			// A hot spring, or water by a fire: a warm bath.
+			return Math.max(felt, 30.0F + Math.min(6.0F, Climate.warmth(level, entity.blockPosition()) - 5.0F));
 		}
 		return felt < 14.0F ? Math.min(felt, 4.0F) - 24.0F : felt - (Swimwear.isWorn(entity) ? 12.0F + Swimwear.COOLER : 12.0F);
 	}

@@ -84,6 +84,8 @@ final class SkyRenderer {
 			drawAurora(buffers.getBuffer(AURORA), CURTAIN_COLOR, 1.0F, (level.getGameTime() % 240000L + partialTick) / 20.0F, distance, lights);
 			buffers.endBatch(AURORA);
 		}
+		WinterSky.render(buffers, level, partialTick, distance * 0.97F, 1.0F - ClientWeather.fog(partialTick));
+		DryStorm.render(buffers, partialTick, distance * 0.99F, 1.0F - ClientWeather.fog(partialTick));
 	}
 
 	/** A bow stands opposite the sun, and the lower the sun, the higher the bow. */

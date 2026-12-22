@@ -17,7 +17,8 @@
     "MinecartSnowMixin",
     "PlayerModelMixin",
     "PlayerPlaceMixin",
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "SoundVolumeMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

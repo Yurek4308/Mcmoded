@@ -31,19 +31,34 @@ public class RiverIceBlock extends IceBlock {
 
 	@Override
 	public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-		if (!level.isClientSide && entity instanceof Player player && player.isSprinting()
-				&& SeasonConfig.get().thinIce && level.getRandom().nextInt(3) == 0) {
-			BlockPos beside = pos.offset(level.getRandom().nextInt(3) - 1, 0, level.getRandom().nextInt(3) - 1);
-			crack(level, beside, false);
-			crack(level, pos, true);
+		if (!level.isClientSide && entity instanceof Player player && SeasonConfig.get().thinIce && !player.isCreative() && !player.isSpectator()) {
+			// In the weeks when the ice is new or about to go, it creaks and cracks under anybody on it, all the sooner under heavy armour.
+			// Whoever sneaks spreads the weight and stays safe.
+			boolean thin = isThin();
+			int odds = player.isSprinting() ? thin ? 2 : 3 : thin ? Math.max(40, 220 - player.getArmorValue() * 8) : 0;
+			if (odds > 0 && level.getRandom().nextInt(odds) == 0) {
+				BlockPos beside = pos.offset(level.getRandom().nextInt(3) - 1, 0, level.getRandom().nextInt(3) - 1);
+				crack(level, beside, false);
+				crack(level, pos, true);
+			}
 		}
 		super.stepOn(level, pos, state, entity);
+	}
+
+	/** Whether the ice is still thin, in its first weeks, or thin again, before and during a thaw. */
+	public static boolean isThin() {
+		if (!SeasonClock.isRunning()) {
+			return false;
+		}
+		Phase phase = SeasonClock.phase();
+		float year = SeasonClock.year();
+		return phase == Phase.FIRST_THAW || phase == Phase.WINTER_THAW || phase == Phase.FIRST_FROSTS || year > 3.0F && year < 3.12F;
 	}
 
 	@Override
 	public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float distance) {
 		super.fallOn(level, state, pos, entity, distance);
-		if (!level.isClientSide && distance > 2.5F && entity instanceof Player && SeasonConfig.get().thinIce) {
+		if (!level.isClientSide && distance > (isThin() ? 1.0F : 2.5F) && entity instanceof Player && SeasonConfig.get().thinIce) {
 			shatter(level, pos);
 		}
 	}

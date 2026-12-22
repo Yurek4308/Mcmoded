@@ -1,0 +1,68 @@
+package io.github.yurek4308.livingseasons;
+
+import io.github.yurek4308.livingseasons.mixin.FishingHookAccessor;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.projectile.FishingHook;
+
+/**
+ * The outdoors of 1.9: freezing rain, igloos, skates, ice fishing, hot springs, meltwater and drifting ice, apple trees, the animals
+ * through the year, a thermos, a sleeping bag, a weather vane, an ice house and food that goes off in the heat.
+ */
+public final class OutdoorLife {
+	private OutdoorLife() {
+	}
+
+	static void init() {
+		WinterThings.init();
+		MoreParticles.init();
+		IceFishing.init();
+		HotSprings.init();
+		Gear.init();
+		Orchard.init();
+		UseBlockCallback.EVENT.register(SnowBricks::cut);
+		ServerTickEvents.END_SERVER_TICK.register(Speed.timed(OutdoorLife::tick));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Skates.forget());
+	}
+
+	private static void tick(MinecraftServer server) {
+		ServerLevel overworld = server.overworld();
+		if (!overworld.tickRateManager().runsNormally()) {
+			return;
+		}
+		Glaze.tick(overworld);
+		Meltwater.tick(overworld);
+		Orchard.tick(overworld);
+		Animals.tick(overworld);
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			Skates.tick(player);
+			if (player.tickCount % 10 == 0) {
+				bite(player);
+			}
+			if (player.tickCount % 400 == 0) {
+				Gear.coolDown(player);
+				Spoiling.tick(player);
+			}
+		}
+	}
+
+	/** Fish bite best at dawn and at dusk: the wait for them is half as long. */
+	private static void bite(ServerPlayer player) {
+		FishingHook hook = player.fishing;
+		if (hook == null || !hook.isInWater()) {
+			return;
+		}
+		long time = player.level().getDayTime() % 24000L;
+		if (time > 11500L && time < 13600L || time > 22600L || time < 900L || IceFishing.isHole(player.serverLevel(), hook.blockPosition())) {
+			FishingHookAccessor waiting = (FishingHookAccessor) hook;
+			int left = waiting.livingseasons$timeUntilLured();
+			if (left > 20) {
+				waiting.livingseasons$setTimeUntilLured(left - 10);
+			}
+		}
+	}
+}

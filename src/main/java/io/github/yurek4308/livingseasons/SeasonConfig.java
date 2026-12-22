@@ -124,6 +124,16 @@ public final class SeasonConfig {
 	public int thirst = FabricLoader.getInstance().isModLoaded("dehydration") || FabricLoader.getInstance().isModLoaded("toughasnails") ? 0 : 1;
 	/** Animals walk into the shade on hot days. */
 	public boolean animalsSeekShade = true;
+	/** On winter nights hungry wolves come in packs to the edge of villages. */
+	public boolean winterWolves = true;
+	/** In the heat raw meat and fish in the inventory go off, unless ice keeps them cool. Off by default, for those who like it harder. */
+	public boolean foodSpoils = false;
+	/** Freezing rain now and then, before and after the winter: slippery glaze on everything. */
+	public boolean freezingRain = true;
+	/** Meltwater runs down sunny slopes in the thaw, and river ice breaks into floes that drift away. */
+	public boolean thawStreams = true;
+	/** Apple trees blossom in spring, bear in summer and drop their apples in autumn. */
+	public boolean appleTrees = true;
 	/** A small picture beside the hotbar that shows how warm one is. */
 	public boolean bodyIcon = true;
 	/** Whether hats, scarves, mittens and felt boots can be seen on players. */

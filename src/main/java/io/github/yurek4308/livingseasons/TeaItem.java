@@ -43,6 +43,16 @@ public final class TeaItem extends Item {
 		this.lasts = lasts;
 	}
 
+	/** Whether this is a hot drink, which a thermos keeps hot. */
+	public static boolean isHot(ItemStack stack) {
+		return stack.getItem() instanceof TeaItem tea && tea.kind == Kind.HOT;
+	}
+
+	/** How long it helps, in ticks. */
+	public int lasts() {
+		return lasts;
+	}
+
 	@Override
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity drinker) {
 		ItemStack left = super.finishUsingItem(stack, level, drinker);

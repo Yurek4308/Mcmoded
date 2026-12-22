@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.BlockGetter;
@@ -130,6 +131,25 @@ public final class Windows {
 			return 0.0F;
 		}
 		return Math.clamp((-1.0F - Climate.outdoorTemperature(level, pos)) / 9.0F, 0.0F, 1.0F);
+	}
+
+	/**
+	 * How far ice ferns have grown on one window. They grow through the night and shrink a little in the sun, and a stove
+	 * or a fire in the room thaws the glass from the inside.
+	 *
+	 * @param outside right in front of the glass, outdoors
+	 * @param inside right behind it, in the room
+	 */
+	public static float frost(Level level, BlockPos outside, BlockPos inside) {
+		float frost = frost(level, outside);
+		if (frost <= 0.0F) {
+			return 0.0F;
+		}
+		long time = level.getDayTime() % 24000L;
+		boolean night = time > 13000L && time < 23500L;
+		frost = night ? Math.min(1.0F, frost * 1.3F + 0.1F) : frost * (1.0F - 0.45F * Climate.sun(level, outside));
+		float stove = Climate.warmth(level, inside);
+		return frost * Mth.clamp(1.0F - (stove - 1.0F) / 8.0F, 0.0F, 1.0F);
 	}
 
 	// How the two slow coatings change, per second.

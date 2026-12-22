@@ -32,6 +32,9 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "forage");
 		toggle(Page.SEASONS, true, "kindsOfHoney");
 		toggle(Page.SEASONS, true, "morningMist");
+		toggle(Page.SEASONS, true, "appleTrees");
+		toggle(Page.SEASONS, true, "freezingRain");
+		toggle(Page.SEASONS, true, "thawStreams");
 		toggle(Page.SEASONS, true, "giveGuide");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);
@@ -57,6 +60,8 @@ public final class Setting {
 		choice(Page.BODY, true, "thirst", 0, 1, 2);
 		toggle(Page.BODY, true, "hardening");
 		toggle(Page.BODY, true, "animalsSeekShade");
+		toggle(Page.BODY, true, "winterWolves");
+		toggle(Page.BODY, true, "foodSpoils");
 		toggle(Page.BODY, true, "splashes");
 		toggle(Page.BODY, true, "hammockNaps");
 		toggle(Page.BODY, false, "bodyIcon");

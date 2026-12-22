@@ -205,11 +205,11 @@ final class WindowPanes {
 			BlockPos front = pos.relative(pane.face());
 			Direction blowing = SeasonClock.wind();
 			side.wind = pane.face() == blowing.getOpposite() ? 1.0F : pane.face() == blowing ? 0.35F : 0.65F;
-			float frost = Windows.frost(level, front);
+			float frost = Windows.frost(level, front, pos.relative(pane.face().getOpposite()));
 			for (Side old : before) {
-				// Frost grows and melts slowly, however fast the weather turns.
+				// Frost grows and melts slowly, however fast the weather turns; by a stove it thaws a little faster.
 				if (old.pane.face() == pane.face() && old.pane.depth() == pane.depth()) {
-					frost = Mth.approach(old.frost, frost, 0.02F);
+					frost = Mth.approach(old.frost, frost, frost < old.frost ? 0.03F : 0.02F);
 				}
 			}
 			side.frost = frost;

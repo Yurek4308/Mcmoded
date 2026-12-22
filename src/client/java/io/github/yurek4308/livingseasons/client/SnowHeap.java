@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Builds snow up on flat faces, whatever they belong to, once the powder has made them white: a thin, grainy crust in
@@ -76,6 +78,15 @@ final class SnowHeap {
 	private float driftV;
 	private int light;
 	private VertexConsumer out;
+	/**
+	 * Heights worked out before, for the same face of the same coat with as much snow. Bodies move every frame, but the snow on each
+	 * face only changes when more falls, so most frames take it from here instead of working out all the noise again.
+	 */
+	private static final Map<Long, float[]> KNOWN = new HashMap<>();
+	private static final int MOST_KNOWN = 1024;
+	private int coat;
+	private int bareHash;
+
 	/** The four corners of the side that is being drawn: where they are, where on the picture, and where they look to. */
 	private static final int CORNER = 8;
 	private final float[] quad = new float[CORNER * 4];
@@ -148,6 +159,8 @@ final class SnowHeap {
 	void build(VertexConsumer target, int lightmap, float amount, float grow, float lift, float smallest, float upwards, int seed) {
 		out = target;
 		light = lightmap;
+		coat = seed;
+		bareHash = Arrays.hashCode(Arrays.copyOf(bare, Math.min(bare.length, bareCount * 4)));
 		patchSize = 1.8F + 1.8F * noise(seed, 1, 0);
 		lumpSize = 0.7F + 0.5F * noise(seed, 2, 0);
 		thickness = 0.7F + 0.6F * noise(seed, 3, 0);
@@ -217,6 +230,15 @@ final class SnowHeap {
 		// Heads and shoulders hold less than a back.
 		float holds = narrow < HEAD * dot ? 0.75F : 1.0F;
 		boolean longways = w >= d;
+		long key = key(seed, columns, rows, blanket, w, d, holds < 1.0F ? 1 : 0);
+		if (!recall(key, columns, rows)) {
+			heights(columns, rows, w, d, blanket, holds, longways, seed);
+			remember(key, columns, rows);
+		}
+		draw(columns, rows);
+	}
+
+	private void heights(int columns, int rows, float w, float d, float blanket, float holds, boolean longways, int seed) {
 		for (int i = 0; i <= columns; i++) {
 			for (int j = 0; j <= rows; j++) {
 				float u = i * stepU;
@@ -239,6 +261,9 @@ final class SnowHeap {
 			}
 		}
 		clumps(columns, rows, w, d, blanket, holds, longways, seed);
+	}
+
+	private void draw(int columns, int rows) {
 		for (int i = 0; i < columns; i++) {
 			for (int j = 0; j < rows; j++) {
 				if (Math.max(Math.max(above[i][j], above[i + 1][j]), Math.max(above[i + 1][j + 1], above[i][j + 1])) <= 0.0F) {
@@ -250,6 +275,37 @@ final class SnowHeap {
 				point(i + 1, j, columns, rows);
 			}
 		}
+	}
+
+	private long key(int seed, int columns, int rows, float blanket, float w, float d, int kind) {
+		long key = seed * 0x9E3779B97F4A7C15L;
+		key = (key ^ coat) * 0xC2B2AE3D27D4EB4FL;
+		key = (key ^ bareHash) * 0x165667B19E3779F9L;
+		key = (key ^ Math.round(blanket * 96.0F)) * 0x9E3779B97F4A7C15L;
+		key = (key ^ (columns << 8 | rows) ^ (long) Math.round(w * 8.0F) << 20 ^ (long) Math.round(d * 8.0F) << 36) * 0xC2B2AE3D27D4EB4FL;
+		return key ^ kind;
+	}
+
+	private boolean recall(long key, int columns, int rows) {
+		float[] known = KNOWN.get(key);
+		if (known == null || known.length != (columns + 1) * (rows + 1)) {
+			return false;
+		}
+		for (int i = 0; i <= columns; i++) {
+			System.arraycopy(known, i * (rows + 1), above[i], 0, rows + 1);
+		}
+		return true;
+	}
+
+	private void remember(long key, int columns, int rows) {
+		if (KNOWN.size() >= MOST_KNOWN) {
+			KNOWN.clear();
+		}
+		float[] known = new float[(columns + 1) * (rows + 1)];
+		for (int i = 0; i <= columns; i++) {
+			System.arraycopy(above[i], 0, known, i * (rows + 1), rows + 1);
+		}
+		KNOWN.put(key, known);
 	}
 
 	/**
@@ -283,6 +339,11 @@ final class SnowHeap {
 		float top = Math.min((0.3F + 0.55F * blanket) * Math.min(1.0F, across * 0.7F + 0.35F) * thickness, across * 0.55F);
 		// How far from an end it is rounded off: half of how wide it is, or less on a short edge.
 		float rounding = Math.min(across * 0.5F, length * 0.5F);
+		long key = key(seed, columns, rows, blanket, w, d, 2);
+		if (recall(key, columns, rows)) {
+			draw(columns, rows);
+			return;
+		}
 		for (int i = 0; i <= columns; i++) {
 			for (int j = 0; j <= rows; j++) {
 				float a = longways ? i * stepU : j * stepV;
@@ -297,17 +358,8 @@ final class SnowHeap {
 				above[i][j] = Mth.lerp(there, -0.3F, h);
 			}
 		}
-		for (int i = 0; i < columns; i++) {
-			for (int j = 0; j < rows; j++) {
-				if (Math.max(Math.max(above[i][j], above[i + 1][j]), Math.max(above[i + 1][j + 1], above[i][j + 1])) <= 0.0F) {
-					continue;
-				}
-				point(i, j, columns, rows);
-				point(i, j + 1, columns, rows);
-				point(i + 1, j + 1, columns, rows);
-				point(i + 1, j, columns, rows);
-			}
-		}
+		remember(key, columns, rows);
+		draw(columns, rows);
 	}
 
 	/** Clumps that have caught in the fur, more of them as more snow falls, most along the middle of the back. */

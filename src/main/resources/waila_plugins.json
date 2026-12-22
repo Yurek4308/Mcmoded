@@ -1,0 +1,9 @@
+{
+  "livingseasons:temperature": {
+    "initializer": "io.github.yurek4308.livingseasons.client.compat.WthitCompat",
+    "side": "client",
+    "required": [
+      "livingseasons"
+    ]
+  }
+}

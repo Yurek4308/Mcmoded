@@ -75,12 +75,17 @@ public final class Climate {
 		if (state.is(SeasonTags.COLD_FIRE)) {
 			return 0.0F;
 		}
+		// What the data packs of a mod pack say comes before anything the mod would guess.
+		Float ruled = Rules.heatOf(state);
+		if (ruled != null) {
+			return Math.max(0.0F, ruled);
+		}
 		Block block = state.getBlock();
 		if (state.getFluidState().is(FluidTags.LAVA) || state.is(SeasonTags.HEAT_STRONG)
 				|| block instanceof BaseFireBlock || block instanceof CampfireBlock) {
 			return 14.0F;
 		}
-		if (state.is(SeasonTags.HEAT_MEDIUM) || block instanceof AbstractFurnaceBlock || block instanceof MagmaBlock) {
+		if (state.is(SeasonTags.HEAT_MEDIUM) || block instanceof AbstractFurnaceBlock || block instanceof MagmaBlock || state.is(WinterThings.HOT_SPRING_STONE)) {
 			return 10.0F;
 		}
 		if (state.is(SeasonTags.HEAT_WEAK) || state.is(BlockTags.CANDLES) || block instanceof LanternBlock && !(block instanceof FireflyJarBlock) && !(block instanceof StarLanternBlock)
@@ -178,10 +183,14 @@ public final class Climate {
 
 	/** Tags of heat and cold can change with data packs. */
 	static void init() {
-		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
-			HEAT.clear();
-			COLD.clear();
-		});
+		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> forget());
+		Rules.init();
+	}
+
+	/** Forgets what every block gives, so that it is worked out again. */
+	static void forget() {
+		HEAT.clear();
+		COLD.clear();
 	}
 
 	private static float netherTemperature(Holder<Biome> biome) {
@@ -194,6 +203,10 @@ public final class Climate {
 		if (state.is(SeasonTags.COLD_FIRE)) {
 			return state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT) ? 0.0F : state.getLightEmission() >= 10
 					&& !(state.getBlock() instanceof BaseTorchBlock) && !(state.getBlock() instanceof LanternBlock) ? 13.0F : 9.0F;
+		}
+		Float ruled = Rules.heatOf(state);
+		if (ruled != null) {
+			return Math.max(0.0F, -ruled);
 		}
 		return state.is(Blocks.BLUE_ICE) ? 17.0F : state.is(Blocks.PACKED_ICE) ? 13.0F : state.is(SeasonTags.COLD) ? 10.0F
 				: state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(SeasonBlocks.RIVER_ICE) ? 7.0F : state.is(Blocks.POWDER_SNOW_CAULDRON) ? 8.0F : state.is(SeasonBlocks.ICICLE) || state.is(Blocks.WATER_CAULDRON) ? 4.0F : 0.0F;
@@ -231,8 +244,15 @@ public final class Climate {
 			return 9.0F + heat + Math.max(0, 20 - pos.getY()) * 0.12F;
 		}
 		float outside = outdoorTemperature(level, biome, pos);
-		// Walls keep out half of the cold and of the heat.
-		return heat + (isOutside(level, pos) ? outside : Mth.lerp(0.45F, outside, 15.0F));
+		if (isOutside(level, pos)) {
+			return heat + outside;
+		}
+		// Snow walls keep in the warmth of whoever is inside, so an igloo is warm even in a blizzard.
+		if (outside < 10.0F && SnowBricks.isInIgloo(level, pos)) {
+			return heat + Mth.lerp(0.8F, outside, 10.0F);
+		}
+		// Other walls keep out half of the cold and of the heat.
+		return heat + Mth.lerp(0.45F, outside, 15.0F);
 	}
 
 	/** The temperature out in the open at this place, whatever burns nearby. */
@@ -241,8 +261,10 @@ public final class Climate {
 	}
 
 	private static float outdoorTemperature(Level level, Biome biome, BlockPos pos) {
-		return Eclipse.cool(level, outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
+		float outside = Eclipse.cool(level, outdoorTemperature(biome, pos, SeasonClock.isRunning() ? SeasonClock.year() : 1.0F, level.getSunAngle(1.0F),
 				SeasonClock.weather(), SeasonClock.severity()));
+		// Freezing rain falls through a cold layer of air.
+		return Glaze.isIcyDay(level) && Glaze.isIcyRain(biome, pos) ? Math.min(outside, -1.0F) : outside;
 	}
 
 	/** The temperature under the open sky at this place when so many ticks have passed. */
@@ -351,6 +373,11 @@ public final class Climate {
 	public static float carriedCold(LivingEntity holder) {
 		float most = 0.0F;
 		for (ItemStack stack : holder.getHandSlots()) {
+			Float ruled = Rules.heatOf(stack);
+			if (ruled != null) {
+				most = Math.max(most, Math.min(3.0F, Math.max(0.0F, -ruled)));
+				continue;
+			}
 			float cold = stack.getItem() instanceof BlockItem item ? coldOf(item.getBlock().defaultBlockState()) : stack.is(Items.SNOWBALL) ? 4.0F : 0.0F;
 			most = Math.max(most, cold >= 13.0F ? 3.0F : cold >= 7.0F ? 2.0F : cold > 0.0F ? 1.0F : 0.0F);
 		}
@@ -361,6 +388,11 @@ public final class Climate {
 	public static int carriedWarmth(LivingEntity holder) {
 		int warmth = WonderBlocks.hasEmber(holder) ? 2 : 0;
 		for (ItemStack stack : holder.getHandSlots()) {
+			Float ruled = Rules.heatOf(stack);
+			if (ruled != null) {
+				warmth = Math.max(warmth, Math.min(2, Math.max(0, Math.round(ruled))));
+				continue;
+			}
 			float heat = stack.is(Items.LAVA_BUCKET) ? 14.0F
 					: stack.getItem() instanceof BlockItem item ? heatOf(item.getBlock().defaultBlockState()) : 0.0F;
 			warmth = Math.max(warmth, heat >= 14.0F ? 2 : heat > 0.0F ? 1 : 0);

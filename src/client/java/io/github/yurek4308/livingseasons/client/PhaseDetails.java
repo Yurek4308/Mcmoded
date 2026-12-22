@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareTrees;
+import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Ground;
 import io.github.yurek4308.livingseasons.Phase;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
@@ -32,6 +33,11 @@ final class PhaseDetails {
 		hoar = 0.0F;
 	}
 
+	/** How white the frost is right now, without steps, for what is drawn every frame. */
+	static float hoarNow() {
+		return hoar;
+	}
+
 	/** In steps, because every step draws the land again. */
 	static float hoar() {
 		return Math.round(hoar * HOAR_STEPS) / (float) HOAR_STEPS;
@@ -43,9 +49,14 @@ final class PhaseDetails {
 		int time = (int) (level.getDayTime() % 24000L);
 		boolean day = time > 500 && time < 12000;
 		boolean dry = !SeasonClock.weather().wet;
-		boolean frosty = (phase == Phase.FIRST_FROSTS || phase == Phase.FIRST_THAW || phase == Phase.EARLY_WINTER) && dry
-				&& (time > 20500 || time < 2600);
-		float wanted = !frosty ? 0.0F : time > 20500 ? (time - 20500) / 2500.0F : 1.0F - Math.max(0, time - 900) / 1700.0F;
+		// Any clear night with frost leaves hoarfrost, most of all in the weeks between autumn and winter. It goes when the sun has risen,
+		// later under a grey sky.
+		boolean season = phase == Phase.FIRST_FROSTS || phase == Phase.FIRST_THAW || phase == Phase.EARLY_WINTER;
+		boolean cold = Climate.outdoorTemperature(level, eye) < 1.5F && SeasonClock.cloudiness() < 0.75F;
+		boolean grey = SeasonClock.cloudiness() > 0.6F;
+		int melts = grey ? 4200 : 2600;
+		boolean frosty = (season || cold) && dry && (time > 20500 || time < melts);
+		float wanted = !frosty ? 0.0F : time > 20500 ? (time - 20500) / 2500.0F : 1.0F - Math.max(0, time - (grey ? 2000 : 900)) / (float) (melts - (grey ? 2000 : 900));
 		hoar = Mth.approach(hoar, Mth.clamp(wanted, 0.0F, 1.0F), 0.01F);
 		switch (phase) {
 			case BLOSSOM -> {

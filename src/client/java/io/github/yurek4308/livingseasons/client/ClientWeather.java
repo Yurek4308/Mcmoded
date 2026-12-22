@@ -144,6 +144,7 @@ public final class ClientWeather {
 			SummerLife.tick(client, level, eye);
 			Breath.tick(client, level, eye);
 		}
+		Outdoors.tick(client, level, eye, outside, here);
 		float year = SeasonClock.year();
 		if (here && year > 2.15F && year < 3.0F) {
 			dropLeaves(level, eye, random, wind);

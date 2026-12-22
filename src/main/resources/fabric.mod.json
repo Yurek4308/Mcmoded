@@ -15,7 +15,10 @@
   "entrypoints": {
     "main": ["io.github.yurek4308.livingseasons.LivingSeasons"],
     "client": ["io.github.yurek4308.livingseasons.client.LivingSeasonsClient"],
-    "modmenu": ["io.github.yurek4308.livingseasons.client.ModMenuIntegration"]
+    "modmenu": ["io.github.yurek4308.livingseasons.client.ModMenuIntegration"],
+    "jade": ["io.github.yurek4308.livingseasons.client.compat.JadeCompat"],
+    "emi": ["io.github.yurek4308.livingseasons.client.compat.EmiCompat"],
+    "rei_client": ["io.github.yurek4308.livingseasons.client.compat.ReiCompat"]
   },
   "mixins": [
     "livingseasons.mixins.json",

@@ -95,6 +95,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			BlockRenderLayerMap.INSTANCE.putBlock(jar, RenderType.cutout());
 		}
 		NatureClient.init();
+		Outdoors.init();
 		LightMode.init();
 		SnowCover.init();
 		ClientTickEvents.END_CLIENT_TICK.register(ParticleBudget::tick);
@@ -104,6 +105,9 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			ClothesLayer.bake(context.getModelSet());
 			LiningLayer.bake(context.getModelSet());
 			SuitModel.bake(context.getModelSet());
+			if (WinterCoat.fits(renderer, type)) {
+				addCoat(renderer, helper);
+			}
 			addLayers(renderer, helper);
 		});
 		ModelLoadingPlugin.register(SeasonModels::load);
@@ -129,6 +133,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		}));
 		HudRenderCallback.EVENT.register((graphics, tickCounter) -> {
 			ClientWeather.renderVeil(graphics, tickCounter.getGameTimeDeltaPartialTick(false));
+			LensFog.render(graphics, tickCounter.getGameTimeDeltaPartialTick(false));
 			InstrumentHud.render(Minecraft.getInstance(), graphics);
 			BodyHud.render(Minecraft.getInstance(), graphics);
 		});
@@ -144,6 +149,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
 			Footprints.render(camera, buffers);
 			WindowPanes.render(client, context.world(), camera, buffers);
+			Outdoors.render(client, context.world(), camera, buffers, context.tickCounter().getGameTimeDeltaPartialTick(false));
 			CanvasView.render(context.world(), camera, buffers);
 			TornadoRenderer.renderAll(context.world(), camera, context.tickCounter().getGameTimeDeltaPartialTick(false), buffers);
 		});
@@ -169,9 +175,16 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			Wardrobe.forget();
 			ClientWeather.reset();
 			SeasonColors.show(SeasonClock.OFF);
+			Outdoors.reset();
 			REDRAW.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(LivingSeasonsClient::tick);
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static void addCoat(LivingEntityRenderer<?, ?> renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
+		// Below the snow, so that the snow lies on the white coat.
+		helper.register(new WinterCoat(renderer));
 	}
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
