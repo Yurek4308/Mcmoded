@@ -114,6 +114,8 @@ public final class Body {
 		boolean below;
 		/** When the next jump into cold water counts again. */
 		long plunged;
+		/** When snow was last brushed off with the bare hand. */
+		int brushed = Integer.MIN_VALUE / 2;
 		BodyPayload told;
 	}
 
@@ -182,6 +184,17 @@ public final class Body {
 		State state = of(player);
 		state.heat = Math.min(1.0F, state.heat + share);
 		player.setTicksFrozen(Math.round(player.getTicksFrozen() * (1.0F - share)));
+	}
+
+	/** Snow brushed off somebody with the bare hand takes a little warmth with it. Mittens keep most of it. Not more than once a quarter of a second. */
+	static void touchSnow(ServerPlayer player) {
+		State state = of(player);
+		if (player.isCreative() || player.isSpectator() || !SeasonConfig.get().freezingPlayers || player.tickCount - state.brushed < 5) {
+			return;
+		}
+		state.brushed = player.tickCount;
+		state.heat = Math.max(0.0F, state.heat - (Wardrobe.worn(player, Clothes.MITTENS).is(SeasonItems.MITTENS) ? 0.004F : 0.018F));
+		tell(player, state, false);
 	}
 
 	/** A cold drink, for example. */

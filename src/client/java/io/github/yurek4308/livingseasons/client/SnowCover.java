@@ -6,7 +6,9 @@ import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.SnowPayload;
 import io.github.yurek4308.livingseasons.Weather;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -28,6 +30,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -121,10 +124,30 @@ public final class SnowCover {
 		COATS.clear();
 	}
 
-	/** A brush sweeps snow off whoever it is used on, one patch at a time. */
+	/**
+	 * A brush sweeps snow off whoever it is used on, one patch at a time. A bare hand does too, while crouching, so that
+	 * it does not get in the way of trading or riding, but it gets a little cold doing it.
+	 */
 	static void init() {
-		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> level.isClientSide() && player.getItemInHand(hand).is(Items.BRUSH)
-				&& shake(entity, 1, 0.34F) ? InteractionResult.SUCCESS : InteractionResult.PASS);
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (!level.isClientSide()) {
+				return InteractionResult.PASS;
+			}
+			if (player.getItemInHand(hand).is(Items.BRUSH)) {
+				return shake(entity, 1, 0.34F) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+			}
+			if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || !player.isShiftKeyDown() || on(entity) < 0.08F) {
+				return InteractionResult.PASS;
+			}
+			// The game asks twice, with the spot that was hit and without it: brush once, and keep the game out of it both times.
+			if (hit != null && shake(entity, 1, 0.28F)) {
+				player.swing(hand);
+				if (ClientPlayNetworking.canSend(SnowPayload.TYPE)) {
+					ClientPlayNetworking.send(new SnowPayload());
+				}
+			}
+			return InteractionResult.FAIL;
+		});
 	}
 
 	/** Crouching twice quickly shakes the snow off oneself. */
@@ -243,6 +266,10 @@ public final class SnowCover {
 				// Now and then an animal shakes itself. A wolf shakes off nearly all of it.
 				coat.shook = now;
 				shake(living, living instanceof Wolf ? 7 : 2, living instanceof Wolf ? 0.42F : 0.3F);
+				if (living instanceof Wolf wolf) {
+					// The way it shakes off water.
+					wolf.handleEntityEvent((byte) 8);
+				}
 			}
 			if (coat.melting && coat.amount > 0.05F && level.getRandom().nextInt(9) == 0) {
 				level.addParticle(ParticleTypes.FALLING_WATER, entity.getRandomX(0.5), entity.getRandomY(), entity.getRandomZ(0.5), 0.0, 0.0, 0.0);
