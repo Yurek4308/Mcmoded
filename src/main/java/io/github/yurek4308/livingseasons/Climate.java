@@ -31,7 +31,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -101,6 +103,18 @@ public final class Climate {
 	 * The strongest of something around pos that fades with distance. Parts of the world whose blocks hold none of it
 	 * are skipped at once, and what a kind of block gives is worked out only once.
 	 */
+	/**
+	 * A chunk that is loaded already. The server hands its chunks only to its own thread, so anyone else, such as the
+	 * game window of a world of one's own, asks it and waits for the answer.
+	 */
+	@Nullable
+	private static LevelChunk loaded(Level level, int chunkX, int chunkZ) {
+		if (level instanceof ServerLevel server && !server.getServer().isSameThread()) {
+			return server.getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false) instanceof LevelChunk chunk ? chunk : null;
+		}
+		return level.getChunkSource().getChunkNow(chunkX, chunkZ);
+	}
+
 	private static float strongest(Level level, BlockPos pos, int reach, int reachUp, Map<BlockState, Float> known,
 			ToDoubleFunction<BlockState> of, float fade) {
 		Predicate<BlockState> gives = state -> amount(known, of, state) > 0.0F;
@@ -110,7 +124,7 @@ public final class Climate {
 		for (int chunkX = pos.getX() - reach >> 4; chunkX <= pos.getX() + reach >> 4; chunkX++) {
 			for (int chunkZ = pos.getZ() - reach >> 4; chunkZ <= pos.getZ() + reach >> 4; chunkZ++) {
 				// Only what is loaded already: nothing is loaded for a guess at the weather.
-				LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+				LevelChunk chunk = loaded(level, chunkX, chunkZ);
 				if (chunk == null) {
 					continue;
 				}
