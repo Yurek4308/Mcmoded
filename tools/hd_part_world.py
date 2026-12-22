@@ -182,7 +182,8 @@ def ash(s, name):
 
 
 ROCK = ramp(part_world.ROCK, 11)
-METAL = ramp((0x4A5468, 0x6E7C92, 0x9FB0C6, 0xD6E4F2, 0xF4FAFF), 9)
+RUST = ramp(part_world.RUST, 5)
+METAL = ramp((0x3A3C42, 0x4E5158, 0x80848C, 0xB8BCC4, 0xF0F2F4), 9)
 
 
 def stone(p):
@@ -214,85 +215,92 @@ def crust(p, v, seed):
     return t, specks
 
 
+def seams(p):
+    """How far each fine pixel is from the nearest crack between the plates of part_world, which wander the same way."""
+    near = []
+    for px, py in part_world.PLATE_POINTS:
+        dx, dy = around(p, px, py)
+        near.append(np.hypot(dx, dy))
+    near = np.sort(np.array(near), axis=0)
+    return (near[1] - near[0]) / 2 + .45 * (up(part_world.WANDER, p.s, order=1) - .5) + p.seamless(6, 17) * .06
+
+
+def rusted(p, t):
+    """The rusty patches of part_world, softer at the edges."""
+    rust = up(part_world.rusty(43), p.s, order=1)
+    patch = rust > .15 + p.seamless(8, 44) * .05
+    p.tone(patch, RUST, 1 + rust * 2.4 + (t - 5) * .25)
+    return patch
+
+
 @drawn('block/meteorite', 'block/meteoric_ore')
 def meteorite(s, name):
     p = Pic(s)
     v = stone(p)
     t, specks = crust(p, v, 41)
     p.tone(p.x >= 0, ROCK, t)
-    p.put(specks, METAL[5 if s == 4 else 4])
+    rusted(p, t)
     if name.endswith('ore'):
-        nuggets(p)
+        flecks(p)
+    else:
+        # The cracks of the plates, closed and only a little darker now.
+        e = seams(p)
+        p.shade(e < .32, .7)
+        p.shade((e >= .32) & (e < .45), .86)
+    p.put(specks & ~(p.a == 0), METAL[5 if s == 4 else 4])
     return p
 
 
-def nuggets(p):
-    """The lumps of iron at the same places as in part_world: polished and with the cross pattern that cut meteoric iron shows."""
-    old = read('block/meteoric_ore')[..., :3].astype(int)
-    rock_colors = {tuple(rgb(c).astype(int)) for c in part_world.ROCK}
-    metal = np.array([[tuple(old[y, x]) not in rock_colors for x in range(16)] for y in range(16)])
-    gold = np.array([[tuple(old[y, x]) == (0xE8, 0xC0, 0x5A) for x in range(16)] for y in range(16)])
-    iron = metal & ~gold
-    labels, count = ndimage.label(iron)
-    for i in range(1, count + 1):
-        part = up((labels == i).astype(float), p.s, order=1, wrap=False) > .45
-        part = ndimage.binary_closing(part, iterations=p.s // 2)
-        light = p.dome(part, 1.1)
-        cross = (np.abs(np.sin((p.x + p.y) * 2.6)) < .18) | (np.abs(np.sin((p.x - p.y) * 2.6 + 1)) < .18)
-        t = 4.2 + light * 6 + np.where(cross, -.8, 0)
+def flecks(p):
+    """The flecks of iron at the places of part_world: sharp-edged, a lit face and a face in shadow, and a shine on the lit edge."""
+    rng = random.Random(7)
+    for ox, oy, rows in part_world.FLECKS:
+        small = np.zeros((16, 16))
+        gold = rows == ("g",)
+        for y, row in enumerate(rows):
+            for x, c in enumerate(row):
+                if c != '.':
+                    small[(oy + y) % 16, (ox + x) % 16] = 1
+        part = up(small, p.s, order=1) > .42
+        if not part.any():
+            continue
+        if gold:
+            p.tone(part, ramp((0xA67C2A, 0xE0B44A, 0xFFF0A8), 5), 2 + (p.grain(oy) > .3) * 2)
+            continue
+        cy, cx = np.average(p.y[part]), np.average(p.x[part])
+        turn = rng.uniform(0, math.pi)
+        lit = (p.x - cx) * math.cos(turn) + (p.y - cy) * math.sin(turn) < 0
         shadow = p.move(part, p.s // 2, p.s // 2) & ~part
-        p.shade(shadow, .7)
-        p.tone(part, METAL, t)
-        p.put(p.rim(part) & (p.y > np.average(p.y[part])) & part, METAL[0])
-        glint = part & (light > .3)
-        p.put(glint & (p.grain(i * 7) > .5), METAL[8])
-    vein = up(gold.astype(float), p.s, order=1, wrap=False) > .5
-    p.tone(vein, ramp((0xA67C2A, 0xE8C05A, 0xFFF0A8), 5), 2 + (p.x % 1 < .5) - (p.y % 2 > 1.6) * 2)
+        p.shade(shadow, .65)
+        p.tone(part, METAL, np.where(lit, 5.6, 3.4) + p.grain(ox * 3 + oy, .5) * .5)
+        top = p.rim(part) & (p.y < cy)
+        p.put(top & lit, METAL[8])
+        p.put(p.rim(part) & (p.y > cy + .3) & ~lit, METAL[1])
 
 
-HOT = {1: (0x3A1A18, 0x6E2416, 0x9C3414, 0xB84418), 2: (0x6E2416, 0xC4481A, 0xF08024, 0xFFB050), 3: (0xA83A14, 0xF58A28, 0xFFE07A, 0xFFF6D0)}
-
-
-def crack_paths():
-    """The ways that part_world.cracks walks, as lines that may run over the edges."""
-    r = random.Random(5)
-    paths = []
-    for x, y, dx, dy in ((2, 0, 0.35, 1), (11, 0, -0.45, 1), (0, 6, 1, 0.3), (0, 12, 1, -0.35)):
-        px, py, path = float(x), float(y), []
-        for _ in range(17):
-            path.append((int(px) + .5, int(py) + .5))
-            px += dx + r.uniform(-0.6, 0.6) * (dx == 0.35 or dx == -0.45)
-            py += dy + r.uniform(-0.6, 0.6) * (dy == 0.3 or dy == -0.35)
-        paths.append(path)
-    return paths
+HOT = {1: (0x3A1612, 0x4A1A12, 0x6E2416, 0x8E3016), 2: (0x5A2014, 0x7A2814, 0xC4481A, 0xF08024), 3: (0x8A3014, 0xB83E14, 0xF58A28, 0xFFD870)}
+HOT_WIDTH = {1: .42, 2: .55, 3: .75}
 
 
 @drawn('block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3')
 def hot_meteorite(s, name):
-    """The glow lies in the same cracks as in the normal texture: brightest in the middle of each, fading into the stone beside it."""
+    """The plates of crust of the normal texture with light in the cracks: brightest in the middle of each, and the plates warm at their edges."""
     heat = int(name[-1])
     p = Pic(s)
     v = stone(p)
     t, specks = crust(p, v, 41)
-    far = np.full(p.x.shape, 9.)
-    for path in crack_paths():
-        line = np.array(path)
-        for ox in (-16, 0, 16):
-            for oy in (-16, 0, 16):
-                far = np.minimum(far, Line(line + (ox, oy), p.x, p.y).far)
-    wobble = p.seamless(6, 5) * .12
-    d = far + wobble
-    lines = 1 - .5 * smoothstep(.28, .55, d) - .5 * smoothstep(.9, 1.35, d)
-    h = lines + (.28 * (heat - 1) * v if heat > 1 else 0)
     p.tone(p.x >= 0, ROCK, t)
-    p.c += np.array((22, 5, 0)) * (heat - 1)
+    rusted(p, t)
     p.put(specks, METAL[4])
+    e = seams(p)
+    width = HOT_WIDTH[heat]
+    if heat == 3:
+        near = (e >= width) & (e < width + .8)
+        p.tint(near, 0xB83E14, (.3 * (1 - np.clip((e - width) / .8, 0, 1)))[near][:, None])
+    # The rim of each plate is lit by the crack beside it.
+    p.tint((e >= width) & (e < width + .25), HOT[heat][1], .35)
     glow = ramp(HOT[heat], 10)
-    g = np.where(h >= .95, np.where(v > .22, 6.5, 3.5) + (d < .18) * 2.6 + (h - .95) * 4, np.where(h > .62, 3 + (h - .62) * 4, 1 + (h - .45) * 9))
-    g = g + p.grain(heat, .4) * .4
-    p.tone(h >= .45, glow, g)
-    edge = (h < .45) & (h > .36)
-    p.shade(edge, .78 if heat == 1 else .9)
+    p.tone(e < width, glow, 9.5 - 9 * np.clip(e / width, 0, 1) ** 1.4 + p.grain(heat, .4) * .4)
     return p
 
 
@@ -760,20 +768,28 @@ def star_lantern_star(s, name):
 
 @drawn('block/star_shard')
 def star_shard(s, name):
-    """Crystals with sharp facets: a bright edge on the left, a light face, a darker one and the side in shadow, and a glint or two."""
+    """Night-blue crystals with sharp facets: a light edge on the left, a lit face, a darker one, the side in shadow, and golden stars inside."""
     p = Pic(s)
     big = rounded(name, s)
-    palette = (0x5A68C8, 0x8CA2F0, 0xC8DCFF, WHITE)
+    n = part_world.NIGHT
+    palette = (n['a'], n['b'], n['c'], n['w'], part_world.STAR_GOLD)
     role = roles(big, palette)
     shape = role >= 0
-    colors = ramp((0x3E4AA0, 0x5A68C8, 0x8CA2F0, 0xC8DCFF, 0xE8F0FF, WHITE), 11)   # a 2, b 4, c 6, w 10
-    t = np.choose(np.maximum(role, 0), (2, 4, 6, 10)).astype(float)
-    t = t + (1 - p.y / 16) * 1.2 + p.seamless((4, 1), 96) * .5
+    colors = ramp((0x10143E, 0x1C2366, 0x2F3F9A, 0x5B74D0, 0x8FA6EC, 0xBFD0FF), 11)   # a 2, b 4, c 6, w 9
+    t = np.choose(np.minimum(np.maximum(role, 0), 3), (2, 4, 6, 9)).astype(float)
+    t = np.where(role == 4, 4, t)
+    t = t + (1 - p.y / 16) * 1.0 + p.seamless((4, 1), 96) * .5
     t = t - (p.rim(shape) & (p.x > 8.5)) * 1.2
     p.tone(shape, colors, t)
-    for gx, gy, size in ((8.2, 4.2, 1.0), (3.4, 6.6, .7), (13.3, 8.6, .6)):
-        cross = (np.abs(p.x - gx) < .5 / s * 2) & (np.abs(p.y - gy) < size) | (np.abs(p.y - gy) < .5 / s * 2) & (np.abs(p.x - gx) < size * .7)
-        p.put(cross & shape, WHITE)
+    # The stars: a golden point with four short rays, and fine golden dust between them.
+    for gx, gy in part_world.SPARKS:
+        gx, gy = gx + .5, gy + .5
+        ray = .5 / s * 2
+        cross = (np.abs(p.x - gx) < ray) & (np.abs(p.y - gy) < .9) | (np.abs(p.y - gy) < ray) & (np.abs(p.x - gx) < .7)
+        p.put(cross & shape, part_world.STAR_GOLD)
+        p.put((np.hypot(p.x - gx, p.y - gy) < .3) & shape, 0xFFF6D8)
+    dust = shape & (p.grain(97) > .985) & ~p.rim(shape)
+    p.put(dust, 0xE8C860)
     return p
 
 

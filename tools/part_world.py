@@ -79,7 +79,15 @@ def ramp(colors, value):
     return colors[max(0, min(len(colors) - 1, int(value * len(colors))))]
 
 
-ROCK = [0x17151A, 0x211E24, 0x2B272E, 0x353038, 0x423C44, 0x514A51]
+# Fused crust: nearly black with a warm brown in it, as iron that has rusted a little.
+ROCK = [0x131111, 0x1B1817, 0x24201E, 0x2E2926, 0x3A332F, 0x48403A]
+RUST = [0x2C211B, 0x3A2A20, 0x4A3526]
+# Plates of crust that the cracks of a hot meteorite run between: points in a block, which repeats on every side.
+PLATE_POINTS = ((3.0, 2.5), (11.5, 3.5), (6.5, 8.0), (14.0, 10.5), (2.0, 12.0), (9.5, 14.5))
+# Flecks of iron and nickel: d the side in shadow, a the metal, b the lit side, c the shine; g gold.
+FLECKS = ((2, 2, ("cb.", "bad", ".dd")), (10, 1, (".cb", "cad", "ad.")), (5, 7, ("cbb.", ".bad", "..d.")), (12, 8, ("cb", "ad")),
+          (1, 11, ("cb", "bad", ".d.")), (8, 12, (".cb", "cbad", ".dd.")), (13, 13, ("c", "a")), (7, 4, ("g",)), (14, 5, ("g",)), (4, 14, ("g",)))
+METAL = {'a': 0x80848C, 'b': 0xB8BCC4, 'c': 0xF0F2F4, 'd': 0x4E5158, 'g': 0xE0B44A}
 
 
 def rock(seed):
@@ -111,18 +119,26 @@ def picture(k, name, at, size=16):
     return im
 
 
-def cracks(seed):
-    """Thin lines that wander over the block and join at its edges."""
-    r = random.Random(seed)
-    heat = [[0.0] * 16 for _ in range(16)]
-    for x, y, dx, dy in ((2, 0, 0.35, 1), (11, 0, -0.45, 1), (0, 6, 1, 0.3), (0, 12, 1, -0.35)):
-        px, py = float(x), float(y)
-        for _ in range(17):
-            heat[int(py) % 16][int(px) % 16] = 1.0
-            px += dx + r.uniform(-0.6, 0.6) * (dx == 0.35 or dx == -0.45)
-            py += dy + r.uniform(-0.6, 0.6) * (dy == 0.3 or dy == -0.35)
-    near = [[max(heat[y][x], 0.5 * max(heat[y][x - 1], heat[y][(x + 1) % 16], heat[y - 1][x], heat[(y + 1) % 16][x])) for x in range(16)] for y in range(16)]
-    return near
+WANDER = noise(17, 1)
+
+
+def seam(x, y):
+    """How far a point is from the nearest crack between two plates of crust, as the plates repeat on every side."""
+    near = sorted(math.hypot((x - px + 8) % 16 - 8, (y - py + 8) % 16 - 8) for px, py in PLATE_POINTS)
+    # The cracks wander a little.
+    return (near[1] - near[0]) / 2 + 0.45 * (WANDER[int(y) % 16][int(x) % 16] - 0.5)
+
+
+def rusty(seed):
+    """Where the crust has rusted: a few soft patches."""
+    a = noise(seed, 3)
+    return [[max(0.0, (a[y][x] - 0.74) / 0.26) for x in range(16)] for y in range(16)]
+
+
+def crust_color(stone, rust, x, y):
+    if rust[y][x] > 0.15:
+        return RUST[min(2, int(rust[y][x] * 2.2 + stone[y][x] * 0.8))]
+    return ramp(ROCK, stone[y][x])
 
 
 def simple_block(k, name, model=True):
@@ -134,29 +150,31 @@ def simple_block(k, name, model=True):
 
 def meteorite(k):
     stone = rock(41)
-    picture(k, 'block/meteorite', lambda x, y: ramp(ROCK, stone[y][x]))
-    lines = cracks(5)
-    glow = {1: [0x3A1A18, 0x6E2416, 0x9C3414], 2: [0x6E2416, 0xC4481A, 0xF08024], 3: [0xA83A14, 0xF58A28, 0xFFE07A]}
+    rust = rusty(43)
+    # Cooled, the cracks between the plates are only a little darker.
+    picture(k, 'block/meteorite', lambda x, y: ramp(ROCK, stone[y][x] - 0.22) if seam(x + 0.5, y + 0.5) < 0.45 else crust_color(stone, rust, x, y))
+    # Hot, the cracks glow: thin and dark red as it cools, wide and nearly yellow when it has just come down.
+    glow = {1: (0.42, (0x4A1A12, 0x6E2416, 0x8E3016)), 2: (0.55, (0x7A2814, 0xC4481A, 0xF08024)), 3: (0.75, (0xB83E14, 0xF58A28, 0xFFD870))}
     for heat in (1, 2, 3):
-        def hot(x, y):
-            h = lines[y][x] + (0.28 * (heat - 1) * stone[y][x] if heat > 1 else 0)
-            if h >= 0.95:
-                return glow[heat][2 if stone[y][x] > 0.22 else 1]
-            if h >= 0.45:
-                return glow[heat][1 if h > 0.62 else 0]
-            base = ramp(ROCK, stone[y][x])
-            return tuple(min(255, (base >> s & 255) + add * (heat - 1)) for s, add in ((16, 22), (8, 5), (0, 0))) + (255,)
+        width, colors = glow[heat]
+        def hot(x, y, width=width, colors=colors, heat=heat):
+            e = seam(x + 0.5, y + 0.5)
+            if e < width:
+                return colors[2 if e < width * 0.4 else 1 if e < width * 0.75 else 0]
+            base = k.hx(crust_color(stone, rust, x, y))
+            # The edges of the plates warm up near the cracks.
+            warm = max(0.0, 1.0 - (e - width) / 0.8) * max(0, heat - 2) * 0.3
+            return (min(255, round(base[0] + 120 * warm)), min(255, round(base[1] + 28 * warm)), base[2], 255)
         picture(k, f'block/hot_meteorite_{heat}', hot)
         k.w(k.M + f'block/hot_meteorite_{heat}.json', {"parent": "minecraft:block/cube_all", "textures": {"all": k.B + f'hot_meteorite_{heat}'}})
     k.w(k.A + 'blockstates/hot_meteorite.json', {"variants": {f"heat={h}": [{"model": k.B + f'hot_meteorite_{h}', **({"y": y} if y else {})} for y in (0, 90, 180, 270)] for h in (1, 2, 3)}})
-    metal = {'a': 0x6E7C92, 'b': 0x9FB0C6, 'c': 0xD6E4F2, 'd': 0x4A5468, 'g': 0xE8C05A}
     spots = {}
-    for ox, oy, rows in ((1, 2, (".bb.", "bcba", "abad", ".dd.")), (9, 1, ("bb.", "cbad", ".dd.")), (6, 7, (".bcb.", "bcbad", "ababd", ".ddd.")), (1, 11, ("bb.", "cbd", ".dd")), (11, 11, (".bb.", "bcad", "addd")), (12, 6, ("g", "g"))):
+    for ox, oy, rows in FLECKS:
         for y, row in enumerate(rows):
             for x, c in enumerate(row):
                 if c != '.':
-                    spots[ox + x, oy + y] = metal[c]
-    picture(k, 'block/meteoric_ore', lambda x, y: spots.get((x, y), ramp(ROCK, stone[y][x])))
+                    spots[(ox + x) % 16, (oy + y) % 16] = METAL[c]
+    picture(k, 'block/meteoric_ore', lambda x, y: spots.get((x, y), crust_color(stone, rust, x, y)))
     simple_block(k, 'meteorite')
     simple_block(k, 'meteoric_ore')
     k.pixels(["................", "................", "......oooo......", "....oobccboo....", "...obcccbbaao...", "...obccbbaaddo..", "..obccbbaadbado.", "..obcbbaddbbaao.",
@@ -265,15 +283,29 @@ STAR = ["................", ".......ww.......", ".......ww.......", "......wccw.
         ".bbcccwwwwcccbb.", "...bbccwwccbb...", "....bcwwwwcb....", "....bcwccwcb....", "...bccbbbbccb...", "...bcb....bcb...", "..bbb......bbb..", "................"]
 
 
+# A piece of the night sky: deep blue crystal with golden stars in it, lighter at the edges that catch the light.
+NIGHT = {'a': 0x1C2366, 'b': 0x2F3F9A, 'c': 0x5B74D0, 'w': 0xBFD0FF}
+STAR_GOLD = 0xFFE282
+SPARKS = ((8, 6), (5, 10), (11, 9), (9, 12), (13, 11))
+
+
+def starry(im, places):
+    """Golden stars inside the crystal, where it is not empty."""
+    for x, y in places:
+        if im.getpixel((x, y))[3]:
+            im.putpixel((x, y), ((STAR_GOLD >> 16) & 255, (STAR_GOLD >> 8) & 255, STAR_GOLD & 255, 255))
+    return im
+
+
 def end(k):
     cool = {'w': 0xFFFFFF, 'c': 0xCFE2FF, 'b': 0x7E93E6}
-    k.pixels(["................", ".........oo.....", "........owwo....", "........owco....", "..oo...owwcbo...", ".owco..owccbo...", ".owcbo.owcbbo...", "..owcboowcbao...",
+    starry(k.pixels(["................", ".........oo.....", "........owwo....", "........owco....", "..oo...owwcbo...", ".owco..owccbo...", ".owcbo.owcbbo...", "..owcboowcbao...",
               "..oowcbwwcbao...", "...oocwwccbaooo.", "....owwwcbbaacco", "....owcwcbbawcbo", "...owccccbaacbo.", "...ocbbbbbaabo..", "....oooaaaooo...", ".......ooo......"],
-             {'o': 0x3B3E86, 'a': 0x6A78D6, 'b': 0x94AAF2, 'c': 0xC8DCFF, 'w': 0xFFFFFF}).save(k.TX + 'item/star_shard.png')
+             {'o': 0x10143E, **NIGHT}), ((9, 5), (5, 8), (10, 10), (12, 12))).save(k.TX + 'item/star_shard.png')
     k.item('star_shard')
-    k.pixels(["................", "................", "........w.......", ".......wc.......", ".......wcb......", "...w...wcb......", "...wc..wcba.....", "...wcb.wcba..w..",
+    starry(k.pixels(["................", "................", "........w.......", ".......wc.......", ".......wcb......", "...w...wcb......", "...wc..wcba.....", "...wcb.wcba..w..",
               "....cbawccba.wc.", "....wcbwcbbawcb.", ".w...cbwcbbacba.", ".wc..cbwccbacba.", "..cb.cbwcbbaba..", "..bcbabwcbbaba..", "...bbababbaaa...", "....aaaaaaaa...."],
-             {'a': 0x5A68C8, 'b': 0x8CA2F0, 'c': 0xC8DCFF, 'w': 0xFFFFFF}).save(k.TX + 'block/star_shard.png')
+             NIGHT), SPARKS).save(k.TX + 'block/star_shard.png')
     k.w(k.M + 'block/star_shard.json', {"parent": "minecraft:block/cross", "textures": {"cross": k.B + "star_shard"}})
     k.w(k.A + 'blockstates/star_shard.json', {"variants": {"": [{"model": k.B + "star_shard", **({"y": y} if y else {})} for y in (0, 90)]}})
     # The star behind the glass swells and sinks over eight pictures.
