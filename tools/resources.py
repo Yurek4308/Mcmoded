@@ -707,7 +707,7 @@ blob('sand_0',["........","........","..ab....","..bba...","........","....a..."
 blob('sand_1',["........","..a.....","........","...ab...","....a...",".b......","........","........"],S)
 # snow on backs and heads: three ever thicker sprinklings of powder, each with all the flakes of the one before,
 # so that the next can fade in over it; it settles in little drifts first, and fills in between them later
-SPRINKLINGS=(.32,.62,.9)
+SPRINKLINGS=(.2,.4,.6)
 random.seed(12); im=Image.new('RGBA',(64,256),(255,255,255,0))
 drift=[[random.random() for _ in range(64)] for _ in range(64)]
 drift=[[sum(drift[(y+b)%64][(x+a)%64]*k for a,b,k in((0,0,2),(1,0,1.5),(0,1,1.5),(-1,0,1.5),(0,-1,1.5),(1,1,1),(-1,-1,1),(1,-1,1),(-1,1,1),(2,0,.6),(0,2,.6),(-2,0,.6),(0,-2,.6))) for x in range(64)] for y in range(64)]

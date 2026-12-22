@@ -749,7 +749,7 @@ def snow_cover(k):
     tone = np.where(grain > .985, 4, np.where(grain < .02, np.maximum(tone - 1, 0), tone))
     powder = opaque(ramp(0xD8E3F0, 0xE4EDF7, 0xF0F6FC, 0xFBFDFF, 0xFFFFFF)[tone])
     bands = []
-    for share in (.32, .62, .9):
+    for share in (.2, .4, .6):
         band = powder.copy()
         band[..., 3] = np.where(arrival <= np.quantile(arrival, share), 255, 0)
         bands.append(band)

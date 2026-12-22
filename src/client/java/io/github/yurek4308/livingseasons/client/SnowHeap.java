@@ -6,10 +6,10 @@ import net.minecraft.util.Mth;
 import java.util.Arrays;
 
 /**
- * Builds snow up on flat faces, whatever they belong to, once the powder has made them white. It comes in patches that
- * grow together into one lumpy layer, about as thick everywhere, thinner and ragged towards the edges, where snow rolls
- * off. The ragged edge is where the snow sinks below the face. Where there is enough of it, a lip reaches over the edge
- * and droops. Every corner gets the slope of the snow around it, so that light runs smoothly over it.
+ * Builds snow up on flat faces, whatever they belong to, once the powder has made them white: a thin, grainy crust in
+ * torn patches with the coat showing between them, thickest along the back, and on it here and there clumps that
+ * have caught in the fur. Its ragged edge is where the snow sinks below the face, out of sight. Every corner gets the
+ * slope of the snow around it, so that light runs smoothly over it.
  */
 final class SnowHeap {
 	private static final float DOT = 1.0F / 16.0F;
@@ -17,8 +17,12 @@ final class SnowHeap {
 	private static final int FACE = 15;
 	/** Narrower things are a head rather than a back, in dots. */
 	private static final float HEAD = 7.0F;
-	/** The snow is made of at most this many cells along each edge, about one for each dot, and one more on each side for its lip. */
-	private static final int MOST = 18;
+	/** The snow is made of at most this many cells along each edge, two for each dot. */
+	private static final int MOST = 32;
+	/** Cells are half a dot wide where there is room. */
+	private static final float CELL = 0.5F;
+	/** At most this many clumps on one face. */
+	private static final int CLUMPS = 30;
 	/** The layer begins when this much snow has fallen, when the powder has made everything white. */
 	private static final float BLANKET = 0.4F;
 	/** And is whole from here on. */
@@ -26,11 +30,8 @@ final class SnowHeap {
 
 	private float[] faces = new float[FACE * 16];
 	private int count;
-	/** Each corner of the layer: along the face, across it and above it, in dots, and how much snow lies there. */
-	private final float[][] along = new float[MOST + 3][MOST + 3];
-	private final float[][] across = new float[MOST + 3][MOST + 3];
-	private final float[][] above = new float[MOST + 3][MOST + 3];
-	private final float[][] lying = new float[MOST + 3][MOST + 3];
+	/** How high the snow lies above each corner of the grid, in dots; below zero where there is none. */
+	private final float[][] above = new float[MOST + 1][MOST + 1];
 	/** The face being covered: a corner of it, both of its edges and the way up, all of them one block long. */
 	private float x;
 	private float y;
@@ -45,6 +46,10 @@ final class SnowHeap {
 	private float ny;
 	private float nz;
 	private float lift;
+	/** Where the grid begins, before the face where it reaches past its edges, in blocks, and how wide its cells are, in dots. */
+	private float ox;
+	private float stepU;
+	private float stepV;
 	/**
 	 * What sets one coat of snow apart from another: how large its patches are, how lumpy and thick it is, how ragged at the edges,
 	 * when it begins, and from which side the wind blew it on.
@@ -56,6 +61,7 @@ final class SnowHeap {
 	private float early;
 	/** Some keep snow only along the back, as the warmth of the flanks melts it there. */
 	private float spine;
+	private float clumpy;
 	private float driftU;
 	private float driftV;
 	private int light;
@@ -100,14 +106,15 @@ final class SnowHeap {
 	void build(VertexConsumer target, int lightmap, float amount, float grow, float lift, float smallest, float upwards, int seed) {
 		out = target;
 		light = lightmap;
-		patchSize = 3.0F + 3.8F * noise(seed, 1, 0);
-		lumpSize = 0.9F + 0.9F * noise(seed, 2, 0);
+		patchSize = 1.8F + 1.8F * noise(seed, 1, 0);
+		lumpSize = 0.7F + 0.5F * noise(seed, 2, 0);
 		thickness = 0.7F + 0.6F * noise(seed, 3, 0);
 		ragged = 0.55F + 1.1F * noise(seed, 4, 0);
 		early = (noise(seed, 5, 0) - 0.5F) * 0.24F;
-		spine = Math.max(0.0F, noise(seed, 8, 0) * 1.2F - 0.3F);
+		spine = 0.2F + 0.4F * noise(seed, 8, 0);
+		clumpy = 0.5F + noise(seed, 9, 0);
 		float wind = noise(seed, 6, 0) * Mth.TWO_PI;
-		float blown = 0.2F + 0.8F * noise(seed, 7, 0);
+		float blown = 0.1F + 0.4F * noise(seed, 7, 0);
 		driftU = Mth.cos(wind) * blown;
 		driftV = Mth.sin(wind) * blown;
 		for (int face = 0; face < count; face++) {
@@ -149,41 +156,39 @@ final class SnowHeap {
 		if (blanket <= 0.0F) {
 			return;
 		}
-		lift = raised;
-		int columns = Mth.clamp(Math.round(wide / DOT), 3, MOST);
-		int rows = Mth.clamp(Math.round(deep / DOT), 3, MOST);
-		float w = wide / DOT;
-		float d = deep / DOT;
+		// On wool and on armour the snow lies above the body and reaches past its edges, as far as what is worn does.
+		boolean worn = grow >= 0.95F * DOT;
+		float over = raised > 0.0F || worn ? grow : 0.0F;
+		lift = worn && raised <= 0.0F ? 1.05F * DOT : raised;
+		ox = -over;
+		float w = (wide + over * 2.0F) / DOT;
+		float d = (deep + over * 2.0F) / DOT;
+		int columns = Mth.clamp(Math.round(w / CELL), 3, MOST);
+		int rows = Mth.clamp(Math.round(d / CELL), 3, MOST);
+		stepU = w / columns;
+		stepV = d / rows;
 		// Heads and shoulders hold less than a back.
-		float holds = narrow < HEAD * DOT ? 0.7F : 1.0F;
-		for (int i = 1; i <= columns + 1; i++) {
-			for (int j = 1; j <= rows + 1; j++) {
-				float u = w * (i - 1) / columns;
-				float v = d * (j - 1) / rows;
+		float holds = narrow < HEAD * DOT ? 0.75F : 1.0F;
+		boolean longways = w >= d;
+		for (int i = 0; i <= columns; i++) {
+			for (int j = 0; j <= rows; j++) {
+				float u = i * stepU;
+				float v = j * stepV;
 				float edge = Math.min(Math.min(u, w - u), Math.min(v, d - v));
-				float patches = smooth(seed, u / patchSize, v / patchSize) * 0.65F + smooth(seed + 9, u / (patchSize * 0.5F), v / (patchSize * 0.5F)) * 0.35F;
-				float lumps = smooth(seed + 1, u / lumpSize, v / lumpSize);
-				// The wind heaps it up on one side and blows the other side bare.
+				float patches = smooth(seed, u / patchSize, v / patchSize) * 0.6F + smooth(seed + 9, u / (patchSize * 0.45F), v / (patchSize * 0.45F)) * 0.4F;
+				// Thickest along the middle of the back, as the warm flanks melt it.
+				float middle = 1.0F - Math.abs((longways ? v / d : u / w) - 0.5F) * 2.0F;
 				float drift = (u / w - 0.5F) * driftU + (v / d - 0.5F) * driftV;
-				// Near the edges it rolls off, more where it is loose.
-				float loss = Math.max(0.0F, 1.0F - edge / (1.6F * ragged)) * (0.25F + 0.6F * lumps) * (1.0F - 0.3F * blanket) * ragged;
-				// How far from the middle line of the face, across its narrow side.
-				float side = Math.abs((d <= w ? v / d : u / w) - 0.5F) * 2.0F;
-				float there = Mth.clamp((blanket * 1.35F + (patches - 0.5F) * 0.9F + drift * 0.9F + spine * (0.3F - 0.75F * side) - loss - 0.5F) / 0.18F, 0.0F, 1.0F);
-				there = there * there * (3.0F - 2.0F * there);
-				float thick = ((0.35F + 0.9F * blanket) * (0.8F + 0.45F * patches) + 0.5F * (lumps - 0.5F) * blanket) * thickness * holds * (1.0F + drift);
-				thick *= Math.min(1.0F, 0.5F + edge / 2.2F);
-				along[i][j] = u;
-				across[i][j] = v;
-				// Where there is none, it lies below the face, out of sight.
-				above[i][j] = there * thick - (1.0F - there) * 0.5F;
-				lying[i][j] = there;
+				float rolls = Math.max(0.0F, 1.0F - edge / 2.0F) * 0.35F * ragged;
+				float there = Mth.clamp((patches + spine * middle + drift - rolls - (1.12F - 0.5F * blanket)) / 0.06F, 0.0F, 1.0F);
+				float grain = smooth(seed + 1, u / lumpSize, v / lumpSize);
+				above[i][j] = there > 0.0F ? there * (0.3F + 0.3F * grain) * thickness * holds * (0.75F + 0.25F * blanket) : -0.3F;
 			}
 		}
-		lip(columns, rows, grow / DOT * (0.3F + 0.7F * blanket), seed);
-		for (int i = 0; i <= columns + 1; i++) {
-			for (int j = 0; j <= rows + 1; j++) {
-				if (Math.max(Math.max(lying[i][j], lying[i + 1][j]), Math.max(lying[i + 1][j + 1], lying[i][j + 1])) <= 0.0F) {
+		clumps(columns, rows, w, d, blanket, holds, longways, seed);
+		for (int i = 0; i < columns; i++) {
+			for (int j = 0; j < rows; j++) {
+				if (Math.max(Math.max(above[i][j], above[i + 1][j]), Math.max(above[i + 1][j + 1], above[i][j + 1])) <= 0.0F) {
 					continue;
 				}
 				point(i, j, columns, rows);
@@ -194,31 +199,34 @@ final class SnowHeap {
 		}
 	}
 
-	/** Each corner on the rim either reaches over the edge and droops, or stays on the corner inside it, where it is not seen. */
-	private void lip(int columns, int rows, float over, int seed) {
-		for (int i = 0; i <= columns + 2; i++) {
-			for (int j = 0; j <= rows + 2; j++) {
-				if (i >= 1 && i <= columns + 1 && j >= 1 && j <= rows + 1) {
-					continue;
+	/** Clumps that have caught in the fur, more of them as more snow falls, most along the middle of the back. */
+	private void clumps(int columns, int rows, float w, float d, float blanket, float holds, boolean longways, int seed) {
+		int count = Math.min(CLUMPS, Math.round(w * d / 9.0F * clumpy));
+		for (int k = 0; k < count; k++) {
+			if (noise(seed + 17, k, 1) > blanket * 1.15F) {
+				continue;
+			}
+			// Along the face anywhere, across it mostly near the middle.
+			float along = noise(seed + 17, k, 2);
+			float across = 0.5F + (noise(seed + 17, k, 3) + noise(seed + 17, k, 4) + noise(seed + 17, k, 5) - 1.5F) * 0.55F;
+			float cu = (longways ? along : across) * w;
+			float cv = (longways ? across : along) * d;
+			float radius = (0.8F + 1.2F * noise(seed + 17, k, 6)) * (holds < 1.0F ? 0.7F : 1.0F);
+			float top = (0.45F + 0.65F * noise(seed + 17, k, 7)) * thickness * holds * (0.6F + 0.4F * blanket);
+			int fromI = Math.max(0, Mth.floor((cu - radius) / stepU));
+			int toI = Math.min(columns, Mth.ceil((cu + radius) / stepU));
+			int fromJ = Math.max(0, Mth.floor((cv - radius) / stepV));
+			int toJ = Math.min(rows, Mth.ceil((cv + radius) / stepV));
+			for (int i = fromI; i <= toI; i++) {
+				for (int j = fromJ; j <= toJ; j++) {
+					float du = i * stepU - cu;
+					float dv = j * stepV - cv;
+					float far = (du * du + dv * dv) / (radius * radius);
+					if (far < 1.0F) {
+						float h = top * Mth.sqrt(1.0F - far) + 0.12F * (smooth(seed + 3, i * stepU / 0.7F, j * stepV / 0.7F) - 0.5F);
+						above[i][j] = Math.max(above[i][j], h * 0.85F);
+					}
 				}
-				int inner = Mth.clamp(i, 1, columns + 1);
-				int middle = Mth.clamp(j, 1, rows + 1);
-				float u = along[inner][middle];
-				float v = across[inner][middle];
-				float h = above[inner][middle];
-				float outU = i == 0 ? -1.0F : i == columns + 2 ? 1.0F : 0.0F;
-				float outV = j == 0 ? -1.0F : j == rows + 2 ? 1.0F : 0.0F;
-				float reach = over * (0.45F + 0.55F * smooth(seed + 5, (u + v) / 1.7F, 0.5F)) * lying[inner][middle];
-				if (reach > 0.15F && h > 0.2F) {
-					along[i][j] = u + outU * reach;
-					across[i][j] = v + outV * reach;
-					above[i][j] = h * 0.35F - reach * 0.9F;
-				} else {
-					along[i][j] = u;
-					across[i][j] = v;
-					above[i][j] = h - 0.02F;
-				}
-				lying[i][j] = lying[inner][middle];
 			}
 		}
 	}
@@ -226,36 +234,19 @@ final class SnowHeap {
 	/** One corner of the snow, turned the way it slopes there. */
 	private void point(int i, int j, int columns, int rows) {
 		int left = Math.max(i - 1, 0);
-		int right = Math.min(i + 1, columns + 2);
+		int right = Math.min(i + 1, columns);
 		int back = Math.max(j - 1, 0);
-		int front = Math.min(j + 1, rows + 2);
-		float au = along[right][j] - along[left][j];
-		float av = across[right][j] - across[left][j];
-		float ah = above[right][j] - above[left][j];
-		float bu = along[i][front] - along[i][back];
-		float bv = across[i][front] - across[i][back];
-		float bh = above[i][front] - above[i][back];
-		float cu = av * bh - ah * bv;
-		float cv = ah * bu - au * bh;
-		float ch = au * bv - av * bu;
-		if (ch < 0.0F) {
-			cu = -cu;
-			cv = -cv;
-			ch = -ch;
-		}
-		float length = Mth.sqrt(cu * cu + cv * cv + ch * ch);
-		if (length < 1.0E-5F) {
-			cu = 0.0F;
-			cv = 0.0F;
-			ch = 1.0F;
-			length = 1.0F;
-		}
-		float sx = (cu * ux + cv * vx + ch * nx) / length;
-		float sy = (cu * uy + cv * vy + ch * ny) / length;
-		float sz = (cu * uz + cv * vz + ch * nz) / length;
-		float u = along[i][j] * DOT;
-		float v = across[i][j] * DOT;
-		at(u, v, lift + above[i][j] * DOT, u, v, sx, sy, sz);
+		int front = Math.min(j + 1, rows);
+		// How much it rises along the face and across it, dots for each dot.
+		float du = (above[right][j] - above[left][j]) / ((right - left) * stepU);
+		float dv = (above[i][front] - above[i][back]) / ((front - back) * stepV);
+		float sx = nx - du * ux - dv * vx;
+		float sy = ny - du * uy - dv * vy;
+		float sz = nz - du * uz - dv * vz;
+		float length = Mth.sqrt(sx * sx + sy * sy + sz * sz);
+		float u = ox + i * stepU * DOT;
+		float v = ox + j * stepV * DOT;
+		at(u, v, lift + above[i][j] * DOT, u, v, sx / length, sy / length, sz / length);
 	}
 
 	/** Noise from 0 to 1 that changes smoothly between whole numbers. */
