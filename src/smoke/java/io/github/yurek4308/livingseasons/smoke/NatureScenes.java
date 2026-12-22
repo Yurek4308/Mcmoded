@@ -79,7 +79,7 @@ final class NatureScenes {
 	}
 
 	/** The house by the river on a misty morning, with lamps, fires and lit windows. */
-	private static void misty(Stage stage, int time) {
+	static void misty(Stage stage, int time) {
 		calm(stage, 2.4F, time);
 		int[][] posts = {{-4, -7}, {5, -7}, {-14, -7}, {14, -20}, {-16, -21}, {20, -8}, {-3, -21}};
 		for (int[] post : posts) {

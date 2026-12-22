@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons.smoke;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.ObjIntConsumer;
 
@@ -26,6 +27,7 @@ final class Extra {
 	Consumer<Stage> start = stage -> { };
 	ObjIntConsumer<Minecraft> everyTick = (client, step) -> { };
 	Consumer<Minecraft> check = client -> { };
+	BooleanSupplier done = () -> false;
 
 	Extra(String name, int ticks) {
 		this.name = name;
@@ -80,6 +82,12 @@ final class Extra {
 	/** Runs on the client, with the number of ticks since the scene began. */
 	Extra everyTick(ObjIntConsumer<Minecraft> everyTick) {
 		this.everyTick = everyTick;
+		return this;
+	}
+
+	/** Ends the scene early, as soon as this says so. */
+	Extra until(BooleanSupplier done) {
+		this.done = done;
 		return this;
 	}
 

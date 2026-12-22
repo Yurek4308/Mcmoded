@@ -75,6 +75,8 @@ public final class Setting {
 		choice(Page.LOOKS, false, "footprintStyle", 0, 1);
 		toggle(Page.LOOKS, false, "bareFeet");
 		toggle(Page.LOOKS, false, "dirtyFeet");
+		number(Page.LOOKS, false, "particles", 0.25, 1, 0.25);
+		toggle(Page.LOOKS, false, "autoParticles");
 		toggle(Page.WINDOWS, false, "windowEffects");
 		choice(Page.WINDOWS, false, "windowDetail", 0, 16, 32, 64, 128);
 		toggle(Page.WINDOWS, true, "drawing");

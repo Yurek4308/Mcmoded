@@ -64,6 +64,7 @@ public final class LivingSeasons implements ModInitializer {
 		Lining.init();
 		Nature.init();
 		SeasonChunks.init();
+		Speed.init();
 		Happenings.init();
 		Leisure.init();
 		Feats.init();
@@ -83,7 +84,7 @@ public final class LivingSeasons implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(WardrobeRequest.TYPE, (request, context) -> WardrobeMenu.open(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (wanted, context) -> SettingsPayload.receive(context.player(), wanted));
 		ServerPlayNetworking.registerGlobalReceiver(StrokePayload.TYPE, (stroke, context) -> Paintings.receive(context.player(), stroke));
-		ServerTickEvents.END_WORLD_TICK.register(level -> Paintings.get(level).tick(level));
+		ServerTickEvents.END_WORLD_TICK.register(Speed.timedWorld(level -> Paintings.get(level).tick(level)));
 		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> Windows.forget());
 
 		CommandRegistrationCallback.EVENT.register(
@@ -98,7 +99,7 @@ public final class LivingSeasons implements ModInitializer {
 			Trails.clear();
 			Drinking.clear();
 		});
-		ServerTickEvents.END_SERVER_TICK.register(LivingSeasons::tick);
+		ServerTickEvents.END_SERVER_TICK.register(Speed.timed(LivingSeasons::tick));
 		ServerPlayConnectionEvents.JOIN.register(
 				(handler, sender, server) -> {
 					Paintings.forget(handler.player);

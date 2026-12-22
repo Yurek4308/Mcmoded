@@ -38,6 +38,7 @@ final class SeasonCommand {
 				.then(WonderCommand.nether())
 				.then(WonderCommand.end())
 				.then(MorningMist.command())
+				.then(Speed.command())
 				.then(Commands.literal("windows").requires(source -> source.hasPermission(2))
 						.then(Commands.literal("dust").then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
 								.executes(context -> setCoating(context.getSource(), IntegerArgumentType.getInteger(context, "percent"), -1))))

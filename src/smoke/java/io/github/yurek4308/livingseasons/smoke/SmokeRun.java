@@ -146,10 +146,11 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final List<String> ONLY = Arrays.stream(System.getProperty("livingseasons.scenes", "").split("[ ,]+")).filter(name -> !name.isEmpty()).toList();
 
 	static {
-		Stream.of(NatureScenes.all(), LeisureScenes.all(), WorldScenes.all(), GuideScenes.all(), SnowScenes.all(), ArtScenes.all(), Art2Scenes.all()).flatMap(List::stream).forEach(extra -> EXTRAS.put(extra.name, extra));
+		Stream.of(NatureScenes.all(), LeisureScenes.all(), WorldScenes.all(), GuideScenes.all(), SnowScenes.all(), SpeedScenes.all(), ArtScenes.all(), Art2Scenes.all()).flatMap(List::stream).forEach(extra -> EXTRAS.put(extra.name, extra));
 	}
 
 	private static volatile BlockPos place = BlockPos.ZERO;
+	private static volatile String shown = "";
 	private volatile BlockPos valley = BlockPos.ZERO;
 	private volatile String usualBiome = "minecraft:plains";
 
@@ -713,7 +714,7 @@ public final class SmokeRun implements ClientModInitializer {
 				}
 			});
 		}
-		if (step < current.ticks()) {
+		if (step < current.ticks() && (extra == null || !extra.done.getAsBoolean())) {
 			if (step == current.ticks() - 150 && current.name().equals("04-winter")) {
 				// A clear sky for the winter photographs, and time for the picture to catch up.
 				SeasonConfig.get().changeSpeed = 0.0;
@@ -748,6 +749,7 @@ public final class SmokeRun implements ClientModInitializer {
 		seasonWorstMicros = 0;
 		seasonSamples = 0;
 		Scene next = scenes.get(number);
+		shown = next.name();
 		client.setScreen(next.name().startsWith("37-settings") ? SettingsScreen.at(next.name().charAt(12) - '0')
 				: next.name().equals("37-pause") ? new PauseScreen(true) : next.name().equals("36-inventory") || next.name().equals("43-inventory-64") ? new InventoryScreen(client.player) : null);
 		if ((next.name().startsWith("36-wardrobe") || next.name().equals("43-wardrobe-64"))) {
@@ -1101,6 +1103,11 @@ public final class SmokeRun implements ClientModInitializer {
 
 	static void year(ServerLevel level, float year) {
 		LivingSeasons.changeYear(level.getServer(), year);
+	}
+
+	/** The name of the scene that runs now. */
+	static String current() {
+		return shown;
 	}
 
 	static ServerPlayer player(ServerLevel level) {
