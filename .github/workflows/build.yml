@@ -173,12 +173,14 @@ jobs:
         run: |
           set -o pipefail
           scenes=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[scenes \([A-Za-z0-9 ,-]*\)\].*/\1/p' | head -1 | tr ' ' ',')
+          [ "$GITHUB_REF" = refs/heads/main ] && scenes=
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           export ALSOFT_DRIVERS=null
           LIBGL_ALWAYS_SOFTWARE=1 timeout 65m xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris ${scenes:+"-Pscenes=$scenes"} 2>&1 | tee iris.log || true
           echo "::notice title=Shader pack::${{ steps.pack.outputs.name }}"
           python3 tools/report.py "${{ matrix.pack }}" notice iris.log
           mkdir -p pictures
+          shopt -s nullglob
           for f in build/smoke-iris/screenshots/*.png; do cp "$f" "pictures/${{ matrix.pack }}-$(basename "$f")"; done
           grep -q 'SMOKE OK' iris.log
       - name: Show the pictures
