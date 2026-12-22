@@ -112,7 +112,7 @@ final class MeteorView {
 			VertexConsumer smoke = buffers.getBuffer(SMOKE);
 			tail(smoke, meteor, camera, farthest, head, SMOKE_TAIL, true, 0.42F * (1.0F - over), over);
 			buffers.endBatch(SMOKE);
-			VertexConsumer fire = buffers.getBuffer(FIRE);
+			VertexConsumer fire = Glow.buffer(buffers, FIRE);
 			float glow = part < 1.0F ? Math.min(1.0F, part * 6.0F) : Math.max(0.0F, 1.0F - over * 5.0F);
 			if (glow > 0.0F) {
 				tail(fire, meteor, camera, farthest, head, TAIL, false, glow, 0.0F);
@@ -123,7 +123,7 @@ final class MeteorView {
 				ball(fire, at, farthest, 7.0F * flash, 0xFFC860, 0.65F * glow);
 				ball(fire, at, farthest, 3.2F * flash * flicker, 0xFFFFF4, glow);
 			}
-			buffers.endBatch(FIRE);
+			Glow.end(buffers, FIRE);
 		}
 	}
 

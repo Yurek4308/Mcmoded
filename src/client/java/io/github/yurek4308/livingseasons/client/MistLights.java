@@ -223,7 +223,7 @@ final class MistLights {
 		float daylight = Mth.clamp(Mth.cos(level.getSunAngle(partialTick)) * 2.0F, 0.0F, 1.0F);
 		float strength = mist * (1.0F - 0.6F * daylight);
 		MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
-		VertexConsumer buffer = buffers.getBuffer(TYPE);
+		VertexConsumer buffer = Glow.buffer(buffers, TYPE);
 		Vector3f left = camera.getLeftVector();
 		Vector3f up = camera.getUpVector();
 		float time = (level.getGameTime() % 24000L + partialTick) / 3.0F;
@@ -245,7 +245,7 @@ final class MistLights {
 		float fogEnd = RenderSystem.getShaderFogEnd();
 		RenderSystem.setShaderFogStart(REACH * 4.0F);
 		RenderSystem.setShaderFogEnd(REACH * 5.0F);
-		buffers.endBatch(TYPE);
+		Glow.end(buffers, TYPE);
 		RenderSystem.setShaderFogStart(fogStart);
 		RenderSystem.setShaderFogEnd(fogEnd);
 	}

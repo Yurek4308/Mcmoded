@@ -50,13 +50,13 @@ final class BallView {
 		float flare = 0.5F + 0.5F * ball.flare(partialTick);
 		float tremble = 1.0F + 0.06F * Mth.sin((ball.tickCount + partialTick) * 2.3F);
 		float radius = RADIUS * ball.size(partialTick) * (0.8F + 0.35F * flare) * tremble;
-		VertexConsumer core = buffers.getBuffer(CORE);
+		VertexConsumer core = Glow.buffer(buffers, CORE);
 		MeteorView.ball(core, at, FARTHEST, radius * 1.9F, 0x8FC4FF, 0.75F);
-		buffers.endBatch(CORE);
-		core = buffers.getBuffer(CORE);
+		Glow.end(buffers, CORE);
+		core = Glow.buffer(buffers, CORE);
 		MeteorView.ball(core, at, FARTHEST, radius * 1.15F, 0xFFFFFF, 1.0F);
-		buffers.endBatch(CORE);
-		VertexConsumer glow = buffers.getBuffer(GLOW);
+		Glow.end(buffers, CORE);
+		VertexConsumer glow = Glow.buffer(buffers, GLOW);
 		MeteorView.ball(glow, at, FARTHEST, radius * 7.5F, 0x3A62FF, 0.20F + 0.26F * flare);
 		MeteorView.ball(glow, at, FARTHEST, radius * 3.6F, 0x9A7CFF, 0.40F + 0.35F * flare);
 		MeteorView.ball(glow, at, FARTHEST, radius * 1.6F, 0xFFFFFF, 0.9F);
@@ -66,7 +66,7 @@ final class BallView {
 		for (int i = 0; i < arcs; i++) {
 			arc(glow, at, radius, random, 0.5F + 0.5F * flare);
 		}
-		buffers.endBatch(GLOW);
+		Glow.end(buffers, GLOW);
 	}
 
 	private static void arc(VertexConsumer buffer, Vec3 at, float radius, RandomSource random, float strength) {

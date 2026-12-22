@@ -358,8 +358,9 @@ def glow(k):
     for y in range(size):
         for x in range(size):
             r = math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2)
-            a = 0.0
-            for i in range(3):
+            # The middle is solid white: lines and rings that are drawn with it take their colour from their corners alone.
+            a = 1.0 if r < 0.08 else 0.0
+            for i in range(3 if r >= 0.08 else 0):
                 if rings[i] <= r < rings[i + 1]:
                     t = (r - rings[i]) / (rings[i + 1] - rings[i])
                     a = power[i] + (power[i + 1] - power[i]) * t

@@ -97,7 +97,7 @@ final class EndSky {
 		float storm = EndTime.isHere(level) ? Happening.STAR_STORM.strength(level, partialTick) : 0.0F;
 		float distance = Mth.clamp(client.options.getEffectiveRenderDistance() * 16 * 0.74F, 40.0F, 260.0F);
 		MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
-		VertexConsumer glow = buffers.getBuffer(GLOW);
+		VertexConsumer glow = Glow.buffer(buffers, GLOW);
 		if (storm > 0.0F) {
 			float time = level.getGameTime() % 240000L + partialTick;
 			SkyRenderer.drawAurora(glow, VEIL, 1.0F, time / 14.0F, distance, 0.62F * storm);
@@ -112,7 +112,7 @@ final class EndSky {
 				star(glow, star, camera, distance, partialTick);
 			}
 		}
-		buffers.endBatch(GLOW);
+		Glow.end(buffers, GLOW);
 	}
 
 	/** Small lights that come and go all over the sky. */
