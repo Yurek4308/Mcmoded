@@ -45,6 +45,19 @@ final class SnowHeap {
 	private float ny;
 	private float nz;
 	private float lift;
+	/**
+	 * What sets one coat of snow apart from another: how large its patches are, how lumpy and thick it is, how ragged at the edges,
+	 * when it begins, and from which side the wind blew it on.
+	 */
+	private float patchSize;
+	private float lumpSize;
+	private float thickness;
+	private float ragged;
+	private float early;
+	/** Some keep snow only along the back, as the warmth of the flanks melts it there. */
+	private float spine;
+	private float driftU;
+	private float driftV;
 	private int light;
 	private VertexConsumer out;
 	/** The four corners of the side that is being drawn: where they are, where on the picture, and where they look to. */
@@ -87,6 +100,16 @@ final class SnowHeap {
 	void build(VertexConsumer target, int lightmap, float amount, float grow, float lift, float smallest, float upwards, int seed) {
 		out = target;
 		light = lightmap;
+		patchSize = 3.0F + 3.8F * noise(seed, 1, 0);
+		lumpSize = 0.9F + 0.9F * noise(seed, 2, 0);
+		thickness = 0.7F + 0.6F * noise(seed, 3, 0);
+		ragged = 0.55F + 1.1F * noise(seed, 4, 0);
+		early = (noise(seed, 5, 0) - 0.5F) * 0.24F;
+		spine = Math.max(0.0F, noise(seed, 8, 0) * 1.2F - 0.3F);
+		float wind = noise(seed, 6, 0) * Mth.TWO_PI;
+		float blown = 0.2F + 0.8F * noise(seed, 7, 0);
+		driftU = Mth.cos(wind) * blown;
+		driftV = Mth.sin(wind) * blown;
 		for (int face = 0; face < count; face++) {
 			int at = face * FACE;
 			x = faces[at];
@@ -122,7 +145,7 @@ final class SnowHeap {
 	}
 
 	private void heap(float wide, float deep, float narrow, float amount, float grow, float raised, int seed) {
-		float blanket = Mth.clamp((amount - BLANKET) / (WHOLE - BLANKET), 0.0F, 1.0F);
+		float blanket = Mth.clamp((amount - BLANKET - early) / (WHOLE - BLANKET), 0.0F, 1.0F);
 		if (blanket <= 0.0F) {
 			return;
 		}
@@ -131,18 +154,24 @@ final class SnowHeap {
 		int rows = Mth.clamp(Math.round(deep / DOT), 3, MOST);
 		float w = wide / DOT;
 		float d = deep / DOT;
+		// Heads and shoulders hold less than a back.
+		float holds = narrow < HEAD * DOT ? 0.7F : 1.0F;
 		for (int i = 1; i <= columns + 1; i++) {
 			for (int j = 1; j <= rows + 1; j++) {
 				float u = w * (i - 1) / columns;
 				float v = d * (j - 1) / rows;
 				float edge = Math.min(Math.min(u, w - u), Math.min(v, d - v));
-				float patches = smooth(seed, u / 4.5F, v / 4.5F) * 0.65F + smooth(seed + 9, u / 2.2F, v / 2.2F) * 0.35F;
-				float lumps = smooth(seed + 1, u / 1.3F, v / 1.3F);
+				float patches = smooth(seed, u / patchSize, v / patchSize) * 0.65F + smooth(seed + 9, u / (patchSize * 0.5F), v / (patchSize * 0.5F)) * 0.35F;
+				float lumps = smooth(seed + 1, u / lumpSize, v / lumpSize);
+				// The wind heaps it up on one side and blows the other side bare.
+				float drift = (u / w - 0.5F) * driftU + (v / d - 0.5F) * driftV;
 				// Near the edges it rolls off, more where it is loose.
-				float loss = Math.max(0.0F, 1.0F - edge / 1.6F) * (0.25F + 0.6F * lumps) * (1.0F - 0.3F * blanket);
-				float there = Mth.clamp((blanket * 1.35F + (patches - 0.5F) * 0.9F - loss - 0.5F) / 0.18F, 0.0F, 1.0F);
+				float loss = Math.max(0.0F, 1.0F - edge / (1.6F * ragged)) * (0.25F + 0.6F * lumps) * (1.0F - 0.3F * blanket) * ragged;
+				// How far from the middle line of the face, across its narrow side.
+				float side = Math.abs((d <= w ? v / d : u / w) - 0.5F) * 2.0F;
+				float there = Mth.clamp((blanket * 1.35F + (patches - 0.5F) * 0.9F + drift * 0.9F + spine * (0.3F - 0.75F * side) - loss - 0.5F) / 0.18F, 0.0F, 1.0F);
 				there = there * there * (3.0F - 2.0F * there);
-				float thick = (0.35F + 0.9F * blanket) * (0.8F + 0.45F * patches) + 0.5F * (lumps - 0.5F) * blanket;
+				float thick = ((0.35F + 0.9F * blanket) * (0.8F + 0.45F * patches) + 0.5F * (lumps - 0.5F) * blanket) * thickness * holds * (1.0F + drift);
 				thick *= Math.min(1.0F, 0.5F + edge / 2.2F);
 				along[i][j] = u;
 				across[i][j] = v;

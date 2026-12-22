@@ -78,7 +78,7 @@ public final class SnowCover {
 		// In the inventory everything is drawn as in a mirror, and upside down.
 		float upwards = poses.last().pose().determinant3x3() < 0.0F ? -1.0F : 1.0F;
 		HEAP.clear();
-		drawing.accept(new Settling(buffers.getBuffer(Layer.SNOW), amount, sides, upwards, smallest < NO_HEAPS));
+		drawing.accept(new Settling(buffers.getBuffer(Layer.SNOW), amount, sides, upwards, smallest < NO_HEAPS, seed));
 		if (!HEAP.isEmpty()) {
 			HEAP.build(buffers.getBuffer(Layer.HEAPS), light, amount, grow, lift, smallest, upwards, seed);
 		}
@@ -249,16 +249,21 @@ public final class SnowCover {
 		private final float sides;
 		private final float upwards;
 		private final boolean heaps;
+		/** Each coat lies in its own pattern, and some catch the powder a little sooner than others. */
+		private final int seed;
+		private final float pace;
 		private final float[] quad = new float[12];
 		private int corner;
 		private int face;
 
-		Settling(VertexConsumer target, float amount, float sides, float upwards, boolean heaps) {
+		Settling(VertexConsumer target, float amount, float sides, float upwards, boolean heaps, int seed) {
 			this.target = target;
 			this.amount = amount;
 			this.sides = sides;
 			this.upwards = upwards;
 			this.heaps = heaps;
+			this.seed = seed;
+			pace = 0.8F + 0.4F * ((seed * 2654435761L >>> 8 & 255) / 255.0F);
 		}
 
 		@Override
@@ -286,7 +291,7 @@ public final class SnowCover {
 				}
 				return;
 			}
-			float powder = Mth.clamp(amount / POWDERED, 0.0F, 1.0F) * SPRINKLINGS;
+			float powder = Mth.clamp(amount * pace / POWDERED, 0.0F, 1.0F) * SPRINKLINGS;
 			int laid = Math.min((int) powder, SPRINKLINGS);
 			if (laid > 0) {
 				layer(laid - 1, 1.0F, 1.0F, overlay, light, nx, ny, nz);
@@ -300,8 +305,8 @@ public final class SnowCover {
 		private void layer(int part, float strength, float lowest, int overlay, int light, float nx, float ny, float nz) {
 			float wide = distance(0, 1) * DOTS;
 			float high = Math.min(distance(1, 2) * DOTS, WIDE);
-			float fromU = (face * 23 & 63) / WIDE;
-			float fromV = (part * WIDE + (face * 37 % 64) / WIDE * (WIDE - high)) / HIGH;
+			float fromU = (face * 23 + seed * 13 & 63) / WIDE;
+			float fromV = (part * WIDE + Math.floorMod(face * 37 + seed * 29, 64) / WIDE * (WIDE - high)) / HIGH;
 			float top = -Float.MAX_VALUE;
 			float bottom = Float.MAX_VALUE;
 			for (int i = 0; i < 4; i++) {

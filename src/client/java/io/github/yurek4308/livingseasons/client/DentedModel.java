@@ -14,6 +14,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -23,10 +24,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Soft ground with footprints in it: the upper side of the block is built anew, with a floor and walls for every print. */
+/**
+ * Soft ground with footprints in it: the upper side of the block is built anew as one smooth surface on a grid of half
+ * dots. The middle of each dot lies at its own depth, the middle of each edge halfway to the dot beside it and each
+ * corner between four, so that a print keeps its shape but has soft, sloping walls instead of steps. The edge of the
+ * block stays level with the ground beside it unless the prints go on there.
+ */
 final class DentedModel extends WrappedModel {
 	private static final int DOTS = Dents.DOTS;
 	private static final float DOT = 1.0F / DOTS;
+	/** The surface is built on a grid of half dots. */
+	private static final int FINE = DOTS * 2;
+	private static final float HALF = DOT / 2.0F;
 	private static final int UNTOUCHED = -1;
 
 	DentedModel(BakedModel inner) {
@@ -82,6 +91,8 @@ final class DentedModel extends WrappedModel {
 		private final boolean sand;
 		/** Depths of the blocks around at the same height, or null where no wall is needed. */
 		private final byte[][] around = new byte[4][];
+		/** Whether the block on each side has prints too, so that the surface may go on down across the edge. */
+		private final boolean[] dented = new boolean[4];
 
 		Builder(BlockAndTintGetter view, BlockState state, BlockPos pos, byte[] depths, int surface, TextureAtlasSprite sprite, Renderer renderer, QuadEmitter emitter) {
 			this.depths = depths;
@@ -95,6 +106,7 @@ final class DentedModel extends WrappedModel {
 			snow = !sand && !state.is(Blocks.MUD);
 			for (Direction side : Direction.Plane.HORIZONTAL) {
 				around[side.get2DDataValue()] = beside(view, pos.relative(side));
+				dented[side.get2DDataValue()] = Dents.surfaceOf(view.getBlockState(pos.relative(side))) == surface && Dents.at(pos.relative(side)) != null;
 			}
 		}
 
@@ -117,59 +129,84 @@ final class DentedModel extends WrappedModel {
 		}
 
 		void build() {
-			int[] colors = new int[DOTS * DOTS];
-			for (int z = 0; z < DOTS; z++) {
-				for (int x = 0; x < DOTS; x++) {
-					colors[z * DOTS + x] = color(x, z);
+			int size = FINE + 1;
+			float[] deep = new float[size * size];
+			for (int z = 0; z <= FINE; z++) {
+				for (int x = 0; x <= FINE; x++) {
+					deep[z * size + x] = level(x, z);
 				}
 			}
-			floors(colors);
+			boolean[] flat = new boolean[DOTS * DOTS];
 			for (int z = 0; z < DOTS; z++) {
 				for (int x = 0; x < DOTS; x++) {
-					int deep = depths[z * DOTS + x];
-					if (deep > 0) {
-						walls(x, z, deep);
+					boolean even = true;
+					for (int i = 0; i < 9 && even; i++) {
+						even = deep[(z * 2 + i / 3) * size + x * 2 + i % 3] == 0.0F;
+					}
+					flat[z * DOTS + x] = even;
+				}
+			}
+			untouched(flat);
+			for (int z = 0; z < DOTS; z++) {
+				for (int x = 0; x < DOTS; x++) {
+					if (!flat[z * DOTS + x]) {
+						for (int part = 0; part < 4; part++) {
+							hollow(deep, x * 2 + part % 2, z * 2 + part / 2);
+						}
 					}
 				}
 			}
 		}
 
-		/** Deep dots get less light, above all next to a wall. */
-		private int color(int x, int z) {
-			int deep = depth(x, z);
-			if (deep <= 0) {
-				return UNTOUCHED;
+		/**
+		 * How deep a point of the grid of half dots lies, in dots: the middle of a dot as deep as the dot, other points as
+		 * deep as the dots they touch on average. On the edge of the block only if the prints go on next door, which works
+		 * it out the same way; the corners of the block stay where they are.
+		 */
+		private float level(int x, int z) {
+			boolean edgeX = x == 0 || x == FINE;
+			boolean edgeZ = z == 0 || z == FINE;
+			if (edgeX && edgeZ) {
+				return 0.0F;
 			}
-			float shade = 1.0F - 0.085F * deep;
-			shade -= (depth(x - 1, z) < deep ? 0.07F : 0.0F) + (depth(x, z - 1) < deep ? 0.05F : 0.0F) + (depth(x + 1, z) < deep ? 0.03F : 0.0F)
-					+ (depth(x, z + 1) < deep ? 0.03F : 0.0F);
-			return tint(shade);
+			if (edgeX && !dented[(x == 0 ? Direction.WEST : Direction.EAST).get2DDataValue()]
+					|| edgeZ && !dented[(z == 0 ? Direction.NORTH : Direction.SOUTH).get2DDataValue()]) {
+				return 0.0F;
+			}
+			int fromX = x % 2 == 1 ? x / 2 : x / 2 - 1;
+			int toX = x / 2;
+			int fromZ = z % 2 == 1 ? z / 2 : z / 2 - 1;
+			int toZ = z / 2;
+			int sum = 0;
+			int count = 0;
+			for (int dz = fromZ; dz <= toZ; dz++) {
+				for (int dx = fromX; dx <= toX; dx++) {
+					int d = depth(dx, dz);
+					if (d == Byte.MAX_VALUE) {
+						return 0.0F;
+					}
+					sum += d;
+					count++;
+				}
+			}
+			return (float) sum / count;
 		}
 
-		private int tint(float shade) {
-			float s = snow || sand ? shade : shade * 0.92F;
-			// Shadows in snow are a little blue.
-			int red = Math.round(255.0F * s * (snow ? 0.955F : 1.0F));
-			int green = Math.round(255.0F * s * (snow ? 0.98F : 1.0F));
-			int blue = Math.round(255.0F * s);
-			return 0xFF000000 | red << 16 | green << 8 | blue;
-		}
-
-		/** Covers dots of the same depth and colour with as few rectangles as a simple search finds. */
-		private void floors(int[] colors) {
+		/** Where nothing has been pressed: as few rectangles as a simple search finds, shaded as the game shades the ground. */
+		private void untouched(boolean[] flat) {
 			boolean[] done = new boolean[DOTS * DOTS];
 			for (int z = 0; z < DOTS; z++) {
 				for (int x = 0; x < DOTS; x++) {
 					int at = z * DOTS + x;
-					if (done[at]) {
+					if (done[at] || !flat[at]) {
 						continue;
 					}
 					int wide = 1;
-					while (x + wide < DOTS && !done[at + wide] && same(colors, at, at + wide)) {
+					while (x + wide < DOTS && !done[at + wide] && flat[at + wide]) {
 						wide++;
 					}
 					int high = 1;
-					while (z + high < DOTS && fits(colors, done, at, at + high * DOTS, wide)) {
+					while (z + high < DOTS && fits(flat, done, at + high * DOTS, wide)) {
 						high++;
 					}
 					for (int dz = 0; dz < high; dz++) {
@@ -177,53 +214,60 @@ final class DentedModel extends WrappedModel {
 							done[at + dz * DOTS + dx] = true;
 						}
 					}
-					float height = (surface - depths[at]) * DOT;
-					emitter.square(Direction.UP, x * DOT, 1.0F - (z + high) * DOT, (x + wide) * DOT, 1.0F - z * DOT, 1.0F - height);
+					emitter.square(Direction.UP, x * DOT, 1.0F - (z + high) * DOT, (x + wide) * DOT, 1.0F - z * DOT, 1.0F - surface * DOT);
 					for (int i = 0; i < 4; i++) {
 						uv(i, emitter.x(i), emitter.z(i));
 					}
-					finish(colors[at], colors[at] == UNTOUCHED ? smooth : flat);
+					finish(UNTOUCHED, smooth);
 				}
 			}
 		}
 
-		private boolean same(int[] colors, int a, int b) {
-			return depths[a] == depths[b] && colors[a] == colors[b];
-		}
-
-		private boolean fits(int[] colors, boolean[] done, int first, int row, int wide) {
+		private static boolean fits(boolean[] flat, boolean[] done, int row, int wide) {
 			for (int dx = 0; dx < wide; dx++) {
-				if (done[row + dx] || !same(colors, first, row + dx)) {
+				if (done[row + dx] || !flat[row + dx]) {
 					return false;
 				}
 			}
 			return true;
 		}
 
-		/** The walls that rise from one dot to the higher dots around it. */
-		private void walls(int x, int z, int deep) {
-			float low = (surface - deep) * DOT;
-			for (Direction side : Direction.Plane.HORIZONTAL) {
-				int there = depth(x + side.getStepX(), z + side.getStepZ());
-				if (there >= deep) {
-					continue;
-				}
-				float high = (surface - there) * DOT;
-				float x0 = x * DOT;
-				float z0 = z * DOT;
-				// The wall belongs to the dot over there and looks back at this one.
-				switch (side) {
-					case WEST -> emitter.square(Direction.EAST, 1.0F - z0 - DOT, low, 1.0F - z0, high, 1.0F - x0);
-					case EAST -> emitter.square(Direction.WEST, z0, low, z0 + DOT, high, x0 + DOT);
-					case NORTH -> emitter.square(Direction.SOUTH, x0, low, x0 + DOT, high, 1.0F - z0);
-					default -> emitter.square(Direction.NORTH, 1.0F - x0 - DOT, low, 1.0F - x0, high, z0 + DOT);
-				}
-				emitter.cullFace(null);
-				for (int i = 0; i < 4; i++) {
-					uv(i, side.getAxis() == Direction.Axis.X ? emitter.z(i) : emitter.x(i), 1.0F - emitter.y(i));
-				}
-				finish(tint(0.97F), flat);
+		/** A quarter of a dot, its four corners each at their own depth and each lit by the way the ground slopes there. */
+		private void hollow(float[] deep, int x, int z) {
+			int size = FINE + 1;
+			for (int i = 0; i < 4; i++) {
+				// The order in which the game lists the corners of an upper side.
+				int cx = x + (i >= 2 ? 1 : 0);
+				int cz = z + (i == 1 || i == 2 ? 1 : 0);
+				float d = deep[cz * size + cx];
+				int west = Math.max(cx - 1, 0);
+				int east = Math.min(cx + 1, FINE);
+				int north = Math.max(cz - 1, 0);
+				int south = Math.min(cz + 1, FINE);
+				// How much deeper it gets towards the east and the south, in dots for each dot.
+				float eastwards = (deep[cz * size + east] - deep[cz * size + west]) * 2.0F / (east - west);
+				float southwards = (deep[south * size + cx] - deep[north * size + cx]) * 2.0F / (south - north);
+				emitter.pos(i, cx * HALF, (surface - d) * DOT, cz * HALF);
+				float length = Mth.sqrt(eastwards * eastwards + 1.0F + southwards * southwards);
+				emitter.normal(i, eastwards / length, 1.0F / length, southwards / length);
+				uv(i, cx * HALF, cz * HALF);
+				// Deep places get less light; walls that face the light from the west and north get more.
+				emitter.color(i, tint(Mth.clamp(1.0F - 0.07F * d - 0.05F * eastwards - 0.035F * southwards, 0.55F, 1.04F)));
 			}
+			emitter.nominalFace(Direction.UP);
+			emitter.cullFace(null);
+			emitter.lightmap(light, light, light, light);
+			emitter.material(flat);
+			emitter.emit();
+		}
+
+		private int tint(float shade) {
+			float s = snow || sand ? shade : shade * 0.92F;
+			// Shadows in snow are a little blue.
+			int red = Math.min(255, Math.round(255.0F * s * (snow ? 0.955F : 1.0F)));
+			int green = Math.min(255, Math.round(255.0F * s * (snow ? 0.98F : 1.0F)));
+			int blue = Math.min(255, Math.round(255.0F * s));
+			return 0xFF000000 | red << 16 | green << 8 | blue;
 		}
 
 		private void uv(int corner, float u, float v) {
