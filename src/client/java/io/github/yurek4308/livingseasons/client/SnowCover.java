@@ -7,6 +7,8 @@ import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.Weather;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -19,16 +21,26 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -49,21 +61,88 @@ public final class SnowCover {
 	private static final float NO_HEAPS = 1000.0F;
 	private static final SnowHeap HEAP = new SnowHeap();
 
+	/** At most this many bare places on one coat. */
+	static final int SPOTS = 8;
+	/** How fast snow falls back into a bare place in a snowfall, each tick. */
+	private static final float REFILL = 0.0025F;
+
 	private static final class Coat {
 		float amount;
 		/** Change per tick, worked out twice a second. */
 		float change;
 		boolean melting;
 		long seen;
+		/** Places brushed or shaken bare, four numbers each: across a face and along it from 0 to 1, how wide, and how bare. */
+		final float[] bare = new float[SPOTS * 4];
+		int spots;
+		/** When it last shook itself, so that it does not do so all the time. */
+		long shook;
+
+		/** A new bare place, or the faintest old one made anew. */
+		void clear(float u, float v, float wide) {
+			int at = spots;
+			if (spots == SPOTS) {
+				at = 0;
+				for (int i = 1; i < SPOTS; i++) {
+					if (bare[i * 4 + 3] < bare[at * 4 + 3]) {
+						at = i;
+					}
+				}
+			} else {
+				spots++;
+			}
+			bare[at * 4] = u;
+			bare[at * 4 + 1] = v;
+			bare[at * 4 + 2] = wide;
+			bare[at * 4 + 3] = 1.0F;
+		}
+
+		void refill(float by) {
+			for (int i = spots - 1; i >= 0; i--) {
+				bare[i * 4 + 3] -= by;
+				if (bare[i * 4 + 3] <= 0.0F) {
+					System.arraycopy(bare, (spots - 1) * 4, bare, i * 4, 4);
+					spots--;
+				}
+			}
+		}
 	}
 
 	private static final Map<Integer, Coat> COATS = new HashMap<>();
+	/** Two crouches at most this many ticks apart shake the snow off. */
+	private static final long CROUCH_TICKS = 8L;
+	private static boolean crouched;
+	private static long lastCrouch = Long.MIN_VALUE / 2;
 
 	private SnowCover() {
 	}
 
 	static void reset() {
 		COATS.clear();
+	}
+
+	/** A brush sweeps snow off whoever it is used on, one patch at a time. */
+	static void init() {
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> level.isClientSide() && player.getItemInHand(hand).is(Items.BRUSH)
+				&& shake(entity, 1, 0.34F) ? InteractionResult.SUCCESS : InteractionResult.PASS);
+	}
+
+	/** Crouching twice quickly shakes the snow off oneself. */
+	private static void shakeOff(long now) {
+		Player player = Minecraft.getInstance().player;
+		if (player == null) {
+			return;
+		}
+		boolean down = player.isShiftKeyDown();
+		if (down && !crouched) {
+			if (now - lastCrouch < CROUCH_TICKS) {
+				shake(player, 4, 0.36F);
+				lastCrouch = Long.MIN_VALUE / 2;
+			} else {
+				lastCrouch = now;
+			}
+		}
+		crouched = down;
 	}
 
 	/**
@@ -96,12 +175,44 @@ public final class SnowCover {
 		return coat == null ? 0.0F : coat.amount;
 	}
 
+	/**
+	 * Knocks snow off in patches: with a brush, by a blow, or when somebody shakes it off. Lumps of it fall down.
+	 *
+	 * @param patches how many places come bare
+	 * @param wide how large each is, from 0 to 1 of a back
+	 */
+	static boolean shake(Entity entity, int patches, float wide) {
+		Coat coat = COATS.get(entity.getId());
+		if (coat == null || coat.amount < 0.08F) {
+			return false;
+		}
+		RandomSource random = entity.level().getRandom();
+		for (int i = 0; i < patches; i++) {
+			coat.clear(random.nextFloat(), random.nextFloat(), wide * (0.75F + 0.5F * random.nextFloat()));
+		}
+		// What is knocked off is gone; the rest stays where it is.
+		coat.amount = Math.max(0.0F, coat.amount - 0.012F * patches * wide / 0.3F);
+		Level level = entity.level();
+		BlockParticleOption lumps = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+		int count = Math.round((4 + 6 * patches) * Math.min(1.0F, coat.amount * 1.5F + 0.3F));
+		for (int i = 0; i < count; i++) {
+			level.addParticle(lumps, entity.getRandomX(0.6), entity.getY() + entity.getBbHeight() * (0.75 + 0.3 * random.nextDouble()), entity.getRandomZ(0.6),
+					random.nextGaussian() * 0.05, 0.05, random.nextGaussian() * 0.05);
+		}
+		if (SeasonConfig.get().weatherSounds) {
+			level.playLocalSound(entity.getX(), entity.getY() + entity.getBbHeight(), entity.getZ(), SoundEvents.SNOW_BREAK, SoundSource.NEUTRAL, 0.35F + 0.1F * patches,
+					1.2F + random.nextFloat() * 0.3F, false);
+		}
+		return true;
+	}
+
 	static void tick(ClientLevel level, Vec3 camera) {
 		if (!SeasonConfig.get().snowOnBodies) {
 			COATS.clear();
 			return;
 		}
 		long now = level.getGameTime();
+		shakeOff(now);
 		boolean snowing = level.isRaining();
 		for (Entity entity : level.entitiesForRendering()) {
 			if (!(entity instanceof LivingEntity living) || entity.distanceToSqr(camera) > REACH * REACH) {
@@ -120,6 +231,19 @@ public final class SnowCover {
 				feel(level, living, coat);
 			}
 			coat.amount = Mth.clamp(coat.amount + coat.change, 0.0F, 1.0F);
+			if (coat.spots > 0) {
+				// Bare places fill up again in a snowfall, and are gone once the snow is.
+				coat.refill(coat.amount <= 0.0F ? 1.0F : coat.change > 0.0F ? REFILL : 0.0F);
+			}
+			// A blow knocks some of it off.
+			if (living.hurtTime == living.hurtDuration - 1) {
+				shake(living, 2, 0.32F);
+			}
+			if (!(living instanceof Player) && coat.amount > 0.55F && now - coat.shook > 400L && level.getRandom().nextInt(600) == 0) {
+				// Now and then an animal shakes itself. A wolf shakes off nearly all of it.
+				coat.shook = now;
+				shake(living, living instanceof Wolf ? 7 : 2, living instanceof Wolf ? 0.42F : 0.3F);
+			}
 			if (coat.melting && coat.amount > 0.05F && level.getRandom().nextInt(9) == 0) {
 				level.addParticle(ParticleTypes.FALLING_WATER, entity.getRandomX(0.5), entity.getRandomY(), entity.getRandomZ(0.5), 0.0, 0.0, 0.0);
 			}
@@ -173,6 +297,8 @@ public final class SnowCover {
 				float partialTick, float age, float headYaw, float headPitch) {
 			float amount = on(entity);
 			if (amount > 0.005F && !entity.isInvisible() && !(entity instanceof ArmorStand stand && stand.isMarker())) {
+				Coat coat = COATS.get(entity.getId());
+				HEAP.bare(coat.bare, coat.spots);
 				M model = getParentModel();
 				if (model instanceof HumanoidModel<?> body) {
 					person(poses, buffers, light, entity, body, amount);

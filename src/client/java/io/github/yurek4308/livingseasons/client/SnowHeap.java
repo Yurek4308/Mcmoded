@@ -23,8 +23,8 @@ final class SnowHeap {
 	private static final float CELL = 0.5F;
 	/** At most this many clumps on one face. */
 	private static final int CLUMPS = 30;
-	/** Clumps come only once the crust has been growing for this long. */
-	private static final float CRUST_FIRST = 0.4F;
+	/** The crust covers nearly everything at this much of the layer, and clumps come only after it. */
+	private static final float CRUST_FIRST = 0.6F;
 	/** The layer begins when this much snow has fallen, when the powder has made everything white. */
 	private static final float BLANKET = 0.4F;
 	/** And is whole from here on. */
@@ -64,6 +64,9 @@ final class SnowHeap {
 	/** Some keep snow only along the back, as the warmth of the flanks melts it there. */
 	private float spine;
 	private float clumpy;
+	/** Places brushed or shaken bare, as SnowCover keeps them, and how many. */
+	private float[] bare = new float[0];
+	private int bareCount;
 	private float driftU;
 	private float driftV;
 	private int light;
@@ -75,6 +78,29 @@ final class SnowHeap {
 
 	void clear() {
 		count = 0;
+	}
+
+	/** The bare places of the coat that is built next. */
+	void bare(float[] places, int howMany) {
+		bare = places;
+		bareCount = howMany;
+	}
+
+	/** How bare a place is, from 0 to 1, by where it lies on the face, from 0 to 1 each way. */
+	private float cleared(float a, float b) {
+		float most = 0.0F;
+		for (int i = 0; i < bareCount; i++) {
+			float du = a - bare[i * 4];
+			float dv = b - bare[i * 4 + 1];
+			float wide = bare[i * 4 + 2];
+			float far = Mth.sqrt(du * du + dv * dv) / wide;
+			if (far < 1.0F) {
+				// A soft edge, and ragged.
+				float edge = Mth.clamp((1.0F - far) / 0.35F, 0.0F, 1.0F);
+				most = Math.max(most, edge * edge * (3.0F - 2.0F * edge) * bare[i * 4 + 3]);
+			}
+		}
+		return most;
 	}
 
 	/** Remembers one corner of a face. There are always four in a row. */
@@ -181,8 +207,11 @@ final class SnowHeap {
 				// Thickest along the middle of the back, as the warm flanks melt it.
 				float middle = 1.0F - Math.abs((longways ? v / d : u / w) - 0.5F) * 2.0F;
 				float drift = (u / w - 0.5F) * driftU + (v / d - 0.5F) * driftV;
-				float rolls = Math.max(0.0F, 1.0F - edge / 2.0F) * 0.35F * ragged;
-				float there = Mth.clamp((patches + spine * middle + drift - rolls - (1.12F - 0.5F * blanket)) / 0.08F, 0.0F, 1.0F);
+				float rolls = Math.max(0.0F, 1.0F - edge / 1.4F) * 0.3F * ragged;
+				// The patches spread until nearly all of it is white, before any clump comes.
+				float spread = Math.min(1.0F, blanket / CRUST_FIRST);
+				float there = Mth.clamp((patches + spine * middle + drift - rolls - 1.15F * (1.0F - spread) + 0.12F * spread) / 0.08F, 0.0F, 1.0F);
+				there *= 1.0F - cleared(u / w, v / d) * (0.8F + 0.4F * smooth(seed + 13, u / 0.8F, v / 0.8F));
 				float grain = smooth(seed + 1, u / lumpSize, v / lumpSize);
 				// Thin at first, and thicker and more grainy as more falls.
 				float crust = (0.22F + 0.33F * grain * blanket) * thickness * holds * (0.4F + 0.6F * blanket);
@@ -206,7 +235,7 @@ final class SnowHeap {
 
 	/** Clumps that have caught in the fur, more of them as more snow falls, most along the middle of the back. */
 	private void clumps(int columns, int rows, float w, float d, float blanket, float holds, boolean longways, int seed) {
-		int count = Math.min(CLUMPS, Math.round(w * d / 9.0F * clumpy));
+		int count = Math.min(CLUMPS, Math.round(w * d / 7.0F * clumpy));
 		for (int k = 0; k < count; k++) {
 			// First only the crust; then each clump grows from nothing once its time has come.
 			float grown = Mth.clamp((Math.max(0.0F, blanket - CRUST_FIRST) / (1.0F - CRUST_FIRST) * 1.15F - noise(seed + 17, k, 1)) / 0.25F, 0.0F, 1.0F);
@@ -218,8 +247,12 @@ final class SnowHeap {
 			float across = 0.5F + (noise(seed + 17, k, 3) + noise(seed + 17, k, 4) + noise(seed + 17, k, 5) - 1.5F) * 0.55F;
 			float cu = (longways ? along : across) * w;
 			float cv = (longways ? across : along) * d;
+			grown *= 1.0F - cleared(cu / w, cv / d);
+			if (grown <= 0.0F) {
+				continue;
+			}
 			float radius = (0.8F + 1.2F * noise(seed + 17, k, 6)) * (holds < 1.0F ? 0.7F : 1.0F) * (0.45F + 0.55F * grown);
-			float top = (0.45F + 0.65F * noise(seed + 17, k, 7)) * thickness * holds * (0.6F + 0.4F * blanket) * grown;
+			float top = (0.6F + 0.8F * noise(seed + 17, k, 7)) * thickness * holds * (0.6F + 0.4F * blanket) * grown;
 			int fromI = Math.max(0, Mth.floor((cu - radius) / stepU));
 			int toI = Math.min(columns, Mth.ceil((cu + radius) / stepU));
 			int fromJ = Math.max(0, Mth.floor((cv - radius) / stepV));

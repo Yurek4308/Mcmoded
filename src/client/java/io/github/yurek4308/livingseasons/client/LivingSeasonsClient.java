@@ -96,6 +96,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		}
 		NatureClient.init();
 		LightMode.init();
+		SnowCover.init();
 		ClientTickEvents.END_CLIENT_TICK.register(ParticleBudget::tick);
 		TextureDetail.register();
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ArmorTips.add(stack, lines));
