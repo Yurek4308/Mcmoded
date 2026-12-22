@@ -132,3 +132,60 @@ jobs:
             gh release create "$tag" "$jar" --target "$GITHUB_SHA" --latest --title "Living Seasons ${version%%+*}" --notes-file CHANGELOG.md
           fi
           gh release upload "$tag" build/smoke/screenshots/*.png --clobber
+
+  # The most played shader packs, each on a machine of its own, on the main branch or for a commit that says [popular].
+  popular-shaders:
+    if: ${{ github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[popular]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: [complementary-reimagined, complementary-unbound, bsl-shaders, photon-shader]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fetch the shader pack and Iris
+        id: pack
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          mkdir -p build/smoke-iris/shaderpacks build/smoke-iris/config
+          printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nlang:uk_ua\n' > build/smoke-iris/options.txt
+          curl -fsSG "https://api.modrinth.com/v2/project/${{ matrix.pack }}/version" --data-urlencode 'game_versions=["1.21.1"]' -o versions.json
+          url=$(jq -r '[.[] | select(.loaders | index("iris"))][0].files[0].url' versions.json)
+          name=$(jq -r '[.[] | select(.loaders | index("iris"))][0].files[0].filename' versions.json)
+          test "$url" != null
+          curl -fsSL "$url" -o "build/smoke-iris/shaderpacks/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          iris=$(sed -n 's/^iris_version=//p' gradle.properties)
+          curl -fsSL "https://api.modrinth.com/maven/maven/modrinth/iris/$iris/iris-$iris.jar" -o iris.jar
+          mkdir -p build/iris-libs && unzip -qoj iris.jar 'META-INF/jars/*.jar' -x '*fabric-*' -d build/iris-libs
+          printf 'enableShaders=true\nshaderPack=%s\n' "$name" > build/smoke-iris/config/iris.properties
+      - name: Photograph with ${{ matrix.pack }}
+        timeout-minutes: 70
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -o pipefail
+          scenes=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[scenes \([A-Za-z0-9 ,-]*\)\].*/\1/p' | head -1 | tr ' ' ',')
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 65m xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithIris ${scenes:+"-Pscenes=$scenes"} 2>&1 | tee iris.log || true
+          echo "::notice title=Shader pack::${{ steps.pack.outputs.name }}"
+          python3 tools/report.py "${{ matrix.pack }}" notice iris.log
+          mkdir -p pictures
+          for f in build/smoke-iris/screenshots/*.png; do cp "$f" "pictures/${{ matrix.pack }}-$(basename "$f")"; done
+          grep -q 'SMOKE OK' iris.log
+      - name: Show the pictures
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="shaders-$(sed -n 's/^mod_version=//p' gradle.properties | sed 's/+.*//')"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Shader packs" --notes "Pictures of Living Seasons with popular shader packs." || true
+          ls pictures/*.png && gh release upload "$tag" pictures/*.png --clobber

@@ -64,7 +64,14 @@ final class WorldTests {
 		helper.assertTrue(level.getSkyDarken() >= 12, "with monsters it should be darker than a night, but " + level.getSkyDarken());
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
-		player.moveTo(open.getX() + 0.5, open.getY(), open.getZ() + 0.5);
+		// Far out on open land, with the ground around it loaded.
+		BlockPos land = SeasonTests.openGround(helper, level, 1600);
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -3; z <= 3; z++) {
+				level.getChunk(land.offset(x * 16, 0, z * 16));
+			}
+		}
+		player.moveTo(land.getX() + 0.5, land.getY(), land.getZ() + 0.5);
 		int summoned = 0;
 		for (int i = 0; i < 20 && summoned == 0; i++) {
 			summoned += Eclipse.summonMonsters(level);
