@@ -32,6 +32,9 @@ final class ArtScenes {
 						TextureDetail.apply(client);
 					}
 					if (step == 100) {
+						// The new things bring advancements, whose toasts would cover the picture.
+						client.getToasts().clear();
+						client.gui.getChat().clearMessages(false);
 						client.setScreen(new InventoryScreen(client.player));
 					}
 				}).check(client -> {
