@@ -23,6 +23,8 @@ final class SnowHeap {
 	private static final float CELL = 0.5F;
 	/** At most this many clumps on one face. */
 	private static final int CLUMPS = 30;
+	/** Clumps come only once the crust has been growing for this long. */
+	private static final float CRUST_FIRST = 0.4F;
 	/** The layer begins when this much snow has fallen, when the powder has made everything white. */
 	private static final float BLANKET = 0.4F;
 	/** And is whole from here on. */
@@ -182,7 +184,8 @@ final class SnowHeap {
 				float rolls = Math.max(0.0F, 1.0F - edge / 2.0F) * 0.35F * ragged;
 				float there = Mth.clamp((patches + spine * middle + drift - rolls - (1.12F - 0.5F * blanket)) / 0.08F, 0.0F, 1.0F);
 				float grain = smooth(seed + 1, u / lumpSize, v / lumpSize);
-				float crust = (0.3F + 0.3F * grain) * thickness * holds * (0.75F + 0.25F * blanket);
+				// Thin at first, and thicker and more grainy as more falls.
+				float crust = (0.22F + 0.33F * grain * blanket) * thickness * holds * (0.4F + 0.6F * blanket);
 				// Rises out of the face bit by bit as snow comes, and sinks back into it as it melts, never all at once.
 				above[i][j] = Mth.lerp(there, -0.3F, crust);
 			}
@@ -205,8 +208,8 @@ final class SnowHeap {
 	private void clumps(int columns, int rows, float w, float d, float blanket, float holds, boolean longways, int seed) {
 		int count = Math.min(CLUMPS, Math.round(w * d / 9.0F * clumpy));
 		for (int k = 0; k < count; k++) {
-			// Each clump grows from nothing once its time has come.
-			float grown = Mth.clamp((blanket * 1.15F - noise(seed + 17, k, 1)) / 0.25F, 0.0F, 1.0F);
+			// First only the crust; then each clump grows from nothing once its time has come.
+			float grown = Mth.clamp((Math.max(0.0F, blanket - CRUST_FIRST) / (1.0F - CRUST_FIRST) * 1.15F - noise(seed + 17, k, 1)) / 0.25F, 0.0F, 1.0F);
 			if (grown <= 0.0F) {
 				continue;
 			}
