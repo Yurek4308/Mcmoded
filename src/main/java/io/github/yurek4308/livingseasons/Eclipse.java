@@ -138,41 +138,45 @@ public final class Eclipse {
 	}
 
 	/** In the dark of an eclipse monsters crawl out on the open land, but never where a lamp burns. */
-	public static int summonMonsters(ServerLevel level) {
+	static void summonMonsters(ServerLevel level) {
 		if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
-			return 0;
+			return;
 		}
-		int summoned = 0;
-		RandomSource random = level.getRandom();
 		for (ServerPlayer player : level.players()) {
-			if (player.isSpectator() || player.isCreative()
-					|| level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(FARTHEST + 8.0)).size() >= CROWD) {
+			if (!player.isSpectator() && !player.isCreative()) {
+				summonNear(level, player);
+			}
+		}
+	}
+
+	/** Tries a few places around somebody, unless enough monsters are about already. */
+	public static boolean summonNear(ServerLevel level, ServerPlayer player) {
+		if (level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(FARTHEST + 8.0)).size() >= CROWD) {
+			return false;
+		}
+		RandomSource random = level.getRandom();
+		for (int attempt = 0; attempt < 4; attempt++) {
+			double angle = random.nextDouble() * Math.PI * 2.0;
+			int distance = NEAREST + random.nextInt(FARTHEST - NEAREST);
+			int x = Mth.floor(player.getX() + Math.cos(angle) * distance);
+			int z = Mth.floor(player.getZ() + Math.sin(angle) * distance);
+			if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
 				continue;
 			}
-			for (int attempt = 0; attempt < 4; attempt++) {
-				double angle = random.nextDouble() * Math.PI * 2.0;
-				int distance = NEAREST + random.nextInt(FARTHEST - NEAREST);
-				int x = Mth.floor(player.getX() + Math.cos(angle) * distance);
-				int z = Mth.floor(player.getZ() + Math.sin(angle) * distance);
-				if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
-					continue;
-				}
-				BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
-				EntityType<?> type = HORDE[random.nextInt(HORDE.length)];
-				if (level.getBrightness(LightLayer.BLOCK, pos) > 0 || !level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.below()).isEmpty()
-						|| !SpawnPlacements.isSpawnPositionOk(type, level, pos) || !level.noCollision(type.getSpawnAABB(x + 0.5, pos.getY(), z + 0.5))) {
-					continue;
-				}
-				if (type.create(level) instanceof Mob mob) {
-					mob.moveTo(x + 0.5, pos.getY(), z + 0.5, random.nextFloat() * 360.0F, 0.0F);
-					mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-					level.addFreshEntityWithPassengers(mob);
-					summoned++;
-					break;
-				}
+			BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+			EntityType<?> type = HORDE[random.nextInt(HORDE.length)];
+			if (level.getBrightness(LightLayer.BLOCK, pos) > 0 || !level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.below()).isEmpty()
+					|| !SpawnPlacements.isSpawnPositionOk(type, level, pos) || !level.noCollision(type.getSpawnAABB(x + 0.5, pos.getY(), z + 0.5))) {
+				continue;
+			}
+			if (type.create(level) instanceof Mob mob) {
+				mob.moveTo(x + 0.5, pos.getY(), z + 0.5, random.nextFloat() * 360.0F, 0.0F);
+				mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+				level.addFreshEntityWithPassengers(mob);
+				return true;
 			}
 		}
-		return summoned;
+		return false;
 	}
 
 	static void begin(ServerLevel level) {
