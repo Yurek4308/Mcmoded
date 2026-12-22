@@ -40,7 +40,12 @@ public final class Snow {
 
 	/** The block where the pile ends: its unfinished top, or the space right above it. */
 	public static BlockPos top(ServerLevel level, int x, int z) {
-		BlockPos.MutableBlockPos pos = ground(level, x, z).mutable();
+		return top(level, ground(level, x, z));
+	}
+
+	/** The same, for a column whose ground is known already. */
+	static BlockPos top(ServerLevel level, BlockPos ground) {
+		BlockPos.MutableBlockPos pos = ground.mutable();
 		for (int i = 0; i <= DEEPEST / LAYERS_PER_BLOCK; i++) {
 			if (layers(level.getBlockState(pos)) < LAYERS_PER_BLOCK) {
 				break;
@@ -61,9 +66,12 @@ public final class Snow {
 	}
 
 	public static int depth(ServerLevel level, int x, int z) {
-		BlockPos top = top(level, x, z);
-		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-		return (top.getY() - ground) * LAYERS_PER_BLOCK + layers(level.getBlockState(top));
+		return depth(level, ground(level, x, z), top(level, x, z));
+	}
+
+	/** How deep the snow is between a known ground and its top. */
+	static int depth(ServerLevel level, BlockPos ground, BlockPos top) {
+		return (top.getY() - ground.getY()) * LAYERS_PER_BLOCK + layers(level.getBlockState(top));
 	}
 
 	/** Height of the snow surface, or of the bare ground, in layers. */

@@ -99,7 +99,8 @@ public final class SeasonTicker {
 			}
 			return 0;
 		}
-		if (Climate.warmth(level, Snow.top(level, x, z)) >= Climate.MELTING) {
+		BlockPos top = Snow.top(level, pos);
+		if (Climate.warmth(level, top) >= Climate.MELTING) {
 			return Snow.remove(level, x, z, 1);
 		}
 		if (below.is(Blocks.WATER)) {
@@ -125,7 +126,7 @@ public final class SeasonTicker {
 				return moved;
 			}
 		}
-		int depth = Snow.depth(level, x, z);
+		int depth = Snow.depth(level, pos, top);
 		if (depth == 0) {
 			return Snow.add(level, x, z, 1, 1, false);
 		}
