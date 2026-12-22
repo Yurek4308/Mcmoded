@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:meteoric_iron"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.meteorite.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.meteorite.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "meteorite": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:meteoric_iron"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "meteorite"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

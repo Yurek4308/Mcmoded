@@ -91,6 +91,26 @@
             [
               "/windows detail 64",
               "sharpness of windows"
+            ],
+            [
+              "/season mist",
+              "morning mist now"
+            ],
+            [
+              "/season event eclipse",
+              "eclipse, meteor or ball_lightning"
+            ],
+            [
+              "/season nether ash_storm",
+              "ash storm in the Nether"
+            ],
+            [
+              "/season end star_storm",
+              "star storm in the End"
+            ],
+            [
+              "/season speed",
+              "how fast the mod is"
             ]
           ]
         },

@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:bottled_lightning"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.bottled_lightning.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.bottled_lightning.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "bottled_lightning": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:bottled_lightning"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "bottled_lightning"
+    ]
+  ],
+  "parent": "livingseasons:seasons/meteorite"
+}

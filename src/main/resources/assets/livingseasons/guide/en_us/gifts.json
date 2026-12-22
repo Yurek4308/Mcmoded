@@ -7,42 +7,165 @@
     {
       "id": "birch_sap",
       "title": "Birch sap",
-      "icon": "minecraft:birch_log",
+      "icon": "livingseasons:birch_sap",
       "phases": [
         "first_thaw",
         "spring"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "Hang a **sap tap** on the side of a living birch: one that stands on soil, is at least 3 logs tall and has leaves or bare branches above. From the first thaw until the blossom its little bucket slowly fills."
+        },
+        {
+          "text": "Take the sap with a glass bottle. It quenches thirst and cools. Click the tap with an empty hand to hear how it is going."
+        },
+        {
+          "tip": "One birch gives 8 bottles a spring. More than two taps on one tree only slow each other down."
+        },
+        {
+          "recipe": [
+            "livingseasons:sap_tap",
+            "livingseasons:birch_kvass"
+          ]
+        },
+        {
+          "text": "**Birch kvass** keeps you cool for 12 minutes instead of 4."
+        },
+        {
+          "image": "birch-sap",
+          "caption": "Sap runs in spring."
+        }
+      ]
     },
     {
       "id": "honey",
-      "title": "Honey",
+      "title": "Kinds of honey",
       "icon": "minecraft:honey_bottle",
       "phases": [
         "blossom",
-        "early_summer"
+        "early_summer",
+        "high_summer",
+        "late_summer"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "Honey tastes of what blooms within 10 blocks of the hive, and of the time of year: **May** honey from blossoming trees, **linden**, **meadow** honey from many flowers, **sunflower** and **heather** honey at the end of summer."
+        },
+        {
+          "text": "Each kind has its own small gift: it heals, warms, refreshes, makes you quicker on your feet or quicker with your hands. Read its tooltip."
+        },
+        {
+          "tip": "Where nothing blooms, bees make plain honey. Plant flowers around the hive!"
+        }
+      ]
     },
     {
       "id": "mushrooms_berries",
       "title": "Mushrooms and berries",
-      "icon": "minecraft:brown_mushroom",
+      "icon": "livingseasons:porcini",
       "phases": [
+        "early_summer",
+        "high_summer",
         "late_summer",
+        "indian_summer",
         "golden_autumn"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "Half a day to three days after a good rain, mushrooms and berries come up in the wild, each in its own forest and time. They never grow near torches, fields or houses."
+        },
+        {
+          "table": [
+            [
+              "Kind",
+              "Where",
+              "When"
+            ],
+            [
+              "Porcini",
+              "oak and birch woods",
+              "late summer, autumn"
+            ],
+            [
+              "Chanterelle",
+              "taiga",
+              "summer, autumn"
+            ],
+            [
+              "Birch bolete",
+              "near birches",
+              "summer, autumn"
+            ],
+            [
+              "Russula",
+              "leafy woods",
+              "summer, autumn"
+            ],
+            [
+              "Wild strawberry",
+              "meadows, forest edges",
+              "early summer"
+            ],
+            [
+              "Blueberry",
+              "taiga",
+              "summer"
+            ],
+            [
+              "Raspberry",
+              "forest edges",
+              "high summer"
+            ],
+            [
+              "Blackberry",
+              "dark forest, swamp",
+              "late summer"
+            ]
+          ]
+        },
+        {
+          "tip": "Beware the **death cap**: a skirt on the stem and a cup at its foot. It is poisonous!"
+        },
+        {
+          "text": "Berry bushes bear again after picking. Dig one up with shears or Silk Touch and plant it at home."
+        },
+        {
+          "recipe": [
+            "livingseasons:mushroom_skewer",
+            "livingseasons:fried_mushroom_skewer",
+            "livingseasons:forest_soup"
+          ]
+        },
+        {
+          "image": "mushrooms",
+          "caption": "A good day for mushrooms."
+        }
+      ]
     },
     {
       "id": "morning_mist",
       "title": "Morning mist",
       "icon": "minecraft:lantern",
       "phases": [
+        "spring",
         "golden_autumn",
         "first_frosts"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "Some mornings, about one in three in spring and autumn, a mist rises before dawn. It is thickest at sunrise, lies low over water and in valleys, and is gone by mid-morning."
+        },
+        {
+          "text": "Lanterns, fires and lit windows glow through it in their own colours."
+        },
+        {
+          "tip": "The [weather station](barometer) says the evening before: \"Mist in the morning\"."
+        },
+        {
+          "image": "mist",
+          "caption": "Lights in the mist."
+        }
+      ]
     }
   ]
 }

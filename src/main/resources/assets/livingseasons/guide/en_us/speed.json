@@ -9,7 +9,18 @@
       "title": "Light mode",
       "icon": "minecraft:feather",
       "phases": [],
-      "content": []
+      "content": [
+        {
+          "text": "On a weak computer press the button **Light mode** at the top of the [settings](settings): **Pretty**, **Balanced** or **Light**. It turns down what costs most and can be taken back exactly as it was."
+        },
+        {
+          "text": "When the game gets slow the mod draws fewer particles by itself. `/season speed` shows how much time the mod takes on the server."
+        },
+        {
+          "image": "light-mode",
+          "caption": "The button at the top."
+        }
+      ]
     }
   ]
 }

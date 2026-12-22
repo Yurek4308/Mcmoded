@@ -91,6 +91,26 @@
             [
               "/windows detail 64",
               "чіткість вікон"
+            ],
+            [
+              "/season mist",
+              "ранковий туман зараз"
+            ],
+            [
+              "/season event eclipse",
+              "затемнення, meteor чи ball_lightning"
+            ],
+            [
+              "/season nether ash_storm",
+              "попільна буря в Незері"
+            ],
+            [
+              "/season end star_storm",
+              "зоряна буря в Енді"
+            ],
+            [
+              "/season speed",
+              "швидкість мода"
             ]
           ]
         },

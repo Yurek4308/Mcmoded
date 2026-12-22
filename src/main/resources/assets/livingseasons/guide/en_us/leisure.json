@@ -2,25 +2,82 @@
   "id": "leisure",
   "order": 65,
   "title": "Summer Leisure",
-  "icon": "minecraft:water_bucket",
+  "icon": "livingseasons:swim_ring",
   "pages": [
     {
       "id": "swimming",
       "title": "Swimming",
-      "icon": "minecraft:water_bucket",
+      "icon": "livingseasons:swim_trunks",
       "phases": [
-        "high_summer"
+        "early_summer",
+        "high_summer",
+        "late_summer"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "**Swim trunks** and the striped **swimsuit** go in the place for suits in the [wardrobe](wardrobe). You swim about a quarter faster, dry 3.5 times faster, and a swim cools you better. Both can be dyed."
+        },
+        {
+          "recipe": [
+            "livingseasons:swim_trunks",
+            "livingseasons:swimsuit"
+          ]
+        },
+        {
+          "text": "Jump into water from 2 blocks or higher and it splashes. Hold {key:key.sneak} in the air for a **cannonball**: a big splash that rocks boats and soaks everyone nearby."
+        },
+        {
+          "text": "A **swim ring** floats, drifts with the stream and the wind, and nobody drowns in it. {key:key.forward} and {key:key.back} paddle, {key:key.left} and {key:key.right} turn. Arrows and cacti burst it!"
+        },
+        {
+          "recipe": [
+            "livingseasons:rubber_patch",
+            "livingseasons:swim_ring",
+            "livingseasons:watermelon_swim_ring",
+            "livingseasons:doughnut_swim_ring",
+            "livingseasons:orange_swim_ring",
+            "livingseasons:starfish_swim_ring"
+          ]
+        },
+        {
+          "tip": "A jump into ice-cold water hardens you against the frost. Brrr!"
+        },
+        {
+          "image": "swim-rings",
+          "caption": "Five swim rings."
+        },
+        {
+          "image": "splash",
+          "caption": "A cannonball!"
+        }
+      ]
     },
     {
       "id": "hammock",
       "title": "Hammock",
-      "icon": "minecraft:white_wool",
+      "icon": "livingseasons:hammock",
       "phases": [
-        "high_summer"
+        "high_summer",
+        "late_summer",
+        "indian_summer"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "Hang a **hammock** between two posts (trees, fences, walls) with 2 or 3 free blocks between them: click the side of one post. It can be dyed."
+        },
+        {
+          "recipe": [
+            "livingseasons:hammock"
+          ]
+        },
+        {
+          "text": "Lie in it with {key:key.use}. A nap by day, five seconds long, moves time on to the late afternoon and takes all the heat away. At night it is as good as a bed, but it does not set your spawn point."
+        },
+        {
+          "image": "hammocks",
+          "caption": "Hammocks in a grove."
+        }
+      ]
     }
   ]
 }

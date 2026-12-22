@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:birch_sap"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.birch_sap.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.birch_sap.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "birch_sap": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:birch_sap"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "birch_sap"
+    ]
+  ],
+  "parent": "livingseasons:seasons/snowdrop"
+}

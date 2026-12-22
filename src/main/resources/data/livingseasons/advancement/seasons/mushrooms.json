@@ -1,0 +1,76 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:porcini"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.mushrooms.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.mushrooms.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:porcini"
+            ]
+          }
+        ]
+      }
+    },
+    "1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:chanterelle"
+            ]
+          }
+        ]
+      }
+    },
+    "2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:birch_bolete"
+            ]
+          }
+        ]
+      }
+    },
+    "3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:russula"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ]
+  ],
+  "parent": "livingseasons:seasons/leaf_pile"
+}

@@ -23,7 +23,10 @@ PICTURES = {'winter': (1, .5, .5), 'autumn': (1, .5, .5), 'leaves': (1.2, .5, .5
             'sandstorm': (1, .5, .5), 'dressed': (2.2, .5, .6), 'wardrobe': (1.3, .55, .5), 'heat': (1, .5, .5), 'light-clothes': (1, .5, .5),
             'suits': (1, .5, .5), 'lined-armor': (1.2, .5, .5), 'icicles': (1.3, .5, .45), 'fireflies': (1.4, .5, .55), 'butterflies': (1.2, .5, .5),
             'hoarfrost': (1, .5, .5), 'snowdrops': (1.2, .5, .5), 'windows': (1.2, .5, .5), 'drawing': (1.8, .78, .42), 'footprints': (1.3, .5, .55),
-            'instruments': (1.3, .35, .4), 'snowy-animals': (1, .5, .5), 'settings': (1, .5, .5)}
+            'instruments': (1.3, .35, .4), 'snowy-animals': (1, .5, .5), 'settings': (1, .5, .5),
+            'birch-sap': (1, .5, .5), 'mushrooms': (1, .5, .5), 'berries': (1, .5, .5), 'mist': (1, .5, .5), 'hammocks': (1, .5, .5),
+            'swim-rings': (1, .5, .5), 'splash': (1, .5, .5), 'nether-seasons': (1, .5, .5), 'ash-storm': (1, .5, .5), 'star-storm': (1, .5, .5),
+            'eclipse': (1, .5, .5), 'meteorite': (1, .5, .5), 'ball-lightning': (1, .5, .5), 'light-mode': (1.5, .5, .3)}
 
 
 def page(id, icon, title, phases, *blocks):
@@ -228,6 +231,24 @@ def advancements(k):
     a('instruments', 'root', ls + 'thermometer', ('Your Own Forecaster', 'Have a season clock, a season calendar, a thermometer and a weather station'),
       ('Сам собі синоптик', 'Май годинник пір року, календар, термометр і метеостанцію'),
       has(ls + 'season_clock'), has(ls + 'calendar'), has(ls + 'thermometer'), has(ls + 'barometer'), frame='goal', every=True)
+    # 1.8
+    a('birch_sap', 'snowdrop', ls + 'birch_sap', ('Spring in a Bottle', 'Collect birch sap'), ('Весна в пляшці', 'Набери березового соку'), has(ls + 'birch_sap'))
+    a('mushrooms', 'leaf_pile', ls + 'porcini', ('Quiet Hunt', 'Pick a mushroom in the wild'), ('Тихе полювання', 'Знайди гриб у лісі'),
+      has(ls + 'porcini'), has(ls + 'chanterelle'), has(ls + 'birch_bolete'), has(ls + 'russula'))
+    a('death_cap', 'mushrooms', ls + 'death_cap', ('Not That One', 'Eat a death cap'), ('Не той гриб', "З'їж блідий гриб"), consumed(ls + 'death_cap'), hidden=True)
+    a('hammock', 'firefly', ls + 'hammock', ('Siesta', 'Lie down in a hammock'), ('Сієста', 'Ляж у гамак'),
+      {'trigger': 'minecraft:started_riding', 'conditions': {'player': [{'condition': 'minecraft:entity_properties', 'entity': 'this',
+                                                                         'predicate': {'vehicle': {'type': ls + 'hammock_seat'}}}]}})
+    a('swim_ring', 'hammock', ls + 'watermelon_swim_ring', ('Afloat', 'Sit in a swim ring on the water'), ('На плаву', 'Сядь у надувне коло на воді'),
+      {'trigger': 'minecraft:started_riding', 'conditions': {'player': [{'condition': 'minecraft:entity_properties', 'entity': 'this',
+                                                                         'predicate': {'vehicle': {'type': ls + 'swim_ring'}}}]}})
+    a('ash', 'cool_head_in_the_nether', ls + 'ash', ('Cinderella', 'Gather ash after an ash storm in the Nether'), ('Попелюшка', 'Збери попіл після попільної бурі в Незері'), has(ls + 'ash'))
+    a('meteorite', 'root', ls + 'meteoric_iron', ('Fallen Star', 'Mine meteoric iron from a meteorite'), ('Зірка впала', 'Добудь метеоритне залізо'), has(ls + 'meteoric_iron'), frame='goal')
+    a('ember_stone', 'meteorite', ls + 'ember_stone', ('Pocket Stove', 'Make an ember stone'), ('Кишенькова грубка', 'Зроби жаровий камінь'), has(ls + 'ember_stone'))
+    a('bottled_lightning', 'meteorite', ls + 'bottled_lightning', ('Lightning in a Bottle', 'Catch ball lightning with a glass bottle'),
+      ('Блискавка в пляшці', 'Злови кульову блискавку скляною пляшкою'), has(ls + 'bottled_lightning'), frame='challenge')
+    a('star_shard', 'meteorite', ls + 'star_shard', ('Stardust', 'Pick up a star shard after a star storm in the End'), ('Зоряний пил', 'Підбери зоряний уламок після зоряної бурі в Енді'), has(ls + 'star_shard'))
+    a('star_lantern', 'star_shard', ls + 'star_lantern', ('A Star of Your Own', 'Make a star lantern'), ('Своя зірка', 'Зроби зоряний ліхтар'), has(ls + 'star_lantern'))
     for damage in ('hail', 'icicle'):
         k.w(k.D + f'tags/damage_type/{damage}.json', k.tag([ls + damage]))
     background(k)

@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:star_shard"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.star_shard.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.star_shard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "star_shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:star_shard"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "star_shard"
+    ]
+  ],
+  "parent": "livingseasons:seasons/meteorite"
+}

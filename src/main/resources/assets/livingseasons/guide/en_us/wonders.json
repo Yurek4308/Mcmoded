@@ -2,42 +2,118 @@
   "id": "wonders",
   "order": 85,
   "title": "Wonders of the World",
-  "icon": "minecraft:amethyst_shard",
+  "icon": "livingseasons:star_shard",
   "pages": [
     {
       "id": "nether_seasons",
       "title": "Seasons of the Nether",
-      "icon": "minecraft:netherrack",
+      "icon": "minecraft:crimson_nylium",
       "phases": [],
-      "content": []
+      "content": [
+        {
+          "text": "The Nether follows the year too: glowing **spores** in spring, the **great heat** with embers in summer, **ash storms** in autumn and **cool days** in winter, about 10 °C milder."
+        },
+        {
+          "text": "In an ash storm you see little and the wind pushes you. A helmet or a scarf helps. Ash settles in the open: dig it up with a shovel and use it like weak bone meal, or make grey dye."
+        },
+        {
+          "recipe": [
+            "livingseasons:gray_dye_from_ash"
+          ]
+        },
+        {
+          "image": "nether-seasons",
+          "caption": "Spores, heat, ash and cool days."
+        }
+      ]
     },
     {
       "id": "end_storms",
       "title": "Star storms of the End",
       "icon": "minecraft:end_stone",
       "phases": [],
-      "content": []
+      "content": [
+        {
+          "text": "In a **star storm** the sky of the End shimmers and stars fall. They push but never hurt, and leave glowing **star shards** on end stone. Endermen keep calm meanwhile. In late spring chorus trees bloom."
+        },
+        {
+          "text": "A star shard in hand gives 20 seconds of slow falling. Four of them make a gently pulsing **star lantern**."
+        },
+        {
+          "recipe": [
+            "livingseasons:star_lantern"
+          ]
+        },
+        {
+          "image": "star-storm",
+          "caption": "Stars falling in the End."
+        }
+      ]
     },
     {
       "id": "eclipse",
       "title": "Eclipse",
       "icon": "minecraft:clock",
       "phases": [],
-      "content": []
+      "content": [
+        {
+          "text": "Rarely, around noon, the moon slides over the sun. For about three minutes the sky turns dark blue with stars and a glowing corona, it gets up to 8 °C colder, animals fall silent and crickets sing."
+        },
+        {
+          "tip": "How often wonders happen is set on the page \"Wonders\" of the [settings](settings)."
+        },
+        {
+          "image": "eclipse",
+          "caption": "The sun is almost gone."
+        }
+      ]
     },
     {
       "id": "meteorite",
       "title": "Meteorites",
-      "icon": "minecraft:raw_iron",
+      "icon": "livingseasons:meteoric_iron",
       "phases": [],
-      "content": []
+      "content": [
+        {
+          "text": "At dusk or night a fireball may cross the sky and fall 60 to 150 blocks away, never on anything built. The chat says where, and smoke rises from the crater for a whole day."
+        },
+        {
+          "text": "Wait until the rock cools, or pour water on it. **Meteoric ore** needs an iron pickaxe and gives meteoric iron, raw iron, sometimes gold and, rarely, a diamond."
+        },
+        {
+          "recipe": [
+            "livingseasons:ember_stone"
+          ]
+        },
+        {
+          "text": "An **ember stone** warms you from anywhere in your inventory."
+        },
+        {
+          "image": "meteorite",
+          "caption": "A meteorite, still hot."
+        }
+      ]
     },
     {
       "id": "ball_lightning",
       "title": "Ball lightning",
-      "icon": "minecraft:lightning_rod",
-      "phases": [],
-      "content": []
+      "icon": "livingseasons:bottled_lightning",
+      "phases": [
+        "early_summer",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "text": "In strong thunderstorms a crackling glowing ball may appear. It drifts, slips through glass, is drawn to lightning rods and metal armour, and bursts without breaking anything."
+        },
+        {
+          "text": "While it is calm, catch it with a glass bottle. Thrown, **bottled lightning** calls down one bolt that hurts only monsters and sets nothing on fire."
+        },
+        {
+          "image": "ball-lightning",
+          "caption": "Ball lightning in the house."
+        }
+      ]
     }
   ]
 }

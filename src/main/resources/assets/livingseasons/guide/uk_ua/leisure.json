@@ -2,25 +2,82 @@
   "id": "leisure",
   "order": 65,
   "title": "Літній відпочинок",
-  "icon": "minecraft:water_bucket",
+  "icon": "livingseasons:swim_ring",
   "pages": [
     {
       "id": "swimming",
       "title": "Купання",
-      "icon": "minecraft:water_bucket",
+      "icon": "livingseasons:swim_trunks",
       "phases": [
-        "high_summer"
+        "early_summer",
+        "high_summer",
+        "late_summer"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "**Плавки** і смугастий **купальник** вдягаються на місце піддівки у [вікні одягу](wardrobe). У них плаваєш десь на чверть швидше, сохнеш у 3,5 раза швидше, а купання краще охолоджує. Обидва можна фарбувати."
+        },
+        {
+          "recipe": [
+            "livingseasons:swim_trunks",
+            "livingseasons:swimsuit"
+          ]
+        },
+        {
+          "text": "Стрибни у воду з 2 блоків чи вище, і буде бризк. Тримай {key:key.sneak} у повітрі, і вийде **бомбочка**: великий бризк, що гойдає човни й мочить усіх поруч."
+        },
+        {
+          "text": "**Надувне коло** тримається на воді, пливе за течією й вітром, і в ньому неможливо втонути. {key:key.forward} і {key:key.back} гребуть, {key:key.left} і {key:key.right} повертають. Стріли й кактуси його проколюють!"
+        },
+        {
+          "recipe": [
+            "livingseasons:rubber_patch",
+            "livingseasons:swim_ring",
+            "livingseasons:watermelon_swim_ring",
+            "livingseasons:doughnut_swim_ring",
+            "livingseasons:orange_swim_ring",
+            "livingseasons:starfish_swim_ring"
+          ]
+        },
+        {
+          "tip": "Стрибок у крижану воду гартує проти морозу. Бррр!"
+        },
+        {
+          "image": "swim-rings",
+          "caption": "П'ять надувних кіл."
+        },
+        {
+          "image": "splash",
+          "caption": "Бомбочка!"
+        }
+      ]
     },
     {
       "id": "hammock",
       "title": "Гамак",
-      "icon": "minecraft:white_wool",
+      "icon": "livingseasons:hammock",
       "phases": [
-        "high_summer"
+        "high_summer",
+        "late_summer",
+        "indian_summer"
       ],
-      "content": []
+      "content": [
+        {
+          "text": "Повісь **гамак** між двома опорами (деревами, парканами, стінами), між якими 2 або 3 вільні блоки: натисни на бік однієї з них. Його можна фарбувати."
+        },
+        {
+          "recipe": [
+            "livingseasons:hammock"
+          ]
+        },
+        {
+          "text": "Лягай у нього кнопкою {key:key.use}. Денна дрімота, п'ять секунд, переносить час на пізнє пообіддя й знімає всю спеку. Уночі він як ліжко, але точку відродження не ставить."
+        },
+        {
+          "image": "hammocks",
+          "caption": "Гамаки в гаю."
+        }
+      ]
     }
   ]
 }

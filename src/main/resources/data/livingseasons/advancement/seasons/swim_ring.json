@@ -1,0 +1,41 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:watermelon_swim_ring"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.swim_ring.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.swim_ring.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "swim_ring": {
+      "trigger": "minecraft:started_riding",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "vehicle": {
+                "type": "livingseasons:swim_ring"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "swim_ring"
+    ]
+  ],
+  "parent": "livingseasons:seasons/hammock"
+}

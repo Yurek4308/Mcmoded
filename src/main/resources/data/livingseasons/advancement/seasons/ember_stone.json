@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:ember_stone"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.ember_stone.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.ember_stone.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ember_stone": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:ember_stone"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ember_stone"
+    ]
+  ],
+  "parent": "livingseasons:seasons/meteorite"
+}

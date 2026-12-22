@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:ash"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.ash.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.ash.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ash": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:ash"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ash"
+    ]
+  ],
+  "parent": "livingseasons:seasons/cool_head_in_the_nether"
+}
