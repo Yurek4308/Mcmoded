@@ -24,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
@@ -32,9 +33,11 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.List;
 
@@ -82,7 +85,12 @@ final class WorldTests {
 			summoned += Eclipse.summonMonsters(level);
 		}
 		spawning.set(was, level.getServer());
-		helper.assertTrue(summoned > 0 || level.getDifficulty() == Difficulty.PEACEFUL, "monsters should crawl out in the dark of an eclipse");
+		BlockPos probe = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, land.offset(25, 0, 0));
+		helper.assertTrue(summoned > 0 || level.getDifficulty() == Difficulty.PEACEFUL, "monsters should crawl out in the dark of an eclipse; "
+				+ level.getDifficulty() + ", players " + level.players().size() + ", chunk " + (level.getChunkSource().getChunkNow(probe.getX() >> 4, probe.getZ() >> 4) != null)
+				+ ", at " + probe + " " + level.getBlockState(probe) + " on " + level.getBlockState(probe.below()) + ", light " + level.getBrightness(LightLayer.BLOCK, probe)
+				+ ", placement " + SpawnPlacements.isSpawnPositionOk(EntityType.ZOMBIE, level, probe) + ", monsters " + level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(48.0)).size()
+				+ ", creative " + player.isCreative() + " spectator " + player.isSpectator() + ", darkness " + Eclipse.darkness(level, 0.0F));
 		level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(64.0)).forEach(Entity::discard);
 		level.getServer().getPlayerList().remove(player);
 		Happening.ECLIPSE.set(now - 4000L, now);
