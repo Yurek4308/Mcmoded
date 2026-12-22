@@ -350,6 +350,25 @@ def ball(k):
         k.both("livingseasons.settings.wonder." + name, en, uk)
 
 
+def glow(k):
+    """A soft round light, white and premultiplied, so that adding it to the picture never shows its square."""
+    size = 64
+    rings, power = (0.0, 0.14, 0.4, 1.0), (1.0, 0.52, 0.17, 0.0)
+    im = Image.new('RGBA', (size, size))
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2)
+            a = 0.0
+            for i in range(3):
+                if rings[i] <= r < rings[i + 1]:
+                    t = (r - rings[i]) / (rings[i + 1] - rings[i])
+                    a = power[i] + (power[i + 1] - power[i]) * t
+            v = round(255 * a)
+            im.putpixel((x, y), (v, v, v, v))
+    os.makedirs(k.TX + 'misc', exist_ok=True)
+    im.save(k.TX + 'misc/glow.png')
+
+
 def sheet(k, names, path):
     """All of the textures side by side, to look at them."""
     out = Image.new('RGB', (8 * 136, (len(names) + 7) // 8 * 136), (112, 130, 108))
@@ -368,4 +387,5 @@ def build(k):
     nether(k)
     end(k)
     ball(k)
+    glow(k)
     sheet(k, ['block/meteorite', 'block/hot_meteorite_1', 'block/hot_meteorite_2', 'block/hot_meteorite_3', 'block/meteoric_ore', 'item/meteoric_iron', 'item/ember_stone', 'block/ash', 'item/ash', 'particle/ash_flake_0', 'particle/ember_0', 'particle/spore_0', 'particle/frost_0', 'particle/glitter_0', 'item/star_shard', 'block/star_shard', 'block/star_lantern', 'block/star_lantern_star', 'item/star_lantern', 'particle/chorus_petal_0', 'item/bottled_lightning'], '/tmp/world.png')
