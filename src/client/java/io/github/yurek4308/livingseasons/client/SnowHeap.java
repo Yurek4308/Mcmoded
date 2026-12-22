@@ -6,8 +6,9 @@ import net.minecraft.util.Mth;
 import java.util.Arrays;
 
 /**
- * Builds snow up on flat faces, whatever they belong to. It starts with scattered patches, grows into an uneven heap
- * that is highest in the middle, and in the end hangs over the sides in a ragged edge.
+ * Builds snow up on flat faces, whatever they belong to, once the powder has made them white: a soft blanket without
+ * steps, which rises into a low mound in the middle, droops over the edges and in the end hangs down in tapering
+ * tongues. Every corner gets the slope of the snow around it, so that light runs smoothly over it.
  */
 final class SnowHeap {
 	private static final float DOT = 1.0F / 16.0F;
@@ -15,12 +16,18 @@ final class SnowHeap {
 	private static final int FACE = 15;
 	/** Narrower things are a head rather than a back, in dots. */
 	private static final float HEAD = 7.0F;
-	/** A heap is made of at most this many little columns along each edge. */
+	/** A heap is made of at most this many cells along each edge. */
 	private static final int MOST = 12;
+	/** The heap begins when this much snow has fallen, when the powder has made everything white. */
+	private static final float BLANKET = 0.4F;
+	/** And rises in the middle from here on. */
+	private static final float MOUND = 0.6F;
 
 	private float[] faces = new float[FACE * 16];
 	private int count;
-	private final float[][] heights = new float[MOST + 2][MOST + 2];
+	private final float[][] heights = new float[MOST + 1][MOST + 1];
+	private final float[] across = new float[MOST + 1];
+	private final float[] along = new float[MOST + 1];
 	/** The heap being built: a corner of the face, both of its edges and the way up, all of them one block long. */
 	private float x;
 	private float y;
@@ -36,8 +43,9 @@ final class SnowHeap {
 	private float nz;
 	private int light;
 	private VertexConsumer out;
-	/** The four corners of the side that is being drawn: where they are, and where on the picture. */
-	private final float[] quad = new float[20];
+	/** The four corners of the side that is being drawn: where they are, where on the picture, and where they look to. */
+	private static final int CORNER = 8;
+	private final float[] quad = new float[CORNER * 4];
 	private int drawn;
 
 	void clear() {
@@ -110,79 +118,113 @@ final class SnowHeap {
 	}
 
 	private void heap(float wide, float deep, float narrow, float amount, float grow, float lift, int seed) {
-		int columns = Mth.clamp(Math.round(wide / (2.0F * DOT)), narrow < 5.0F * DOT ? 3 : 2, MOST);
-		int rows = Mth.clamp(Math.round(deep / (2.0F * DOT)), narrow < 5.0F * DOT ? 3 : 2, MOST);
-		// The first flakes lie here and there, until they meet.
-		boolean whole = amount > 0.32F;
-		for (int i = 0; i < columns; i++) {
-			for (int j = 0; j < rows; j++) {
-				int edge = Math.min(Math.min(i, columns - 1 - i), Math.min(j, rows - 1 - j));
-				float round = edge == 0 ? 0.35F : edge == 1 ? 0.8F : 1.0F;
-				float dots = 0.4F + amount * 2.6F * round * (0.45F + 1.1F * wave(seed + 3, i, j));
-				// Steps of a quarter of a dot, so that neighbours often form one even patch.
-				heights[i + 1][j + 1] = whole || noise(seed, i * 17 + j) < amount * 3.0F ? Math.round(dots * 4.0F) * 0.25F * DOT : 0.0F;
-			}
-			heights[i + 1][0] = heights[i + 1][rows + 1] = 0.0F;
+		float blanket = Mth.clamp((amount - BLANKET) / 0.25F, 0.0F, 1.0F);
+		if (blanket <= 0.0F) {
+			return;
 		}
-		Arrays.fill(heights[0], 0.0F);
-		Arrays.fill(heights[columns + 1], 0.0F);
-		float over = whole ? grow : 0.0F;
-		float base = lift - 0.02F * DOT;
-		for (int i = 0; i < columns; i++) {
-			float u0 = i == 0 ? -over : wide * i / columns;
-			float u1 = i == columns - 1 ? wide + over : wide * (i + 1) / columns;
-			for (int j = 0; j < rows; j++) {
-				float height = heights[i + 1][j + 1];
-				if (height <= 0.0F) {
-					continue;
-				}
-				float v0 = j == 0 ? -over : deep * j / rows;
-				float v1 = j == rows - 1 ? deep + over : deep * (j + 1) / rows;
-				float top = lift + height;
-				top(u0, v0, u1, v1, top);
-				if (heights[i][j + 1] < height) {
-					side(u0, v0, u0, v1, base + heights[i][j + 1], top, -ux, -uy, -uz);
-				}
-				if (heights[i + 2][j + 1] < height) {
-					side(u1, v1, u1, v0, base + heights[i + 2][j + 1], top, ux, uy, uz);
-				}
-				if (heights[i + 1][j] < height) {
-					side(u1, v0, u0, v0, base + heights[i + 1][j], top, -vx, -vy, -vz);
-				}
-				if (heights[i + 1][j + 2] < height) {
-					side(u0, v1, u1, v1, base + heights[i + 1][j + 2], top, vx, vy, vz);
-				}
+		float mound = Mth.clamp((amount - MOUND) / (1.0F - MOUND), 0.0F, 1.0F);
+		int columns = Mth.clamp(Math.round(wide / (1.5F * DOT)), 3, MOST);
+		int rows = Mth.clamp(Math.round(deep / (1.5F * DOT)), 3, MOST);
+		float over = grow * (0.4F + 0.6F * blanket);
+		// It droops over the edge as far as it reaches past it.
+		float droop = over * 0.9F;
+		float thick = (0.3F + 0.7F * blanket) * DOT;
+		float rise = mound * Math.min(2.4F * DOT, narrow * 0.3F);
+		for (int i = 0; i <= columns; i++) {
+			across[i] = -over + (wide + over * 2.0F) * i / columns;
+		}
+		for (int j = 0; j <= rows; j++) {
+			along[j] = -over + (deep + over * 2.0F) * j / rows;
+		}
+		for (int i = 0; i <= columns; i++) {
+			for (int j = 0; j <= rows; j++) {
+				float a = (float) i / columns;
+				float b = (float) j / rows;
+				float edge = Math.min(Math.min(a, 1.0F - a), Math.min(b, 1.0F - b)) * 2.0F;
+				// Rounded at the edge rather than cut off.
+				float full = Mth.clamp(edge / 0.45F, 0.0F, 1.0F);
+				full = full * full * (3.0F - 2.0F * full);
+				float da = (a - 0.5F) * 2.0F;
+				float db = (b - 0.5F) * 2.0F;
+				float bell = Math.max(0.0F, 1.0F - da * da - db * db);
+				float uneven = (wave(seed + 3, i, j) - 0.5F) * 0.6F * DOT * blanket;
+				heights[i][j] = lift + Mth.lerp(full, -droop, thick + rise * bell * bell * (3.0F - 2.0F * bell) + uneven);
 			}
 		}
-		if (amount > 0.35F) {
-			float longest = (amount - 0.35F) / 0.65F * Math.min(2.8F * DOT, narrow * 0.36F);
-			fringe(wide, deep, over, lift, longest, seed);
+		for (int i = 0; i < columns; i++) {
+			for (int j = 0; j < rows; j++) {
+				smooth(i, j, columns, rows);
+				smooth(i, j + 1, columns, rows);
+				smooth(i + 1, j + 1, columns, rows);
+				smooth(i + 1, j, columns, rows);
+			}
+		}
+		if (amount > 0.55F) {
+			float longest = (amount - 0.55F) / 0.45F * Math.min(2.6F * DOT, narrow * 0.34F);
+			fringe(wide, deep, over, lift - droop, longest, seed);
 		}
 	}
 
-	/** Tongues of snow on all four sides, each as long as it happens to be. */
-	private void fringe(float wide, float deep, float grow, float lift, float longest, int seed) {
-		float thick = grow + 0.25F * DOT;
-		int along = Math.max(2, Math.round(wide / (1.6F * DOT)));
-		for (int i = 0; i < along; i++) {
-			float from = -thick + (wide + thick * 2.0F) * i / along;
-			float to = -thick + (wide + thick * 2.0F) * (i + 1) / along;
-			tongue(from, -thick, to, 0.0F, lift, longest * hang(seed + 11, i));
-			tongue(from, deep, to, deep + thick, lift, longest * hang(seed + 23, i));
+	/** One corner of the blanket, turned the way the snow slopes there. */
+	private void smooth(int i, int j, int columns, int rows) {
+		int left = Math.max(i - 1, 0);
+		int right = Math.min(i + 1, columns);
+		int back = Math.max(j - 1, 0);
+		int front = Math.min(j + 1, rows);
+		float du = (heights[right][j] - heights[left][j]) / (across[right] - across[left]);
+		float dv = (heights[i][front] - heights[i][back]) / (along[front] - along[back]);
+		float sx = nx - du * ux - dv * vx;
+		float sy = ny - du * uy - dv * vy;
+		float sz = nz - du * uz - dv * vz;
+		float length = Mth.sqrt(sx * sx + sy * sy + sz * sz);
+		at(across[i], along[j], heights[i][j], across[i], along[j], sx / length, sy / length, sz / length);
+	}
+
+	/** Tongues of snow down all four sides, narrowing to a point, each as long as it happens to be. */
+	private void fringe(float wide, float deep, float over, float from, float longest, int seed) {
+		int alongU = Math.max(2, Math.round(wide / (2.0F * DOT)));
+		for (int i = 0; i < alongU; i++) {
+			float u0 = wide * i / alongU;
+			float u1 = wide * (i + 1) / alongU;
+			tongue(u0, -over, u1, -over, from, longest * hang(seed + 11, i), -vx, -vy, -vz);
+			tongue(u1, deep + over, u0, deep + over, from, longest * hang(seed + 23, i), vx, vy, vz);
 		}
-		int across = Math.max(2, Math.round(deep / (1.6F * DOT)));
-		for (int i = 0; i < across; i++) {
-			float from = deep * i / across;
-			float to = deep * (i + 1) / across;
-			tongue(-thick, from, 0.0F, to, lift, longest * hang(seed + 37, i));
-			tongue(wide, from, wide + thick, to, lift, longest * hang(seed + 41, i));
+		int alongV = Math.max(2, Math.round(deep / (2.0F * DOT)));
+		for (int i = 0; i < alongV; i++) {
+			float v0 = deep * i / alongV;
+			float v1 = deep * (i + 1) / alongV;
+			tongue(-over, v1, -over, v0, from, longest * hang(seed + 37, i), -ux, -uy, -uz);
+			tongue(wide + over, v0, wide + over, v1, from, longest * hang(seed + 41, i), ux, uy, uz);
 		}
 	}
 
-	private void tongue(float u0, float v0, float u1, float v1, float lift, float length) {
-		if (length > 0.25F * DOT) {
-			box(u0, v0, u1, v1, lift - length, lift + 0.3F * DOT);
+	/** Hangs from the edge of the blanket and narrows in two steps, so that it ends in a rounded point. */
+	private void tongue(float u0, float v0, float u1, float v1, float from, float length, float dx, float dy, float dz) {
+		if (length <= 0.3F * DOT) {
+			return;
 		}
+		float mu = (u0 + u1) * 0.5F;
+		float mv = (v0 + v1) * 0.5F;
+		float half = from - length * 0.55F;
+		float tip = from - length;
+		// Up a little into the blanket, so that no gap shows.
+		float top = from + 0.4F * DOT;
+		float a0u = Mth.lerp(0.2F, mu, u0);
+		float a0v = Mth.lerp(0.2F, mv, v0);
+		float a1u = Mth.lerp(0.2F, mu, u1);
+		float a1v = Mth.lerp(0.2F, mv, v1);
+		float m0u = Mth.lerp(0.7F, mu, u0);
+		float m0v = Mth.lerp(0.7F, mv, v0);
+		float m1u = Mth.lerp(0.7F, mu, u1);
+		float m1v = Mth.lerp(0.7F, mv, v1);
+		at(u0, v0, top, u0 + v0, -top, dx, dy, dz);
+		at(u1, v1, top, u1 + v1, -top, dx, dy, dz);
+		at(m1u, m1v, half, m1u + m1v, -half, dx, dy, dz);
+		at(m0u, m0v, half, m0u + m0v, -half, dx, dy, dz);
+		at(m0u, m0v, half, m0u + m0v, -half, dx, dy, dz);
+		at(m1u, m1v, half, m1u + m1v, -half, dx, dy, dz);
+		at(a1u, a1v, tip, a1u + a1v, -tip, dx, dy, dz);
+		at(a0u, a0v, tip, a0u + a0v, -tip, dx, dy, dz);
 	}
 
 	/** Short ones are more common than long ones. */
@@ -202,56 +244,35 @@ final class SnowHeap {
 		return (mixed * 48271 >>> 8 & 0xFFFF) / 65535.0F;
 	}
 
-	/** One dot of the picture lies on one dot of the body. */
-	private void top(float u0, float v0, float u1, float v1, float h) {
-		corner(u0, v0, h, u0, v0, nx, ny, nz);
-		corner(u0, v1, h, u0, v1, nx, ny, nz);
-		corner(u1, v1, h, u1, v1, nx, ny, nz);
-		corner(u1, v0, h, u1, v0, nx, ny, nz);
-	}
-
-	/** A box on the face, from one corner to the other and from one height to the other. */
-	private void box(float u0, float v0, float u1, float v1, float h0, float h1) {
-		top(u0, v0, u1, v1, h1);
-		corner(u0, v0, h0, u0, v0, -nx, -ny, -nz);
-		corner(u1, v0, h0, u1, v0, -nx, -ny, -nz);
-		corner(u1, v1, h0, u1, v1, -nx, -ny, -nz);
-		corner(u0, v1, h0, u0, v1, -nx, -ny, -nz);
-		side(u0, v0, u0, v1, h0, h1, -ux, -uy, -uz);
-		side(u1, v1, u1, v0, h0, h1, ux, uy, uz);
-		side(u1, v0, u0, v0, h0, h1, -vx, -vy, -vz);
-		side(u0, v1, u1, v1, h0, h1, vx, vy, vz);
-	}
-
-	private void side(float u0, float v0, float u1, float v1, float h0, float h1, float dx, float dy, float dz) {
-		corner(u0, v0, h0, u0 + v0, -h0, dx, dy, dz);
-		corner(u1, v1, h0, u1 + v1, -h0, dx, dy, dz);
-		corner(u1, v1, h1, u1 + v1, -h1, dx, dy, dz);
-		corner(u0, v0, h1, u0 + v0, -h1, dx, dy, dz);
-	}
-
-	private void corner(float u, float v, float h, float s, float t, float dx, float dy, float dz) {
-		int at = drawn * 5;
+	private void at(float u, float v, float h, float s, float t, float dx, float dy, float dz) {
+		int at = drawn * CORNER;
 		quad[at] = x + ux * u + vx * v + nx * h;
 		quad[at + 1] = y + uy * u + vy * v + ny * h;
 		quad[at + 2] = z + uz * u + vz * v + nz * h;
 		quad[at + 3] = s + 0.5F;
 		quad[at + 4] = t + 0.5F;
+		quad[at + 5] = dx;
+		quad[at + 6] = dy;
+		quad[at + 7] = dz;
 		if (++drawn < 4) {
 			return;
 		}
 		drawn = 0;
 		// Shader packs work out for themselves where a side looks to, from the order of its corners.
-		float ax = quad[5] - quad[0];
-		float ay = quad[6] - quad[1];
-		float az = quad[7] - quad[2];
-		float bx = quad[10] - quad[0];
-		float by = quad[11] - quad[1];
-		float bz = quad[12] - quad[2];
-		boolean outwards = (ay * bz - az * by) * dx + (az * bx - ax * bz) * dy + (ax * by - ay * bx) * dz > 0.0F;
+		float ax = quad[CORNER] - quad[0];
+		float ay = quad[CORNER + 1] - quad[1];
+		float az = quad[CORNER + 2] - quad[2];
+		float bx = quad[CORNER * 2] - quad[0];
+		float by = quad[CORNER * 2 + 1] - quad[1];
+		float bz = quad[CORNER * 2 + 2] - quad[2];
+		float lx = quad[5] + quad[CORNER * 2 + 5];
+		float ly = quad[6] + quad[CORNER * 2 + 6];
+		float lz = quad[7] + quad[CORNER * 2 + 7];
+		boolean outwards = (ay * bz - az * by) * lx + (az * bx - ax * bz) * ly + (ax * by - ay * bx) * lz > 0.0F;
 		for (int i = 0; i < 4; i++) {
-			int from = (outwards ? i : 3 - i) * 5;
-			out.addVertex(quad[from], quad[from + 1], quad[from + 2], -1, quad[from + 3], quad[from + 4], SnowCover.UNHURT, light, dx, dy, dz);
+			int from = (outwards ? i : 3 - i) * CORNER;
+			out.addVertex(quad[from], quad[from + 1], quad[from + 2], -1, quad[from + 3], quad[from + 4], SnowCover.UNHURT, light, quad[from + 5], quad[from + 6],
+					quad[from + 7]);
 		}
 	}
 }

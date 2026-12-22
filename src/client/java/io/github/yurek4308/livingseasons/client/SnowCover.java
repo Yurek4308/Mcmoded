@@ -37,8 +37,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Snow settles on heads, shoulders and backs of everybody who is out in it. It falls off while running, and melts
- * and drips near a fire or in a warm room.
+ * Snow settles on heads, shoulders and backs of everybody who is out in it: first as powder on the fur, then as a
+ * soft blanket that rises in the middle. It falls off while running, and melts and drips near a fire or in a warm room.
  */
 public final class SnowCover {
 	private static final double REACH = 64.0;
@@ -227,11 +227,20 @@ public final class SnowCover {
 		}
 	}
 
-	/** Passes a model on: covered with snow where it leans towards the sky, with clumps of flakes where it is upright, and bare below. */
+	/**
+	 * Passes a model on: powdered with snow where it leans towards the sky, with clumps of flakes where it is upright,
+	 * and bare below. The powder comes in three ever thicker sprinklings, each one with all the flakes of the one
+	 * before, so that the next one can fade in over it.
+	 */
 	private static final class Settling implements VertexConsumer {
 		private static final float DOTS = 16.0F;
-		/** The picture is this wide. Its upper half is closed snow, its lower half are flakes. */
+		/** The picture is this wide and four times as high: three sprinklings of powder, and the flakes for upright sides. */
 		private static final float WIDE = 64.0F;
+		private static final float HIGH = WIDE * 4.0F;
+		private static final int SPRINKLINGS = 3;
+		private static final int FLAKES = 3;
+		/** Flat things are white all over at this much snow; after it, heaps grow on them. */
+		private static final float POWDERED = 0.42F;
 		/** On anything steeper snow only sticks in clumps. */
 		private static final float STEEP = 0.72F;
 
@@ -269,15 +278,30 @@ public final class SnowCover {
 
 		private void side(int overlay, int light, float nx, float ny, float nz) {
 			float slope = ny * upwards;
-			boolean flakes = slope < STEEP;
-			float closed = Math.min(1.0F, amount * 1.8F);
-			// What leans back a little catches more than what is upright.
-			float sticking = slope > -0.5F ? Mth.clamp((amount - 0.12F) * 1.3F, 0.0F, 1.0F) * Mth.lerp(Mth.clamp(slope * 2.0F, 0.0F, 1.0F), sides, 1.0F) : 0.0F;
-			// The picture is laid on by the size of the face, so that a dot of snow is as large as a dot of the skin.
+			if (slope < STEEP) {
+				// What leans back a little catches more than what is upright.
+				float sticking = slope > -0.5F ? Mth.clamp((amount - 0.12F) * 1.3F, 0.0F, 1.0F) * Mth.lerp(Mth.clamp(slope * 2.0F, 0.0F, 1.0F), sides, 1.0F) : 0.0F;
+				if (sticking > 0.0F) {
+					layer(FLAKES, sticking, Mth.clamp(slope, 0.1F, 0.7F), overlay, light, nx, ny, nz);
+				}
+				return;
+			}
+			float powder = Mth.clamp(amount / POWDERED, 0.0F, 1.0F) * SPRINKLINGS;
+			int laid = Math.min((int) powder, SPRINKLINGS);
+			if (laid > 0) {
+				layer(laid - 1, 1.0F, 1.0F, overlay, light, nx, ny, nz);
+			}
+			if (laid < SPRINKLINGS && powder > laid) {
+				layer(laid, powder - laid, 1.0F, overlay, light, nx, ny, nz);
+			}
+		}
+
+		/** One part of the picture laid on the face, a dot of snow as large as a dot of the skin. */
+		private void layer(int part, float strength, float lowest, int overlay, int light, float nx, float ny, float nz) {
 			float wide = distance(0, 1) * DOTS;
 			float high = Math.min(distance(1, 2) * DOTS, WIDE);
 			float fromU = (face * 23 & 63) / WIDE;
-			float fromV = (flakes ? 0.5F : 0.0F) + (face * 37 % 64) / WIDE * (WIDE - high) / WIDE * 0.5F;
+			float fromV = (part * WIDE + (face * 37 % 64) / WIDE * (WIDE - high)) / HIGH;
 			float top = -Float.MAX_VALUE;
 			float bottom = Float.MAX_VALUE;
 			for (int i = 0; i < 4; i++) {
@@ -287,9 +311,9 @@ public final class SnowCover {
 			for (int i = 0; i < 4; i++) {
 				// More of it sticks near the upper edge.
 				float height = top - bottom < 0.01F ? 1.0F : (quad[i * 3 + 1] * upwards - bottom) / (top - bottom);
-				float alpha = flakes ? sticking * Mth.lerp(height, Mth.clamp(slope, 0.1F, 0.7F), 1.0F) : closed;
+				float alpha = strength * Mth.lerp(height, lowest, 1.0F);
 				float u = fromU + (i == 1 || i == 2 ? wide / WIDE : 0.0F);
-				float v = fromV + (i >= 2 ? high / WIDE * 0.5F : 0.0F);
+				float v = fromV + (i >= 2 ? high / HIGH : 0.0F);
 				target.addVertex(quad[i * 3], quad[i * 3 + 1], quad[i * 3 + 2], Math.round(alpha * 255.0F) << 24 | 0xFFFFFF, u, v, overlay, light, nx, ny, nz);
 			}
 		}

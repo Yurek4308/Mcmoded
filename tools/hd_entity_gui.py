@@ -737,17 +737,22 @@ def lining(k):
 
 
 def snow_cover(k):
-    """Snow that has settled: soft heaps with blue shades between them, thin in some places."""
+    """Three sprinklings of powder, each with the flakes of the one before, as in resources.py, and the clumps for upright sides."""
     rng = np.random.default_rng(12)
     n = 64 * k
+    drift = noise(n, n, 1.6 * k, rng) * .6 + noise(n, n, .7 * k, rng) * .4
+    arrival = drift + rng.random((n, n)) * .55
     heaps = noise(n, n, 2.6 * k, rng) * .55 + noise(n, n, 1.2 * k, rng) * .45
     light = (np.roll(heaps, 1, (0, 1)) - np.roll(heaps, -1, (0, 1))) * -k * 2.2
     tone = np.clip(np.round(3.2 + light * 2.4 + (heaps - .5) * 2.2), 0, 4).astype(int)
     grain = rng.random((n, n))
     tone = np.where(grain > .985, 4, np.where(grain < .02, np.maximum(tone - 1, 0), tone))
-    im = opaque(ramp(0xD8E3F0, 0xE4EDF7, 0xF0F6FC, 0xFBFDFF, 0xFFFFFF)[tone])
-    thin_places = noise(n, n, 1.0 * k, rng) * .7 + noise(n, n, .5 * k, rng) * .3
-    im[thin_places < np.quantile(thin_places, (read('entity/snow_cover')[:64, :, 3] < 200).mean()), 3] = 150
+    powder = opaque(ramp(0xD8E3F0, 0xE4EDF7, 0xF0F6FC, 0xFBFDFF, 0xFFFFFF)[tone])
+    bands = []
+    for share in (.32, .62, .9):
+        band = powder.copy()
+        band[..., 3] = np.where(arrival <= np.quantile(arrival, share), 255, 0)
+        bands.append(band)
     # Upright sides only have clumps of flakes, each with a lit rim at the top and a thin edge.
     clumps = noise(n, n, 2.3 * k, rng) * .6 + noise(n, n, 1.0 * k, rng) * .4
     lowest = np.quantile(clumps, .72)
@@ -757,7 +762,7 @@ def snow_cover(k):
     flakes[..., 3] = np.where(there, np.where(clumps > np.quantile(clumps, .79), 245, 185), 0)
     loose = rng.random((n, n)) > 1 - .012 * 4 / k
     flakes[loose & ~there] = (255, 255, 255, 215)
-    return np.concatenate([im, flakes])
+    return np.concatenate(bands + [flakes])
 
 
 # ---------------------------------------------------------------- the sled
