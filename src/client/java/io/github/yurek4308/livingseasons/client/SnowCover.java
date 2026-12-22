@@ -172,7 +172,7 @@ public final class SnowCover {
 		public void render(PoseStack poses, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount,
 				float partialTick, float age, float headYaw, float headPitch) {
 			float amount = on(entity);
-			if (amount > 0.03F && !entity.isInvisible() && !(entity instanceof ArmorStand stand && stand.isMarker())) {
+			if (amount > 0.005F && !entity.isInvisible() && !(entity instanceof ArmorStand stand && stand.isMarker())) {
 				M model = getParentModel();
 				if (model instanceof HumanoidModel<?> body) {
 					person(poses, buffers, light, entity, body, amount);

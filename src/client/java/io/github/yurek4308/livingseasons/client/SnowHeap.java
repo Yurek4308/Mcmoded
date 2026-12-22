@@ -180,9 +180,11 @@ final class SnowHeap {
 				float middle = 1.0F - Math.abs((longways ? v / d : u / w) - 0.5F) * 2.0F;
 				float drift = (u / w - 0.5F) * driftU + (v / d - 0.5F) * driftV;
 				float rolls = Math.max(0.0F, 1.0F - edge / 2.0F) * 0.35F * ragged;
-				float there = Mth.clamp((patches + spine * middle + drift - rolls - (1.12F - 0.5F * blanket)) / 0.06F, 0.0F, 1.0F);
+				float there = Mth.clamp((patches + spine * middle + drift - rolls - (1.12F - 0.5F * blanket)) / 0.08F, 0.0F, 1.0F);
 				float grain = smooth(seed + 1, u / lumpSize, v / lumpSize);
-				above[i][j] = there > 0.0F ? there * (0.3F + 0.3F * grain) * thickness * holds * (0.75F + 0.25F * blanket) : -0.3F;
+				float crust = (0.3F + 0.3F * grain) * thickness * holds * (0.75F + 0.25F * blanket);
+				// Rises out of the face bit by bit as snow comes, and sinks back into it as it melts, never all at once.
+				above[i][j] = Mth.lerp(there, -0.3F, crust);
 			}
 		}
 		clumps(columns, rows, w, d, blanket, holds, longways, seed);
@@ -203,7 +205,9 @@ final class SnowHeap {
 	private void clumps(int columns, int rows, float w, float d, float blanket, float holds, boolean longways, int seed) {
 		int count = Math.min(CLUMPS, Math.round(w * d / 9.0F * clumpy));
 		for (int k = 0; k < count; k++) {
-			if (noise(seed + 17, k, 1) > blanket * 1.15F) {
+			// Each clump grows from nothing once its time has come.
+			float grown = Mth.clamp((blanket * 1.15F - noise(seed + 17, k, 1)) / 0.25F, 0.0F, 1.0F);
+			if (grown <= 0.0F) {
 				continue;
 			}
 			// Along the face anywhere, across it mostly near the middle.
@@ -211,8 +215,8 @@ final class SnowHeap {
 			float across = 0.5F + (noise(seed + 17, k, 3) + noise(seed + 17, k, 4) + noise(seed + 17, k, 5) - 1.5F) * 0.55F;
 			float cu = (longways ? along : across) * w;
 			float cv = (longways ? across : along) * d;
-			float radius = (0.8F + 1.2F * noise(seed + 17, k, 6)) * (holds < 1.0F ? 0.7F : 1.0F);
-			float top = (0.45F + 0.65F * noise(seed + 17, k, 7)) * thickness * holds * (0.6F + 0.4F * blanket);
+			float radius = (0.8F + 1.2F * noise(seed + 17, k, 6)) * (holds < 1.0F ? 0.7F : 1.0F) * (0.45F + 0.55F * grown);
+			float top = (0.45F + 0.65F * noise(seed + 17, k, 7)) * thickness * holds * (0.6F + 0.4F * blanket) * grown;
 			int fromI = Math.max(0, Mth.floor((cu - radius) / stepU));
 			int toI = Math.min(columns, Mth.ceil((cu + radius) / stepU));
 			int fromJ = Math.max(0, Mth.floor((cv - radius) / stepV));
@@ -223,7 +227,8 @@ final class SnowHeap {
 					float dv = j * stepV - cv;
 					float far = (du * du + dv * dv) / (radius * radius);
 					if (far < 1.0F) {
-						float h = top * Mth.sqrt(1.0F - far) + 0.12F * (smooth(seed + 3, i * stepU / 0.7F, j * stepV / 0.7F) - 0.5F);
+						// Below the face while it is still small, so that it comes up out of it.
+						float h = top * Mth.sqrt(1.0F - far) + 0.12F * grown * (smooth(seed + 3, i * stepU / 0.7F, j * stepV / 0.7F) - 0.5F) - 0.3F * (1.0F - grown);
 						above[i][j] = Math.max(above[i][j], h * 0.85F);
 					}
 				}
