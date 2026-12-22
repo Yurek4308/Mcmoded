@@ -3,14 +3,25 @@ package io.github.yurek4308.livingseasons;
 import io.github.yurek4308.livingseasons.mixin.MobAccessor;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Around noon the moon slides over the sun. It gets dark and cool, animals stand still and crickets sing, then it passes. */
 public final class Eclipse {
@@ -25,9 +36,16 @@ public final class Eclipse {
 	private static final int MORNING = 1000;
 	private static final int TOO_EARLY = 500;
 	private static final int TOO_LATE = 10500;
-	/** Monsters need darkness below 8, so the land stays safe, but daylight sensors and bees notice. */
+	/** Without monsters it stays light enough for the land to be safe, but daylight sensors and bees notice. */
 	private static final int DIMMED = 4;
-	private static final int DARK = 11;
+	/** Darker than a night, so that monsters come out more readily than they do at night. */
+	private static final int DARK = 13;
+	/** Every so many ticks of the darkest part more monsters crawl out near everybody, up to a crowd. */
+	private static final int HORDE_TICKS = 30;
+	private static final int CROWD = 16;
+	private static final int NEAREST = 18;
+	private static final int FARTHEST = 40;
+	private static final EntityType<?>[] HORDE = {EntityType.ZOMBIE, EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CREEPER, EntityType.HUSK};
 	private static final float COOLING = 8.0F;
 	private static final float CLOUDY = 0.6F;
 
@@ -96,6 +114,9 @@ public final class Eclipse {
 			} else if (Happening.ECLIPSE.age(level) == Happening.ECLIPSE.rise) {
 				Happenings.announce(level.getServer(), Happening.ECLIPSE, "total");
 			}
+			if (SeasonConfig.get().eclipseMonsters && level.getGameTime() % HORDE_TICKS == 0 && darkness(level, 0.0F) > 0.8F) {
+				summonMonsters(level);
+			}
 			return;
 		}
 		if (!SeasonConfig.get().eclipses) {
@@ -114,6 +135,44 @@ public final class Eclipse {
 			data.setEclipseDue(false);
 			begin(level);
 		}
+	}
+
+	/** In the dark of an eclipse monsters crawl out on the open land, but never where a lamp burns. */
+	public static int summonMonsters(ServerLevel level) {
+		if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+			return 0;
+		}
+		int summoned = 0;
+		RandomSource random = level.getRandom();
+		for (ServerPlayer player : level.players()) {
+			if (player.isSpectator() || player.isCreative()
+					|| level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(FARTHEST + 8.0)).size() >= CROWD) {
+				continue;
+			}
+			for (int attempt = 0; attempt < 4; attempt++) {
+				double angle = random.nextDouble() * Math.PI * 2.0;
+				int distance = NEAREST + random.nextInt(FARTHEST - NEAREST);
+				int x = Mth.floor(player.getX() + Math.cos(angle) * distance);
+				int z = Mth.floor(player.getZ() + Math.sin(angle) * distance);
+				if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+					continue;
+				}
+				BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+				EntityType<?> type = HORDE[random.nextInt(HORDE.length)];
+				if (level.getBrightness(LightLayer.BLOCK, pos) > 0 || !level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.below()).isEmpty()
+						|| !SpawnPlacements.isSpawnPositionOk(type, level, pos) || !level.noCollision(type.getSpawnAABB(x + 0.5, pos.getY(), z + 0.5))) {
+					continue;
+				}
+				if (type.create(level) instanceof Mob mob) {
+					mob.moveTo(x + 0.5, pos.getY(), z + 0.5, random.nextFloat() * 360.0F, 0.0F);
+					mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+					level.addFreshEntityWithPassengers(mob);
+					summoned++;
+					break;
+				}
+			}
+		}
+		return summoned;
 	}
 
 	static void begin(ServerLevel level) {

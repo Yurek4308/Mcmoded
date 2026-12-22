@@ -71,7 +71,7 @@ public final class SeasonConfig {
 	/** Now and then the moon covers the sun at noon. */
 	public boolean eclipses = true;
 	/** Monsters come out in the darkness of an eclipse. */
-	public boolean eclipseMonsters = false;
+	public boolean eclipseMonsters = true;
 	/** Rocks fall from the evening sky, far from anything that somebody has built. */
 	public boolean meteorites = true;
 	/** Strong thunderstorms bring ball lightning now and then. */

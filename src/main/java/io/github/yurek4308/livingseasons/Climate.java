@@ -1,5 +1,6 @@
 package io.github.yurek4308.livingseasons;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +29,14 @@ import net.minecraft.world.level.block.MagmaBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Heat and cold. Only things that really burn give warmth: a campfire or lava does, glowstone and
@@ -50,6 +58,9 @@ public final class Climate {
 	private static final int REACH_UP = 3;
 	private static final int MELT_RADIUS = 8;
 	private static final int MELT_TRIES = 12;
+	/** What each kind of block gives, worked out once. The server and the client both ask. */
+	private static final Map<BlockState, Float> HEAT = new ConcurrentHashMap<>();
+	private static final Map<BlockState, Float> COLD = new ConcurrentHashMap<>();
 
 	private Climate() {
 	}
@@ -83,18 +94,80 @@ public final class Climate {
 		if (level.getBrightness(LightLayer.BLOCK, pos) == 0) {
 			return 0.0F;
 		}
-		float warmest = 0.0F;
-		for (BlockPos near : BlockPos.betweenClosed(pos.offset(-REACH, -REACH_UP, -REACH), pos.offset(REACH, REACH_UP, REACH))) {
-			BlockState state = level.getBlockState(near);
-			if (state.isAir()) {
-				continue;
-			}
-			float heat = heatOf(state);
-			if (heat > 0.0F) {
-				warmest = Math.max(warmest, heat - 2.0F * (float) Math.sqrt(near.distSqr(pos)));
+		return strongest(level, pos, REACH, REACH_UP, HEAT, Climate::heatOf, 2.0F);
+	}
+
+	/**
+	 * The strongest of something around pos that fades with distance. Parts of the world whose blocks hold none of it
+	 * are skipped at once, and what a kind of block gives is worked out only once.
+	 */
+	private static float strongest(Level level, BlockPos pos, int reach, int reachUp, Map<BlockState, Float> known,
+			ToDoubleFunction<BlockState> of, float fade) {
+		Predicate<BlockState> gives = state -> amount(known, of, state) > 0.0F;
+		int lowest = Math.max(pos.getY() - reachUp, level.getMinBuildHeight());
+		int highest = Math.min(pos.getY() + reachUp, level.getMaxBuildHeight() - 1);
+		float most = 0.0F;
+		for (int chunkX = pos.getX() - reach >> 4; chunkX <= pos.getX() + reach >> 4; chunkX++) {
+			for (int chunkZ = pos.getZ() - reach >> 4; chunkZ <= pos.getZ() + reach >> 4; chunkZ++) {
+				// Only what is loaded already: nothing is loaded for a guess at the weather.
+				LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+				if (chunk == null) {
+					continue;
+				}
+				int fromX = Math.max(pos.getX() - reach, chunkX << 4);
+				int toX = Math.min(pos.getX() + reach, (chunkX << 4) + 15);
+				int fromZ = Math.max(pos.getZ() - reach, chunkZ << 4);
+				int toZ = Math.min(pos.getZ() + reach, (chunkZ << 4) + 15);
+				for (int sectionY = lowest >> 4; sectionY <= highest >> 4; sectionY++) {
+					LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
+					if (section.hasOnlyAir() || !section.maybeHas(gives)) {
+						continue;
+					}
+					int fromY = Math.max(lowest, sectionY << 4);
+					int toY = Math.min(highest, (sectionY << 4) + 15);
+					for (int y = fromY; y <= toY; y++) {
+						for (int z = fromZ; z <= toZ; z++) {
+							for (int x = fromX; x <= toX; x++) {
+								BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+								if (state.isAir()) {
+									continue;
+								}
+								float amount = amount(known, of, state);
+								if (amount > most) {
+									float dx = x - pos.getX();
+									float dy = y - pos.getY();
+									float dz = z - pos.getZ();
+									most = Math.max(most, amount - fade * Mth.sqrt(dx * dx + dy * dy + dz * dz));
+								}
+							}
+						}
+					}
+				}
 			}
 		}
-		return warmest;
+		return most;
+	}
+
+	/** What {@link #heatOf} says, from memory. */
+	public static float heat(BlockState state) {
+		return amount(HEAT, Climate::heatOf, state);
+	}
+
+	private static float amount(Map<BlockState, Float> known, ToDoubleFunction<BlockState> of, BlockState state) {
+		Float amount = known.get(state);
+		if (amount == null) {
+			amount = (float) of.applyAsDouble(state);
+			known.put(state, amount);
+		}
+		return amount;
+	}
+
+	/** Tags of heat and cold can change with data packs. */
+	static void init() {
+		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
+			HEAT.clear();
+			COLD.clear();
+		});
 	}
 
 	private static float netherTemperature(Holder<Biome> biome) {
@@ -115,15 +188,7 @@ public final class Climate {
 	/** How much ice nearby takes away from the heat, in degrees. */
 	/** How many degrees cold things nearby take off the heat. */
 	public static float chill(Level level, BlockPos pos) {
-		float most = 0.0F;
-		for (BlockPos near : BlockPos.betweenClosed(pos.offset(-CHILL_REACH, -CHILL_REACH_UP, -CHILL_REACH), pos.offset(CHILL_REACH, CHILL_REACH_UP, CHILL_REACH))) {
-			BlockState state = level.getBlockState(near);
-			float cold = state.isAir() ? 0.0F : coldOf(state);
-			if (cold > most) {
-				most = Math.max(most, cold - 2.2F * (float) Math.sqrt(near.distSqr(pos)));
-			}
-		}
-		return most;
+		return strongest(level, pos, CHILL_REACH, CHILL_REACH_UP, COLD, Climate::coldOf, 2.2F);
 	}
 
 	/** Snow on packed ice, blue ice and the like does not melt by itself. */

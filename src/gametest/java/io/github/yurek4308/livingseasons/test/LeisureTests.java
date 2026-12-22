@@ -97,6 +97,16 @@ final class LeisureTests {
 		helper.assertTrue(ring.getDeltaMovement().x < 0.0, "a ring should spring back from the shore, but moves by " + ring.getDeltaMovement().x);
 		tick(ring, 120);
 		helper.assertTrue(Math.abs(ring.getX() - middle.x) < 3.0, "a ring should not leave its pool");
+		// Somebody who swims or walks into a ring shoves it away, as with a boat.
+		Vec3 before = ring.position();
+		player.moveTo(ring.getX() - 0.45, ring.getY(), ring.getZ());
+		for (int i = 0; i < 6; i++) {
+			ring.push(player);
+			tick(ring, 1);
+		}
+		tick(ring, 10);
+		helper.assertTrue(ring.getX() - before.x > 0.3, "a body should push a ring away, but it moved by " + (ring.getX() - before.x));
+		player.moveTo(middle.x, middle.y + 3.0, middle.z);
 		ring.hurt(level.damageSources().drown(), 1.0F);
 		helper.assertTrue(ring.burstTicks() == 0, "water should not burst a ring");
 		helper.assertTrue(player.startRiding(ring), "a player should fit into a ring");

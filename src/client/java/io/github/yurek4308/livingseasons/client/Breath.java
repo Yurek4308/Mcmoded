@@ -107,7 +107,7 @@ final class Breath {
 			for (int dz = -SEARCH; dz <= SEARCH; dz++) {
 				for (int dy = -SEARCH_UP; dy <= SEARCH_UP; dy++) {
 					BlockState state = level.getBlockState(pos.set(eye.getX() - SEARCH + dx, eye.getY() + dy, eye.getZ() + dz));
-					if (!state.isAir() && Climate.heatOf(state) >= 10.0F && state.getFluidState().isEmpty()) {
+					if (!state.isAir() && Climate.heat(state) >= 10.0F && state.getFluidState().isEmpty()) {
 						BlockPos source = pos.immutable();
 						boolean stove = state.getBlock() instanceof AbstractFurnaceBlock || state.getBlock() instanceof CampfireBlock;
 						FIRES.put(source, vent(level, source, stove, now));

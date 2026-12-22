@@ -6,6 +6,7 @@ import io.github.yurek4308.livingseasons.BallLightningEntity;
 import io.github.yurek4308.livingseasons.Body;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Crater;
+import io.github.yurek4308.livingseasons.Eclipse;
 import io.github.yurek4308.livingseasons.FallingStarEntity;
 import io.github.yurek4308.livingseasons.Happening;
 import io.github.yurek4308.livingseasons.Happenings;
@@ -18,8 +19,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
@@ -50,6 +53,7 @@ final class WorldTests {
 		float warm = Climate.outdoorTemperature(level, open);
 		long now = level.getGameTime();
 		Happening.ECLIPSE.set(now - 1600L, now + 2000L);
+		SeasonConfig.get().eclipseMonsters = false;
 		level.updateSkyBrightness();
 		helper.assertTrue(!level.isDay(), "a covered sun should not count as day, but " + level.getSkyDarken());
 		float cool = Climate.outdoorTemperature(level, open);
@@ -57,8 +61,17 @@ final class WorldTests {
 		helper.assertTrue(countDark(level, open) == 0, "monsters should stay away from an eclipse");
 		SeasonConfig.get().eclipseMonsters = true;
 		level.updateSkyBrightness();
-		helper.assertTrue(level.getSkyDarken() >= 10, "with monsters allowed it should be as dark as night");
-		SeasonConfig.get().eclipseMonsters = false;
+		helper.assertTrue(level.getSkyDarken() >= 12, "with monsters it should be darker than a night, but " + level.getSkyDarken());
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.moveTo(open.getX() + 0.5, open.getY(), open.getZ() + 0.5);
+		int summoned = 0;
+		for (int i = 0; i < 20 && summoned == 0; i++) {
+			summoned += Eclipse.summonMonsters(level);
+		}
+		helper.assertTrue(summoned > 0 || level.getDifficulty() == Difficulty.PEACEFUL, "monsters should crawl out in the dark of an eclipse");
+		level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(64.0)).forEach(Entity::discard);
+		level.getServer().getPlayerList().remove(player);
 		Happening.ECLIPSE.set(now - 4000L, now);
 		level.updateSkyBrightness();
 		helper.assertTrue(level.isDay() && Climate.outdoorTemperature(level, open) > warm - 0.5F, "the sun should come back");

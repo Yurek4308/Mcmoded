@@ -453,6 +453,8 @@ def coming():
             page('eclipse', 'minecraft:clock', ('Eclipse', 'Затемнення'), ANY_TIME,
                  text('Rarely, around noon, the moon slides over the sun. For about three minutes the sky turns dark blue with stars and a glowing corona, it gets up to 8 °C colder, animals fall silent and crickets sing.',
                       'Зрідка опівдні місяць насувається на сонце. Хвилини на три небо стає темно-синім, видно зорі й корону, холоднішає до 8 °C, тварини затихають, а цвіркуни співають.'),
+                 tip('In the dark monsters crawl out, more of them than at night, but never where a lamp burns. Have a torch ready!',
+                     'У темряві вилазять чудовиська, і їх більше, ніж уночі, але там, де горить світло, вони не з\'являються. Тримай смолоскип напоготові!'),
                  tip('How often wonders happen is set on the page "Wonders" of the [settings](settings).', 'Як часто стаються дива, налаштовується на сторінці «Дива» у [налаштуваннях](settings).'),
                  image('eclipse', 'The sun is almost gone.', 'Сонце майже зникло.')),
             page('meteorite', LS + 'meteoric_iron', ('Meteorites', 'Метеорити'), ANY_TIME,

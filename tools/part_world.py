@@ -32,7 +32,7 @@ def settings(k):
         "ashStorms": ("Ash Storms", "Попільні бурі", "Thick ash flies through the Nether, most often in autumn.", "Незером летить густий попіл, найчастіше восени."),
         "endSeasons": ("Seasons of the End", "Пори року в Енді", "Chorus trees bloom in late spring. The rest of the year is quiet.", "Наприкінці весни цвітуть хорусові дерева. Решту року там тихо."),
         "starStorms": ("Star Storms", "Зоряні бурі", "Stars fall in the End and leave glowing shards, most often in autumn and winter.", "В Енді падають зорі й лишають сяйливі уламки, найчастіше восени та взимку."),
-        "eclipseMonsters": ("Monsters in an Eclipse", "Чудовиська в затемнення", "Monsters come out when the sun goes dark.", "Щойно сонце гасне, вилазять чудовиська."),
+        "eclipseMonsters": ("Monsters in an Eclipse", "Чудовиська в затемнення", "Monsters come out when the sun goes dark, more of them than at night.", "Щойно сонце гасне, вилазять чудовиська, і їх більше, ніж уночі."),
     }.items():
         k.both("livingseasons.setting." + name, a, b)
         k.both("livingseasons.setting." + name + ".about", c, d)

@@ -67,6 +67,7 @@ public final class LivingSeasons implements ModInitializer {
 		Speed.init();
 		Happenings.init();
 		Leisure.init();
+		Climate.init();
 		Feats.init();
 		GuideBook.init();
 		PayloadTypeRegistry.playS2C().register(SeasonPayload.TYPE, SeasonPayload.CODEC);
