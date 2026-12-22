@@ -9,9 +9,12 @@
     "ContainerScreenAccessor",
     "FogRendererMixin",
     "AirMixin",
+    "BoatSnowMixin",
     "EclipseLightMixin",
     "GuiGraphicsMixin",
+    "ItemSnowMixin",
     "LevelMixin",
+    "MinecartSnowMixin",
     "PlayerModelMixin",
     "PlayerPlaceMixin",
     "PlayerRendererMixin"

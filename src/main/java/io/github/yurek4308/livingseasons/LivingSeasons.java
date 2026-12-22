@@ -78,8 +78,7 @@ public final class LivingSeasons implements ModInitializer {
 		PayloadTypeRegistry.playS2C().register(BodyPayload.TYPE, BodyPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(DrinkPayload.TYPE, DrinkPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(DrinkPayload.TYPE, (sip, context) -> Drinking.sip(context.player()));
-		PayloadTypeRegistry.playC2S().register(SnowPayload.TYPE, SnowPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(SnowPayload.TYPE, (brushed, context) -> Body.touchSnow(context.player()));
+		SnowBrushing.init();
 		PayloadTypeRegistry.playC2S().register(CatchPayload.TYPE, CatchPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(CatchPayload.TYPE, (caught, context) -> Fireflies.catchOne(context.player(), caught.kind()));
 		PayloadTypeRegistry.playS2C().register(SettingsPayload.TYPE, SettingsPayload.CODEC);

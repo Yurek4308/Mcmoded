@@ -408,7 +408,7 @@ SET={
 "heatStrength":("How Hard the Heat Is","Сила спеки","200% is twice as hard, for heat and thirst.","200% означає, що спека й спрага вдвічі сильніші."),
 "thirst":("Thirst","Спрага","Drops above the food. Drink from bottles, cauldrons or rivers with an empty hand.","Краплі над їжею. Пити можна з пляшки, казана або з річки порожньою рукою."),
 "hardening":("Getting Used to It","Загартування","Whoever spends much time in frost or heat stands up to six degrees more.","Хто довго буває на морозі чи в спеці, витримує до шести градусів більше."),
-"animalsSeekShade":("Animals Seek Shade","Тварини шукають тінь","On hot days they walk under trees and roofs.","У спеку вони йдуть під дерева й дахи."),
+"animalsSeekShade":("Animals Seek Shade and Shelter","Тварини шукають тінь і дах","On hot days they walk under trees and roofs; in a long snowfall they look for a roof or huddle up.","У спеку вони йдуть під дерева й дахи, а в довгий снігопад шукають дах або туляться одна до одної."),
 "bodyIcon":("Body Icon","Значок тіла","A picture beside the hotbar that shows cold or heat. It only appears when it matters.","Малюнок біля панелі предметів показує холод або спеку. З'являється лише тоді, коли це важливо."),
 "showClothes":("Show Clothes","Показувати одяг","Hats, scarves, shirts and shoes can be seen on players.","Шапки, шарфи, вишиванки й взуття видно на гравцях."),
 "dressedVillagers":("Villagers Dress for the Season","Селяни вдягаються за погодою","Hats and scarves in winter, straw hats in summer.","Узимку шапки й шарфи, улітку солом'яні брилі."),

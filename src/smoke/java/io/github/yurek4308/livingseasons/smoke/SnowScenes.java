@@ -49,7 +49,42 @@ final class SnowScenes {
 					stage.player().setGameMode(GameType.CREATIVE);
 				}).everyTick((client, step) -> cover(client, 1.0F)),
 				new Extra("56-snow-player-from-behind", 40).at(0, 2, -34, 20.0F, 24.0F).withShaders().fromBehind()
-						.start(stage -> stage.player().setGameMode(GameType.CREATIVE)).everyTick((client, step) -> cover(client, 1.0F)));
+						.start(stage -> stage.player().setGameMode(GameType.CREATIVE)).everyTick((client, step) -> cover(client, 1.0F)),
+				// Melted snow leaves the coat wet and dark; in a hard frost wet fur turns to rime, and wool grows icicles.
+				new Extra("56-snow-wet", 40).at(0, 3, -25, 180.0F, 30.0F).withShaders().start(stage -> {
+					stage.command("tp @e[tag=snowy] 0 -200 0");
+					line(stage, HERD, -29, 330);
+				}).everyTick((client, step) -> soak(client, 1.0F, 0.0F)),
+				new Extra("56-snow-rime", 40).at(0, 3, -25, 180.0F, 30.0F).withShaders().everyTick((client, step) -> soak(client, 0.0F, 1.0F)),
+				// Brushed patches, the same seed every time.
+				new Extra("56-snow-brushed", 40).at(0, 3, -25, 180.0F, 30.0F).everyTick((client, step) -> {
+					cover(client, 1.0F);
+					if (step == 20) {
+						for (Entity entity : client.level.entitiesForRendering()) {
+							if (entity instanceof LivingEntity) {
+								SnowCover.brushForPictures(entity, 3);
+							}
+						}
+					}
+				}),
+				// A boat, a minecart and a few things lying in the snow.
+				new Extra("56-snow-things", 60).at(0, 3, -25, 180.0F, 34.0F).withShaders().start(stage -> {
+					stage.command("tp @e[tag=snowy] 0 -200 0");
+					BlockPos boat = stage.at(-3, 2, -29);
+					BlockPos cart = stage.at(2, 2, -29);
+					stage.command("summon minecraft:oak_boat %d %d %d {Tags:[\"snowy\"],Rotation:[30f,0f]}".formatted(boat.getX(), boat.getY(), boat.getZ()));
+					stage.level().setBlockAndUpdate(cart, Blocks.RAIL.defaultBlockState());
+					stage.command("summon minecraft:minecart %d %d %d {Tags:[\"snowy\"]}".formatted(cart.getX(), cart.getY(), cart.getZ()));
+					for (int i = 0; i < 3; i++) {
+						BlockPos item = stage.at(-1 + i, 2, -26);
+						stage.command("summon minecraft:item %d %d %d {Item:{id:\"minecraft:%s\",count:1},PickupDelay:32767,Age:-32768}"
+								.formatted(item.getX(), item.getY(), item.getZ(), new String[] {"apple", "iron_sword", "oak_log"}[i]));
+					}
+				}).everyTick((client, step) -> {
+					for (Entity entity : client.level.entitiesForRendering()) {
+						SnowCover.bury(entity, 1.0F);
+					}
+				}));
 	}
 
 	private static void line(Stage stage, String[] kinds, int z, int turn) {
@@ -57,6 +92,15 @@ final class SnowScenes {
 			BlockPos pos = stage.at(-5 + i * 2, 2, z);
 			stage.command("summon minecraft:%s %d %d %d {Tags:[\"snowy\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[%df,0f]}"
 					.formatted(kinds[i], pos.getX(), pos.getY(), pos.getZ(), turn));
+		}
+	}
+
+	private static void soak(Minecraft client, float wet, float frost) {
+		for (Entity entity : client.level.entitiesForRendering()) {
+			if (entity instanceof LivingEntity) {
+				SnowCover.bury(entity, 0.0F);
+				SnowCover.soak(entity, wet, frost);
+			}
 		}
 	}
 
