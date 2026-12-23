@@ -107,8 +107,13 @@ dependencies {
 	modClientCompileOnly "maven.modrinth:jade:${project.jade_version}"
 	modClientCompileOnly "maven.modrinth:wthit:${project.wthit_version}"
 	modClientCompileOnly "maven.modrinth:emi:${project.emi_version}"
-	modClientCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}"
-	modClientCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}"
+	// REI brings an older Fabric API of its own; the mod's own is enough, and one download less that can fail.
+	modClientCompileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}") {
+		exclude group: "net.fabricmc.fabric-api"
+	}
+	modClientCompileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}") {
+		exclude group: "net.fabricmc.fabric-api"
+	}
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
