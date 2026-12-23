@@ -96,6 +96,10 @@ final class Outdoors {
 		BlockEntityRenderers.register(Gear.WEATHER_VANE_ENTITY, WeatherVaneRenderer::new);
 	}
 
+	static int chimneys() {
+		return CHIMNEYS.size();
+	}
+
 	static void reset() {
 		WinterSky.reset();
 		Frosting.reset();

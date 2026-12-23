@@ -22,7 +22,7 @@
     {
       "id": "frozen_falls",
       "title": "Frozen waterfalls and caves",
-      "icon": "livingseasons:frozen_fall",
+      "icon": "minecraft:packed_ice",
       "phases": [
         "early_winter",
         "deep_winter"
@@ -42,7 +42,7 @@
     {
       "id": "rink",
       "title": "A rink",
-      "icon": "livingseasons:rink_ice",
+      "icon": "minecraft:ice",
       "phases": [
         "early_winter",
         "deep_winter"
@@ -95,7 +95,7 @@
     {
       "id": "gales",
       "title": "Gales",
-      "icon": "livingseasons:fallen_branch",
+      "icon": "minecraft:stick",
       "phases": [
         "golden_autumn",
         "first_frosts",

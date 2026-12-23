@@ -20,6 +20,7 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -42,6 +43,7 @@ final class WinterLifeScenes {
 		return List.of(
 				new Extra("60-sleet", 160).at(0, 2, -25, 180.0F, 8.0F).withShaders().start(stage -> {
 					calm(stage, 2.95F, 6000);
+					clearView(stage);
 					stage.command("season weather sleet severe 10");
 				}),
 				new Extra("60-rink", 60).at(0, 4, -22, 180.0F, 28.0F).withShaders().start(stage -> {
@@ -60,10 +62,11 @@ final class WinterLifeScenes {
 					}
 					set(stage, stage.at(0, 1, -27), Blocks.AIR.defaultBlockState());
 					BlockPos skater = stage.at(-2, 1, -31);
-					stage.command("summon minecraft:villager %d %d %d {Tags:[\"outdoor\"],NoAI:1b,Rotation:[200f,0f]}".formatted(skater.getX(), skater.getY(), skater.getZ()));
+					stage.command("summon minecraft:villager %d %d %d {Tags:[\"outdoor\"],NoAI:1b,Rotation:[20f,0f]}".formatted(skater.getX(), skater.getY(), skater.getZ()));
 				}),
 				new Extra("60-frozen-fall", 60).at(0, 4, -22, 180.0F, 12.0F).withShaders().start(stage -> {
 					calm(stage, 3.45F, 6000);
+					clearView(stage);
 					// A cliff with a spring at its top, the water running over the edge and spreading at its foot. Then the frost takes it,
 					// all at once, as FrozenFalls does in a hard frost.
 					for (int x = -5; x <= 5; x++) {
@@ -90,6 +93,7 @@ final class WinterLifeScenes {
 				}),
 				new Extra("60-cave-ice", 60).at(0, 2, -25, 180.0F, 6.0F).withShaders().start(stage -> {
 					calm(stage, 3.45F, 6000);
+					clearView(stage);
 					// A hill of stone with the mouth of a cave towards the camera: icicles hang from its roof, glaze lies on its floor, and its
 					// pool has frozen.
 					for (int x = -7; x <= 7; x++) {
@@ -120,17 +124,18 @@ final class WinterLifeScenes {
 						}
 					}
 				}),
-				new Extra("60-gale", 60).at(0, 4, -20, 180.0F, 14.0F).withShaders().start(stage -> {
+				new Extra("60-gale", 60).at(0, 3, -21, 180.0F, 12.0F).withShaders().start(stage -> {
 					calm(stage, 2.6F, 6000);
 					thaw(stage);
+					clearView(stage);
 					stage.command("season weather thunderstorm severe 10");
 					stage.command("season wind east 100");
 					// Two old birches that grew by themselves: the gale fells the one, and breaks branches off the other.
 					BlockPos felled = stage.at(-5, 1, -31);
 					tree(stage, felled, 8);
-					tree(stage, stage.at(5, 1, -35), 7);
+					tree(stage, stage.at(9, 1, -37), 7);
 					Gales.fell(stage.level(), felled, RandomSource.create(4));
-					int[][] branches = {{3, -31, 0}, {6, -32, 1}, {7, -33, 3}, {2, -34, 2}};
+					int[][] branches = {{-3, -26, 0}, {2, -25, 1}, {5, -27, 3}, {8, -32, 2}};
 					for (int[] at : branches) {
 						BlockPos ground = stage.at(at[0], 1, at[1]);
 						if (stage.level().getBlockState(ground).canBeReplaced()) {
@@ -147,23 +152,35 @@ final class WinterLifeScenes {
 						stage.command("summon minecraft:villager %d %d %d {Tags:[\"outdoor\"],NoAI:1b,Rotation:[%df,0f],VillagerData:{type:\"minecraft:snow\",profession:\"minecraft:%s\",level:1}}"
 								.formatted(at.getX(), at.getY(), at.getZ(), 170 + i * 10, new String[] {"farmer", "none", "shepherd", "fletcher"}[i]));
 					}
-				}),
+				}).check(client -> io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE chimneys {}",
+						io.github.yurek4308.livingseasons.client.ClientWeather.chimneys())),
 				new Extra("60-villagers-frost", 60).at(0, 2, -24, 180.0F, 10.0F).withShaders().start(stage -> {
 					calm(stage, 3.5F, 1000);
+					clearView(stage);
 					villagers(stage);
 				}),
 				new Extra("60-villagers-summer", 60).at(0, 2, -24, 180.0F, 10.0F).withShaders().start(stage -> {
 					calm(stage, 1.5F, 6000);
 					thaw(stage);
+					clearView(stage);
 					villagers(stage);
 				}),
-				new Extra("60-skis", 60).at(0, 1, -28, 160.0F, 12.0F).posing().start(stage -> {
+				new Extra("60-skis", 60).at(0, 1, -28, 160.0F, -30.0F).posing().start(stage -> {
 					calm(stage, 3.4F, 6000);
+					clearView(stage);
 					stage.player().setGameMode(GameType.SURVIVAL);
 					Wardrobe.wear(stage.player(), Clothes.BOOTS, new ItemStack(ColdThings.SKIS));
 				}),
-				new Extra("60-dog-sled", 80).at(2, 3, -23, 180.0F, 16.0F).withShaders().start(stage -> {
+				new Extra("60-dog-sled", 80).at(1, 3, -24, 180.0F, 22.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 6000);
+					// Flat snow to stand on, the sled facing east and four wolves in harness in front of it.
+					for (int x = -5; x <= 7; x++) {
+						for (int z = -33; z <= -27; z++) {
+							set(stage, stage.at(x, 0, z), Blocks.SNOW_BLOCK.defaultBlockState());
+							set(stage, stage.at(x, 1, z), Blocks.AIR.defaultBlockState());
+							set(stage, stage.at(x, 2, z), Blocks.AIR.defaultBlockState());
+						}
+					}
 					BlockPos at = stage.at(-2, 1, -30);
 					SledEntity sled = SeasonEntities.SLED.create(stage.level());
 					sled.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90.0F, 0.0F);
@@ -171,13 +188,32 @@ final class WinterLifeScenes {
 					stage.level().addFreshEntity(sled);
 					for (int i = 0; i < 4; i++) {
 						Wolf wolf = EntityType.WOLF.create(stage.level());
-						wolf.moveTo(at.getX() + 2.0 + i, at.getY(), at.getZ() + 0.5, -90.0F, 0.0F);
+						wolf.moveTo(at.getX() + 2.5 + i, at.getY(), at.getZ() + 0.5, -90.0F, 0.0F);
 						wolf.tame(stage.player());
+						wolf.setNoAi(true);
 						wolf.addTag("outdoor");
 						stage.level().addFreshEntity(wolf);
 						sled.harness(wolf);
 					}
-				}));
+				}).check(client -> client.level.entitiesForRendering().forEach(entity -> {
+					if (entity instanceof SledEntity sled) {
+						io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE sled at {} with {} dogs", sled.blockPosition(), sled.dogs());
+					}
+				})));
+	}
+
+	/** Takes the flowers and grass out of the way between the camera and what it looks at. */
+	private static void clearView(Stage stage) {
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -30; z <= -22; z++) {
+				for (int y = 2; y >= 1; y--) {
+					BlockPos pos = stage.at(x, y, z);
+					if (stage.level().getBlockState(pos).getBlock() instanceof BushBlock) {
+						set(stage, pos, Blocks.AIR.defaultBlockState());
+					}
+				}
+			}
+		}
 	}
 
 	/** A birch of this many logs with a crown of leaves that grew by themselves. */
@@ -237,7 +273,7 @@ final class WinterLifeScenes {
 		for (int i = 0; i < trades.length; i++) {
 			BlockPos at = stage.at(-4 + i * 2, 1, -29 - i % 2);
 			stage.command("summon minecraft:villager %d %d %d {Tags:[\"outdoor\"],NoAI:1b,Rotation:[%df,0f],VillagerData:{type:\"minecraft:plains\",profession:\"minecraft:%s\",level:1}}"
-					.formatted(at.getX(), at.getY(), at.getZ(), 165 + i * 8, trades[i]));
+					.formatted(at.getX(), at.getY(), at.getZ(), i * 8 - 16, trades[i]));
 		}
 	}
 }

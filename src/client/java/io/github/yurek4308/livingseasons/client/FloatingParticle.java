@@ -23,7 +23,7 @@ final class FloatingParticle extends TextureSheetParticle {
 		/** Steam over a hot spring: bigger and slower than breath, and it climbs. */
 		STEAM(0.55F, 0.35F, 90, 0.02F, 0.35F, 0.5F),
 		/** Wet snow in sleet: grey-white blobs that fall fast and melt where they land. */
-		SLEET(0.07F, 0.04F, 36, -0.32F, 1.2F, 0.85F);
+		SLEET(0.12F, 0.05F, 40, -0.28F, 1.2F, 0.95F);
 
 		/** Whether it is a puff of warm air, which swells and thins out as it goes. */
 		boolean puff() {

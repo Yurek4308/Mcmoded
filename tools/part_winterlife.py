@@ -254,11 +254,11 @@ def words(k):
 def feats(k):
     a = lambda *args, **kw: advancement(k, *args, **kw)
     a('skiing', 'first_snow', LS + 'skis', ('Downhill', 'Race over the snow on skis'), ('З гори', 'Промчи снігом на лижах'), happened('skiing'))
-    a('rink', 'skates', LS + 'rink_ice', ('Smooth as Glass', 'Skate fast on a rink you froze yourself'),
+    a('rink', 'skates', 'minecraft:ice', ('Smooth as Glass', 'Skate fast on a rink you froze yourself'),
       ('Гладенько, як скло', 'Швидко прокотися на ковзанці, що сам залив'), happened('rink'))
     a('dog_sled', 'first_snow', 'minecraft:lead', ('Mush!', 'Harness your wolves to a sled'), ('Но, вовчики!', 'Запряжи своїх вовків у санки'),
       happened('dog_sled'), frame='goal')
-    a('fallen_tree', 'root', LS + 'fallen_branch', ('Timber!', 'See a gale fell an old tree'), ('Обережно, дерево!', 'Побач, як буревій валить старе дерево'),
+    a('fallen_tree', 'root', 'minecraft:stick', ('Timber!', 'See a gale fell an old tree'), ('Обережно, дерево!', 'Побач, як буревій валить старе дерево'),
       happened('fallen_tree'), hidden=True)
 
 
@@ -267,13 +267,13 @@ def pages(k):
         page('sleet', 'minecraft:snowball', ('Sleet', 'Мокрий сніг'), ['first_frosts', 'winter_thaw', 'first_thaw'],
              text('At the edges of winter, when it is neither cold enough for snow nor warm enough for rain, **sleet** falls: rain and wet flakes together. It soaks through clothes faster than any rain, and wet clothes in the cold freeze.',
                   'На межі зими, коли ні мороз для снігу, ні тепло для дощу, падає **мокрий сніг**: дощ разом із мокрими пластівцями. Він промочує одяг швидше за будь-який дощ, а мокрий одяг на холоді замерзає.')),
-        page('frozen_falls', LS + 'frozen_fall', ('Frozen waterfalls and caves', 'Замерзлі водоспади й печери'), ['early_winter', 'deep_winter'],
+        page('frozen_falls', 'minecraft:packed_ice', ('Frozen waterfalls and caves', 'Замерзлі водоспади й печери'), ['early_winter', 'deep_winter'],
              text('In a hard frost a **waterfall** freezes into a column of ice, and where it ran over the ground into a glassy sheet. In the thaw it melts and runs again.',
                   'У лютий мороз **водоспад** замерзає в крижану колону, а там, де вода текла по землі, у скляну кірку. У відлигу він тане й знову біжить.'),
              text('The cold also goes into **caves** as far as the daylight does: icicles grow from the roof near the mouth, and pools there freeze. In the thaw the icicles come down and the cave drips.',
                   'Холод заходить і в **печери**, наскільки сягає денне світло: біля входу зі стелі ростуть бурульки, а калюжі замерзають. У відлигу бурульки падають, а з печери капає.'),
              tip('Keep clear of a cave mouth in the thaw: melting icicles fall.', 'У відлигу бережися входу в печеру: бурульки, що тануть, падають.')),
-        page('rink', LS + 'rink_ice', ('A rink', 'Ковзанка'), ['early_winter', 'deep_winter'],
+        page('rink', 'minecraft:ice', ('A rink', 'Ковзанка'), ['early_winter', 'deep_winter'],
              text('Fill flat ground with still water one block deep, a bucket in every place. In a frost it freezes into a **rink**: ice smoother than any other, where skates go almost twice as fast.',
                   'Залий рівну землю стоячою водою на один блок углиб, відро в кожну клітинку. У мороз вона замерзне на **ковзанку**: лід, гладкіший за будь-який, по якому ковзани мчать майже вдвічі швидше.'),
              tip('A rink melts back into water in the thaw.', 'У відлигу ковзанка знову стає водою.')),
@@ -285,7 +285,7 @@ def pages(k):
              text('Lead your tame wolves on leads to a **sled** and use the sled: they go into the harness, up to four, and the leads come back to you. Sit on the sled and go forward, and the team pulls it, even on the flat and uphill.',
                   'Підведи своїх приручених вовків на повідках до **санок** і натисни на санки: вони стануть в упряжку, до чотирьох, а повідки повернуться тобі. Сядь у санки й рушай уперед, і упряжка тягне їх навіть по рівному й під гору.'),
              tip('To let the wolves go, use the sled crouching with an empty hand.', 'Щоб розпрягти вовків, натисни на санки присівши й з порожньою рукою.')),
-        page('gales', LS + 'fallen_branch', ('Gales', 'Буревій'), ['golden_autumn', 'first_frosts', 'deep_winter'],
+        page('gales', 'minecraft:stick', ('Gales', 'Буревій'), ['golden_autumn', 'first_frosts', 'deep_winter'],
              text('In a gale branches break off the trees and lie about under them: break them for sticks. Now and then the wind fells a whole **old tree**: it comes down with a crack the way the wind blows, and its trunk lies along the ground.',
                   'У буревій з дерев ламаються гілки й лежать під ними: з них виходять палиці. А часом вітер валить ціле **старе дерево**: воно з тріском падає туди, куди дме вітер, і стовбур лягає вздовж землі.'),
              tip('Only trees that grew by themselves fall, and only where there is room for them.', 'Падають лише дерева, що виросли самі, і лише там, де є місце.')),
