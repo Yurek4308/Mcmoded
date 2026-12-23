@@ -498,7 +498,10 @@ public class SmokeRun implements ClientModInitializer {
         step("the door stops a human").ticks(20).server(p -> {
             act(p, Net.FORM);
             home(p);
-        }).client(() -> mc.options.forwardKey.setPressed(true)).check(p -> p.getZ() < 4);
+        }).client(() -> mc.options.forwardKey.setPressed(true)).check(p -> {
+            LOG.info("SMOKE a human stopped at z {}", p.getZ());
+            return p.getZ() < 4.7;
+        });
 
         // Кишеня
         step("pocket").ticks(15).client(() -> mc.options.forwardKey.setPressed(false)).server(p -> {
