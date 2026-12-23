@@ -107,7 +107,7 @@ public class ShadowEntity extends MobEntity {
         }
         w.spawnEntity(s);
         d.shadows.add(s);
-        ShadowLogic.fx(p, new Net.Fx(Net.FX_PUDDLE, 0, start.x, start.y, start.z, 1.1f, 34));
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, start, 1.1f, 0, 34));
         ShadowLogic.puff(s, 8);
         return s;
     }
