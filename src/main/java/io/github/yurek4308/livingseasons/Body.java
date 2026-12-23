@@ -388,7 +388,8 @@ public final class Body {
 		if (player.isInWater() || level.getBlockState(player.blockPosition()).is(Blocks.WATER_CAULDRON)) {
 			state.soaked = Math.min(1.0F, state.soaked + seconds * 0.3F);
 		} else if (level.isRainingAt(pos) && level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.RAIN) {
-			state.soaked = Math.min(1.0F, state.soaked + seconds / 80.0F);
+			// Sleet soaks through twice as fast as rain.
+			state.soaked = Math.min(1.0F, state.soaked + seconds / (SeasonClock.weather() == Weather.SLEET ? 40.0F : 80.0F));
 		} else {
 			float fire = Math.max(0.0F, Climate.warmth(level, player.blockPosition()));
 			state.soaked = Math.max(0.0F, state.soaked - seconds * Swimwear.drying(player) * (1.0F / 180.0F + fire / 180.0F + Math.max(0.0F, state.felt) / 4000.0F));

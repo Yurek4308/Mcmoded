@@ -35,6 +35,11 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "appleTrees");
 		toggle(Page.SEASONS, true, "freezingRain");
 		toggle(Page.SEASONS, true, "thawStreams");
+		toggle(Page.SEASONS, true, "caveIce");
+		toggle(Page.SEASONS, true, "frozenFalls");
+		toggle(Page.SEASONS, true, "rinks");
+		toggle(Page.SEASONS, true, "stormDamage");
+		toggle(Page.SEASONS, true, "villageChores");
 		toggle(Page.SEASONS, true, "giveGuide");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);

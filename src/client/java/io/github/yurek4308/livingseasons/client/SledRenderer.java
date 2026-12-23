@@ -13,6 +13,9 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -77,6 +80,41 @@ final class SledRenderer extends EntityRenderer<SledEntity> {
 		VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
 		model.render(poses, buffer, light, OverlayTexture.NO_OVERLAY);
 		poses.popPose();
+		ropes(sled, partialTick, poses, buffers, light);
 		super.render(sled, yaw, partialTick, poses, buffers, light);
+	}
+
+	/** The traces of the team: a rope from the front of the sled to the harness of each wolf, sagging a little. */
+	private static void ropes(SledEntity sled, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {
+		Vec3 here = sled.getPosition(partialTick);
+		float yaw = Mth.lerp(partialTick, sled.yRotO, sled.getYRot());
+		Vec3 front = new Vec3(0.0, 0.42, 1.05).yRot(-yaw * Mth.DEG_TO_RAD);
+		for (int place = 0; place < SledEntity.TEAM; place++) {
+			int id = sled.dog(place);
+			Entity wolf = id < 0 ? null : sled.level().getEntity(id);
+			if (wolf == null) {
+				continue;
+			}
+			Vec3 harness = wolf.getPosition(partialTick).add(0.0, 0.55, 0.0).subtract(here);
+			Vec3 across = harness.subtract(front).cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.025);
+			Matrix4f matrix = poses.last().pose();
+			VertexConsumer rope = buffers.getBuffer(RenderType.leash());
+			for (int step = 0; step <= 12; step++) {
+				float t = step / 12.0F;
+				Vec3 at = front.lerp(harness, t).add(0.0, -0.18 * Mth.sin(Mth.PI * t), 0.0);
+				int shade = step % 2 == 0 ? 0x4A3420 : 0x5E4428;
+				float r = (shade >> 16 & 255) / 255.0F;
+				float g = (shade >> 8 & 255) / 255.0F;
+				float b = (shade & 255) / 255.0F;
+				rope.addVertex(matrix, (float) (at.x - across.x), (float) (at.y + 0.025), (float) (at.z - across.z)).setColor(r, g, b, 1.0F).setLight(light);
+				rope.addVertex(matrix, (float) (at.x + across.x), (float) (at.y - 0.025), (float) (at.z + across.z)).setColor(r, g, b, 1.0F).setLight(light);
+			}
+		}
+	}
+
+	@Override
+	public boolean shouldRender(SledEntity sled, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+		// The ropes reach out to the wolves, so the sled is drawn while any of its team is in view.
+		return super.shouldRender(sled, frustum, x, y, z) || sled.dogs() > 0;
 	}
 }

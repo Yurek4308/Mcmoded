@@ -1,5 +1,17 @@
 package io.github.yurek4308.livingseasons;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -35,6 +47,15 @@ public class SledEntity extends Entity {
 	private static final EntityDataAccessor<Integer> HURT_TIME = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> HURT_SIDE = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.FLOAT);
+	/** The wolves in harness, by their numbers in the world, so that the ropes can be drawn. -1 where there is none. */
+	@SuppressWarnings("unchecked")
+	private static final EntityDataAccessor<Integer>[] DOGS = new EntityDataAccessor[] {
+		SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT), SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT),
+		SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT), SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.INT)};
+	/** A team of up to four. */
+	public static final int TEAM = 4;
+	/** Further than this from the sled a wolf slips out of the harness. */
+	private static final double LOST = 12.0;
 	private static final float TOUGHNESS = 40.0F;
 	private static final double TOP_SPEED = 1.5;
 	private static final double SLOPE_PULL = 0.06;
@@ -61,6 +82,120 @@ public class SledEntity extends Entity {
 		builder.define(HURT_TIME, 0);
 		builder.define(HURT_SIDE, 1);
 		builder.define(DAMAGE, 0.0F);
+		for (EntityDataAccessor<Integer> dog : DOGS) {
+			builder.define(dog, -1);
+		}
+	}
+
+	// The team
+
+	private final List<UUID> team = new ArrayList<>();
+	private Vec3 lastPlace;
+
+	/** How many wolves pull the sled. */
+	public int dogs() {
+		int count = 0;
+		for (EntityDataAccessor<Integer> dog : DOGS) {
+			count += entityData.get(dog) >= 0 ? 1 : 0;
+		}
+		return count;
+	}
+
+	/** The number in the world of the wolf in this place of the harness, or -1. */
+	public int dog(int place) {
+		return entityData.get(DOGS[place]);
+	}
+
+	/** Where a wolf runs in harness: in pairs in front of the sled, a little apart. */
+	public Vec3 placeOf(int place, int count) {
+		Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
+		Vec3 side = new Vec3(-forward.z, 0.0, forward.x);
+		double across = count == 1 || count == 3 && place == 2 ? 0.0 : place % 2 == 0 ? -0.5 : 0.5;
+		double ahead = 1.9 + place / 2 * 1.35;
+		return position().add(forward.scale(ahead)).add(side.scale(across));
+	}
+
+	/** The owner leads tame wolves to the sled on a lead: they go into the harness, and the leads back into the pocket. */
+	private boolean harness(Player player) {
+		List<Wolf> led = level().getEntitiesOfClass(Wolf.class, getBoundingBox().inflate(10.0),
+				wolf -> wolf.isTame() && wolf.isOwnedBy(player) && wolf.getLeashHolder() == player && !team.contains(wolf.getUUID()));
+		boolean any = false;
+		for (Wolf wolf : led) {
+			if (team.size() >= TEAM) {
+				break;
+			}
+			wolf.dropLeash(true, false);
+			if (!player.getAbilities().instabuild) {
+				player.getInventory().add(new ItemStack(Items.LEAD));
+			}
+			any |= harness(wolf);
+		}
+		if (any) {
+			level().playSound(null, blockPosition(), SoundEvents.LEASH_KNOT_PLACE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+			if (player instanceof ServerPlayer server) {
+				SeasonTriggers.happened(server, "dog_sled");
+			}
+			syncTeam();
+		}
+		return any;
+	}
+
+	/** Puts this wolf into the harness, if there is room for it. */
+	public boolean harness(Wolf wolf) {
+		if (team.size() >= TEAM || team.contains(wolf.getUUID())) {
+			return false;
+		}
+		wolf.setOrderedToSit(false);
+		wolf.setInSittingPose(false);
+		team.add(wolf.getUUID());
+		syncTeam();
+		return true;
+	}
+
+	private void release() {
+		team.clear();
+		syncTeam();
+		level().playSound(null, blockPosition(), SoundEvents.LEASH_KNOT_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
+	}
+
+	private void syncTeam() {
+		for (int place = 0; place < TEAM; place++) {
+			Entity wolf = place < team.size() && level() instanceof ServerLevel server ? server.getEntity(team.get(place)) : null;
+			entityData.set(DOGS[place], wolf != null ? wolf.getId() : -1);
+		}
+	}
+
+	/** Keeps the wolves in their places in front, running along with the sled. */
+	private void leadTeam() {
+		if (team.isEmpty() || !(level() instanceof ServerLevel server)) {
+			return;
+		}
+		boolean changed = false;
+		// The rider moves the sled between the ticks of the server, so the way it went is measured from the last tick.
+		Vec3 moving = lastPlace == null ? Vec3.ZERO : new Vec3(getX() - lastPlace.x, 0.0, getZ() - lastPlace.z);
+		lastPlace = position();
+		for (int place = 0; place < team.size(); place++) {
+			Entity found = server.getEntity(team.get(place));
+			if (!(found instanceof Wolf wolf) || !wolf.isAlive() || wolf.distanceToSqr(this) > LOST * LOST || wolf.isOrderedToSit()) {
+				team.remove(place--);
+				changed = true;
+				continue;
+			}
+			Vec3 at = placeOf(place, team.size());
+			wolf.getNavigation().stop();
+			wolf.setPos(at.x, getY(), at.z);
+			wolf.setDeltaMovement(moving);
+			float yaw = moving.horizontalDistanceSqr() > 1.0E-4 ? (float) (Mth.atan2(moving.z, moving.x) * Mth.RAD_TO_DEG) - 90.0F : getYRot();
+			wolf.setYRot(yaw);
+			wolf.setYBodyRot(yaw);
+			wolf.setYHeadRot(yaw);
+			if (wolf.getId() != entityData.get(DOGS[place])) {
+				changed = true;
+			}
+		}
+		if (changed || tickCount % 40 == 0) {
+			syncTeam();
+		}
 	}
 
 	/** Ticks left of the wobble after a hit. */
@@ -132,16 +267,36 @@ public class SledEntity extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
+		team.clear();
+		for (Tag dog : tag.getList("Dogs", Tag.TAG_INT_ARRAY)) {
+			if (team.size() < TEAM) {
+				team.add(NbtUtils.loadUUID(dog));
+			}
+		}
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
+		ListTag dogs = new ListTag();
+		for (UUID dog : team) {
+			dogs.add(NbtUtils.createUUID(dog));
+		}
+		tag.put("Dogs", dogs);
 	}
 
 	// Riders
 
 	@Override
 	public InteractionResult interact(Player player, InteractionHand hand) {
+		if (!level().isClientSide) {
+			if (harness(player)) {
+				return InteractionResult.CONSUME;
+			}
+			if (player.isSecondaryUseActive() && !team.isEmpty() && player.getItemInHand(hand).isEmpty()) {
+				release();
+				return InteractionResult.CONSUME;
+			}
+		}
 		if (player.isSecondaryUseActive()) {
 			return InteractionResult.PASS;
 		}
@@ -264,6 +419,9 @@ public class SledEntity extends Entity {
 				setOnGround(getY() - groundBelow(getX(), getZ()) < 0.2);
 			}
 		}
+		if (!level().isClientSide) {
+			leadTeam();
+		}
 		checkInsideBlocks();
 		tiltWithTheGround();
 		if (level().isClientSide) {
@@ -291,7 +449,11 @@ public class SledEntity extends Entity {
 				turn = -turn;
 			}
 			setYRot(getYRot() + turn);
-			if (grounded && rider.zza > 0.0F && along < 0.28) {
+			int dogs = dogs();
+			if (dogs > 0 && grounded && rider.zza > 0.0F && along < 0.36 + 0.07 * dogs) {
+				// The team pulls: on the flat and even uphill, faster with every wolf.
+				push = 0.03 + 0.012 * dogs;
+			} else if (grounded && rider.zza > 0.0F && along < 0.28) {
 				push = ease > 0.95F ? 0.03 : 0.045;
 			} else if (grounded && rider.zza < 0.0F) {
 				push = along > 0.05 ? -Math.min(along, 0.035) : along > -0.1 ? -0.015 : 0.0;

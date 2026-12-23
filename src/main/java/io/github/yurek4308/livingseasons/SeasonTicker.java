@@ -108,7 +108,9 @@ public final class SeasonTicker {
 					&& level.getBlockState(pos).isAir()
 					&& !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_DEEP_OCEAN)
 					&& touchesShore(level, pos.below())) {
-				level.setBlockAndUpdate(pos.below(), SeasonBlocks.RIVER_ICE.defaultBlockState());
+				// Shallow water on firm ground freezes into a smooth rink, a lake or a river into ice that can crack.
+				level.setBlockAndUpdate(pos.below(), RinkIceBlock.wouldBeRink(level, pos.below()) ? ColdThings.RINK_ICE.defaultBlockState()
+						: SeasonBlocks.RIVER_ICE.defaultBlockState());
 				return 1;
 			}
 			return 0;

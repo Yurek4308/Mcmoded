@@ -2,6 +2,8 @@ package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.Sandstorm;
+import io.github.yurek4308.livingseasons.MoreParticles;
+import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.Weather;
@@ -128,6 +130,10 @@ public final class ClientWeather {
 		}
 		if (sand > 0.0F && outside) {
 			blow(level, eye, random, SeasonBlocks.SAND_PARTICLE, Math.round((20.0F + 70.0F * sand) * (ShaderSupport.isActive() ? 1.8F : 1.0F)), 0.55 + 0.7 * wind);
+		}
+		if (weather == Weather.SLEET && level.isRaining() && outside && Climate.temperature(level, eye) < 5.0F) {
+			// Wet flakes among the rain, falling fast and heavy.
+			blow(level, eye, random, MoreParticles.SLEET, Math.round(16.0F + 30.0F * severity), 0.15 + 0.35 * wind);
 		}
 		if (weather == Weather.HAIL && level.isRaining()) {
 			hail(level, eye, random, 10 + Math.round(50.0F * severity));

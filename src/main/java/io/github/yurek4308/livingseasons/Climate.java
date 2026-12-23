@@ -288,6 +288,7 @@ public final class Climate {
 			case BLIZZARD -> -6.0F - 8.0F * severity;
 			case SNOWFALL -> -1.0F - 2.0F * severity;
 			case DRIZZLE, FOG -> -1.5F;
+			case SLEET -> -2.5F - 1.5F * severity;
 			case RAIN, DOWNPOUR, HAIL, THUNDERSTORM, TORNADO -> -3.0F - 2.0F * severity;
 			default -> 0.0F;
 		};

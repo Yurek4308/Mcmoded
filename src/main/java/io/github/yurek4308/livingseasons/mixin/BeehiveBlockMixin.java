@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /** A bottle filled at a hive holds what the bees have gathered there. */
 @Mixin(BeehiveBlock.class)
 abstract class BeehiveBlockMixin {
-	@ModifyExpressionValue(method = "useItemOn", at = @At(value = "NEW", target = "(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/ItemStack;"))
+	@ModifyExpressionValue(method = "useItemOn", require = 0, at = @At(value = "NEW", target = "(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/ItemStack;"))
 	private ItemStack livingseasons$kindOfHoney(ItemStack bottle, @Local(argsOnly = true) Level level, @Local(argsOnly = true) BlockPos pos) {
 		return bottle.is(Items.HONEY_BOTTLE) ? Honey.from(level, pos) : bottle;
 	}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "falling=true": {
+      "model": "livingseasons:block/frozen_fall"
+    },
+    "falling=false": {
+      "model": "livingseasons:block/frozen_fall_sheet"
+    }
+  }
+}

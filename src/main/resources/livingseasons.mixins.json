@@ -24,7 +24,10 @@
     "SnowballMixin",
     "SnowyDirtBlockMixin",
     "SpreadingSnowyDirtBlockMixin",
-    "ThrownPotionMixin"
+    "ThrownPotionMixin",
+    "PowderSnowMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

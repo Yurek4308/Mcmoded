@@ -1,5 +1,9 @@
 package io.github.yurek4308.livingseasons.client;
 
+import io.github.yurek4308.livingseasons.ColdThings;
+import io.github.yurek4308.livingseasons.CaveFrost;
+import io.github.yurek4308.livingseasons.SeasonConfig;
+import io.github.yurek4308.livingseasons.Phase;
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Glaze;
 import io.github.yurek4308.livingseasons.HotSprings;
@@ -33,6 +37,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -59,6 +67,10 @@ final class Outdoors {
 	private static final List<BlockPos> SPRINGS = new ArrayList<>();
 	/** The vents of geysers among the springs, and whether each was bursting a tick ago. */
 	private static final Map<BlockPos, Boolean> VENTS = new HashMap<>();
+	/** The roofs above the beds of villagers, where smoke rises from a stove in the cold. */
+	private static final List<BlockPos> CHIMNEYS = new ArrayList<>();
+	private static int chimneyCountdown;
+	private static final int MOST_CHIMNEYS = 16;
 	private static int springCountdown;
 
 	private Outdoors() {
@@ -69,6 +81,9 @@ final class Outdoors {
 		ParticleFactoryRegistry.getInstance().register(MoreParticles.LEAPING_FISH, LeapingFishParticle.Provider::new);
 		ParticleFactoryRegistry.getInstance().register(MoreParticles.SHIMMER, ShimmerParticle.Provider::new);
 		BlockRenderLayerMap.INSTANCE.putBlock(WinterThings.GLAZE, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.RINK_ICE, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FROZEN_FALL, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FALLEN_BRANCH, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(WinterThings.MELTWATER, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(Orchard.HANGING_APPLE, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Orchard.FALLEN_APPLE, RenderType.cutout());
@@ -90,6 +105,8 @@ final class Outdoors {
 		WHIRLS.clear();
 		SPRINGS.clear();
 		VENTS.clear();
+		CHIMNEYS.clear();
+		chimneyCountdown = 0;
 	}
 
 	static void tick(Minecraft client, ClientLevel level, BlockPos eye, boolean outside, boolean here) {
@@ -107,6 +124,8 @@ final class Outdoors {
 		shimmer(level, eye, random, outside);
 		leap(level, eye, random);
 		steam(level, eye, random);
+		chimneys(level, eye, random);
+		caveDrips(level, eye, random, outside);
 	}
 
 	static void render(Minecraft client, ClientLevel level, Vec3 camera, MultiBufferSource buffers, float partialTick) {
@@ -282,6 +301,80 @@ final class Outdoors {
 			for (int i = 0; i < Math.round(3 * burst); i++) {
 				level.addAlwaysVisibleParticle(MoreParticles.STEAM, true, x + (random.nextDouble() - 0.5) * 1.2, y + 2.0 + random.nextDouble() * 5.0 * burst,
 						z + (random.nextDouble() - 0.5) * 1.2, 0.0, 0.06, 0.0);
+			}
+		}
+	}
+
+	/** In the cold every village house that has a bed in it smokes from its roof: the stove inside is lit. */
+	private static void chimneys(ClientLevel level, BlockPos eye, RandomSource random) {
+		if (!SeasonConfig.get().villageChores) {
+			return;
+		}
+		if (chimneyCountdown-- <= 0) {
+			chimneyCountdown = 100;
+			CHIMNEYS.clear();
+			for (Villager villager : level.getEntitiesOfClass(Villager.class, new AABB(eye).inflate(48.0, 20.0, 48.0))) {
+				BlockPos home = villager.blockPosition();
+				search:
+				for (BlockPos pos : BlockPos.betweenClosed(home.offset(-4, -2, -4), home.offset(4, 2, 4))) {
+					BlockState state = level.getBlockState(pos);
+					if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) {
+						BlockPos roof = roofAbove(level, pos.immutable());
+						if (roof != null && !CHIMNEYS.contains(roof) && CHIMNEYS.size() < MOST_CHIMNEYS) {
+							CHIMNEYS.add(roof);
+						}
+						break search;
+					}
+				}
+			}
+		}
+		if (CHIMNEYS.isEmpty() || Climate.outdoorTemperature(level, eye) > 4.0F) {
+			return;
+		}
+		Direction wind = SeasonClock.wind();
+		float blow = SeasonClock.windStrength();
+		for (BlockPos roof : CHIMNEYS) {
+			if (random.nextInt(14) == 0) {
+				level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, roof.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.3, roof.getY() + 0.2,
+						roof.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.3, wind.getStepX() * 0.02 * blow, 0.05, wind.getStepZ() * 0.02 * blow);
+			}
+		}
+	}
+
+	/** The first open air above the roof over a bed, or null if the bed stands under the open sky. */
+	private static BlockPos roofAbove(ClientLevel level, BlockPos bed) {
+		boolean roofed = false;
+		BlockPos.MutableBlockPos pos = bed.mutable();
+		for (int up = 1; up <= 20; up++) {
+			pos.move(Direction.UP);
+			BlockState state = level.getBlockState(pos);
+			if (!state.isAir()) {
+				roofed = true;
+			} else if (roofed && level.canSeeSky(pos)) {
+				return pos.immutable();
+			}
+		}
+		return null;
+	}
+
+	/** In the thaw, the mouth of a cave drips from its roof. */
+	private static void caveDrips(ClientLevel level, BlockPos eye, RandomSource random, boolean outside) {
+		if (outside || !SeasonConfig.get().caveIce || !CaveFrost.nearTheMouth(level, eye) || Climate.outdoorTemperature(level, eye) < 1.0F) {
+			return;
+		}
+		Phase phase = SeasonClock.phase();
+		boolean wet = phase == Phase.FIRST_THAW || phase == Phase.WINTER_THAW || phase == Phase.SPRING || level.isRaining();
+		if (!wet) {
+			return;
+		}
+		for (int i = 0; i < 4; i++) {
+			BlockPos pos = eye.offset(random.nextInt(13) - 6, random.nextInt(7) - 1, random.nextInt(13) - 6);
+			BlockState roof = level.getBlockState(pos.above());
+			if (level.getBlockState(pos).isAir() && roof.is(BlockTags.BASE_STONE_OVERWORLD) && CaveFrost.nearTheMouth(level, pos)) {
+				level.addParticle(ParticleTypes.DRIPPING_WATER, pos.getX() + random.nextDouble(), pos.getY() + 0.95, pos.getZ() + random.nextDouble(), 0.0, 0.0, 0.0);
+				if (random.nextInt(10) == 0) {
+					level.playLocalSound(pos, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.BLOCKS, 0.4F, 0.9F + random.nextFloat() * 0.2F, false);
+				}
 			}
 		}
 	}

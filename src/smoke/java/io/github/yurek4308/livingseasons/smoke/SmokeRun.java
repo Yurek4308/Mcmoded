@@ -146,7 +146,7 @@ public final class SmokeRun implements ClientModInitializer {
 	private static final List<String> ONLY = Arrays.stream(System.getProperty("livingseasons.scenes", "").split("[ ,]+")).filter(name -> !name.isEmpty()).toList();
 
 	static {
-		Stream.of(NatureScenes.all(), LeisureScenes.all(), WorldScenes.all(), GuideScenes.all(), SnowScenes.all(), SpeedScenes.all(), ArtScenes.all(), Art2Scenes.all(), OutdoorScenes.all()).flatMap(List::stream).forEach(extra -> EXTRAS.put(extra.name, extra));
+		Stream.of(NatureScenes.all(), LeisureScenes.all(), WorldScenes.all(), GuideScenes.all(), SnowScenes.all(), SpeedScenes.all(), ArtScenes.all(), Art2Scenes.all(), OutdoorScenes.all(), WinterLifeScenes.all()).flatMap(List::stream).forEach(extra -> EXTRAS.put(extra.name, extra));
 	}
 
 	private static volatile BlockPos place = BlockPos.ZERO;

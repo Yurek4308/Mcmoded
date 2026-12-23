@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "livingseasons:river_ice"
+    "livingseasons:river_ice",
+    "livingseasons:rink_ice"
   ]
 }

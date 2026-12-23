@@ -13,6 +13,8 @@ public final class MoreParticles {
 	public static final SimpleParticleType SHIMMER = particle("shimmer");
 	/** Steam rising off a hot spring in the cold. */
 	public static final SimpleParticleType STEAM = particle("steam");
+	/** Wet snowflakes in sleet. */
+	public static final SimpleParticleType SLEET = particle("sleet");
 
 	private MoreParticles() {
 	}

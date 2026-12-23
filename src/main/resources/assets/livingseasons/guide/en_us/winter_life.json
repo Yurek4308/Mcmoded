@@ -1,0 +1,132 @@
+{
+  "id": "winter_life",
+  "order": 46,
+  "title": "Hard Winter",
+  "icon": "livingseasons:skis",
+  "pages": [
+    {
+      "id": "sleet",
+      "title": "Sleet",
+      "icon": "minecraft:snowball",
+      "phases": [
+        "first_frosts",
+        "winter_thaw",
+        "first_thaw"
+      ],
+      "content": [
+        {
+          "text": "At the edges of winter, when it is neither cold enough for snow nor warm enough for rain, **sleet** falls: rain and wet flakes together. It soaks through clothes faster than any rain, and wet clothes in the cold freeze."
+        }
+      ]
+    },
+    {
+      "id": "frozen_falls",
+      "title": "Frozen waterfalls and caves",
+      "icon": "livingseasons:frozen_fall",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "In a hard frost a **waterfall** freezes into a column of ice, and where it ran over the ground into a glassy sheet. In the thaw it melts and runs again."
+        },
+        {
+          "text": "The cold also goes into **caves** as far as the daylight does: icicles grow from the roof near the mouth, and pools there freeze. In the thaw the icicles come down and the cave drips."
+        },
+        {
+          "tip": "Keep clear of a cave mouth in the thaw: melting icicles fall."
+        }
+      ]
+    },
+    {
+      "id": "rink",
+      "title": "A rink",
+      "icon": "livingseasons:rink_ice",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Fill flat ground with still water one block deep, a bucket in every place. In a frost it freezes into a **rink**: ice smoother than any other, where skates go almost twice as fast."
+        },
+        {
+          "tip": "A rink melts back into water in the thaw."
+        }
+      ]
+    },
+    {
+      "id": "skis",
+      "title": "Skis",
+      "icon": "livingseasons:skis",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:skis"
+          ]
+        },
+        {
+          "text": "Wear **skis** in the [clothes window](wardrobe) instead of boots. Over snow they run fast, downhill faster still, and they carry you over powder snow without sinking. On bare ground they are slow."
+        }
+      ]
+    },
+    {
+      "id": "dog_sled",
+      "title": "A dog sled",
+      "icon": "livingseasons:sled",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "Lead your tame wolves on leads to a **sled** and use the sled: they go into the harness, up to four, and the leads come back to you. Sit on the sled and go forward, and the team pulls it, even on the flat and uphill."
+        },
+        {
+          "tip": "To let the wolves go, use the sled crouching with an empty hand."
+        }
+      ]
+    },
+    {
+      "id": "gales",
+      "title": "Gales",
+      "icon": "livingseasons:fallen_branch",
+      "phases": [
+        "golden_autumn",
+        "first_frosts",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "In a gale branches break off the trees and lie about under them: break them for sticks. Now and then the wind fells a whole **old tree**: it comes down with a crack the way the wind blows, and its trunk lies along the ground."
+        },
+        {
+          "tip": "Only trees that grew by themselves fall, and only where there is room for them."
+        }
+      ]
+    },
+    {
+      "id": "village_winter",
+      "title": "Villages in winter",
+      "icon": "minecraft:spruce_log",
+      "phases": [
+        "golden_autumn",
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "text": "In autumn villagers stack **firewood** against their houses and through the winter chop it there. When snow lies on the paths they sweep them clear, and in the cold every house with a bed smokes from its roof."
+        },
+        {
+          "text": "They dress for the weather too: hats and scarves in winter, mittens, and sheepskin vests in a hard frost, hoods in the rain, straw hats and kerchiefs in summer."
+        }
+      ]
+    }
+  ]
+}

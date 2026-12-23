@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:skis"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.skiing.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.skiing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "skiing": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "skiing"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "skiing"
+    ]
+  ],
+  "parent": "livingseasons:seasons/first_snow"
+}

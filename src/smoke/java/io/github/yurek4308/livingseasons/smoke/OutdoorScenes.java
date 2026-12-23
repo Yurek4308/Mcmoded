@@ -162,12 +162,12 @@ final class OutdoorScenes {
 	/** What stood in the places the scenes built on, so that each scene starts from the bare valley and not among the last one's things. */
 	private static final Map<BlockPos, BlockState> BEFORE = new LinkedHashMap<>();
 
-	private static void set(Stage stage, BlockPos pos, BlockState state) {
+	static void set(Stage stage, BlockPos pos, BlockState state) {
 		BEFORE.putIfAbsent(pos.immutable(), stage.level().getBlockState(pos));
 		stage.level().setBlockAndUpdate(pos, state);
 	}
 
-	private static void undo(Stage stage) {
+	static void undo(Stage stage) {
 		List<Map.Entry<BlockPos, BlockState>> back = new ArrayList<>(BEFORE.entrySet());
 		Collections.reverse(back);
 		for (Map.Entry<BlockPos, BlockState> entry : back) {
@@ -181,7 +181,7 @@ final class OutdoorScenes {
 		stage.command("kill @e[type=item]");
 	}
 
-	private static void calm(Stage stage, float year, int time) {
+	static void calm(Stage stage, float year, int time) {
 		undo(stage);
 		stage.year(year);
 		stage.command("season weather clear");
@@ -189,7 +189,7 @@ final class OutdoorScenes {
 	}
 
 	/** Takes away the snow that earlier winter scenes left on the ground in front of the camera. */
-	private static void thaw(Stage stage) {
+	static void thaw(Stage stage) {
 		for (int x = -20; x <= 20; x++) {
 			for (int z = -45; z <= -20; z++) {
 				for (int y = 3; y >= -2; y--) {
@@ -203,7 +203,7 @@ final class OutdoorScenes {
 	}
 
 	/** Builds through set(), so that the next scene can take it all away again. */
-	private static Placer placer(Stage stage) {
+	static Placer placer(Stage stage) {
 		return new Placer() {
 			@Override
 			public BlockState get(BlockPos pos) {

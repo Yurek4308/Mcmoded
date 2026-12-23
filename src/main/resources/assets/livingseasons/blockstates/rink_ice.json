@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "livingseasons:block/rink_ice"
+      },
+      {
+        "model": "livingseasons:block/rink_ice",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/rink_ice",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/rink_ice",
+        "y": 270
+      }
+    ]
+  }
+}

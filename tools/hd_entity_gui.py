@@ -1242,7 +1242,7 @@ def gust(im, points, color, k, wide=1.0):
 
 
 def weather(k):
-    icons = [blank(16 * k, 16 * k) for _ in range(13)]
+    icons = [blank(16 * k, 16 * k) for _ in range(14)]
     shape = (16 * k, 16 * k)
     x, y = spots(shape, k)
     # clear sky
@@ -1365,6 +1365,13 @@ def weather(k):
         gx, gy = rng.uniform(.5, 15.4), rng.uniform(1, 15)
         size = rng.choice((.28, .4)) if k == 4 else .36
         paint(im, disc(gx, gy, size, shape, k), 0xE8CB90 if rng.random() < .75 else 0xB2823E)
+    # sleet: rain and wet flakes together
+    cloud(icons[13], 0, 0x8E9AA4, 0x74828C, k)
+    for i, at in enumerate((4.6, 9.4, 14.0)):
+        rain(icons[13], at, 9.6 + i % 2 * .5, 12.4 + i % 2 * .5, 0x3E78B8, k, 1.1)
+    for cx, cy in ((6.8, 12.6), (11.6, 11.8), (8.8, 14.6)):
+        paint(icons[13], disc(cx, cy, .95, shape, k), 0xA8B8C8)
+        paint(icons[13], disc(cx - .2, cy - .2, .75, shape, k), 0xE8F0F6)
     return np.concatenate(icons, axis=1)
 
 

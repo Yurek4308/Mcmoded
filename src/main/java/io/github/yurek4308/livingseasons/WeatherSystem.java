@@ -175,11 +175,11 @@ public final class WeatherSystem {
 				? new Object[] {Weather.CLEAR, 36, Weather.WINDY, 10, Weather.FOG, 8, Weather.SNOWFALL, 36, Weather.BLIZZARD, 10}
 				: switch (Season.at(year)) {
 					case SPRING, WINTER -> new Object[] {Weather.CLEAR, 40, Weather.WINDY, 12, Weather.FOG, 8, Weather.DRIZZLE, 14,
-							Weather.RAIN, 14, Weather.DOWNPOUR, 4, Weather.THUNDERSTORM, 5, Weather.HAIL, 3};
+							Weather.RAIN, 14, Weather.DOWNPOUR, 4, Weather.THUNDERSTORM, 5, Weather.HAIL, 3, Weather.SLEET, 6};
 					case SUMMER -> new Object[] {Weather.CLEAR, 52, Weather.WINDY, 7, Weather.FOG, 2, Weather.DRIZZLE, 6,
 							Weather.RAIN, 8, Weather.DOWNPOUR, 4, Weather.THUNDERSTORM, 9, Weather.HAIL, 4, Weather.HEATWAVE, 8};
 					case AUTUMN -> new Object[] {Weather.CLEAR, 28, Weather.WINDY, 18, Weather.FOG, 14, Weather.DRIZZLE, 16,
-							Weather.RAIN, 16, Weather.DOWNPOUR, 5, Weather.THUNDERSTORM, 3};
+							Weather.RAIN, 16, Weather.DOWNPOUR, 5, Weather.THUNDERSTORM, 3, Weather.SLEET, 5};
 				};
 		Phase phase = Phase.at(year);
 		int total = 0;

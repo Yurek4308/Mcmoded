@@ -80,7 +80,7 @@ public final class Icicles {
 		return 1;
 	}
 
-	private static int grow(ServerLevel level, BlockPos pos, BlockState state) {
+	static int grow(ServerLevel level, BlockPos pos, BlockState state) {
 		int length = state.getValue(IcicleBlock.LENGTH);
 		int longest = longest(pos);
 		if (length < Math.min(longest, IcicleBlock.LONG)) {
@@ -101,7 +101,7 @@ public final class Icicles {
 	}
 
 	/** Nobody is hurt by what melts out of sight. Near players about half of them fall. */
-	private static int melt(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
+	static int melt(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
 		boolean seen = level.hasNearbyAlivePlayer(pos.getX(), pos.getY(), pos.getZ(), WITNESSES);
 		if (!seen) {
 			remove(level, pos);

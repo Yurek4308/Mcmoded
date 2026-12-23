@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "livingseasons:block/fallen_branch"
+    },
+    "facing=east": {
+      "model": "livingseasons:block/fallen_branch",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "livingseasons:block/fallen_branch",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "livingseasons:block/fallen_branch",
+      "y": 270
+    }
+  }
+}

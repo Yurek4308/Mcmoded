@@ -85,6 +85,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 				case BREATH -> SeasonBlocks.BREATH_PARTICLE;
 				case SAND -> SeasonBlocks.SAND_PARTICLE;
 				case STEAM -> MoreParticles.STEAM;
+				case SLEET -> MoreParticles.SLEET;
 			}, sprites -> new FloatingParticle.Provider(sprites, kind));
 		}
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.FIREFLY_PARTICLE, sprites -> new FireflyParticle.Provider(sprites, false));
@@ -124,6 +125,8 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		EntityModelLayerRegistry.registerModelLayer(SuitModel.SLIM, () -> SuitModel.createLayer(true));
 		EntityModelLayerRegistry.registerModelLayer(LiningLayer.LAYER, LiningLayer::createLayer);
 		EntityModelLayerRegistry.registerModelLayer(LightClothesModel.LAYER, LightClothesModel::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(VillagerWear.LAYER, VillagerWear::createLayer);
+		EntityModelLayerRegistry.registerModelLayer(SkiModel.LAYER, SkiModel::createLayer);
 		ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 && stack.getItem() instanceof ClothesItem item
 				? 0xFF000000 | DyedItemColor.getOrDefault(stack, item.color) : -1, SeasonItems.allClothes());
 		ClientPlayNetworking.registerGlobalReceiver(WardrobePayload.TYPE, (payload, context) -> context.client().execute(() -> Wardrobe.receive(payload)));

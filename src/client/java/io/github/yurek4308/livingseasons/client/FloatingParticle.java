@@ -21,7 +21,9 @@ final class FloatingParticle extends TextureSheetParticle {
 		BREATH(0.055F, 0.03F, 34, 0.004F, 0.15F, 0.44F),
 		SAND(0.04F, 0.05F, 40, -0.02F, 1.0F, 0.9F),
 		/** Steam over a hot spring: bigger and slower than breath, and it climbs. */
-		STEAM(0.55F, 0.35F, 90, 0.02F, 0.35F, 0.5F);
+		STEAM(0.55F, 0.35F, 90, 0.02F, 0.35F, 0.5F),
+		/** Wet snow in sleet: grey-white blobs that fall fast and melt where they land. */
+		SLEET(0.07F, 0.04F, 36, -0.32F, 1.2F, 0.85F);
 
 		/** Whether it is a puff of warm air, which swells and thins out as it goes. */
 		boolean puff() {
@@ -81,6 +83,10 @@ final class FloatingParticle extends TextureSheetParticle {
 			setSpriteFromAge(sprites);
 		} else {
 			pickSprite(sprites);
+		}
+		if (kind == Kind.SLEET) {
+			float tone = 0.84F + random.nextFloat() * 0.1F;
+			setColor(tone, tone + 0.03F, Math.min(1.0F, tone + 0.08F));
 		}
 		if (kind == Kind.SAND) {
 			float tone = 0.85F + random.nextFloat() * 0.15F;

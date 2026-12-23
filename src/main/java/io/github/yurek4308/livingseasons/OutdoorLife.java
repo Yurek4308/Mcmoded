@@ -25,9 +25,13 @@ public final class OutdoorLife {
 		Igloos.init();
 		Gear.init();
 		Orchard.init();
+		ColdThings.init();
 		UseBlockCallback.EVENT.register(SnowBricks::cut);
 		ServerTickEvents.END_SERVER_TICK.register(Speed.timed(OutdoorLife::tick));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> Skates.forget());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			Skates.forget();
+			Gales.forget();
+		});
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -39,8 +43,22 @@ public final class OutdoorLife {
 		Meltwater.tick(overworld);
 		Orchard.tick(overworld);
 		Animals.tick(overworld);
+		if (overworld.getGameTime() % 40L == 21L) {
+			VillageChores.tick(overworld);
+		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Skates.tick(player);
+			Skis.tick(player);
+			int beat = player.tickCount + player.getId();
+			if (beat % 20 == 0) {
+				Gales.tick(player);
+			}
+			if (beat % 40 == 7) {
+				CaveFrost.tick(player);
+			}
+			if (beat % 60 == 13) {
+				FrozenFalls.tick(player);
+			}
 			if (player.tickCount % 10 == 0) {
 				bite(player);
 			}

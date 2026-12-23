@@ -55,6 +55,15 @@ public enum Phase {
 
 	/** How much more often this weather comes than at other times of the season. */
 	float favours(Weather weather) {
+		if (weather == Weather.SLEET) {
+			// Sleet belongs to the edges of winter, when it is neither cold enough for snow nor warm enough for rain.
+			return switch (this) {
+				case FIRST_THAW, FIRST_FROSTS -> 2.0F;
+				case WINTER_THAW -> 2.4F;
+				case EARLY_WINTER, SPRING -> 0.6F;
+				default -> 0.0F;
+			};
+		}
 		return switch (this) {
 			case FIRST_THAW -> weather == Weather.FOG || weather == Weather.DRIZZLE ? 1.8F : weather == Weather.THUNDERSTORM || weather == Weather.HAIL ? 0.1F : 1.0F;
 			case SPRING -> weather == Weather.RAIN || weather == Weather.WINDY ? 1.3F : 1.0F;

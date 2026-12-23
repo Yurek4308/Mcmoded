@@ -16,7 +16,9 @@ public enum Weather {
 	SNOWFALL("snowfall", true, 4000, 14000, 0.05F, 0.5F),
 	BLIZZARD("blizzard", true, 2400, 7000, 0.8F, 1.0F),
 	TORNADO("tornado", true, 2600, 4200, 0.6F, 1.0F),
-	SANDSTORM("sandstorm", false, 2400, 6000, 0.6F, 1.0F);
+	SANDSTORM("sandstorm", false, 2400, 6000, 0.6F, 1.0F),
+	/** Wet snow and rain together, around freezing: it soaks through everything. Kept last, the pictures of the forecast go by order. */
+	SLEET("sleet", true, 3000, 9000, 0.15F, 0.55F);
 
 	public final String id;
 	/** Whether rain or snow falls. */
@@ -46,6 +48,7 @@ public enum Weather {
 			case DRIZZLE -> 0.3F + 0.2F * severity;
 			case HAIL -> 0.45F + 0.3F * severity;
 			case RAIN, SNOWFALL -> 0.45F + 0.5F * severity;
+			case SLEET -> 0.5F + 0.4F * severity;
 			default -> 1.0F;
 		};
 	}
@@ -94,6 +97,7 @@ public enum Weather {
 			case BLIZZARD -> 988.0F - 18.0F * severity;
 			case TORNADO -> 972.0F - 32.0F * severity;
 			case SANDSTORM -> 1003.0F - 14.0F * severity;
+			case SLEET -> 1004.0F - 8.0F * severity;
 		};
 	}
 

@@ -1,0 +1,90 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "branch": "livingseasons:block/fallen_branch",
+    "bark": "livingseasons:block/fallen_branch_bark",
+    "particle": "livingseasons:block/fallen_branch_bark"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0.2,
+        0
+      ],
+      "to": [
+        16,
+        0.2,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#branch"
+        },
+        "down": {
+          "texture": "#branch"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        6.5
+      ],
+      "to": [
+        15,
+        2,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            14,
+            3
+          ]
+        },
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            4,
+            14,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            8,
+            14,
+            10
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            12,
+            3,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            4,
+            12,
+            7,
+            14
+          ]
+        }
+      }
+    }
+  ]
+}

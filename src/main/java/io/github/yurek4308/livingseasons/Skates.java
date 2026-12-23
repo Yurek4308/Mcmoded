@@ -28,6 +28,8 @@ public final class Skates {
 	private static final ResourceLocation GLIDING = LivingSeasons.id("skates_on_ice");
 	private static final ResourceLocation WOBBLING = LivingSeasons.id("skates_off_ice");
 	private static final double FASTER = 0.45;
+	/** On a smooth rink still faster. */
+	private static final double RINK = 0.8;
 	private static final double SLOWER = -0.4;
 	/** Blocks per tick from which a sharp turn can make one fall. */
 	private static final double FAST = 0.22;
@@ -62,6 +64,11 @@ public final class Skates {
 		return entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ())).is(BlockTags.ICE);
 	}
 
+	/** Whether the ice under the blades is a smooth rink. */
+	public static boolean isOnRink(LivingEntity entity) {
+		return entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ())).is(ColdThings.RINK_ICE);
+	}
+
 	/** On skates the ice is more slippery still: one pushes off and glides. */
 	public static float friction(LivingEntity entity, float usual) {
 		return usual >= 0.95F && wears(entity) ? Math.max(usual, 0.99F) : usual;
@@ -70,7 +77,7 @@ public final class Skates {
 	static void tick(ServerPlayer player) {
 		boolean skates = wears(player) && !player.isSpectator();
 		boolean ice = skates && isOnIce(player);
-		speed(player, GLIDING, ice ? FASTER : 0.0);
+		speed(player, GLIDING, ice ? isOnRink(player) ? RINK : FASTER : 0.0);
 		speed(player, WOBBLING, skates && !ice && player.onGround() && !player.isInWater() ? SLOWER : 0.0);
 		Motion now = new Motion(player.position(), player.getYRot());
 		Motion before = LAST.put(player.getUUID(), now);
@@ -78,6 +85,9 @@ public final class Skates {
 			return;
 		}
 		double moved = now.pos.subtract(before.pos).horizontalDistance();
+		if (moved > FAST && isOnRink(player) && player.tickCount % 20 == 0) {
+			SeasonTriggers.happened(player, "rink");
+		}
 		float turned = Math.abs(Mth.wrapDegrees(now.yaw - before.yaw));
 		if (moved > FAST && turned > SHARP && player.getRandom().nextInt(3) == 0) {
 			fall(player);

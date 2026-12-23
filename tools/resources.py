@@ -109,9 +109,9 @@ sev=("light","moderate","severe","extreme")
 def wx(d,sevs,names,dirs,rest):
     d.update({"livingseasons.severity."+s:n for s,n in zip(sev,sevs)}); d.update({"livingseasons.weather."+k:v for k,v in names.items()})
     d.update({"livingseasons.direction."+k:v for k,v in dirs.items()}); d.update(rest)
-wx(EN,("light","moderate","severe","extreme"),dict(clear="clear sky",windy="wind (%s)",fog="fog (%s)",heatwave="heat wave (%s)",drizzle="drizzle (%s)",rain="rain (%s)",downpour="downpour (%s)",thunderstorm="thunderstorm (%s)",hail="hail (%s)",snowfall="snowfall (%s)",blizzard="blizzard (%s)"),
+wx(EN,("light","moderate","severe","extreme"),dict(clear="clear sky",windy="wind (%s)",fog="fog (%s)",heatwave="heat wave (%s)",drizzle="drizzle (%s)",rain="rain (%s)",downpour="downpour (%s)",thunderstorm="thunderstorm (%s)",hail="hail (%s)",snowfall="snowfall (%s)",blizzard="blizzard (%s)",sleet="sleet (%s)"),
  dict(north="north",south="south",east="east",west="west"),{"livingseasons.command.weather":"Weather: %s. Wind to the %s, %s%%. About %s min left.","livingseasons.command.weather_off":"Seasonal weather is switched off in config/livingseasons.json.","livingseasons.message.warning":"Weather warning: %s","death.attack.livingseasons.hail":"%1$s was beaten down by hail","death.attack.livingseasons.hail.player":"%1$s was beaten down by hail while fighting %2$s"})
-wx(UK,("слабко","помірно","сильно","жахливо"),dict(clear="ясно",windy="вітер (%s)",fog="туман (%s)",heatwave="спека (%s)",drizzle="мряка (%s)",rain="дощ (%s)",downpour="злива (%s)",thunderstorm="гроза (%s)",hail="град (%s)",snowfall="снігопад (%s)",blizzard="хуртовина (%s)"),
+wx(UK,("слабко","помірно","сильно","жахливо"),dict(clear="ясно",windy="вітер (%s)",fog="туман (%s)",heatwave="спека (%s)",drizzle="мряка (%s)",rain="дощ (%s)",downpour="злива (%s)",thunderstorm="гроза (%s)",hail="град (%s)",snowfall="снігопад (%s)",blizzard="хуртовина (%s)",sleet="мокрий сніг (%s)"),
  dict(north="північ",south="південь",east="схід",west="захід"),{"livingseasons.command.weather":"Погода: %s. Вітер на %s, %s%%. Лишилося приблизно %s хв.","livingseasons.command.weather_off":"Сезонну погоду вимкнено в config/livingseasons.json.","livingseasons.message.warning":"Увага, погода: %s","death.attack.livingseasons.hail":"%1$s гине під градом","death.attack.livingseasons.hail.player":"%1$s гине під градом у бою з %2$s"})
 w(A+'particles/hailstone.json',{"textures":["livingseasons:hailstone_0","livingseasons:hailstone_1"]})
 w(D+'damage_type/hail.json',{"message_id":"livingseasons.hail","exhaustion":0.1,"scaling":"never"})
@@ -376,7 +376,7 @@ for k,a,b in(("tab.now","Right Now","Погода зараз"),("tab.seasons","S
  ("thirst.0","Off","Вимкнено"),("thirst.1","In the heat","У спеку"),("thirst.2","All year","Завжди"),
  ("prints.0","Pressed","Витиснуті"),("prints.1","Painted","Намальовані"),
  ("need_cheats","These buttons need cheats. In your own world: Esc, Open to LAN, Allow Cheats: ON.","Для цих кнопок потрібні чити. У своєму світі: Esc, «Відкрити для мережі», «Дозволити чити: Так»."),("need_world","Join a world to change its weather.","Зайди у світ, щоб міняти в ньому погоду."),("need_operator","Only operators of this server can change this.","На цьому сервері таке можуть міняти лише оператори.")): both(ST+k,a,b)
-for k,a,b in(("clear","Clear","Ясно"),("windy","Wind","Вітер"),("heatwave","Heat Wave","Спека"),("fog","Fog","Туман"),("drizzle","Drizzle","Мряка"),("rain","Rain","Дощ"),("downpour","Downpour","Злива"),("thunderstorm","Thunderstorm","Гроза"),("hail","Hail","Град"),("snowfall","Snowfall","Снігопад"),("blizzard","Blizzard","Хуртовина"),("tornado","Tornado","Смерч"),("sandstorm","Sandstorm","Піщана буря")): both(ST+"weather."+k,a,b)
+for k,a,b in(("clear","Clear","Ясно"),("windy","Wind","Вітер"),("heatwave","Heat Wave","Спека"),("fog","Fog","Туман"),("drizzle","Drizzle","Мряка"),("rain","Rain","Дощ"),("downpour","Downpour","Злива"),("thunderstorm","Thunderstorm","Гроза"),("hail","Hail","Град"),("snowfall","Snowfall","Снігопад"),("blizzard","Blizzard","Хуртовина"),("tornado","Tornado","Смерч"),("sandstorm","Sandstorm","Піщана буря"),("sleet","Sleet","Мокрий сніг")): both(ST+"weather."+k,a,b)
 SET={
 "daysPerSeason":("Length of a Season","Тривалість пори року","In days of the game. One day is 20 minutes.","У днях гри. Один день триває 20 хвилин."),
 "weather":("Seasonal Weather","Погода за сезонами","Fog, hail, heat waves, blizzards and the rest. Off brings back plain rain and snow.","Тумани, град, спека, хуртовини й решта. Без цього лишаються звичайні дощ і сніг."),
@@ -633,7 +633,7 @@ f=(f-f.min())/(f.max()-f.min()); f=np.clip((f-.5)*1.7+.5+rng.uniform(-.07,.07,(n
 shade=(130+f*125).astype(np.uint8); alpha=(70+np.clip(f*1.5,0,1)*185).astype(np.uint8)
 Image.fromarray(np.dstack([shade,shade,shade,alpha]),'RGBA').save(TX+'entity/tornado.png')
 # weather icons, in the order of the Weather enum
-icons=Image.new('RGBA',(16*13,16),(0,0,0,0))
+icons=Image.new('RGBA',(16*14,16),(0,0,0,0))
 def put(i,x,y,c):
     if 0<=x<16 and 0<=y<16: icons.putpixel((i*16+x,y),hx(c))
 def sun(i,cx,cy,r,c=0xF0B428,rays=True):
@@ -685,6 +685,10 @@ for y,x0,x1 in((2,3,13),(5,0,11),(8,4,16),(11,1,12),(13,5,14)):
         put(12,x,y,0xC89A52 if x%5 else 0xE2BC78)
         if random.random()<.45: put(12,x,y+1,0xB2823E)
 for _ in range(14): put(12,random.randrange(16),random.randrange(1,15),0xE8CB90)
+# sleet: rain and wet flakes from one grey cloud
+cloud(13,0,0x8E9AA4,0x74828C); lines(13,(4,9,14),10,3,0x3E78B8,1)
+for x,y in((6,12),(11,11),(8,14)):
+    for dx,dy in((0,0),(1,0),(0,1),(1,1)): put(13,x+dx,y+dy,0xE8F0F6 if dx+dy<2 else 0xA8B8C8)
 icons.save(TX+'gui/weather.png')
 # the snowdrop, and what floats in the air
 pixels(["................","................","......g.........",".....g.g....g...",".....w.g...g.g..","....www.g..g.w..","....wWw.g.g.www.","....w.w.gg..wWw.","........gg..w.w.","..l.....gg......","..ll....gg...l..","...ll...gg..ll..","...lL...gg.lL...","....lL..gglL....","....lLL.ggLl....",".....lLLggll...."],

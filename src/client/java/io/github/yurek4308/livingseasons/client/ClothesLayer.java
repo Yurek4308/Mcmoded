@@ -3,6 +3,8 @@ package io.github.yurek4308.livingseasons.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.yurek4308.livingseasons.Clothes;
+import io.github.yurek4308.livingseasons.Climate;
+import io.github.yurek4308.livingseasons.ColdThings;
 import io.github.yurek4308.livingseasons.ClothesItem;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
@@ -40,6 +42,11 @@ public final class ClothesLayer {
 
 	private static ClothesModel model;
 	private static LightClothesModel summer;
+	private static VillagerWear wear;
+	private static SkiModel skis;
+	/** Oilcloth for hoods in the rain, and cotton prints for kerchiefs. */
+	private static final int[] OILCLOTH = {0x5E6B3A, 0x8A6A2E, 0x3E5560, 0x6E3A2E};
+	private static final int[] PRINTS = {0xC8382E, 0x2E5CA8, 0xE8E0D0, 0xD8A030, 0x3E8A4E};
 
 	private ClothesLayer() {
 	}
@@ -47,6 +54,8 @@ public final class ClothesLayer {
 	static void bake(EntityModelSet models) {
 		model = new ClothesModel(models.bakeLayer(ClothesModel.LAYER));
 		summer = new LightClothesModel(models.bakeLayer(LightClothesModel.LAYER));
+		wear = new VillagerWear(models.bakeLayer(VillagerWear.LAYER));
+		skis = new SkiModel(models.bakeLayer(SkiModel.LAYER));
 	}
 
 	private static int colorOf(ItemStack stack, ClothesItem item) {
@@ -107,8 +116,15 @@ public final class ClothesLayer {
 						on(poses, body.leftArm, 1.0F, model.mitten(false, slim), buffer, light, overlay, color);
 					}
 					case BOOTS -> {
-						on(poses, body.rightLeg, 1.0F, model.boot, buffer, light, overlay, color);
-						on(poses, body.leftLeg, 1.0F, model.boot, buffer, light, overlay, color);
+						boolean onSkis = stack.is(ColdThings.SKIS);
+						// Skis come with plain dark boots in their bindings.
+						int boots = onSkis ? 0x4A3A30 : color;
+						on(poses, body.rightLeg, 1.0F, model.boot, buffer, light, overlay, boots);
+						on(poses, body.leftLeg, 1.0F, model.boot, buffer, light, overlay, boots);
+						if (onSkis) {
+							skis.render(poses, buffers, light, overlay, body.rightLeg);
+							skis.render(poses, buffers, light, overlay, body.leftLeg);
+						}
 					}
 					case UNDER -> { }
 				}
@@ -197,6 +213,15 @@ public final class ClothesLayer {
 			}
 			int overlay = LivingEntityRenderer.getOverlayCoords(villager, 0.0F);
 			int taste = Math.floorMod(villager.getUUID().hashCode(), 4096);
+			boolean winter = isWinterFor(villager);
+			if (!winter && villager.level().isRainingAt(villager.blockPosition().above(2))) {
+				// Caught out in the rain: a hood of oilcloth instead of any hat.
+				wear.hood(poses, buffers, light, overlay, getParentModel(), OILCLOTH[taste / 16 % OILCLOTH.length]);
+				return;
+			}
+			if (isSummerFor(villager) && taste % 4 == 0) {
+				wear.kerchief(poses, buffers, light, overlay, getParentModel(), PRINTS[taste / 4 % PRINTS.length]);
+			}
 			if (isSummerFor(villager) && taste % 4 != 0) {
 				poses.pushPose();
 				getParentModel().getHead().translateAndRotate(poses);
@@ -205,8 +230,15 @@ public final class ClothesLayer {
 				summer.hat.render(poses, buffers.getBuffer(LightClothesModel.TYPE), light, overlay, 0xE2C06A);
 				poses.popPose();
 			}
-			if (!isWinterFor(villager)) {
+			if (!winter) {
 				return;
+			}
+			if (taste % 3 != 0) {
+				wear.mittens(poses, buffers, light, overlay, getParentModel(), VILLAGE_WOOL[(taste / 3 + 5) % 8]);
+			}
+			if (taste % 2 == 0 && Climate.outdoorTemperature(villager.level(), villager.blockPosition()) < -8.0F) {
+				// In a hard frost a sheepskin vest over the robe.
+				wear.vest(poses, buffers, light, overlay, getParentModel());
 			}
 			VertexConsumer buffer = buffers.getBuffer(ClothesModel.TYPE);
 			poses.pushPose();

@@ -1,0 +1,40 @@
+package io.github.yurek4308.livingseasons;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IceBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * A rink: still, shallow water on flat ground that froze smooth. It is more slippery than any other ice, so on skates one flies
+ * over it. When it thaws it turns back into the water it was.
+ */
+public class RinkIceBlock extends IceBlock {
+	public static final MapCodec<RinkIceBlock> CODEC = simpleCodec(RinkIceBlock::new);
+
+	public RinkIceBlock(Properties properties) {
+		super(properties);
+	}
+
+	@Override
+	public MapCodec<? extends IceBlock> codec() {
+		return CODEC;
+	}
+
+	/** Whether this water is still and shallow enough to freeze into a rink: a source with firm ground right under it. */
+	public static boolean wouldBeRink(ServerLevel level, BlockPos water) {
+		BlockState under = level.getBlockState(water.below());
+		return SeasonConfig.get().rinks && under.getFluidState().isEmpty() && under.isFaceSturdy(level, water.below(), net.minecraft.core.Direction.UP)
+				&& !under.is(Blocks.ICE) && !under.is(SeasonBlocks.RIVER_ICE);
+	}
+
+	@Override
+	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		if (Climate.outdoorTemperature(level, pos.above()) > 1.0F || Climate.warmth(level, pos) >= Climate.MELTING) {
+			level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+		}
+	}
+}

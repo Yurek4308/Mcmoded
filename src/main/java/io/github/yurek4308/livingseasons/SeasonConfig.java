@@ -134,6 +134,16 @@ public final class SeasonConfig {
 	public boolean thawStreams = true;
 	/** Apple trees blossom in spring, bear in summer and drop their apples in autumn. */
 	public boolean appleTrees = true;
+	/** Icicles and ice in the mouths of caves in a frost, dripping in the thaw. */
+	public boolean caveIce = true;
+	/** In a hard frost falling water freezes into columns of ice. */
+	public boolean frozenFalls = true;
+	/** A gale breaks branches off and now and then fells an old tree. */
+	public boolean stormDamage = true;
+	/** Villagers sweep the snow off their paths and stack firewood by their houses. */
+	public boolean villageChores = true;
+	/** Still, shallow water on flat ground freezes into a smooth rink. */
+	public boolean rinks = true;
 	/** A small picture beside the hotbar that shows how warm one is. */
 	public boolean bodyIcon = true;
 	/** Whether hats, scarves, mittens and felt boots can be seen on players. */

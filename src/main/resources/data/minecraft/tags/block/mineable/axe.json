@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "livingseasons:sap_tap"
+    "livingseasons:sap_tap",
+    "livingseasons:fallen_branch"
   ]
 }
