@@ -17,7 +17,6 @@ import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.particle.ParticleFactory;
 import net.minecraft.client.particle.SpriteProvider;
-import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
@@ -62,7 +61,7 @@ public class ShadowSelfClient implements ClientModInitializer {
 
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
-        EntityRendererRegistry.register(ModEntities.BOLT, ctx -> new FlyingItemEntityRenderer<>(ctx));
+        EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));

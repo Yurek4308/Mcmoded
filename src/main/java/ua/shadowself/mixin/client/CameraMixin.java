@@ -12,8 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
+import ua.shadowself.client.ShadowFx;
 
-/** Від третьої особи на калюжу дивимось згори, інакше видно лише її край. */
+/** На калюжу дивимось згори, інакше видно лише її край; важкі удари трусять камеру. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
     @Shadow
@@ -33,6 +34,8 @@ public abstract class CameraMixin {
 
     @Inject(method = "update", at = @At("TAIL"))
     private void shadowself$lookDown(BlockView area, Entity focused, boolean thirdPerson, boolean inverse, float tickDelta, CallbackInfo ci) {
+        float[] shake = ShadowFx.shake(tickDelta);
+        if (shake != null) setRotation(getYaw() + shake[0], getPitch() + shake[1]);
         if (!thirdPerson || !(focused instanceof PlayerEntity) || (Net.flags(focused) & ShadowData.PUDDLE) == 0) return;
         Vec3d at = getPos(), up = at.add(0, 1.9, 0);
         // Під низькою стелею камера лишається внизу

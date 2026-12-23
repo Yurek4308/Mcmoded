@@ -123,6 +123,7 @@ public class Skills {
                 p.setVelocity(flat.x * 1.7, 0.12, flat.z * 1.7);
                 p.velocityModified = true;
                 charge(p, 12, 2.2, 7 + k * 0.25f, 1.4, false);
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1.3f, 0, 14));
             }
             case MIRROR -> {
                 d.mirrorUntil = p.getWorld().getTime() + 120;
@@ -140,6 +141,7 @@ public class Skills {
                 p.setVelocity(look.multiply(1.7 + k * 0.01));
                 p.velocityModified = true;
                 p.fallDistance = 0;
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1, 0, 14));
                 ShadowLogic.puff(p, 12);
                 ShadowLogic.sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.5f);
             }
@@ -151,6 +153,7 @@ public class Skills {
                 p.setVelocity(look.x * 0.6, -2.4, look.z * 0.6);
                 p.velocityModified = true;
                 d.armSlam(4.5, 9 + k * 0.35f);
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1.2f, 0, 18));
             }
             case FEATHERS -> {
                 int n = 9 + d.level / 8;
@@ -185,7 +188,8 @@ public class Skills {
             // ---- Керування тінню ----
             case CLAW -> {
                 LivingEntity t = ShadowLogic.lookTarget(p, d.controlled, 6);
-                ShadowLogic.fx(d.controlled, Net.Fx.on(Net.FX_SLASH, d.controlled, (float) Math.toRadians(p.getYaw()), 0, 9));
+                Vec3d at = t != null ? t.getPos().add(0, t.getHeight() * 0.55, 0) : d.controlled.getEyePos().add(look.multiply(2));
+                ShadowLogic.fx(d.controlled, Net.Fx.at(Net.FX_CLAWS, at, p.getYaw(), 1.5f, 9));
                 if (t != null) hit(p, t, 6 + k * 0.28f);
             }
             case SWAP -> {
@@ -266,6 +270,7 @@ public class Skills {
                 p.setVelocity(look.x * 1.5, Math.max(0.15, look.y * 0.7), look.z * 1.5);
                 p.velocityModified = true;
                 charge(p, 8, 2.2, 7 + k * 0.2f, 0.4, false);
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1, 0, 11));
             }
             case BLADE_WAVE -> wave(p, 1.7f, 16, 8 + k * 0.3f);
             case WHIRL -> {
@@ -309,6 +314,8 @@ public class Skills {
                         hit(p, t, 2.5f + k * 0.09f);
                         w.spawnParticles(ModParticles.DROP, t.getX(), t.getBodyY(0.6), t.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
                         ShadowLogic.sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.7f + i * 0.04f);
+                        Vec3d at = t.getPos().add((p.getRandom().nextDouble() - 0.5) * 0.7, t.getHeight() * (0.35 + p.getRandom().nextDouble() * 0.5), (p.getRandom().nextDouble() - 0.5) * 0.7);
+                        ShadowLogic.fx(t, Net.Fx.at(Net.FX_BURST, at, 0.9f, 0, 7));
                     }
                     if (i >= 20) {
                         t.takeKnockback(2, p.getX() - t.getX(), p.getZ() - t.getZ());
@@ -327,6 +334,7 @@ public class Skills {
                     p.setVelocity(0, -2.8, 0);
                     p.velocityModified = true;
                     d.armSlam(7, 14 + k * 0.5f);
+                    ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1.7f, 0, 20));
                     return false;
                 });
             }
@@ -336,6 +344,7 @@ public class Skills {
                 p.setVelocity(look.x * 1.9, Math.max(0.1, look.y * 0.7), look.z * 1.9);
                 p.velocityModified = true;
                 charge(p, 8, 2.4, 7 + k * 0.22f, 0.3, false);
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 0.8f, 0, 11));
             }
             case UPPERCUT -> {
                 for (LivingEntity e : cone(p, 6, 0.3)) {
@@ -355,6 +364,7 @@ public class Skills {
                 p.setVelocity(look.x * 1.8, 0.75, look.z * 1.8);
                 p.velocityModified = true;
                 charge(p, 22, 2.6, 8 + k * 0.25f, 0.5, true);
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1.6f, 0, 26));
                 d.armSlam(5.5, 11 + k * 0.35f);
             }
 
@@ -682,7 +692,7 @@ public class Skills {
         t.noClip = true;
         t.setNoGravity(true);
         ShadowLogic.fx(t, new Net.Fx(Net.FX_BIND, t.getId(), p.getX(), p.getY(), p.getZ(), 0, 0, 40));
-        ShadowLogic.fx(t, Net.Fx.at(Net.FX_PUDDLE, t.getPos(), t.getWidth() + 0.9f, 0, 44));
+        ShadowLogic.fx(t, Net.Fx.at(Net.FX_JAWS, t.getPos(), t.getWidth() * 0.75f + 0.45f, t.getHeight(), 40));
         ShadowLogic.sound(p, SoundEvents.ENTITY_GENERIC_EAT, 0.5f);
         ShadowLogic.addXp(p, d, Math.min(150, 6 + (int) (t.getMaxHealth() / 3)));
         p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.absorbed", t.getType().getName(),

@@ -7,11 +7,15 @@ import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import ua.shadowself.Net;
+import ua.shadowself.RebelShadow;
+import ua.shadowself.ShadowWeapon;
+import ua.shadowself.ShadowWeaponItem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +27,8 @@ public class ShadowFx {
     private static class Fx {
         final Net.Fx data;
         int age;
+        /** Шлях сутності для сліду. */
+        final List<Vec3d> path = new ArrayList<>();
 
         Fx(Net.Fx data) {
             this.data = data;
@@ -33,6 +39,7 @@ public class ShadowFx {
     /** Останній заблокований удар кожного гравця: {час, напрям}. */
     private static final Map<Integer, float[]> BLOCKS = new HashMap<>();
     private static int clock;
+    private static float shake, lastShake;
 
     public static void add(Net.Fx m) {
         if (m.kind() == Net.FX_BLOCK) {
@@ -40,7 +47,14 @@ public class ShadowFx {
             return;
         }
         if (m.kind() == Net.FX_BIND) LIST.removeIf(f -> f.data.kind() == Net.FX_BIND && f.data.entity() == m.entity());
-        if (LIST.size() < 120) LIST.add(new Fx(m));
+        if (LIST.size() < 160) LIST.add(new Fx(m));
+        // Важкі удари поруч злегка трусять камеру
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float weight = m.kind() == Net.FX_RING ? 0.9f : m.kind() == Net.FX_BURST && m.a() > 2 ? 0.8f : m.kind() == Net.FX_SPIKES ? 0.55f : 0;
+        if (weight > 0 && mc.player != null) {
+            float near = 1 - (float) mc.player.getPos().distanceTo(new Vec3d(m.x(), m.y(), m.z())) / 14;
+            if (near > 0) shake = Math.max(shake, weight * near);
+        }
     }
 
     public static void puddle(Vec3d pos, float radius, int ticks) {
@@ -49,12 +63,33 @@ public class ShadowFx {
 
     public static void clear() {
         LIST.clear();
+        shake = lastShake = 0;
         BLOCKS.clear();
     }
 
     public static void tick(ClientWorld world) {
         clock++;
-        LIST.removeIf(f -> ++f.age > f.data.ticks() || f.data.kind() == Net.FX_BIND && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()));
+        lastShake = shake;
+        shake = shake < 0.02f ? 0 : shake * 0.8f;
+        for (Entity e : world.getEntities()) {
+            // Кожен удар зброєю з тіні лишає в повітрі мазок рідини
+            if (e instanceof LivingEntity l && l.handSwinging && l.handSwingTicks == 0 && l.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
+                add(Net.Fx.on(Net.FX_SWING, l, w.weapon.ordinal(), l instanceof RebelShadow ? 1 : 0, 7));
+            }
+        }
+        for (Fx f : LIST) {
+            if (f.data.kind() != Net.FX_TRAIL) continue;
+            Entity e = world.getEntityById(f.data.entity());
+            if (e != null && f.age < f.data.ticks()) f.path.add(e.getPos());
+            else if (!f.path.isEmpty()) f.path.remove(0);
+        }
+        LIST.removeIf(f -> ++f.age > f.data.ticks() + (f.data.kind() == Net.FX_TRAIL ? 9 : 0) || f.data.kind() == Net.FX_BIND && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()));
+    }
+
+    /** Відхилення камери в градусах: {вбік, вгору}. */
+    public static float[] shake(float tickDelta) {
+        float power = MathHelper.lerp(tickDelta, lastShake, shake) * 1.7f, t = clock + tickDelta;
+        return power < 0.01f ? null : new float[]{MathHelper.sin(t * 2.3f) * power, MathHelper.cos(t * 2.9f) * power};
     }
 
     /** {сила 0..1, скільки тіків минуло, напрям} або null. */
@@ -77,7 +112,7 @@ public class ShadowFx {
             float age = f.age + delta, left = d.ticks() - age;
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_SWING || d.kind() == Net.FX_TORNADO && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
@@ -106,7 +141,7 @@ public class ShadowFx {
                 case Net.FX_RING -> {
                     float k = age / d.ticks(), r = 0.4f + d.a() * (1 - (1 - k) * (1 - k));
                     Liquid.draw(m, buffers, light, time, 1 - k, color, 1, q -> q.sheet(3, 36, 6, 0.5f, 0.02f, (s, t, o) -> {
-                        float w = t * MathHelper.TAU, wave = MathHelper.sin(s * MathHelper.PI) * 0.7f * (1 - k) * (1 + 0.3f * MathHelper.sin(w * 9 + time * 0.4f));
+                        float w = t * MathHelper.TAU, wave = MathHelper.sin(s * MathHelper.PI) * 0.5f * (1 - k) * (1 + 0.3f * MathHelper.sin(w * 9 + time * 0.4f));
                         float dist = r + (s - 0.5f) * 0.7f;
                         o.set(MathHelper.cos(w) * dist, 0.03f + wave, MathHelper.sin(w) * dist);
                     }, (s, t) -> (1 - k) * 0.95f));
@@ -216,10 +251,128 @@ public class ShadowFx {
                         o.set(MathHelper.sin(v) * MathHelper.cos(w) * r, e.getHeight() * 0.52f + MathHelper.cos(v) * r * 1.05f, MathHelper.sin(v) * MathHelper.sin(w) * r);
                     }, (s, t) -> grow * (d.b() == 1 ? 0.3f : 0.5f)));
                 }
+                case Net.FX_TRAIL -> {
+                    int n = f.path.size();
+                    if (n >= 2) {
+                        Vec3d from = pos;
+                        float tall = 1.7f * Math.min(1.2f, d.a());
+                        Liquid.draw(m, buffers, light, time, 1.0f, color, 1, q -> {
+                            for (int band = 0; band < 4; band++) {
+                                Vector3f[] p = new Vector3f[n];
+                                float[] r = new float[n];
+                                for (int i = 0; i < n; i++) {
+                                    float t = i / (n - 1f); // 0 - старий кінець, 1 - біля гравця
+                                    Vec3d at = f.path.get(i).subtract(from);
+                                    float sway = 0.16f * (1 - t) * MathHelper.sin(i * 0.9f + time * 0.25f + band * 1.9f);
+                                    p[i] = new Vector3f((float) at.x + sway, (float) at.y + tall * (0.12f + 0.27f * band) + sway * 0.6f, (float) at.z - sway);
+                                    r[i] = 0.14f * d.a() * t * (1 + 0.3f * MathHelper.sin(i * 1.7f - time * 0.5f + band)) + 0.004f;
+                                }
+                                q.tube(p, r, 6, 0.1f, 0.95f, 0.12f);
+                            }
+                            q.sheet(n - 1, 5, 1.2f, n * 0.3f, 0.06f, (s, t, o) -> {
+                                Vec3d at = f.path.get(Math.min(n - 1, Math.round(s * (n - 1)))).subtract(from);
+                                o.set((float) at.x, (float) at.y + tall * (0.1f + 0.85f * t) * (0.45f + 0.55f * s) + 0.08f * MathHelper.sin(s * 9 - time * 0.4f), (float) at.z);
+                            }, (s, t) -> 0.6f * s * s);
+                        });
+                    }
+                }
+                case Net.FX_SWING -> {
+                    float k = age / d.ticks(), yaw = (float) Math.toRadians(e.getYaw(delta)), pitch = (float) Math.toRadians(e.getPitch(delta));
+                    Vector3f fwd = new Vector3f(-MathHelper.sin(yaw) * MathHelper.cos(pitch), -MathHelper.sin(pitch), MathHelper.cos(yaw) * MathHelper.cos(pitch));
+                    Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), up = right.cross(fwd, new Vector3f());
+                    float eye = e.getStandingEyeHeight() - 0.3f, side = d.entity() + clock - f.age & 1; // удари чергуються
+                    swing(m, buffers, light, time, color, ShadowWeapon.values()[(int) d.a()], fwd, right, up, eye, side == 0 ? 1 : -1, k);
+                }
+                case Net.FX_CLAWS -> {
+                    float k = age / d.ticks(), yaw = (float) Math.toRadians(d.a()), size = d.b();
+                    Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), fwd = new Vector3f(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
+                    Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.6f * (1 - k), color, 1, q -> {
+                        for (int c = -1; c <= 1; c++) {
+                            int n = 12;
+                            Vector3f[] p = new Vector3f[n];
+                            float[] r = new float[n];
+                            float open = Math.min(1, age / 3);
+                            for (int i = 0; i < n; i++) {
+                                float t = i / (n - 1f) * open, along = (t - 0.5f) * 2;
+                                p[i] = new Vector3f(right).mul((along * 0.65f + c * 0.42f) * size)
+                                        .add(new Vector3f(fwd).mul(-0.55f * (1 - along * along) * size)).add(0, -along * 0.85f * size, 0);
+                                r[i] = 0.1f * size * MathHelper.sin(i / (n - 1f) * MathHelper.PI) * (1 - k * k) + 0.003f;
+                            }
+                            q.tube(p, r, 5, 0.98f, 0.98f, 0.1f);
+                        }
+                    });
+                }
+                case Net.FX_JAWS -> {
+                    float rise = ease(Math.min(1, age / 6)), shut = ease(MathHelper.clamp((age - 7) / 6, 0, 1)), sink = ease(MathHelper.clamp((age - 20) / 16, 0, 1));
+                    float wide = d.a(), tall = d.b() + 0.75f;
+                    Liquid.draw(m, buffers, light, time, 1.0f, 1, q -> {
+                        q.puddle(0, 0.025f, 0, wide * 1.7f * rise * (1 - 0.6f * sink), 0.97f);
+                        for (int i = 0; i < 16; i++) {
+                            float w = i * MathHelper.TAU / 16, big = i % 2 == 0 ? 1 : 0.68f, c = MathHelper.cos(w), z = MathHelper.sin(w);
+                            Vector3f[] p = new Vector3f[7];
+                            float[] r = new float[7];
+                            for (int j = 0; j < 7; j++) {
+                                float t = j / 6f;
+                                // Розкрита паща відхилена назовні, закрита змикається над головою
+                                float out = MathHelper.lerp(shut, wide * (1.05f + 0.75f * t * t), wide * 1.1f * (1 - t * t * 0.93f));
+                                p[j] = new Vector3f(c * out, t * tall * big * rise * (1 - sink) - 0.05f, z * out);
+                                r[j] = 0.17f * wide * (1 - t) * (0.5f + 0.5f * rise) + 0.004f;
+                            }
+                            q.tube(p, r, 6, 0.98f, 0.98f, 0.02f);
+                        }
+                    });
+                }
                 default -> {
                 }
             }
             m.pop();
+        }
+    }
+
+    /** Слід від удару: дуга леза, укол списа чи кільце від кулака. */
+    private static void swing(MatrixStack m, VertexConsumerProvider buffers, int light, float time, int color, ShadowWeapon weapon,
+                              Vector3f fwd, Vector3f right, Vector3f up, float eye, int side, float k) {
+        float fade = 1 - k * k;
+        switch (weapon) {
+            case SPEAR, JAVELIN -> Liquid.draw(m, buffers, light, time, 1.3f * fade, color, 1, q -> {
+                float reach = 1.2f + 3.2f * ease(Math.min(1, k * 2.2f));
+                for (int s = 0; s < 3; s++) {
+                    int n = 12;
+                    Vector3f[] p = new Vector3f[n];
+                    float[] r = new float[n];
+                    for (int i = 0; i < n; i++) {
+                        float t = i / (n - 1f), w = t * 8 + s * 2.09f - time, off = s == 0 ? 0 : 0.16f * (1 - t);
+                        p[i] = new Vector3f(fwd).mul(0.8f + t * (reach - 0.8f)).add(new Vector3f(right).mul(MathHelper.cos(w) * off + 0.2f * (1 - t))).add(new Vector3f(up).mul(MathHelper.sin(w) * off)).add(0, eye, 0);
+                        r[i] = (s == 0 ? 0.1f : 0.035f) * MathHelper.sin(0.15f + t * 2.8f) * fade + 0.003f;
+                    }
+                    q.tube(p, r, 5, 0.7f * fade, fade, 0.2f);
+                }
+            });
+            case GAUNTLETS -> Liquid.draw(m, buffers, light, time, 1.4f * fade, color, 1, q -> {
+                float at = 1.1f + 0.9f * k, ring = 0.2f + 0.65f * ease(k);
+                int n = 19;
+                Vector3f[] p = new Vector3f[n];
+                float[] r = new float[n];
+                for (int i = 0; i < n; i++) {
+                    float w = i * MathHelper.TAU / (n - 1), bump = ring * (1 + 0.12f * MathHelper.sin(w * 5 + time));
+                    p[i] = new Vector3f(fwd).mul(at).add(new Vector3f(right).mul(MathHelper.cos(w) * bump + 0.25f * side)).add(new Vector3f(up).mul(MathHelper.sin(w) * bump)).add(0, eye, 0);
+                    r[i] = 0.09f * fade + 0.003f;
+                }
+                q.tube(p, r, 5, fade, fade, 0.1f);
+            });
+            case BOW -> {
+            }
+            default -> {
+                float reach = weapon == ShadowWeapon.SCYTHE ? 3.1f : weapon == ShadowWeapon.SWORD ? 2.3f : 1.6f;
+                float wide = weapon == ShadowWeapon.SCYTHE ? 1.1f : weapon == ShadowWeapon.SWORD ? 0.7f : 0.42f, tilt = weapon == ShadowWeapon.SCYTHE ? 0.18f : 0.5f;
+                Liquid.draw(m, buffers, light, time, 1.4f * fade, color, 1, q -> q.sheet(4, 20, 2.4f, 0.6f, 0.05f, (s, t, o) -> {
+                    float head = -1.35f + 2.9f * ease(Math.min(1, k * 1.5f)), w = (head - (1 - t) * 1.7f) * side;
+                    float dist = reach - s * wide * t * (1 - 0.4f * k) + 0.03f * MathHelper.sin(w * 9 + time);
+                    o.set(fwd).mul(MathHelper.cos(w) * dist).add(right.x * MathHelper.sin(w) * dist, 0, right.z * MathHelper.sin(w) * dist);
+                    float lift = MathHelper.sin(w) * tilt * dist * -side + (0.5f - s) * 0.22f * t;
+                    o.add(up.x * lift, eye + up.y * lift, up.z * lift);
+                }, (s, t) -> t * fade * (1 - 0.4f * s)));
+            }
         }
     }
 

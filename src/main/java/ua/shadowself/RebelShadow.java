@@ -153,6 +153,7 @@ public class RebelShadow extends HostileEntity {
             case 1 -> { // ривок
                 Vec3d dir = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
                 setVelocity(dir.x * 1.5, 0.3, dir.z * 1.5);
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.4f, 1, 13));
                 ShadowTasks.run(t -> {
                     if (!isAlive()) return false;
                     if (squaredDistanceTo(p) < 6) {
@@ -181,6 +182,7 @@ public class RebelShadow extends HostileEntity {
             default -> { // стрибок у небо
                 setVelocity(0, 1.25, 0);
                 leaping = 26;
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.6f, 1, 28));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 60, 0, false, false));
                 ShadowLogic.sound(this, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 0.6f);
             }

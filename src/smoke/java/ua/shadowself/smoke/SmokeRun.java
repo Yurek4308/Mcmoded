@@ -452,6 +452,56 @@ public class SmokeRun implements ClientModInitializer {
         step("before skills").server(p -> p.getServerWorld().setTimeOfDay(5000));
         java.util.Set<Skill> seen = new java.util.HashSet<>();
         for (Skill.Set set : Skill.Set.values()) for (Skill k : set.skills) if (k != Skill.RETURN && seen.add(k)) skill(set, k);
+        step("jaws").ticks(16).server(p -> {
+            data(p).flags = 0;
+            data(p).weapon = -1;
+            p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            data(p).absorbed = "";
+            data(p).charges = 0;
+            ready(p);
+            home(p);
+            enemy(p, 5);
+            husk.setHealth(3);
+            worked = Skills.use(p, Skill.ABSORB);
+        }).client(() -> {
+            ShadowFx.clear();
+            view(Perspective.FIRST_PERSON);
+        }).check(p -> worked).photo();
+        step("dash trail").ticks(7).server(p -> {
+            husk.discard();
+            p.teleport(p.getServerWorld(), -6, GROUND, 6, -90, 0);
+            data(p).weapon = ShadowWeapon.SWORD.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
+            ready(p);
+            worked = Skills.use(p, Skill.DASH);
+        }).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> worked).photo();
+        for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.SWORD, ShadowWeapon.SCYTHE, ShadowWeapon.SPEAR, ShadowWeapon.GAUNTLETS}) {
+            step("ready to swing " + w.id).ticks(14).server(p -> {
+                home(p);
+                p.clearStatusEffects();
+                data(p).weapon = w.ordinal();
+                p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+            }).client(() -> view(Perspective.FIRST_PERSON));
+            step("swing " + w.id).ticks(4).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).photo();
+        }
+        step("claws").ticks(4).server(p -> {
+            data(p).weapon = -1;
+            p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            enemy(p, 5);
+            ShadowEntity e = ShadowEntity.release(p, data(p), ShadowEntity.Mode.SCOUT, p.getPos());
+            e.refreshPositionAndAngles(0.5, GROUND, 2.6, 0, 0);
+            e.steer(p, 0, 0, 0);
+            ready(p);
+            worked = Skills.use(p, Skill.CLAW);
+        }).check(p -> worked).photo();
+        step("spears in flight").ticks(3).server(p -> {
+            for (ShadowEntity e : data(p).shadows) e.discard();
+            data(p).weapon = ShadowWeapon.JAVELIN.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
+            husk.discard();
+            ready(p);
+            worked = Skills.use(p, Skill.TRIPLE);
+        }).check(p -> worked).photo();
         step("absorbed power works").ticks(30).server(p -> {
             data(p).flags = 0;
             data(p).weapon = -1;
