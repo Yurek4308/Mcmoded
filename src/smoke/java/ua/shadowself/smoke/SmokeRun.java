@@ -50,6 +50,7 @@ import ua.shadowself.Skill;
 import ua.shadowself.Skills;
 import ua.shadowself.client.MarkRenderer;
 import ua.shadowself.client.ShadowEntityRenderer;
+import ua.shadowself.client.ShadowFx;
 import ua.shadowself.client.ShadowScreen;
 import ua.shadowself.client.ShadowSelfClient;
 import ua.shadowself.client.SkillBar;
@@ -164,7 +165,7 @@ public class SmokeRun implements ClientModInitializer {
 
     /** Одна навичка: потрібна форма, ворог попереду, застосувати, сфотографувати. */
     private void skill(Skill.Set set, Skill k) {
-        step("skill " + set.name().toLowerCase() + " " + k.id()).ticks(k == Skill.METEOR || k == Skill.DRAGON ? 24 : k == Skill.STARS || k == Skill.VORTEX || k == Skill.RAIN ? 18 : 8).server(p -> {
+        step("skill " + set.name().toLowerCase() + " " + k.id()).ticks(k == Skill.METEOR || k == Skill.DRAGON ? 24 : k == Skill.STARS || k == Skill.VORTEX || k == Skill.RAIN ? 18 : k == Skill.BLADE_WAVE || k == Skill.GUST || k == Skill.HARVEST ? 5 : 9).server(p -> {
             ShadowData d = data(p);
             for (ShadowEntity e : d.shadows) e.discard();
             d.shadows.clear();
@@ -188,7 +189,10 @@ public class SmokeRun implements ClientModInitializer {
                 e.steer(p, 0, 0, 0);
             }
             worked = Skills.use(p, k);
-        }).client(() -> view(Perspective.THIRD_PERSON_BACK)).check(p -> {
+        }).client(() -> {
+            ShadowFx.clear();
+            view(Perspective.THIRD_PERSON_BACK);
+        }).check(p -> {
             LOG.info("SMOKE skill {} {}: worked {}, husk {} of 90", set, k, worked, husk.getHealth());
             return worked && (k != Skill.ABSORB || data(p).absorbed.equals("HORDE"));
         }).photo();
