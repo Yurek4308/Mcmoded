@@ -44,7 +44,8 @@ public final class Skis {
 	public static void tick(ServerPlayer player) {
 		boolean skis = wears(player) && !player.isSpectator() && !player.isPassenger();
 		boolean snow = skis && player.onGround() && isOnSnow(player);
-		double downhill = snow && player.getDeltaMovement().y < -0.02 ? DOWNHILL : 0.0;
+		// Downhill is where one actually came lower since the last tick; standing on the ground the game always pulls down a little.
+		double downhill = snow && player.getY() < player.yo - 0.03 ? DOWNHILL : 0.0;
 		speed(player, ON_SNOW, snow ? FASTER + downhill : 0.0);
 		speed(player, OFF_SNOW, skis && !snow && player.onGround() && !player.isInWater() ? SLOWER : 0.0);
 		if (snow && player.isSprinting() && player.tickCount % 80 == 0) {

@@ -11,7 +11,12 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A ski under each foot: a long board with its tip bent up, and the binding that holds the boot. Drawn in the space of the leg. */
 final class SkiModel {
@@ -37,9 +42,25 @@ final class SkiModel {
 		return LayerDefinition.create(mesh, 64, 32);
 	}
 
-	void render(PoseStack poses, MultiBufferSource buffers, int light, int overlay, ModelPart leg) {
+	/**
+	 * Snow is drawn higher than one sinks into it, so feet stand a little inside it. Skis go on top: how far up, in pixels of the model,
+	 * which the player model draws at 15/16 of their size.
+	 */
+	static float liftOverSnow(Entity wearer) {
+		BlockPos feet = wearer.blockPosition();
+		BlockState state = wearer.level().getBlockState(feet);
+		VoxelShape shape = state.getShape(wearer.level(), feet);
+		if (shape.isEmpty()) {
+			return 0.0F;
+		}
+		double top = feet.getY() + shape.max(Direction.Axis.Y) - wearer.getY();
+		return top > 0.0 && top < 0.3 ? (float) (top * 16.0 / 0.9375) : 0.0F;
+	}
+
+	void render(PoseStack poses, MultiBufferSource buffers, int light, int overlay, ModelPart leg, float lift) {
 		poses.pushPose();
 		leg.translateAndRotate(poses);
+		poses.translate(0.0F, -lift / 16.0F, 0.0F);
 		ski.render(poses, buffers.getBuffer(TYPE), light, overlay);
 		poses.popPose();
 	}

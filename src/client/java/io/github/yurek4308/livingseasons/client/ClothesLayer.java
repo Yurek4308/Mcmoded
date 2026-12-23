@@ -122,8 +122,9 @@ public final class ClothesLayer {
 						on(poses, body.rightLeg, 1.0F, model.boot, buffer, light, overlay, boots);
 						on(poses, body.leftLeg, 1.0F, model.boot, buffer, light, overlay, boots);
 						if (onSkis) {
-							skis.render(poses, buffers, light, overlay, body.rightLeg);
-							skis.render(poses, buffers, light, overlay, body.leftLeg);
+							float lift = SkiModel.liftOverSnow(player);
+							skis.render(poses, buffers, light, overlay, body.rightLeg, lift);
+							skis.render(poses, buffers, light, overlay, body.leftLeg, lift);
 						}
 					}
 					case UNDER -> { }
