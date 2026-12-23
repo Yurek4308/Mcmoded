@@ -107,8 +107,9 @@ final class SnowHeap {
 
 	/** The bare places of the coat that is built next. */
 	void bare(float[] places, int howMany) {
-		bare = places;
-		bareCount = howMany;
+		// A coat that was never brushed has no list at all.
+		bare = places == null ? new float[0] : places;
+		bareCount = places == null ? 0 : howMany;
 	}
 
 	/** How bare a place is, from 0 to 1, by where it lies on the face, from 0 to 1 each way. */
@@ -160,7 +161,7 @@ final class SnowHeap {
 		out = target;
 		light = lightmap;
 		coat = seed;
-		bareHash = Arrays.hashCode(Arrays.copyOf(bare, Math.min(bare.length, bareCount * 4)));
+		bareHash = bare == null ? 0 : Arrays.hashCode(Arrays.copyOf(bare, Math.min(bare.length, bareCount * 4)));
 		patchSize = 1.8F + 1.8F * noise(seed, 1, 0);
 		lumpSize = 0.7F + 0.5F * noise(seed, 2, 0);
 		thickness = 0.7F + 0.6F * noise(seed, 3, 0);
