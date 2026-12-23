@@ -1,12 +1,16 @@
 package io.github.yurek4308.livingseasons.smoke;
 
 import io.github.yurek4308.livingseasons.Gear;
+import io.github.yurek4308.livingseasons.HotSprings;
+import io.github.yurek4308.livingseasons.Igloos;
 import io.github.yurek4308.livingseasons.MeltwaterBlock;
 import io.github.yurek4308.livingseasons.Orchard;
+import io.github.yurek4308.livingseasons.Placer;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.WinterThings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,13 +40,32 @@ final class OutdoorScenes {
 						}
 					}
 				}),
-				new Extra("59-igloo", 60).at(0, 3, -24, 180.0F, 20.0F).withShaders().start(stage -> {
+				new Extra("59-igloo", 60).at(0, 8, -14, 180.0F, 28.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 6000);
-					igloo(stage, stage.at(0, 1, -32));
+					// The three designs side by side, their ways in towards the camera.
+					RandomSource random = RandomSource.create(3);
+					Igloos.build(placer(stage), stage.at(-9, 1, -32), Direction.SOUTH, Igloos.Design.BIG, true, random);
+					Igloos.build(placer(stage), stage.at(3, 1, -31), Direction.SOUTH, Igloos.Design.WINDOWS, true, random);
+					Igloos.build(placer(stage), stage.at(12, 1, -29), Direction.SOUTH, Igloos.Design.SMALL, true, random);
 				}),
-				new Extra("59-hot-spring", 120).at(0, 3, -24, 180.0F, 28.0F).withShaders().start(stage -> {
+				new Extra("59-igloo-inside", 60).at(0, 1, -28, 180.0F, 12.0F).withShaders().start(stage -> {
+					calm(stage, 3.4F, 9000);
+					Igloos.build(placer(stage), stage.at(0, 1, -30), Direction.SOUTH, Igloos.Design.WINDOWS, true, RandomSource.create(5));
+				}),
+				new Extra("59-hot-spring", 120).at(0, 5, -18, 180.0F, 24.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 1500);
-					spring(stage, stage.at(0, 0, -30));
+					HotSprings.terraces(placer(stage), stage.at(0, 0, -32), Direction.SOUTH, RandomSource.create(9));
+				}),
+				new Extra("59-hot-spring-pools", 120).at(0, 5, -21, 180.0F, 30.0F).withShaders().start(stage -> {
+					calm(stage, 3.4F, 1500);
+					HotSprings.build(placer(stage), stage.at(0, 0, -29), HotSprings.Kind.POOLS, RandomSource.create(11));
+				}),
+				new Extra("59-geyser", 80).at(0, 4, -21, 180.0F, 6.0F).withShaders().start(stage -> {
+					BlockPos top = stage.at(0, 0, -30);
+					calm(stage, 3.4F, 1500);
+					HotSprings.build(placer(stage), top, HotSprings.Kind.GEYSER, RandomSource.create(2));
+					// Time stands still in the pictures: set it to a moment when this geyser is at its height.
+					stage.command("time set " + HotSprings.burstTime(top.above(2), 1500));
 				}),
 				new Extra("59-floes", 80).at(0, 4, -24, 0.0F, 30.0F).withShaders().start(stage -> {
 					calm(stage, 0.05F, 5000);
@@ -179,41 +202,19 @@ final class OutdoorScenes {
 		}
 	}
 
-	/** A dome of snow bricks with a way in at the front. */
-	private static void igloo(Stage stage, BlockPos middle) {
-		for (int x = -3; x <= 3; x++) {
-			for (int y = 0; y <= 3; y++) {
-				for (int z = -3; z <= 3; z++) {
-					double far = Math.sqrt(x * x + y * y * 1.4 + z * z);
-					BlockPos pos = middle.offset(x, y, z);
-					if (far > 2.4 && far <= 3.4) {
-						set(stage, pos, WinterThings.SNOW_BRICKS.defaultBlockState());
-					} else if (far <= 2.4) {
-						set(stage, pos, Blocks.AIR.defaultBlockState());
-					}
-				}
+	/** Builds through set(), so that the next scene can take it all away again. */
+	private static Placer placer(Stage stage) {
+		return new Placer() {
+			@Override
+			public BlockState get(BlockPos pos) {
+				return stage.level().getBlockState(pos);
 			}
-		}
-		set(stage, middle.offset(0, 0, 3), Blocks.AIR.defaultBlockState());
-		set(stage, middle.offset(0, 1, 3), Blocks.AIR.defaultBlockState());
-		set(stage, middle.offset(0, 0, 0), Blocks.TORCH.defaultBlockState());
-	}
 
-	/** A pool of warm water in a rim of its stone. */
-	private static void spring(Stage stage, BlockPos middle) {
-		for (int x = -4; x <= 4; x++) {
-			for (int z = -4; z <= 4; z++) {
-				double far = Math.sqrt(x * x + z * z);
-				BlockPos pos = middle.offset(x, 0, z);
-				if (far <= 3.2) {
-					set(stage, pos, Blocks.WATER.defaultBlockState());
-					set(stage, pos.below(), WinterThings.HOT_SPRING_STONE.defaultBlockState());
-				} else if (far <= 4.3) {
-					set(stage, pos, WinterThings.HOT_SPRING_STONE.defaultBlockState());
-				}
-				set(stage, pos.above(), Blocks.AIR.defaultBlockState());
+			@Override
+			public void set(BlockPos pos, BlockState state) {
+				OutdoorScenes.set(stage, pos, state);
 			}
-		}
+		};
 	}
 
 	/** An oak where the noise says apple trees grow, near the place the camera looks at. */

@@ -67,14 +67,14 @@ final class WinterSky {
 
 	/** Called while the world is drawn, with the camera in the origin. */
 	static void render(MultiBufferSource.BufferSource buffers, ClientLevel level, float partialTick, float distance, float clear) {
-		// Shader packs brighten whatever is drawn in the sky a great deal, so there the ring is drawn fainter to look the same.
-		float shown = Mth.lerp(partialTick, previous, strength) * clear * (ShaderSupport.isActive() ? 0.16F : 1.0F);
+		// Shader packs draw the shader of lightning as one flat bright colour, so with a pack the ring goes the way of the other glows, which keeps its soft edges.
+		float shown = Mth.lerp(partialTick, previous, strength) * clear * (ShaderSupport.isActive() ? 0.7F : 1.0F);
 		if (shown <= 0.01F) {
 			return;
 		}
 		float angle = level.getSunAngle(partialTick);
 		float sunHeight = Mth.cos(angle);
-		VertexConsumer out = buffers.getBuffer(HALO);
+		VertexConsumer out = Glow.buffer(buffers, HALO);
 		if (sunHeight > -0.05F) {
 			float low = Mth.clamp(sunHeight * 1.2F + 0.1F, 0.0F, 1.0F);
 			ring(out, angle, 1.0F, distance, shown * low);
@@ -87,7 +87,7 @@ final class WinterSky {
 		} else if (level.getMoonBrightness() > 0.4F) {
 			ring(out, angle, -1.0F, distance, shown * 0.45F * level.getMoonBrightness() * Mth.clamp(-sunHeight * 1.2F, 0.0F, 1.0F));
 		}
-		buffers.endBatch(HALO);
+		Glow.end(buffers, HALO);
 	}
 
 	/** @param sun 1 around the sun, -1 around the moon, which stands opposite */

@@ -61,6 +61,9 @@
         },
         {
           "text": "A room walled with snow bricks keeps your warmth in: an **igloo** is warm even in a blizzard. A torch inside does no harm; the walls melt only when it thaws outside or right beside a fire."
+        },
+        {
+          "tip": "Snow brick stairs and slabs round off a dome, and a block of ice makes a window. On the snowy plains you may come upon an igloo someone left behind: small, with ice windows, or big with a side room, and a sleeping bag inside."
         }
       ]
     },
@@ -119,6 +122,9 @@
       "content": [
         {
           "text": "High in the mountains there are **hot springs**: pools of warm water in a rim of pale stone, steaming in the cold. A bath there warms you through, and the water never freezes."
+        },
+        {
+          "text": "Springs come in many shapes: one round pool, a few small ones side by side, pools stepping down one below the other, or a **geyser**, a mound of stone that every few minutes throws up a roaring column of water and steam."
         },
         {
           "tip": "Bring the stone home and lay it under water for a hot pool of your own. Wet clothes freeze fast when you climb out!"

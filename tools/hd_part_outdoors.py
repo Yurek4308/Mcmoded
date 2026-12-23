@@ -9,13 +9,14 @@ import random
 import numpy as np
 from scipy import ndimage
 
+from glaze_art import VARIANTS, glaze_picture
 from hd_common import read, save, sheet
 from hd_items import LIGHT, Art, both, cube, keep, mix, ramp, rgb, stamp
 from hd_part_items import across, ball, dot, edge
 
 WANTED = ('item/skates', 'item/thermos', 'item/sleeping_bag', 'item/weather_vane', 'item/ice_cream', 'item/iced_compote',
           'item/perch', 'item/cooked_perch', 'item/burbot', 'item/cooked_burbot',
-          'block/snow_bricks', 'block/hot_spring_stone', 'block/glaze', 'block/sleeping_bag', 'block/sleeping_bag_pillow', 'block/weather_vane',
+          'block/snow_bricks', 'block/hot_spring_stone', 'block/glaze', 'block/glaze_1', 'block/glaze_2', 'block/sleeping_bag', 'block/sleeping_bag_pillow', 'block/weather_vane',
           *(f'block/hanging_apple_{i}' for i in range(4)), *(f'block/fallen_apple_{i}' for i in range(3)))
 
 
@@ -447,21 +448,9 @@ def hot_spring_stone(s):
     return art
 
 
-def glaze(s):
-    """Clear ice: see-through, so it is drawn straight into the colours and how much light passes."""
-    art = Tile(s); w = 16 * s
-    rip = np.sin(2 * math.pi * (art.x + 2 * art.y) / 16 + art.noise(1.0, 3) * 4) + .25 * np.sin(art.x * 5 + art.y * 3)
-    c = np.zeros((art.w, art.w, 3)); a = np.zeros((art.w, art.w))
-    c[:] = (206, 232, 250); a[:] = 44 + 16 * rip
-    hi = rip > .95; c[hi] = (236, 248, 255); a[hi] = 92
-    for x, y, r in ((12.3, 12.4, .3), (3.4, 11.5, .28), (7.4, 2.4, .26), (14.6, 5.3, .3)):
-        for ox in (-16, 0, 16):
-            for oy in (-16, 0, 16):
-                b = art.oval(x + ox, y + oy, r); c[b] = (226, 244, 255); a[b] = 130
-                k = art.oval(x + ox - r * .3, y + oy - r * .3, r * .45); c[k] = (255, 255, 255); a[k] = 210
-    out = np.zeros((w, w, 4), np.uint8)
-    out[..., :3] = c[w:2 * w, w:2 * w]; out[..., 3] = np.clip(a[w:2 * w, w:2 * w], 0, 255)
-    return out
+def glaze(s, variant=0):
+    """Clear ice: see-through, so it is drawn straight into colours and how much light passes, by glaze_art, the same at every size."""
+    return glaze_picture(16 * s, variant)
 
 
 def quilt(s):
@@ -565,7 +554,8 @@ def draw():
         both('item/' + thing.__name__, thing)
     both('item/cooked_perch', perch, True); both('item/cooked_burbot', burbot, True)
     both('block/snow_bricks', snow_bricks); both('block/hot_spring_stone', hot_spring_stone)
-    save('block/glaze', glaze(4), glaze(2))
+    for i in range(VARIANTS):
+        save('block/glaze' if i == 0 else f'block/glaze_{i}', glaze(4, i), glaze(2, i))
     both('block/sleeping_bag', quilt); both('block/sleeping_bag_pillow', pillow); both('block/weather_vane', iron)
     for i in range(4): both(f'block/hanging_apple_{i}', hanging_apple, i)
     for i in range(3): both(f'block/fallen_apple_{i}', fallen_apple, i)

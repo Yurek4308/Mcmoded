@@ -1,7 +1,51 @@
 {
   "variants": {
-    "": {
-      "model": "livingseasons:block/glaze"
-    }
+    "": [
+      {
+        "model": "livingseasons:block/glaze"
+      },
+      {
+        "model": "livingseasons:block/glaze",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/glaze",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/glaze",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/glaze_1"
+      },
+      {
+        "model": "livingseasons:block/glaze_1",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/glaze_1",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/glaze_1",
+        "y": 270
+      },
+      {
+        "model": "livingseasons:block/glaze_2"
+      },
+      {
+        "model": "livingseasons:block/glaze_2",
+        "y": 90
+      },
+      {
+        "model": "livingseasons:block/glaze_2",
+        "y": 180
+      },
+      {
+        "model": "livingseasons:block/glaze_2",
+        "y": 270
+      }
+    ]
   }
 }

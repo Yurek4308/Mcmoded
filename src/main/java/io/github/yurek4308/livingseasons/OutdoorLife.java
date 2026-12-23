@@ -22,6 +22,7 @@ public final class OutdoorLife {
 		MoreParticles.init();
 		IceFishing.init();
 		HotSprings.init();
+		Igloos.init();
 		Gear.init();
 		Orchard.init();
 		UseBlockCallback.EVENT.register(SnowBricks::cut);

@@ -122,17 +122,10 @@ def textures(k, r):
     for _ in range(8):
         im.putpixel((r.randrange(16), r.randrange(16)), rgb(0x8E7858))   # little holes left by gas
     im.save(tx + 'block/hot_spring_stone.png')
-    # Glaze: a thin skin of clear ice. Mostly see-through, a faint blue in its frozen ripples, with a few glints; nothing that would repeat block after block.
-    im = Image.new('RGBA', (16, 16))
-    n = tiling(r, 16, 16, 4)
-    for y in range(16):
-        for x in range(16):
-            ripple = math.sin(2 * math.pi * (x + 2 * y) / 16 + n[y][x] * 4)
-            im.putpixel((x, y), (236, 248, 255, 92) if ripple > 0.86 else (206, 232, 250, 44 + int(16 * ripple)))
-    for x, y in ((12, 12), (3, 11), (7, 2), (14, 5)):
-        im.putpixel((x, y), (255, 255, 255, 200))
-        im.putpixel(((x + 1) % 16, y), (226, 244, 255, 120))
-    im.save(tx + 'block/glaze.png')
+    # Glaze: a thin skin of clear ice, in three pictures (see glaze_art).
+    from glaze_art import VARIANTS, glaze_picture
+    for i in range(VARIANTS):
+        Image.fromarray(glaze_picture(16, i), 'RGBA').save(tx + ('block/glaze.png' if i == 0 else f'block/glaze_{i}.png'))
     # The sleeping bag: quilted green in channels, each round and lit on top, the seams stitched.
     im = Image.new('RGBA', (16, 16))
     green = (0x2C4A22, 0x3B5E2C, 0x4C7636, 0x5A8A42, 0x6C9E52, 0x82B466)
@@ -337,11 +330,15 @@ def models(k):
     M, B, w = k.M, k.B, k.w
     A = k.A
     # Glaze: a sheet one dot thick.
-    w(M + 'block/glaze.json', {"parent": "minecraft:block/block", "textures": {"glaze": B + "glaze", "particle": B + "glaze"},
-                               "elements": [{"from": [0, 0, 0], "to": [16, 1, 16], "faces": {
-                                   "up": {"texture": "#glaze"}, "down": {"texture": "#glaze", "cullface": "down"},
-                                   **{side: {"texture": "#glaze", "uv": [0, 15, 16, 16], "cullface": side} for side in ("north", "south", "west", "east")}}}]})
-    w(A + 'blockstates/glaze.json', {"variants": {"": {"model": B + "glaze"}}})
+    # Three pictures, each turned four ways at random, so that a field of it shows no pattern.
+    for i in range(3):
+        name = 'glaze' if i == 0 else f'glaze_{i}'
+        w(M + f'block/{name}.json', {"parent": "minecraft:block/block", "textures": {"glaze": B + name, "particle": B + "glaze"},
+                                     "elements": [{"from": [0, 0, 0], "to": [16, 1, 16], "faces": {
+                                         "up": {"texture": "#glaze"}, "down": {"texture": "#glaze", "cullface": "down"},
+                                         **{side: {"texture": "#glaze", "uv": [0, 15, 16, 16], "cullface": side} for side in ("north", "south", "west", "east")}}}]})
+    w(A + 'blockstates/glaze.json', {"variants": {"": [{"model": B + ('glaze' if i == 0 else f'glaze_{i}'), **({"y": turn} if turn else {})}
+                                                        for i in range(3) for turn in (0, 90, 180, 270)]}})
     # Snow bricks, and their stairs and slab.
     w(M + 'block/snow_bricks.json', {"parent": "minecraft:block/cube_all", "textures": {"all": B + "snow_bricks"}})
     w(A + 'blockstates/snow_bricks.json', {"variants": {"": {"model": B + "snow_bricks"}}})
@@ -456,6 +453,11 @@ def data(k):
     w(D + 'tags/item/keeps_food_cool.json', tag(["minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice", "minecraft:snow_block", "minecraft:snowball",
                                                  LS + "icicle"]))
     w(D + 'tags/block/insulates_ice.json', tag(["#minecraft:ice", "minecraft:snow_block", "minecraft:hay_block", "#minecraft:wool", "#minecraft:dirt", LS + "snow_bricks"]))
+    # Igloos left on the snowy plains.
+    w(D + 'worldgen/configured_feature/igloo.json', {"type": LS + "igloo", "config": {}})
+    w(D + 'worldgen/placed_feature/igloo.json', {"feature": LS + "igloo", "placement": [
+        {"type": "minecraft:rarity_filter", "chance": 90}, {"type": "minecraft:in_square"},
+        {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}]})
     # The hot springs of the mountains.
     w(D + 'worldgen/configured_feature/hot_spring.json', {"type": LS + "hot_spring", "config": {}})
     w(D + 'worldgen/placed_feature/hot_spring.json', {"feature": LS + "hot_spring", "placement": [
@@ -603,7 +605,9 @@ def pages(k):
                   'Застосуй **лопату** до блоку снігу, і він стане **сніговими цеглинами** просто на місці. Із чотирьох блоків снігу теж виходить чотири цеглини.'),
              recipe(LS + 'snow_bricks'),
              text('A room walled with snow bricks keeps your warmth in: an **igloo** is warm even in a blizzard. A torch inside does no harm; the walls melt only when it thaws outside or right beside a fire.',
-                  'Кімната зі снігових стін тримає тепло: в **іглу** тепло навіть у хуртовину. Смолоскип усередині не шкодить; стіни тануть лише у відлигу або просто біля вогню.')),
+                  'Кімната зі снігових стін тримає тепло: в **іглу** тепло навіть у хуртовину. Смолоскип усередині не шкодить; стіни тануть лише у відлигу або просто біля вогню.'),
+             tip('Snow brick stairs and slabs round off a dome, and a block of ice makes a window. On the snowy plains you may come upon an igloo someone left behind: small, with ice windows, or big with a side room, and a sleeping bag inside.',
+                 'Сходинки й плити зі снігових цеглин заокруглюють купол, а брила льоду стає вікном. На сніжних рівнинах часом трапляється покинуте кимось іглу: маленьке, з крижаними вікнами або велике з бічною кімнаткою, а всередині спальник.')),
         page('skates', LS + 'skates', ('Skates and thin ice', 'Ковзани й тонкий лід'), ['early_winter', 'deep_winter'],
              recipe(LS + 'skates'),
              text('Wear skates in the [clothes window](wardrobe) instead of boots. On ice they glide fast and far, but a sharp turn at full speed can put you on the ice.',
@@ -619,6 +623,8 @@ def pages(k):
         page('hot_springs', LS + 'hot_spring_stone', ('Hot springs', 'Гарячі джерела'), ['deep_winter'],
              text('High in the mountains there are **hot springs**: pools of warm water in a rim of pale stone, steaming in the cold. A bath there warms you through, and the water never freezes.',
                   'Високо в горах бувають **гарячі джерела**: озерця теплої води в обідку зі світлого каменю, що парують на морозі. Купіль там зігріває до кісток, а вода ніколи не замерзає.'),
+             text('Springs come in many shapes: one round pool, a few small ones side by side, pools stepping down one below the other, or a **geyser**, a mound of stone that every few minutes throws up a roaring column of water and steam.',
+                  'Джерела бувають різні: одне кругле озерце, кілька маленьких поруч, озерця, що спускаються сходинками одне під одним, або **гейзер** — горбок каменю, що раз на кілька хвилин із ревом викидає стовп води й пари.'),
              tip('Bring the stone home and lay it under water for a hot pool of your own. Wet clothes freeze fast when you climb out!',
                  'Принеси камінь додому й поклади під воду — буде своя гаряча купіль. Тільки мокрий одяг, коли вийдеш, швидко замерзає!')),
         page('thaw', 'minecraft:water_bucket', ('The thaw', 'Відлига й льодохід'), ['first_thaw'],

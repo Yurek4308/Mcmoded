@@ -2,6 +2,7 @@ package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.Climate;
 import io.github.yurek4308.livingseasons.Glaze;
+import io.github.yurek4308.livingseasons.HotSprings;
 import io.github.yurek4308.livingseasons.MoreParticles;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonSounds;
@@ -23,6 +24,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -34,8 +36,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What 1.9 brought to the outdoors on the side of the player: hoarfrost on fences, the halo, hushed snowfalls, misty eyes, a dry storm
@@ -53,6 +57,8 @@ final class Outdoors {
 
 	private static final List<Whirl> WHIRLS = new ArrayList<>();
 	private static final List<BlockPos> SPRINGS = new ArrayList<>();
+	/** The vents of geysers among the springs, and whether each was bursting a tick ago. */
+	private static final Map<BlockPos, Boolean> VENTS = new HashMap<>();
 	private static int springCountdown;
 
 	private Outdoors() {
@@ -83,6 +89,7 @@ final class Outdoors {
 		DryStorm.reset();
 		WHIRLS.clear();
 		SPRINGS.clear();
+		VENTS.clear();
 	}
 
 	static void tick(Minecraft client, ClientLevel level, BlockPos eye, boolean outside, boolean here) {
@@ -209,6 +216,8 @@ final class Outdoors {
 		if (springCountdown-- <= 0) {
 			springCountdown = 60;
 			SPRINGS.clear();
+			Map<BlockPos, Boolean> before = new HashMap<>(VENTS);
+			VENTS.clear();
 			for (int x = -SPRING_REACH; x <= SPRING_REACH; x++) {
 				for (int z = -SPRING_REACH; z <= SPRING_REACH; z++) {
 					int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, eye.getX() + x, eye.getZ() + z) - 1;
@@ -219,6 +228,9 @@ final class Outdoors {
 					for (int down = 1; down <= 3; down++) {
 						if (level.getBlockState(top.below(down)).is(WinterThings.HOT_SPRING_STONE)) {
 							SPRINGS.add(top);
+							if (HotSprings.isVent(level, top)) {
+								VENTS.put(top, before.getOrDefault(top, false));
+							}
 							break;
 						}
 					}
@@ -228,6 +240,7 @@ final class Outdoors {
 		if (SPRINGS.isEmpty()) {
 			return;
 		}
+		geysers(level, random);
 		float air = Climate.outdoorTemperature(level, eye);
 		// Thick in a frost, thin in a mild day, and only a wisp now and then in summer.
 		int puffs = air < 0.0F ? 3 : air < 8.0F ? 2 : air < 15.0F ? 1 : random.nextInt(4) == 0 ? 1 : 0;
@@ -235,6 +248,41 @@ final class Outdoors {
 			BlockPos spring = SPRINGS.get(random.nextInt(SPRINGS.size()));
 			level.addParticle(MoreParticles.STEAM, spring.getX() + random.nextDouble(), spring.getY() + 0.9, spring.getZ() + random.nextDouble(),
 					(random.nextDouble() - 0.5) * 0.01, 0.02 + random.nextDouble() * 0.02, (random.nextDouble() - 0.5) * 0.01);
+		}
+	}
+
+	/** Every few minutes a geyser throws up a column of water and steam with a roar, which falls back as spray. */
+	private static void geysers(ClientLevel level, RandomSource random) {
+		for (Map.Entry<BlockPos, Boolean> vent : VENTS.entrySet()) {
+			BlockPos at = vent.getKey();
+			float burst = HotSprings.eruption(at, level.getDayTime());
+			double x = at.getX() + 0.5;
+			double y = at.getY() + 0.9;
+			double z = at.getZ() + 0.5;
+			if (burst <= 0.0F) {
+				vent.setValue(false);
+				if (random.nextInt(3) == 0) {
+					level.addParticle(MoreParticles.STEAM, x, y, z, 0.0, 0.05, 0.0);
+				}
+				continue;
+			}
+			if (!vent.getValue()) {
+				vent.setValue(true);
+				level.playLocalSound(x, y, z, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.6F, 0.6F, false);
+				level.playLocalSound(x, y, z, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 1.4F, 0.7F, false);
+			}
+			// The column: fast white water shooting up, spray falling all round, and steam above it all.
+			for (int i = 0; i < Math.round(6 * burst); i++) {
+				level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, x + (random.nextDouble() - 0.5) * 0.4, y, z + (random.nextDouble() - 0.5) * 0.4,
+						(random.nextDouble() - 0.5) * 0.06, (0.55 + random.nextDouble() * 0.5) * burst, (random.nextDouble() - 0.5) * 0.06);
+			}
+			for (int i = 0; i < Math.round(5 * burst); i++) {
+				level.addParticle(ParticleTypes.SPLASH, x + (random.nextDouble() - 0.5) * 3.0, y + 0.2, z + (random.nextDouble() - 0.5) * 3.0, 0.0, 0.2, 0.0);
+			}
+			for (int i = 0; i < Math.round(3 * burst); i++) {
+				level.addAlwaysVisibleParticle(MoreParticles.STEAM, true, x + (random.nextDouble() - 0.5) * 1.2, y + 2.0 + random.nextDouble() * 5.0 * burst,
+						z + (random.nextDouble() - 0.5) * 1.2, 0.0, 0.06, 0.0);
+			}
 		}
 	}
 }
