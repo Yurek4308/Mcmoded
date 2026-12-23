@@ -563,6 +563,51 @@ public class SmokeRun implements ClientModInitializer {
             return p.getZ() < 4.7;
         });
 
+        // По стіні вгору і далі по стелі
+        step("crawl site").ticks(12).client(() -> mc.options.forwardKey.setPressed(false)).server(p -> {
+            ServerWorld w = p.getServerWorld();
+            for (int x = -4; x <= 4; x++) for (int y = 0; y < 3; y++) w.setBlockState(new BlockPos(x, GROUND + y, 4), Blocks.AIR.getDefaultState(), 18);
+            for (int x = -4; x <= 4; x++) for (int z = 3; z < 12; z++) w.setBlockState(new BlockPos(x, GROUND + 6, z), Blocks.STONE_BRICKS.getDefaultState());
+            p.teleport(w, 0.5, GROUND, 9.5, 0, 0);
+            act(p, Net.FORM);
+        });
+        step("puddle again").ticks(14).client(() -> {
+            view(Perspective.THIRD_PERSON_BACK);
+            mc.options.sneakKey.setPressed(true);
+        }).check(p -> data(p).has(ShadowData.PUDDLE));
+        step("up the wall").ticks(22).client(() -> mc.options.forwardKey.setPressed(true)).check(p -> {
+            LOG.info("SMOKE crawl: height {}, surface {}", p.getY() - GROUND, data(p).surface);
+            return p.getY() > GROUND + 1 && data(p).surface > 2;
+        }).photo();
+        step("along the ceiling").ticks(26).check(p -> {
+            LOG.info("SMOKE crawl: height {}, z {}, surface {}", p.getY() - GROUND, p.getZ(), data(p).surface);
+            return p.getY() > GROUND + 5.5 && data(p).surface == 2 && p.getZ() < 11;
+        }).photo();
+        step("hangs still").ticks(20).client(() -> mc.options.forwardKey.setPressed(false)).check(p -> {
+            LOG.info("SMOKE crawl: hangs at {}, surface {}", p.getY() - GROUND, data(p).surface);
+            return p.getY() > GROUND + 5.5 && data(p).surface == 2;
+        }).photo();
+        step("human below the ceiling").ticks(6).client(() -> mc.options.sneakKey.setPressed(false)).check(p -> {
+            LOG.info("SMOKE crawl: human at {}, tall {}", p.getY() - GROUND, p.getHeight());
+            return !data(p).has(ShadowData.PUDDLE) && p.getHeight() > 1.7 && p.getY() < GROUND + 4.5;
+        });
+        step("over the top").ticks(14).server(p -> {
+            ServerWorld w = p.getServerWorld();
+            for (int x = -4; x <= 4; x++) for (int z = 3; z < 12; z++) w.setBlockState(new BlockPos(x, GROUND + 6, z), Blocks.AIR.getDefaultState());
+            p.teleport(w, 0.5, GROUND, 11, 0, 0);
+        }).client(() -> mc.options.sneakKey.setPressed(true));
+        step("on top of the wall").ticks(45).client(() -> mc.options.forwardKey.setPressed(true)).check(p -> {
+            LOG.info("SMOKE crawl: after the edge height {}, z {}, surface {}", p.getY() - GROUND, p.getZ(), data(p).surface);
+            return p.getZ() > 12.2;
+        });
+        step("down again").ticks(12).client(() -> {
+            mc.options.forwardKey.setPressed(false);
+            mc.options.sneakKey.setPressed(false);
+        }).server(p -> {
+            act(p, Net.FORM);
+            home(p);
+        });
+
         // Кишеня
         step("pocket").ticks(15).client(() -> mc.options.forwardKey.setPressed(false)).server(p -> {
             for (int x = -4; x <= 4; x++) for (int y = 0; y < 3; y++) p.getServerWorld().setBlockState(new BlockPos(x, GROUND + y, 4), Blocks.AIR.getDefaultState(), 18);

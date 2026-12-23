@@ -24,6 +24,13 @@ public abstract class PlayerEntityRendererMixin {
         if (ShadowPuddle.render(player, tickDelta, matrices, buffers, light)) ci.cancel();
     }
 
+    /** Перед калюжею тіло осідає й розпливається, а назад виростає з неї. */
+    @Inject(method = "scale(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;F)V", at = @At("TAIL"))
+    private void shadowself$melt(AbstractClientPlayerEntity player, MatrixStack matrices, float tickDelta, CallbackInfo ci) {
+        float k = ShadowAnim.get(player.getId(), ShadowData.PUDDLE, tickDelta) / 0.35f;
+        if (k > 0) matrices.scale(1 + 0.75f * k, 1 - 0.86f * Math.min(1, k), 1 + 0.75f * k);
+    }
+
     @Inject(method = "getPositionOffset(Lnet/minecraft/client/network/AbstractClientPlayerEntity;F)Lnet/minecraft/util/math/Vec3d;", at = @At("RETURN"), cancellable = true)
     private void shadowself$hover(AbstractClientPlayerEntity player, float tickDelta, CallbackInfoReturnable<Vec3d> cir) {
         float k = ShadowAnim.get(player.getId(), ShadowData.MEDITATE, tickDelta);

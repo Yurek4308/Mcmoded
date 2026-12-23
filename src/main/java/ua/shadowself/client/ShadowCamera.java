@@ -1,0 +1,63 @@
+package ua.shadowself.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import ua.shadowself.Net;
+import ua.shadowself.ShadowData;
+
+/** Плавні зсуви камери: калюжу видно з боку вільного простору, а на стінах світ трохи нахиляється. */
+public class ShadowCamera {
+    private static Vec3d offset = Vec3d.ZERO, lastOffset = Vec3d.ZERO;
+    private static float pitch, lastPitch, roll, lastRoll;
+
+    static void clear() {
+        offset = lastOffset = Vec3d.ZERO;
+        pitch = lastPitch = roll = lastRoll = 0;
+    }
+
+    static void tick(MinecraftClient mc) {
+        ClientPlayerEntity p = mc.player;
+        lastOffset = offset;
+        lastPitch = pitch;
+        lastRoll = roll;
+        Vec3d want = Vec3d.ZERO;
+        float wantPitch = 0, wantRoll = 0;
+        Direction d = PuddleCrawl.surface();
+        if ((Net.flags(p) & ShadowData.PUDDLE) != 0 && mc.getCameraEntity() == p) {
+            boolean first = mc.options.getPerspective().isFirstPerson();
+            Vec3d away = d == null ? Vec3d.ZERO : Vec3d.of(d.getVector()).multiply(-1);
+            want = first ? d == Direction.UP ? new Vec3d(0, -0.16, 0) : away.multiply(d == Direction.DOWN ? 0.06 : 0.05) : away.multiply(d != null && d.getAxis().isHorizontal() ? 1.1 : 1.9);
+            if (!first && d != null) wantPitch = d == Direction.DOWN ? 24 : d == Direction.UP ? -30 : 0;
+            if (d != null && d.getAxis().isHorizontal()) {
+                // Стіна ліворуч чи праворуч нахиляє погляд у свій бік
+                wantRoll = (float) Vec3d.fromPolar(0, p.getYaw() + 90).dotProduct(Vec3d.of(d.getVector())) * 11;
+            }
+        }
+        offset = offset.lerp(want, 0.28);
+        pitch = MathHelper.lerp(0.28f, pitch, wantPitch);
+        roll = MathHelper.lerp(0.22f, roll, wantRoll);
+        if (offset.lengthSquared() < 1e-5) offset = Vec3d.ZERO;
+    }
+
+    /** Зсув із перевіркою, щоб камера не опинилася в блоці. */
+    public static Vec3d offset(Vec3d from, float tickDelta) {
+        Vec3d o = lastOffset.lerp(offset, tickDelta);
+        if (o.lengthSquared() < 1e-5) return null;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        HitResult hit = mc.world.raycast(new RaycastContext(from, from.add(o), RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, mc.player));
+        return hit.getType() == HitResult.Type.MISS ? o : hit.getPos().subtract(from).multiply(0.8);
+    }
+
+    public static float pitch(float tickDelta) {
+        return MathHelper.lerp(tickDelta, lastPitch, pitch);
+    }
+
+    public static float roll(float tickDelta) {
+        return MathHelper.lerp(tickDelta, lastRoll, roll);
+    }
+}

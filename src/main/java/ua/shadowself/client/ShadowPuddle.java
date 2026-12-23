@@ -1,57 +1,178 @@
 package ua.shadowself.client;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import ua.shadowself.ModParticles;
+import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 
-/** Гравець, що розтікся калюжею: рідка пляма з очима. */
+import java.util.HashMap;
+import java.util.Map;
+
+/** Гравець, що розтікся калюжею: жива крапля з очима, яка тече по підлозі, стінах і стелі. */
 public class ShadowPuddle {
+    private static class State {
+        Direction now, before;
+        /** 0..1: скільки вже перетекло на нову поверхню. */
+        float flow = 1, lastFlow = 1, speed, lastSpeed;
+        Vector3f heading = new Vector3f(0, 0, 1), lastHeading = new Vector3f(0, 0, 1);
+        int blink;
+    }
+
+    private static final Map<Integer, State> STATES = new HashMap<>();
+
+    static void clear() {
+        STATES.clear();
+    }
+
+    public static Direction surface(AbstractClientPlayerEntity p) {
+        if (p == MinecraftClient.getInstance().player) return PuddleCrawl.surface();
+        Net.Sync s = Net.CLIENT.get(p.getId());
+        return s == null || s.surface() == 0 ? null : Direction.byId(s.surface() - 1);
+    }
+
+    static void tick(ClientWorld world) {
+        STATES.keySet().removeIf(id -> (Net.CLIENT.get(id) == null || (Net.CLIENT.get(id).flags() & ShadowData.PUDDLE) == 0) && ShadowAnim.get(id, ShadowData.PUDDLE, 1) <= 0);
+        for (AbstractClientPlayerEntity p : world.getPlayers()) {
+            if ((Net.flags(p) & ShadowData.PUDDLE) == 0) continue;
+            State s = STATES.computeIfAbsent(p.getId(), k -> {
+                State n = new State();
+                n.now = n.before = Direction.DOWN;
+                Vec3d look = Vec3d.fromPolar(0, p.getYaw());
+                n.heading.set((float) look.x, 0, (float) look.z);
+                n.lastHeading.set(n.heading);
+                return n;
+            });
+            Direction d = surface(p);
+            if (d != s.now) {
+                s.before = s.now;
+                s.now = d;
+                s.flow = s.lastFlow = 0;
+            }
+            s.lastFlow = s.flow;
+            s.flow = Math.min(1, s.flow + 0.2f);
+            Vec3d move = new Vec3d(p.getX() - p.prevX, p.getY() - p.prevY, p.getZ() - p.prevZ);
+            s.lastSpeed = s.speed;
+            s.speed = MathHelper.lerp(0.35f, s.speed, (float) Math.min(1, move.length() * 4.2));
+            s.lastHeading.set(s.heading);
+            if (move.lengthSquared() > 0.0009) {
+                Vec3d m = move.normalize();
+                s.heading.lerp(new Vector3f((float) m.x, (float) m.y, (float) m.z), 0.4f);
+                if (s.heading.lengthSquared() < 0.01f) s.heading.set((float) m.x, (float) m.y, (float) m.z);
+                s.heading.normalize();
+            }
+            if (s.blink > 0) s.blink--;
+            else if (world.random.nextInt(70) == 0) s.blink = 5;
+            // Зі стіни й стелі крапає
+            if (d != null && d != Direction.DOWN && world.random.nextInt(4) == 0) {
+                world.addParticle(ModParticles.DROP, p.getX() + (world.random.nextDouble() - 0.5) * 0.7, p.getY() + (d == Direction.UP ? 0.05 : -0.1), p.getZ() + (world.random.nextDouble() - 0.5) * 0.7, 0, -0.12, 0);
+            }
+        }
+    }
+
     /** true - намальовано калюжу, звичайна модель не потрібна. */
     public static boolean render(AbstractClientPlayerEntity p, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         float k = ShadowAnim.get(p.getId(), ShadowData.PUDDLE, tickDelta);
-        if (k < 0.35f) return false;
-        float time = p.age + tickDelta;
-        double dx = p.getX() - p.prevX, dz = p.getZ() - p.prevZ;
-        float speed = (float) Math.min(1, Math.sqrt(dx * dx + dz * dz) * 5);
-        matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-MathHelper.lerpAngleDegrees(tickDelta, p.prevYaw, p.getYaw())));
-        Liquid.draw(matrices, buffers, light, time, 0.7f, 1, q -> {
-            q.puddle(0, 0.025f, 0, 0.62f + 0.35f * k, 0.97f);
-            // Хвильки й краплі, що тягнуться слідом
-            for (int i = 0; i < 5; i++) {
-                float w = i * 1.257f + time * 0.03f, r = 0.42f + 0.12f * MathHelper.sin(time * 0.11f + i * 2);
-                q.drop(MathHelper.cos(w) * r, 0.03f + 0.03f * MathHelper.sin(time * 0.2f + i), MathHelper.sin(w) * r, 0.055f, 0.95f);
-            }
-            if (speed > 0.05f) {
-                for (int i = -1; i <= 1; i++) {
-                    Vector3f[] tail = new Vector3f[7];
-                    float[] r = new float[7];
-                    for (int j = 0; j < 7; j++) {
-                        float t = j / 6f;
-                        tail[j] = new Vector3f(i * 0.3f * (1 - t) + 0.1f * MathHelper.sin(time * 0.5f - t * 5 + i), 0.03f, -0.5f - t * 1.3f * speed);
-                        r[j] = 0.09f * (1 - t) + 0.006f;
-                    }
-                    q.tube(tail, r, 5, 0.95f, 0.4f, 0.06f);
+        State s = STATES.get(p.getId());
+        if (k < 0.35f || s == null) return false;
+        float time = p.age + tickDelta, grow = MathHelper.clamp((k - 0.3f) / 0.7f, 0, 1);
+        float flow = MathHelper.lerp(tickDelta, s.lastFlow, s.flow), speed = MathHelper.lerp(tickDelta, s.lastSpeed, s.speed);
+        Vector3f heading = new Vector3f(s.lastHeading).lerp(s.heading, tickDelta);
+        // Перетікання: на старій поверхні пляма стискається, на новій розростається
+        if (flow < 1) blob(p, s, s.before, heading, grow * (1 - flow), speed, false, time, matrices, buffers, light);
+        blob(p, s, s.now, heading, grow * (0.35f + 0.65f * flow), speed, true, time, matrices, buffers, light);
+        return true;
+    }
+
+    private static void blob(AbstractClientPlayerEntity p, State s, Direction d, Vector3f heading, float size, float speed, boolean eyes,
+                             float time, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        if (size < 0.03f) return;
+        if (d == null) { // у повітрі - витягнута крапля
+            matrices.push();
+            matrices.translate(0, 0.12f, 0);
+            Vector3f dir = new Vector3f(heading);
+            Liquid.draw(matrices, buffers, light, time, 0.8f, 1, q -> {
+                int n = 9;
+                Vector3f[] c = new Vector3f[n];
+                float[] r = new float[n];
+                for (int i = 0; i < n; i++) {
+                    float t = i / (n - 1f);
+                    c[i] = new Vector3f(dir).mul(0.3f - t * (0.7f + speed * 0.9f)).add(0.04f * MathHelper.sin(time * 0.9f - t * 6) * t, 0, 0.04f * MathHelper.cos(time * 0.8f - t * 6) * t);
+                    r[i] = size * 0.34f * MathHelper.sqrt(Math.max(0, MathHelper.sin(0.12f + (1 - t) * 1.9f) * (1 - t * 0.75f))) * (t == 0 ? 0.25f : 1);
                 }
+                q.tube(c, r, 9, 0.98f, 0.9f, 0.06f);
+            });
+            matrices.pop();
+            return;
+        }
+        Vector3f up = new Vector3f(-d.getOffsetX(), -d.getOffsetY(), -d.getOffsetZ());
+        Vector3f z = new Vector3f(heading).sub(new Vector3f(up).mul(heading.dot(up)));
+        if (z.lengthSquared() < 0.02f) z.set(Math.abs(up.y) > 0.5f ? 0 : 0, Math.abs(up.y) > 0.5f ? 0 : 1, Math.abs(up.y) > 0.5f ? 1 : 0);
+        z.normalize();
+        Vector3f x = up.cross(z, new Vector3f());
+        matrices.push();
+        matrices.translate(d.getOffsetX() * 0.295, d == Direction.UP ? 0.195 : d == Direction.DOWN ? 0.005 : 0.1, d.getOffsetZ() * 0.295);
+        matrices.multiply(new Quaternionf().setFromNormalized(new Matrix3f(x, up, z)));
+        float wide = size * (0.92f - 0.2f * speed), longer = size * (0.92f + 0.42f * speed);
+        Liquid.draw(matrices, buffers, light, time, 0.75f, 1, q -> {
+            // Опукла крапля з товстим мокрим краєм, що пливе вперед
+            q.sheet(8, 26, 2.2f, 0.9f, 0.012f + 0.03f * speed, (a, t, o) -> {
+                float w = t * MathHelper.TAU, front = MathHelper.cos(w);
+                float edge = 1 + 0.07f * MathHelper.sin(w * 3 + time * 0.1f) + 0.05f * MathHelper.sin(w * 5 - time * 0.14f) + 0.1f * speed * front;
+                float dome = MathHelper.sqrt(Math.max(0, 1 - a * a)) * 0.13f + 0.018f * MathHelper.sin(a * 9 - time * 0.22f) * (1 - a);
+                o.set(MathHelper.sin(w) * a * edge * wide, dome * Math.min(1, size * 1.3f), front * a * edge * longer);
+            }, (a, t) -> a > 0.99f ? 0.55f : 0.98f);
+            // Щупальця, якими вона себе тягне
+            for (int i = 0; i < 7; i++) {
+                float w = (i - 3) * 0.42f, reach = (0.16f + 0.42f * speed) * size * (0.75f + 0.35f * MathHelper.sin(time * 0.33f + i * 2.1f));
+                Vector3f[] c = new Vector3f[7];
+                float[] r = new float[7];
+                for (int j = 0; j < 7; j++) {
+                    float t = j / 6f, bend = w + 0.35f * t * MathHelper.sin(time * 0.21f + i * 1.7f);
+                    c[j] = new Vector3f(MathHelper.sin(bend) * (wide * 0.8f + reach * t), 0.03f + 0.045f * MathHelper.sin(t * 3.1f), MathHelper.cos(bend) * (longer * 0.86f + reach * t));
+                    r[j] = 0.075f * size * (1 - t * 0.9f);
+                }
+                q.tube(c, r, 6, 0.98f, 0.92f, 0.05f);
+            }
+            if (speed > 0.08f) for (int i = -2; i <= 2; i++) { // розмазаний слід
+                Vector3f[] c = new Vector3f[9];
+                float[] r = new float[9];
+                for (int j = 0; j < 9; j++) {
+                    float t = j / 8f;
+                    c[j] = new Vector3f(i * 0.2f * wide * (1 - t * 0.6f) + 0.06f * MathHelper.sin(time * 0.4f - t * 6 + i), 0.02f, -longer * 0.75f - t * 1.5f * speed);
+                    r[j] = 0.08f * size * (1 - t) + 0.004f;
+                }
+                q.tube(c, r, 5, 0.96f, 0.15f, 0.07f);
             }
         });
-        // Очі лежать на поверхні й дивляться вперед
-        VertexConsumer eyes = buffers.getBuffer(ShadowGearFeature.EYES);
+        if (eyes) eyes(s, matrices, buffers, size, longer);
+        matrices.pop();
+    }
+
+    /** Очі лежать на опуклому переді краплі й кліпають. */
+    private static void eyes(State s, MatrixStack matrices, VertexConsumerProvider buffers, float size, float longer) {
+        VertexConsumer out = buffers.getBuffer(ShadowGearFeature.EYES);
         MatrixStack.Entry e = matrices.peek();
-        float s = 0.34f, y = 0.075f, z = 0.2f;
-        float[][] c = {{s, z + s, 0.125f, 0.125f}, {-s, z + s, 0.25f, 0.125f}, {-s, z - s, 0.25f, 0.25f}, {s, z - s, 0.125f, 0.25f}};
+        float open = s.blink > 0 ? Math.abs(s.blink - 2.5f) / 2.5f : 1, half = 0.4f * size, z = longer * 0.42f;
+        // Очі займають v від 0.198 до 0.227 текстури обличчя: стискаємо навколо їхньої середини
+        float mid = 0.2125f, near = z - half * 0.8f, far = z + half * 1.2f;
+        float[][] c = {{half, far, 0.125f, 0.125f, 0.09f}, {-half, far, 0.25f, 0.125f, 0.09f}, {-half, near, 0.25f, 0.25f, 0.155f}, {half, near, 0.125f, 0.25f, 0.155f}};
         for (int side = 0; side < 2; side++) for (int i = 0; i < 4; i++) {
             float[] v = c[side == 0 ? i : 3 - i];
-            eyes.vertex(e.getPositionMatrix(), v[0], y, v[1]).color(255, 255, 255, 255).texture(v[2], v[3])
+            float tex = mid + (v[3] - mid) / Math.max(0.12f, open);
+            out.vertex(e.getPositionMatrix(), v[0], v[4] * Math.min(1, size * 1.2f) + 0.03f, v[1]).color(255, 255, 255, 255).texture(v[2], MathHelper.clamp(tex, 0.126f, 0.249f))
                     .overlay(OverlayTexture.DEFAULT_UV).light(Liquid.BRIGHT).normal(e, 0, 1, 0);
         }
-        matrices.pop();
-        return true;
     }
 }

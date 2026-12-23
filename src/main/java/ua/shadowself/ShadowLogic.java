@@ -228,14 +228,23 @@ public class ShadowLogic {
     }
 
     private static boolean fitsHuman(ServerPlayerEntity p, Vec3d at) {
-        return p.getWorld().isSpaceEmpty(null, new Box(at.x - 0.3, at.y + 0.01, at.z - 0.3, at.x + 0.3, at.y + 0.6, at.z + 0.3));
+        // На стелі й стіні одразу шукаємо місце на повен зріст, на підлозі досить проповзти
+        int side = ShadowData.get(p).surface;
+        return roomy(p, at, side > 1 ? 1.8 : 0.6);
     }
 
-    /** Найближче місце до пів блока вбік, де можна знову стати людиною. */
+    private static boolean roomy(ServerPlayerEntity p, Vec3d at, double height) {
+        return p.getWorld().isSpaceEmpty(null, new Box(at.x - 0.299, at.y + 0.01, at.z - 0.299, at.x + 0.299, at.y + height, at.z + 0.299));
+    }
+
+    /** Найближче місце, де можна знову стати людиною: трохи вбік, а зі стелі - вниз. */
     private static Vec3d nearestRoom(ServerPlayerEntity p) {
-        for (double r = 0.1; r <= 0.55; r += 0.15) for (int i = 0; i < 8; i++) {
-            Vec3d at = p.getPos().add(Math.cos(i * Math.PI / 4) * r, 0, Math.sin(i * Math.PI / 4) * r);
-            if (fitsHuman(p, at)) return at;
+        for (double height : new double[]{1.8, 0.6}) {
+            for (double down = 0; down <= 1.7; down += 0.17) for (double r = 0; r <= 0.55; r += 0.18) for (int i = 0; i < 8; i++) {
+                Vec3d at = p.getPos().add(Math.cos(i * Math.PI / 4) * r, -down, Math.sin(i * Math.PI / 4) * r);
+                if (roomy(p, at, height)) return at;
+                if (r == 0) break;
+            }
         }
         return null;
     }
@@ -274,7 +283,7 @@ public class ShadowLogic {
         mod(p, EntityAttributes.GENERIC_SCALE, "form_size", form && !d.has(ShadowData.PUDDLE) ? d.size - 1 : 0, add);
         mod(p, EntityAttributes.PLAYER_SNEAKING_SPEED, "puddle_speed", d.has(ShadowData.PUDDLE) ? 0.9 : 0, add);
         mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "form_speed", form ? 0.25 + d.level * 0.012 : 0, mul);
-        mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "form_step", form ? 0.6 : 0, add);
+        mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "form_step", form && !d.has(ShadowData.PUDDLE) ? 0.6 : 0, add);
 
         mod(p, EntityAttributes.GENERIC_ARMOR, "armor", armor ? tier * 3.5 : 0, add);
         mod(p, EntityAttributes.GENERIC_ARMOR_TOUGHNESS, "toughness", armor ? tier * 2 : 0, add);
@@ -317,19 +326,20 @@ public class ShadowLogic {
     }
 
     private static void sync(ServerPlayerEntity p, ShadowData d) {
-        boolean changed = d.flags != d.sentFlags || d.level != d.sentLevel;
+        boolean changed = d.flags != d.sentFlags || d.level != d.sentLevel || d.surface != d.sentSurface;
         if (!changed && p.age % 4 != 0) return;
         Net.Sync m = packet(p, d);
         ServerPlayNetworking.send(p, m);
         if (changed) {
             d.sentFlags = d.flags;
             d.sentLevel = d.level;
+            d.sentSurface = d.surface;
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, m);
         }
     }
 
     private static Net.Sync packet(ServerPlayerEntity p, ShadowData d) {
-        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges);
+        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0);
     }
 
     // ---- Дії гравця ----

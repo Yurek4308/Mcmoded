@@ -1,20 +1,21 @@
 package ua.shadowself.mixin.client;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.BlockView;
+import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ua.shadowself.Net;
-import ua.shadowself.ShadowData;
+import ua.shadowself.client.ShadowCamera;
 import ua.shadowself.client.ShadowFx;
 
-/** На калюжу дивимось згори, інакше видно лише її край; важкі удари трусять камеру. */
+/** Камера калюжі й тремтіння від важких ударів. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
     @Shadow
@@ -32,15 +33,22 @@ public abstract class CameraMixin {
     @Shadow
     public abstract float getPitch();
 
+    @Shadow
+    public abstract Quaternionf getRotation();
+
     @Inject(method = "update", at = @At("TAIL"))
-    private void shadowself$lookDown(BlockView area, Entity focused, boolean thirdPerson, boolean inverse, float tickDelta, CallbackInfo ci) {
+    private void shadowself$adjust(BlockView area, Entity focused, boolean thirdPerson, boolean inverse, float tickDelta, CallbackInfo ci) {
         float[] shake = ShadowFx.shake(tickDelta);
-        if (shake != null) setRotation(getYaw() + shake[0], getPitch() + shake[1]);
-        if (!thirdPerson || !(focused instanceof PlayerEntity) || (Net.flags(focused) & ShadowData.PUDDLE) == 0) return;
-        Vec3d at = getPos(), up = at.add(0, 1.9, 0);
-        // Під низькою стелею камера лишається внизу
-        if (!focused.getWorld().getBlockState(net.minecraft.util.math.BlockPos.ofFloored(up)).isAir()) return;
-        setPos(up.x, up.y, up.z);
-        setRotation(getYaw(), Math.min(89, getPitch() + 24));
+        float yaw = getYaw() + (shake == null ? 0 : shake[0]), pitch = getPitch() + (shake == null ? 0 : shake[1]);
+        float roll = 0;
+        if (focused == MinecraftClient.getInstance().player) {
+            Vec3d at = getPos(), o = ShadowCamera.offset(at, tickDelta);
+            if (o != null) setPos(at.x + o.x, at.y + o.y, at.z + o.z);
+            // Дзеркальна камера дивиться назустріч, але вгору й вниз - так само
+            pitch = MathHelper.clamp(pitch + ShadowCamera.pitch(tickDelta), -89, 89);
+            roll = ShadowCamera.roll(tickDelta) * (inverse ? -1 : 1);
+        }
+        if (yaw != getYaw() || pitch != getPitch()) setRotation(yaw, pitch);
+        if (Math.abs(roll) > 0.05f) getRotation().rotateZ((float) Math.toRadians(roll));
     }
 }

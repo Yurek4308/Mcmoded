@@ -64,8 +64,20 @@ public class Net {
         }
     }
 
+    /** До якої поверхні притиснута калюжа: 0 - ні до якої, інакше Direction.getId() + 1. */
+    public record Surface(int side) implements CustomPayload {
+        public static final Id<Surface> ID = new Id<>(ShadowSelf.id("surface"));
+        public static final PacketCodec<RegistryByteBuf, Surface> CODEC =
+                CustomPayload.codecOf((v, b) -> b.writeVarInt(v.side), b -> new Surface(b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public record Sync(int entity, int flags, int level, int xp, float energy, int shadows, float size,
-                       int weapon, String absorbed, String absorbedFrom, int charges) implements CustomPayload {
+                       int weapon, String absorbed, String absorbedFrom, int charges, int surface) implements CustomPayload {
         public static final Id<Sync> ID = new Id<>(ShadowSelf.id("sync"));
         public static final PacketCodec<RegistryByteBuf, Sync> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeVarInt(v.entity);
@@ -79,8 +91,9 @@ public class Net {
             b.writeString(v.absorbed);
             b.writeString(v.absorbedFrom);
             b.writeVarInt(v.charges);
+            b.writeVarInt(v.surface);
         }, b -> new Sync(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readFloat(),
-                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt()));
+                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt(), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -159,12 +172,14 @@ public class Net {
     public static void initServer() {
         PayloadTypeRegistry.playC2S().register(Action.ID, Action.CODEC);
         PayloadTypeRegistry.playC2S().register(Steer.ID, Steer.CODEC);
+        PayloadTypeRegistry.playC2S().register(Surface.ID, Surface.CODEC);
         PayloadTypeRegistry.playS2C().register(Sync.ID, Sync.CODEC);
         PayloadTypeRegistry.playS2C().register(Marks.ID, Marks.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
         PayloadTypeRegistry.playS2C().register(Cooldown.ID, Cooldown.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
+        ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));
         ServerPlayNetworking.registerGlobalReceiver(Steer.ID, (m, ctx) -> {
             ServerPlayerEntity p = ctx.player();
             if (p.getWorld().getEntityById(m.entity()) instanceof ShadowEntity s && p.getUuid().equals(s.ownerId())) {

@@ -65,6 +65,7 @@ public class ShadowData {
     public int weapon = -1;
     public int sentFlags = -1;
     public int sentLevel = -1;
+    public int surface, sentSurface;
     public long blockedAt = -1000;
     public long flapAt = -1000;
     public final long[] readyAt = new long[Skill.values().length];

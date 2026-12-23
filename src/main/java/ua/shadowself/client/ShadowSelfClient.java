@@ -92,6 +92,9 @@ public class ShadowSelfClient implements ClientModInitializer {
             ShadowFx.clear();
             ShadowAnim.clear();
             SkillBar.clear();
+            PuddleCrawl.reset();
+            ShadowPuddle.clear();
+            ShadowCamera.clear();
             controlled = null;
             waitForShadow = 0;
         }));
@@ -121,6 +124,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         MarkRenderer.tick(client.world);
         ShadowFx.tick(client.world);
         ShadowAnim.tick();
+        ShadowPuddle.tick(client.world);
+        ShadowCamera.tick(client);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
         ACTIONS.forEach((key, action) -> {

@@ -9,7 +9,8 @@
     "client.CameraMixin",
     "client.HeldItemRendererMixin",
     "client.LivingEntityRendererMixin",
-    "client.PlayerEntityRendererMixin"
+    "client.PlayerEntityRendererMixin",
+    "client.PlayerTravelMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }
