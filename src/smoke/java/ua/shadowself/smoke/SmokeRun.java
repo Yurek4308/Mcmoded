@@ -179,7 +179,7 @@ public class SmokeRun implements ClientModInitializer {
             act(p, Net.WINGS);
             act(p, Net.SHIELD);
             act(p, Net.WEAPON + ShadowWeapon.SCYTHE.ordinal());
-        }).check(p -> data(p).flags == 0 && p.getMainHandStack().isEmpty());
+        }).check(p -> data(p).flags == 0 && data(p).weapon == -1 && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
         step("energy grows faster in meditation").ticks(20).server(p -> {
             home(p);
             data(p).energy = 0;
