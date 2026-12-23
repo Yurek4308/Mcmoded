@@ -40,7 +40,8 @@ public final class Skis {
 		return Snow.isSnow(under) || under.is(Blocks.SNOW_BLOCK) || under.is(Blocks.POWDER_SNOW) || under.is(WinterThings.SNOW_BRICKS);
 	}
 
-	static void tick(ServerPlayer player) {
+	/** Every tick for every player; public for the tests. */
+	public static void tick(ServerPlayer player) {
 		boolean skis = wears(player) && !player.isSpectator() && !player.isPassenger();
 		boolean snow = skis && player.onGround() && isOnSnow(player);
 		double downhill = snow && player.getDeltaMovement().y < -0.02 ? DOWNHILL : 0.0;

@@ -31,9 +31,9 @@ final class SkiModel {
 		PartDefinition ski = root.addOrReplaceChild("ski", CubeListBuilder.create()
 				.texOffs(0, 0).addBox(-1.5F, 11.7F, -11.0F, 3.0F, 0.6F, 19.0F)
 				.texOffs(0, 20).addBox(-2.1F, 10.6F, -2.6F, 4.2F, 1.2F, 5.0F), PartPose.ZERO);
-		// The tip, bent upwards.
+		// The tip, bent upwards: in the space of a model y grows downwards, so it turns by a negative angle.
 		ski.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(20, 20).addBox(-1.5F, -0.6F, -3.0F, 3.0F, 0.6F, 3.0F),
-				PartPose.offsetAndRotation(0.0F, 12.3F, -11.0F, 0.55F, 0.0F, 0.0F));
+				PartPose.offsetAndRotation(0.0F, 12.3F, -11.0F, -0.55F, 0.0F, 0.0F));
 		return LayerDefinition.create(mesh, 64, 32);
 	}
 

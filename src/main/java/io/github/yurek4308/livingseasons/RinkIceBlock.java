@@ -24,11 +24,26 @@ public class RinkIceBlock extends IceBlock {
 		return CODEC;
 	}
 
-	/** Whether this water is still and shallow enough to freeze into a rink: a source with firm ground right under it. */
+	/**
+	 * Whether this water is shallow enough to freeze into a rink: a source with firm ground right under it, and no deep water close by,
+	 * so that a pond flooded on purpose becomes a rink but the shallow edge of a lake or a river freezes like the rest of it.
+	 */
 	public static boolean wouldBeRink(ServerLevel level, BlockPos water) {
-		BlockState under = level.getBlockState(water.below());
-		return SeasonConfig.get().rinks && under.getFluidState().isEmpty() && under.isFaceSturdy(level, water.below(), net.minecraft.core.Direction.UP)
-				&& !under.is(Blocks.ICE) && !under.is(SeasonBlocks.RIVER_ICE);
+		if (!SeasonConfig.get().rinks) {
+			return false;
+		}
+		BlockPos ground = water.below();
+		BlockState under = level.getBlockState(ground);
+		if (!under.getFluidState().isEmpty() || !under.isFaceSturdy(level, ground, net.minecraft.core.Direction.UP)
+				|| under.is(Blocks.ICE) || under.is(SeasonBlocks.RIVER_ICE)) {
+			return false;
+		}
+		for (BlockPos near : BlockPos.betweenClosed(ground.offset(-2, 0, -2), ground.offset(2, 0, 2))) {
+			if (!level.getFluidState(near).isEmpty()) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Override

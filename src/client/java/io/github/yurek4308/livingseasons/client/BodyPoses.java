@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import io.github.yurek4308.livingseasons.HammockBlock;
 import io.github.yurek4308.livingseasons.HammockBlockEntity;
 import io.github.yurek4308.livingseasons.HammockShape;
+import io.github.yurek4308.livingseasons.Skis;
 import io.github.yurek4308.livingseasons.Naps;
 import io.github.yurek4308.livingseasons.SwimRingEntity;
 import net.minecraft.client.model.PlayerModel;
@@ -84,6 +85,8 @@ public final class BodyPoses {
 			lounge(model, player);
 		} else if (isCurledUp(player)) {
 			curl(model);
+		} else if (Skis.wears(player) && player.onGround() && !player.isPassenger() && !player.isInWater()) {
+			glide(model);
 		} else {
 			return;
 		}
@@ -93,6 +96,14 @@ public final class BodyPoses {
 		model.rightSleeve.copyFrom(model.rightArm);
 		model.leftPants.copyFrom(model.leftLeg);
 		model.rightPants.copyFrom(model.rightLeg);
+	}
+
+	/** On skis the feet slide along instead of stepping, so that the skis stay on the snow. */
+	private static void glide(PlayerModel<?> model) {
+		model.rightLeg.xRot *= 0.25F;
+		model.leftLeg.xRot *= 0.25F;
+		model.rightLeg.zRot = 0.0F;
+		model.leftLeg.zRot = 0.0F;
 	}
 
 	/** One hand below the head, the other one on the belly, and the ankles crossed. */

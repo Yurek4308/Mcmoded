@@ -74,7 +74,7 @@ public final class VillageChores {
 	}
 
 	/** Snow on the path at the villager's feet goes onto the side. */
-	private static boolean sweep(ServerLevel level, Villager villager, RandomSource random) {
+	public static boolean sweep(ServerLevel level, Villager villager, RandomSource random) {
 		BlockPos feet = villager.blockPosition().offset(random.nextInt(3) - 1, 0, random.nextInt(3) - 1);
 		for (BlockPos pos : new BlockPos[] {feet, feet.above()}) {
 			BlockState state = level.getBlockState(pos);
@@ -108,7 +108,7 @@ public final class VillageChores {
 	}
 
 	/** In autumn a villager stacks a little woodpile against the wall of a house nearby, if there is none close. */
-	private static void stack(ServerLevel level, Villager villager, RandomSource random) {
+	public static void stack(ServerLevel level, Villager villager, RandomSource random) {
 		BlockPos at = villager.blockPosition();
 		// Only in a village, and one woodpile in a villager's life, so that nobody farms logs off a villager kept by a wall.
 		if (villager.getTags().contains(STACKED) || !level.isVillage(at)) {

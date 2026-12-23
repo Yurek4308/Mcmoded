@@ -81,7 +81,7 @@ public final class Gales {
 	}
 
 	/** A branch comes off a crown above this column and lands at its foot. */
-	private static void breakBranch(ServerLevel level, BlockPos column, RandomSource random) {
+	public static void breakBranch(ServerLevel level, BlockPos column, RandomSource random) {
 		int crown = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) - 1;
 		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
 		BlockPos top = new BlockPos(column.getX(), crown, column.getZ());
@@ -104,6 +104,25 @@ public final class Gales {
 		int branches = 0;
 		for (BlockPos pos : BlockPos.betweenClosed(land.offset(-5, -2, -5), land.offset(5, 2, 5))) {
 			if (level.getBlockState(pos).is(ColdThings.FALLEN_BRANCH) && ++branches >= 3) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether something that people built stands near the tree or where it would fall: then the gale leaves it standing. */
+	private static boolean nearBuilding(ServerLevel level, BlockPos base, Direction way, int high) {
+		BlockPos end = base.relative(way, high + 1);
+		BlockPos from = new BlockPos(Math.min(base.getX(), end.getX()) - 3, base.getY() - 1, Math.min(base.getZ(), end.getZ()) - 3);
+		BlockPos to = new BlockPos(Math.max(base.getX(), end.getX()) + 3, base.getY() + 4, Math.max(base.getZ(), end.getZ()) + 3);
+		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+			BlockState state = level.getBlockState(pos);
+			if (state.hasBlockEntity() || state.is(BlockTags.PLANKS) || state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS) || state.is(BlockTags.DOORS)
+					|| state.is(BlockTags.STAIRS) || state.is(BlockTags.SLABS) || state.is(BlockTags.BEDS) || state.is(BlockTags.RAILS)
+					|| state.is(BlockTags.FENCE_GATES) || state.is(BlockTags.WOOL) || state.is(net.minecraft.world.level.block.Blocks.GLASS)
+					|| state.is(net.minecraft.world.level.block.Blocks.GLASS_PANE) || state.is(net.minecraft.world.level.block.Blocks.COBBLESTONE)
+					|| state.is(net.minecraft.world.level.block.Blocks.STONE_BRICKS) || state.is(net.minecraft.world.level.block.Blocks.BRICKS)
+					|| state.is(net.minecraft.world.level.block.Blocks.FARMLAND) || state.is(net.minecraft.world.level.block.Blocks.DIRT_PATH)) {
 				return true;
 			}
 		}
@@ -153,6 +172,9 @@ public final class Gales {
 			if (!there.canBeReplaced() || !there.getFluidState().isEmpty() || level.getBlockState(lying.below()).canBeReplaced()) {
 				return false;
 			}
+		}
+		if (nearBuilding(level, base, way, high)) {
+			return false;
 		}
 		// Down it comes: the trunk and the crown away from where they stood, the stump left. Only the wood joined to this trunk goes, its
 		// side branches too, so that a tree beside it of the same kind keeps its own.

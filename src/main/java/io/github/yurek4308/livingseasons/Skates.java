@@ -74,7 +74,8 @@ public final class Skates {
 		return usual >= 0.95F && wears(entity) ? Math.max(usual, 0.99F) : usual;
 	}
 
-	static void tick(ServerPlayer player) {
+	/** Every tick for every player; public for the tests. */
+	public static void tick(ServerPlayer player) {
 		boolean skates = wears(player) && !player.isSpectator();
 		boolean ice = skates && isOnIce(player);
 		speed(player, GLIDING, ice ? isOnRink(player) ? RINK : FASTER : 0.0);

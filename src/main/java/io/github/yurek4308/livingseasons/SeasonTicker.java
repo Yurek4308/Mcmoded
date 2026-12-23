@@ -178,6 +178,10 @@ public final class SeasonTicker {
 			IceFloeEntity.thawed(level, pos.below());
 			return 1;
 		}
+		if (below.is(ColdThings.RINK_ICE)) {
+			level.setBlockAndUpdate(pos.below(), Blocks.WATER.defaultBlockState());
+			return 1;
+		}
 		if (below.is(SeasonBlocks.SCORCHED_EARTH)) {
 			return regrow(level, pos, state, random);
 		}

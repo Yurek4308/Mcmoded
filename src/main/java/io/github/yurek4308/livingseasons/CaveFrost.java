@@ -63,7 +63,8 @@ public final class CaveFrost {
 		}
 	}
 
-	private static void freeze(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
+	/** What the frost does to one place near the mouth of a cave; public for the tests. */
+	public static void freeze(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
 		if (state.is(SeasonBlocks.ICICLE)) {
 			if (!state.getValue(IcicleBlock.PLACED) && random.nextInt(3) == 0) {
 				Icicles.grow(level, pos, state);
@@ -78,17 +79,33 @@ public final class CaveFrost {
 				return;
 			}
 			BlockPos floor = pos.below();
-			if (isRock(level.getBlockState(floor)) && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) && random.nextInt(4) == 0
+			if (underRock(level, pos) && isRock(level.getBlockState(floor)) && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) && random.nextInt(4) == 0
 					&& WinterThings.GLAZE.defaultBlockState().canSurvive(level, pos)) {
 				// Water that dripped from the roof froze where it fell.
 				level.setBlockAndUpdate(pos, WinterThings.GLAZE.defaultBlockState());
 			}
 			return;
 		}
-		if (state.is(Blocks.WATER) && state.getFluidState().isSource() && level.getBlockState(pos.above()).isAir() && isRock(level.getBlockState(pos.below()))) {
+		if (state.is(Blocks.WATER) && state.getFluidState().isSource() && level.getBlockState(pos.above()).isAir() && isRock(level.getBlockState(pos.below()))
+				&& underRock(level, pos)) {
 			// River ice, the mod's own, so that the thaw melts only what the frost made and leaves the ice of players alone.
 			level.setBlockAndUpdate(pos, SeasonBlocks.RIVER_ICE.defaultBlockState());
 		}
+	}
+
+	/**
+	 * Whether the first thing overhead is rock, as in a cave. Under the crown of a tree or the roof of a house the sky is half hidden
+	 * too, but nothing should freeze there.
+	 */
+	private static boolean underRock(Level level, BlockPos pos) {
+		BlockPos.MutableBlockPos up = pos.mutable();
+		for (int i = 0; i < 12; i++) {
+			BlockState over = level.getBlockState(up.move(Direction.UP));
+			if (!over.isAir()) {
+				return isRock(over);
+			}
+		}
+		return false;
 	}
 
 	/** The stone and earth of a cave, not the floor or roof of a house. */
@@ -97,7 +114,8 @@ public final class CaveFrost {
 				|| state.is(Blocks.DRIPSTONE_BLOCK) || state.is(BlockTags.SAND);
 	}
 
-	private static void thaw(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
+	/** What the thaw does to one place near the mouth of a cave; public for the tests. */
+	public static void thaw(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
 		if (state.is(SeasonBlocks.ICICLE) && !state.getValue(IcicleBlock.PLACED)) {
 			Icicles.melt(level, pos, state, random);
 		} else if (state.is(WinterThings.GLAZE)) {

@@ -189,6 +189,7 @@ public final class SeasonTests implements FabricGameTest {
 		GuideTests.avalancheSurvivorsAreNoticed(helper, level);
 		GuideTests.bookIsGivenOnce(helper, level);
 		GuideTests.bookNamesWhatExists(helper, level);
+		WinterLifeTests.all(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
 				level.getServer().createCommandSourceStack().withSuppressedOutput(), "season weather clear");
 		helper.succeed();

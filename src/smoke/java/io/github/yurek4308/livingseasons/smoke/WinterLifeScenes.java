@@ -167,12 +167,21 @@ final class WinterLifeScenes {
 					clearView(stage);
 					villagers(stage);
 				}),
-				new Extra("60-skis", 60).at(0, 1, -28, 200.0F, 40.0F).fromBehind().start(stage -> {
+				new Extra("60-skis", 60).at(0, 1, -28, 160.0F, -18.0F).posing().start(stage -> {
 					calm(stage, 3.4F, 6000);
 					clearView(stage);
 					stage.player().setGameMode(GameType.SURVIVAL);
 					Wardrobe.wear(stage.player(), Clothes.BOOTS, new ItemStack(ColdThings.SKIS));
-				}),
+				}).everyTick((client, step) -> {
+					// The body turned away from the camera, so that the skis show from the side and not end on.
+					if (client.player != null) {
+						float body = client.player.getYRot() + 50.0F;
+						client.player.yBodyRot = body;
+						client.player.yBodyRotO = body;
+					}
+				}).check(client -> io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE skis: speed {} on snow, worn {}",
+						client.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED),
+						io.github.yurek4308.livingseasons.Skis.wears(client.player))),
 				new Extra("60-dog-team", 80).at(1, 3, -24, 180.0F, 22.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 6000);
 					clearView(stage);

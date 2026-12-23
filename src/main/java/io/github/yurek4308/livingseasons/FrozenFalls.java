@@ -51,7 +51,7 @@ public final class FrozenFalls {
 				continue;
 			}
 			FluidState fluid = level.getFluidState(pos);
-			if (fluid.is(Fluids.FLOWING_WATER) && fluid.getValue(FlowingFluid.FALLING) && Climate.outdoorTemperature(level, pos) <= HARD_FROST) {
+			if (isFalling(fluid) && Climate.outdoorTemperature(level, pos) <= HARD_FROST && isNatural(level, pos)) {
 				freeze(level, pos);
 				return;
 			}
@@ -95,6 +95,33 @@ public final class FrozenFalls {
 		}
 		level.playSound(null, start, SeasonSounds.ICE_CRACK, SoundSource.BLOCKS, 1.2F, 0.6F);
 		return found.size();
+	}
+
+	/**
+	 * Whether this is a waterfall of the land and not water that somebody made run: it falls under the open sky, and down a face of
+	 * stone or earth. A stream in a farm, between glass or planks, or under a roof, is left running.
+	 */
+	private static boolean isNatural(ServerLevel level, BlockPos falling) {
+		BlockPos.MutableBlockPos top = falling.mutable();
+		for (int i = 0; i < 64 && level.getFluidState(top).is(net.minecraft.tags.FluidTags.WATER); i++) {
+			top.move(Direction.UP);
+		}
+		if (!level.getBlockState(top).isAir() || !level.canSeeSky(top)) {
+			return false;
+		}
+		BlockPos.MutableBlockPos pos = falling.mutable();
+		for (int i = 0; i < 16 && isFalling(level.getFluidState(pos)); i++) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				BlockState beside = level.getBlockState(pos.relative(side));
+				if (beside.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || beside.is(net.minecraft.tags.BlockTags.DIRT)
+						|| beside.is(net.minecraft.world.level.block.Blocks.GRAVEL) || beside.is(net.minecraft.tags.BlockTags.SAND)
+						|| beside.is(net.minecraft.world.level.block.Blocks.CALCITE) || beside.is(net.minecraft.tags.BlockTags.TERRACOTTA)) {
+					return true;
+				}
+			}
+			pos.move(Direction.DOWN);
+		}
+		return false;
 	}
 
 	private static boolean isFalling(FluidState fluid) {
