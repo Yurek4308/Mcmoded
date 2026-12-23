@@ -6,7 +6,6 @@ import io.github.yurek4308.livingseasons.MoreParticles;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonSounds;
 import io.github.yurek4308.livingseasons.Season;
-import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.Weather;
 import io.github.yurek4308.livingseasons.WinterThings;
 import io.github.yurek4308.livingseasons.Gear;
@@ -230,11 +229,12 @@ final class Outdoors {
 			return;
 		}
 		float air = Climate.outdoorTemperature(level, eye);
-		int puffs = air < 5.0F ? 3 : air < 15.0F ? 1 : random.nextInt(3) == 0 ? 1 : 0;
+		// Thick in a frost, thin in a mild day, and only a wisp now and then in summer.
+		int puffs = air < 0.0F ? 2 : air < 8.0F ? 1 : random.nextInt(air < 15.0F ? 2 : 5) == 0 ? 1 : 0;
 		for (int i = 0; i < puffs; i++) {
 			BlockPos spring = SPRINGS.get(random.nextInt(SPRINGS.size()));
-			level.addParticle(SeasonBlocks.BREATH_PARTICLE, spring.getX() + random.nextDouble(), spring.getY() + 0.95, spring.getZ() + random.nextDouble(),
-					(random.nextDouble() - 0.5) * 0.01, 0.03 + random.nextDouble() * 0.02, (random.nextDouble() - 0.5) * 0.01);
+			level.addParticle(MoreParticles.STEAM, spring.getX() + random.nextDouble(), spring.getY() + 0.9, spring.getZ() + random.nextDouble(),
+					(random.nextDouble() - 0.5) * 0.01, 0.02 + random.nextDouble() * 0.02, (random.nextDouble() - 0.5) * 0.01);
 		}
 	}
 }

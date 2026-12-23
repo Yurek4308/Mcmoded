@@ -46,7 +46,8 @@ final class LensFog {
 		float now = Climate.temperature(level, eye);
 		// After half a minute in the warmth the cold is forgotten.
 		coldest = Math.min(Mth.lerp(0.04F, coldest, now), now);
-		if (SeasonConfig.get().breath && now >= 10.0F && coldest <= -4.0F && now - coldest >= 15.0F) {
+		// Only on coming in under a roof: the weather or the season turning warm outside does not fog the eyes.
+		if (SeasonConfig.get().breath && now >= 10.0F && coldest <= -4.0F && now - coldest >= 15.0F && !Climate.isOutside(level, eye)) {
 			fog = Math.max(fog, Mth.clamp((now - coldest - 12.0F) / 14.0F, 0.5F, 1.0F));
 			coldest = now;
 		}

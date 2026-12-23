@@ -4,6 +4,7 @@ import io.github.yurek4308.livingseasons.BareTrees;
 import io.github.yurek4308.livingseasons.BodyPayload;
 import io.github.yurek4308.livingseasons.CanvasPayload;
 import io.github.yurek4308.livingseasons.ClothesItem;
+import io.github.yurek4308.livingseasons.MoreParticles;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonConfig;
@@ -83,6 +84,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 				case PETAL -> SeasonBlocks.PETAL_PARTICLE;
 				case BREATH -> SeasonBlocks.BREATH_PARTICLE;
 				case SAND -> SeasonBlocks.SAND_PARTICLE;
+				case STEAM -> MoreParticles.STEAM;
 			}, sprites -> new FloatingParticle.Provider(sprites, kind));
 		}
 		ParticleFactoryRegistry.getInstance().register(SeasonBlocks.FIREFLY_PARTICLE, sprites -> new FireflyParticle.Provider(sprites, false));

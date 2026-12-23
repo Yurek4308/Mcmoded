@@ -19,7 +19,14 @@ final class FloatingParticle extends TextureSheetParticle {
 		GOSSAMER(0.12F, 0.08F, 420, -0.002F, 0.4F, 0.45F),
 		PETAL(0.06F, 0.04F, 200, -0.028F, 0.8F, 1.0F),
 		BREATH(0.055F, 0.03F, 34, 0.004F, 0.15F, 0.44F),
-		SAND(0.04F, 0.05F, 40, -0.02F, 1.0F, 0.9F);
+		SAND(0.04F, 0.05F, 40, -0.02F, 1.0F, 0.9F),
+		/** Steam over a hot spring: bigger and slower than breath, and it climbs. */
+		STEAM(0.3F, 0.22F, 80, 0.02F, 0.35F, 0.3F);
+
+		/** Whether it is a puff of warm air, which swells and thins out as it goes. */
+		boolean puff() {
+			return this == BREATH || this == STEAM;
+		}
 
 		final float size;
 		final float variety;
@@ -56,18 +63,21 @@ final class FloatingParticle extends TextureSheetParticle {
 		lifetime = Math.round(kind.life * (0.7F + 0.6F * random.nextFloat()));
 		sway = random.nextFloat() * Mth.TWO_PI;
 		spin = kind == Kind.PETAL ? (random.nextFloat() - 0.5F) * 0.15F : kind == Kind.GOSSAMER ? (random.nextFloat() - 0.5F) * 0.01F
-				: kind == Kind.BREATH ? (random.nextFloat() - 0.5F) * 0.04F : 0.0F;
+				: kind.puff() ? (random.nextFloat() - 0.5F) * 0.04F : 0.0F;
 		roll = random.nextFloat() * Mth.TWO_PI;
 		oRoll = roll;
-		hasPhysics = kind != Kind.BREATH;
+		hasPhysics = !kind.puff();
 		alpha = 0.0F;
 		if (kind == Kind.BREATH) {
 			// A little grey and blue, as damp air is, so that it shows against snow and not only against the sky.
 			float tone = 0.84F + random.nextFloat() * 0.06F;
 			setColor(tone, tone + 0.015F, Math.min(1.0F, tone + 0.05F));
+		} else if (kind == Kind.STEAM) {
+			float tone = 0.92F + random.nextFloat() * 0.06F;
+			setColor(tone, tone + 0.01F, Math.min(1.0F, tone + 0.03F));
 		}
 		setSize(0.06F, 0.06F);
-		if (kind == Kind.BREATH) {
+		if (kind.puff()) {
 			setSpriteFromAge(sprites);
 		} else {
 			pickSprite(sprites);
@@ -89,11 +99,12 @@ final class FloatingParticle extends TextureSheetParticle {
 			return;
 		}
 		float lived = age / (float) lifetime;
-		if (kind == Kind.BREATH) {
+		if (kind.puff()) {
 			setSpriteFromAge(sprites);
-			// A puff swells and thins out, with a soft start so that it does not pop up.
-			quadSize = fullSize * (1.0F + 4.2F * lived);
-			alpha = kind.alpha * Math.min(1.0F, age / 3.0F) * (1.0F - lived) * (1.0F - lived * 0.3F);
+			// A puff swells and thins out, with a soft start so that it does not pop up. Steam swells less but starts bigger and fades in slower.
+			boolean steam = kind == Kind.STEAM;
+			quadSize = fullSize * (1.0F + (steam ? 2.6F : 4.2F) * lived);
+			alpha = kind.alpha * Math.min(1.0F, age / (steam ? 10.0F : 3.0F)) * (1.0F - lived) * (1.0F - lived * 0.3F);
 			// Slows down in the still air, then drifts off with the wind and rises a little, turning slowly.
 			Direction wind = SeasonClock.wind();
 			double blow = kind.wind * (0.008 + SeasonClock.windStrength() * 0.2) * lived;

@@ -280,6 +280,8 @@ def particles(k, r):
     k.w(k.A + 'particles/whirl_leaf.json', {"textures": [f"livingseasons:autumn_leaf_{i}" for i in range(3)]})
     k.w(k.A + 'particles/leaping_fish.json', {"textures": [f"livingseasons:leaping_fish_{i}" for i in range(2)]})
     k.w(k.A + 'particles/shimmer.json', {"textures": [f"livingseasons:shimmer_{i}" for i in range(4)]})
+    # Steam over a hot spring grows from the same soft puffs as breath.
+    k.w(k.A + 'particles/steam.json', {"textures": [f"livingseasons:breath_{i}" for i in range(6)]})
 
 
 def misc(k, r):
@@ -310,16 +312,28 @@ def misc(k, r):
             edge = min(1.0, math.hypot(dx, dy * 1.1))
             a = 120 + 110 * edge ** 1.5 + 30 * (n[y // 4][x // 4] - 0.5)
             px[x, y] = (238, 242, 246, max(0, min(255, int(a))))
-    for _ in range(55):
-        cx, cy, rad = r.uniform(0, size), r.uniform(0, size), r.uniform(2.0, 6.0)
+    # Many small drops of condensation, more of them towards the edges: each a little clearer than the mist,
+    # with a bright point where the light falls on it and a faint shadow on the other side.
+    for _ in range(520):
+        cx, cy = r.uniform(0, size), r.uniform(0, size)
+        edge = min(1.0, math.hypot((cx - size / 2) / (size / 2), (cy - size / 2) / (size / 2)))
+        if r.random() > 0.35 + 0.65 * edge:
+            continue
+        rad = r.uniform(0.7, 1.4) + 1.2 * r.random() ** 3
         for y in range(int(cy - rad - 1), int(cy + rad + 2)):
             for x in range(int(cx - rad - 1), int(cx + rad + 2)):
                 if 0 <= x < size and 0 <= y < size:
-                    d = math.hypot(x - cx, y - cy) / rad
+                    ddx, ddy = (x + 0.5 - cx) / rad, (y + 0.5 - cy) / rad
+                    d = math.hypot(ddx, ddy)
                     if d < 1.0:
                         c = px[x, y]
-                        # A drop is clear in the middle and bright at its rim.
-                        px[x, y] = (255, 255, 255, int(c[3] * (0.55 + 0.45 * d) + 60 * d ** 6))
+                        lit = -(ddx + ddy) * 0.7
+                        if lit > 0.45 and d > 0.35:
+                            px[x, y] = (255, 255, 255, min(255, c[3] + 50))
+                        elif lit < -0.4 and d > 0.5:
+                            px[x, y] = (200, 206, 214, int(c[3] * 0.9))
+                        else:
+                            px[x, y] = (246, 248, 252, int(c[3] * 0.78))
     im.save(k.TX + 'misc/lens_fog.png')
 
 
