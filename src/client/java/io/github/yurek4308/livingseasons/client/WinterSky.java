@@ -67,7 +67,8 @@ final class WinterSky {
 
 	/** Called while the world is drawn, with the camera in the origin. */
 	static void render(MultiBufferSource.BufferSource buffers, ClientLevel level, float partialTick, float distance, float clear) {
-		float shown = Mth.lerp(partialTick, previous, strength) * clear;
+		// Shader packs brighten whatever is drawn in the sky a great deal, so there the ring is drawn fainter to look the same.
+		float shown = Mth.lerp(partialTick, previous, strength) * clear * (ShaderSupport.isActive() ? 0.4F : 1.0F);
 		if (shown <= 0.01F) {
 			return;
 		}

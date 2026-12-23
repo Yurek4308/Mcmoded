@@ -41,7 +41,7 @@ final class OutdoorScenes {
 					igloo(stage, stage.at(0, 1, -32));
 				}),
 				new Extra("59-hot-spring", 120).at(0, 3, -24, 180.0F, 28.0F).withShaders().start(stage -> {
-					calm(stage, 3.4F, 23600);
+					calm(stage, 3.4F, 1500);
 					spring(stage, stage.at(0, 0, -30));
 				}),
 				new Extra("59-floes", 80).at(0, 4, -24, 0.0F, 30.0F).withShaders().start(stage -> {
