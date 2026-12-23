@@ -110,7 +110,7 @@ public class SledEntity extends Entity {
 	public Vec3 placeOf(int place, int count) {
 		Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
 		Vec3 side = new Vec3(-forward.z, 0.0, forward.x);
-		double across = count == 1 || count == 3 && place == 2 ? 0.0 : place % 2 == 0 ? -0.5 : 0.5;
+		double across = count == 1 || count == 3 && place == 2 ? 0.0 : place % 2 == 0 ? -0.6 : 0.6;
 		double ahead = 1.9 + place / 2 * 1.35;
 		return position().add(forward.scale(ahead)).add(side.scale(across));
 	}
