@@ -21,7 +21,7 @@ final class FloatingParticle extends TextureSheetParticle {
 		BREATH(0.055F, 0.03F, 34, 0.004F, 0.15F, 0.44F),
 		SAND(0.04F, 0.05F, 40, -0.02F, 1.0F, 0.9F),
 		/** Steam over a hot spring: bigger and slower than breath, and it climbs. */
-		STEAM(0.3F, 0.22F, 80, 0.02F, 0.35F, 0.3F);
+		STEAM(0.55F, 0.35F, 90, 0.02F, 0.35F, 0.5F);
 
 		/** Whether it is a puff of warm air, which swells and thins out as it goes. */
 		boolean puff() {

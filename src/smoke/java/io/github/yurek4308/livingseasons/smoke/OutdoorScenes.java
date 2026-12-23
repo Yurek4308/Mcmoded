@@ -3,6 +3,7 @@ package io.github.yurek4308.livingseasons.smoke;
 import io.github.yurek4308.livingseasons.Gear;
 import io.github.yurek4308.livingseasons.MeltwaterBlock;
 import io.github.yurek4308.livingseasons.Orchard;
+import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.WinterThings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,17 +46,37 @@ final class OutdoorScenes {
 				}),
 				new Extra("59-floes", 80).at(0, 4, -24, 0.0F, 30.0F).withShaders().start(stage -> {
 					calm(stage, 0.05F, 5000);
-					for (int i = 0; i < 5; i++) {
-						BlockPos water = stage.at(-8 + i * 4, 0, -14 - i % 2 * 2);
+					// The river ice in front breaks up: open water, and floes drifting on it.
+					for (int x = -16; x <= 16; x++) {
+						for (int z = -21; z <= -7; z++) {
+							for (int y = 2; y >= -4; y--) {
+								BlockPos pos = stage.at(x, y, z);
+								BlockState state = stage.level().getBlockState(pos);
+								if (state.is(Blocks.SNOW) && stage.level().getBlockState(pos.below()).is(SeasonBlocks.RIVER_ICE)) {
+									set(stage, pos, Blocks.AIR.defaultBlockState());
+								} else if (state.is(SeasonBlocks.RIVER_ICE) || state.is(Blocks.ICE)) {
+									set(stage, pos, Blocks.WATER.defaultBlockState());
+								}
+							}
+						}
+					}
+					int[][] floes = {{-7, -12}, {-2, -15}, {3, -11}, {7, -14}, {-11, -16}, {11, -10}};
+					for (int[] at : floes) {
+						BlockPos water = stage.at(at[0], 2, at[1]);
+						while (water.getY() > stage.at(0, -6, 0).getY() && stage.level().getFluidState(water).isEmpty()) {
+							water = water.below();
+						}
 						stage.command("summon livingseasons:ice_floe %d %d %d {Tags:[\"outdoor\"]}".formatted(water.getX(), water.getY() + 1, water.getZ()));
 					}
 				}),
 				new Extra("59-orchard-blossom", 60).at(0, 3, -24, 180.0F, 12.0F).withShaders().start(stage -> {
 					calm(stage, 0.86F, 6000);
+					thaw(stage);
 					appleTree(stage, false);
 				}),
 				new Extra("59-orchard-apples", 60).at(0, 3, -24, 180.0F, 12.0F).withShaders().start(stage -> {
 					calm(stage, 2.1F, 6000);
+					thaw(stage);
 					appleTree(stage, true);
 				}),
 				new Extra("59-halo", 300).at(0, 2, -25, -90.0F, -20.0F).withShaders().start(stage -> calm(stage, 3.45F, 1200)),
@@ -76,9 +97,9 @@ final class OutdoorScenes {
 						stage.command("summon minecraft:fox %d %d %d {Tags:[\"snowy\",\"outdoor\"],NoAI:1b,Type:\"red\",Rotation:[150f,0f]}".formatted(fox.getX(), fox.getY(), fox.getZ()));
 					}
 				}),
-				new Extra("59-gear", 60).at(0, 3, -24, 180.0F, 22.0F).withShaders().start(stage -> {
+				new Extra("59-gear", 60).at(0, 2, -25, 180.0F, 14.0F).withShaders().start(stage -> {
 					calm(stage, 3.3F, 6000);
-					// A wall of spruce with the new things hanging on it in frames, two rows of four.
+					// A wall of spruce with the new things hanging on it in frames, two rows of four, and the weather vane on top of it.
 					for (int x = -4; x <= 4; x++) {
 						for (int y = 1; y <= 3; y++) {
 							set(stage, stage.at(x, y, -31), Blocks.SPRUCE_PLANKS.defaultBlockState());
@@ -86,17 +107,17 @@ final class OutdoorScenes {
 					}
 					String[] things = {"skates", "thermos", "ice_cream", "iced_compote", "perch", "cooked_perch", "burbot", "cooked_burbot"};
 					for (int i = 0; i < things.length; i++) {
-						BlockPos frame = stage.at(-3 + i % 4 * 2, 2 - i / 4, -30);
+						BlockPos frame = stage.at(-3 + i % 4 * 2, 3 - i / 4, -30);
 						set(stage, frame, Blocks.AIR.defaultBlockState());
 						stage.command("summon minecraft:item_frame %d %d %d {Facing:3b,Fixed:1b,Tags:[\"outdoor\"],Item:{id:\"livingseasons:%s\",count:1}}"
 								.formatted(frame.getX(), frame.getY(), frame.getZ(), things[i]));
 					}
-					BlockPos foot = stage.at(-6, 1, -27);
+					set(stage, stage.at(0, 4, -31), Blocks.SPRUCE_FENCE.defaultBlockState());
+					set(stage, stage.at(0, 5, -31), Gear.WEATHER_VANE.defaultBlockState());
+					BlockPos foot = stage.at(-2, 1, -28);
 					BlockState bag = Gear.SLEEPING_BAG.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
 					set(stage, foot, bag.setValue(BedBlock.PART, BedPart.FOOT));
 					set(stage, foot.north(), bag.setValue(BedBlock.PART, BedPart.HEAD));
-					set(stage, stage.at(6, 1, -28), Blocks.OAK_FENCE.defaultBlockState());
-					set(stage, stage.at(6, 2, -28), Gear.WEATHER_VANE.defaultBlockState());
 				}),
 				new Extra("59-meltwater", 60).at(0, 5, -22, 180.0F, 34.0F).withShaders().start(stage -> {
 					calm(stage, 0.1F, 6000);
@@ -131,6 +152,7 @@ final class OutdoorScenes {
 		}
 		BEFORE.clear();
 		stage.command("kill @e[tag=outdoor]");
+		stage.command("kill @e[type=item]");
 	}
 
 	private static void calm(Stage stage, float year, int time) {
@@ -138,6 +160,20 @@ final class OutdoorScenes {
 		stage.year(year);
 		stage.command("season weather clear");
 		stage.command("time set " + time);
+	}
+
+	/** Takes away the snow that earlier winter scenes left on the ground in front of the camera. */
+	private static void thaw(Stage stage) {
+		for (int x = -20; x <= 20; x++) {
+			for (int z = -45; z <= -20; z++) {
+				for (int y = 3; y >= -2; y--) {
+					BlockPos pos = stage.at(x, y, z);
+					if (stage.level().getBlockState(pos).is(Blocks.SNOW)) {
+						set(stage, pos, Blocks.AIR.defaultBlockState());
+					}
+				}
+			}
+		}
 	}
 
 	/** A dome of snow bricks with a way in at the front. */
@@ -162,14 +198,14 @@ final class OutdoorScenes {
 
 	/** A pool of warm water in a rim of its stone. */
 	private static void spring(Stage stage, BlockPos middle) {
-		for (int x = -3; x <= 3; x++) {
-			for (int z = -3; z <= 3; z++) {
+		for (int x = -4; x <= 4; x++) {
+			for (int z = -4; z <= 4; z++) {
 				double far = Math.sqrt(x * x + z * z);
 				BlockPos pos = middle.offset(x, 0, z);
-				if (far <= 2.2) {
+				if (far <= 3.2) {
 					set(stage, pos, Blocks.WATER.defaultBlockState());
 					set(stage, pos.below(), WinterThings.HOT_SPRING_STONE.defaultBlockState());
-				} else if (far <= 3.3) {
+				} else if (far <= 4.3) {
 					set(stage, pos, WinterThings.HOT_SPRING_STONE.defaultBlockState());
 				}
 				set(stage, pos.above(), Blocks.AIR.defaultBlockState());

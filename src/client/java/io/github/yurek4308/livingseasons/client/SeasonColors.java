@@ -47,8 +47,8 @@ final class SeasonColors {
 	private static final int WHITE = 0xFFFFFF;
 	private static final int HOAR = 0xE4F0F6;
 	private static final int FRESH = 0x86C24A;
-	private static final int BLOSSOM_WHITE = 0xFFF6F2;
-	private static final int BLOSSOM_PINK = 0xFFD2DE;
+	private static final int BLOSSOM_WHITE = 0xFFF2F4;
+	private static final int BLOSSOM_PINK = 0xFFBCD0;
 
 	/** Grass through the year: position, colour, and how strongly it replaces the biome colour. */
 	private static final float[] GRASS_YEAR = {0.0F, 0.35F, 1.3F, 1.8F, 2.2F, 2.7F, 3.2F, 4.0F};
@@ -180,8 +180,9 @@ final class SeasonColors {
 		}
 		ClientLevel level = Minecraft.getInstance().level;
 		float bloom = level == null ? 0.0F : Orchard.blossom(level.getBiome(pos).value(), shownYear);
-		float flowers = Mth.clamp((Noise.at(pos.getX(), pos.getY(), pos.getZ()) - 0.25F) * 1.6F, 0.0F, 1.0F);
-		return mix(color, Noise.at(pos.getX(), pos.getY() + 7, pos.getZ()) > 0.5F ? BLOSSOM_PINK : BLOSSOM_WHITE, 0.75F * bloom * flowers);
+		// Most of the crown in flower, pink more often than white, so that it reads as blossom and not as frost.
+		float flowers = Mth.clamp((Noise.at(pos.getX(), pos.getY(), pos.getZ()) - 0.12F) * 2.2F, 0.0F, 1.0F);
+		return mix(color, Noise.at(pos.getX(), pos.getY() + 7, pos.getZ()) > 0.35F ? BLOSSOM_PINK : BLOSSOM_WHITE, 0.9F * bloom * flowers);
 	}
 
 	/** Hoarfrost on a crown: whiter at the top and in patches, never as white as on the grass. */

@@ -230,7 +230,7 @@ final class Outdoors {
 		}
 		float air = Climate.outdoorTemperature(level, eye);
 		// Thick in a frost, thin in a mild day, and only a wisp now and then in summer.
-		int puffs = air < 0.0F ? 2 : air < 8.0F ? 1 : random.nextInt(air < 15.0F ? 2 : 5) == 0 ? 1 : 0;
+		int puffs = air < 0.0F ? 3 : air < 8.0F ? 2 : air < 15.0F ? 1 : random.nextInt(4) == 0 ? 1 : 0;
 		for (int i = 0; i < puffs; i++) {
 			BlockPos spring = SPRINGS.get(random.nextInt(SPRINGS.size()));
 			level.addParticle(MoreParticles.STEAM, spring.getX() + random.nextDouble(), spring.getY() + 0.9, spring.getZ() + random.nextDouble(),
