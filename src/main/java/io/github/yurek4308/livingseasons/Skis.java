@@ -18,9 +18,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Skis {
 	private static final ResourceLocation ON_SNOW = LivingSeasons.id("skis_on_snow");
 	private static final ResourceLocation OFF_SNOW = LivingSeasons.id("skis_off_snow");
-	private static final double FASTER = 0.55;
+	private static final double FASTER = 1.0;
 	/** More when the slope runs downwards. */
-	private static final double DOWNHILL = 0.35;
+	private static final double DOWNHILL = 0.6;
 	private static final double SLOWER = -0.5;
 
 	private Skis() {

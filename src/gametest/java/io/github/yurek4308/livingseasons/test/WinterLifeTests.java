@@ -283,7 +283,7 @@ final class WinterLifeTests {
 		helper.assertTrue(Skis.wears(player), "the skis should be on");
 		Skis.tick(player);
 		double onSnow = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
-		helper.assertTrue(onSnow > walking * 1.4, "skis should be fast over snow, but the speed went from " + walking + " to " + onSnow);
+		helper.assertTrue(onSnow > walking * 1.9, "skis should be twice as fast over snow, but the speed went from " + walking + " to " + onSnow);
 		helper.assertTrue(PowderSnowBlock.canEntityWalkOnPowderSnow(player), "skis should carry one over powder snow");
 		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
 		Skis.tick(player);
