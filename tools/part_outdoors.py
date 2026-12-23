@@ -59,158 +59,204 @@ def shade(c, f):
 
 # ---------------------------------------------------------------- pictures
 
+def tiling(r, w, h, cells):
+    """Soft value noise from 0 to 1 that runs on across the edges, so that blocks side by side show no seams."""
+    grid = [[r.random() for _ in range(cells)] for _ in range(cells)]
+    out = [[0.0] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            fx, fy = x / w * cells, y / h * cells
+            ix, iy = int(fx), int(fy)
+            tx, ty = fx - ix, fy - iy
+            tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+            g = lambda i, j: grid[j % cells][i % cells]
+            a = g(ix, iy) * (1 - tx) + g(ix + 1, iy) * tx
+            b = g(ix, iy + 1) * (1 - tx) + g(ix + 1, iy + 1) * tx
+            out[y][x] = a * (1 - ty) + b * ty
+    return out
+
+
+def blend(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,)
+
+
+def pick(tones, v):
+    return rgb(tones[max(0, min(len(tones) - 1, round(v)))])
+
+
 def textures(k, r):
     tx = k.TX
-    # Snow bricks: blocks of packed snow in courses, with blue-grey joints.
+    # Snow bricks: blocks of packed snow, two to a course, each lit on its top and left edge and shaded on the others, with blue-grey joints.
     im = Image.new('RGBA', (16, 16))
-    n = noise(r, 16, 16, 4)
+    n = tiling(r, 16, 16, 4)
+    snow = (0xBFCEDC, 0xD6E1EB, 0xE6EDF4, 0xF1F5F9, 0xFAFCFE, 0xFFFFFF)
     for y in range(16):
         for x in range(16):
-            course = y // 4
-            joint = y % 4 == 3 or (x + (4 if course % 2 else 0)) % 8 == 7
-            if joint:
-                im.putpixel((x, y), rgb(0xBCCAD8))
-            else:
-                v = 0.93 + 0.07 * n[y][x]
-                top = y % 4 == 0 or (x + (4 if course % 2 else 0)) % 8 == 0
-                base = (246, 249, 252) if top else (232, 239, 246)
-                im.putpixel((x, y), shade(base + (255,), v))
+            bx, by = (x + (4 if y // 4 % 2 else 0)) % 8, y % 4
+            if by == 3 or bx == 7:
+                im.putpixel((x, y), rgb(0xA9BACB if by == 3 and bx == 7 else 0xB4C4D4))
+                continue
+            v = 2.6 + 1.4 * (n[y][x] - 0.5) + 1.6 * (by == 0) + 0.9 * (bx == 0) - 1.0 * (by == 2) - 0.9 * (bx == 6)
+            if r.random() < 0.05:
+                v += 1.5   # a grain of ice that catches the light
+            im.putpixel((x, y), pick(snow, v))
     im.save(tx + 'block/snow_bricks.png')
-    # Hot spring stone: pale sinter in thin terraces, stained orange where the water runs.
+    # Hot spring stone: pale sinter in three terraces, each with a scalloped lip and a shaded face below it, stained rust where the water runs and green-blue in a few pools.
     im = Image.new('RGBA', (16, 16))
-    n = noise(r, 16, 16, 3)
-    m = noise(r, 16, 16, 6)
+    n, m = tiling(r, 16, 16, 4), tiling(r, 16, 16, 4)
+    cream = (0xA8916C, 0xC2AC86, 0xD6C4A0, 0xE6D8BA, 0xF2E8D2, 0xFCF8EC)
+    rust = (0x9A4E24, 0xB86A34, 0xD48A50, 0xE6AE78)
     for y in range(16):
         for x in range(16):
-            band = math.sin((y + 2.2 * math.sin(x * 0.55 + n[y][x] * 3)) * 1.3)
-            c = (232, 222, 196) if band > 0.3 else (214, 198, 160) if band > -0.5 else (240, 234, 216)
-            if m[y][x] > 0.7:
-                c = (212, 142, 78)
-            elif m[y][x] > 0.62:
-                c = (224, 178, 120)
-            im.putpixel((x, y), shade(c + (255,), 0.94 + 0.08 * n[y][x]))
+            lip = y - 1.3 * abs(math.sin(math.pi * (x + 2 * (y // 5)) / 5.333)) + 0.5 * (n[y][x] - 0.5)
+            ph = lip % (16 / 3) / (16 / 3)
+            v = 5.4 if ph < 0.13 else 0.6 if ph > 0.86 else 4.4 - 2.6 * ph + 0.6 * (n[y][x] - 0.5)
+            c = pick(cream, v)
+            if m[y][x] > 0.84:
+                c = pick(rust, v * 0.62)
+            elif m[y][x] > 0.76:
+                c = blend(c, rgb(rust[2]), 0.42)
+            elif m[y][x] < 0.16 and ph > 0.3:
+                c = blend(c, rgb(0x8CC4B8), 0.35)
+            im.putpixel((x, y), c)
+    for _ in range(8):
+        im.putpixel((r.randrange(16), r.randrange(16)), rgb(0x8E7858))   # little holes left by gas
     im.save(tx + 'block/hot_spring_stone.png')
-    # Glaze: clear ice, thin, with streaks where the drops ran and froze.
+    # Glaze: clear ice in frozen ripples, with a crack that runs across and a few trapped bubbles.
     im = Image.new('RGBA', (16, 16))
+    n = tiling(r, 16, 16, 4)
     for y in range(16):
         for x in range(16):
-            streak = (x * 3 + y * 5) % 11 == 0 or (x * 7 + y) % 13 == 0
-            bubble = r.random() < 0.04
-            im.putpixel((x, y), (255, 255, 255, 190) if bubble else (236, 248, 255, 150) if streak else (196, 228, 248, 96))
+            ripple = math.sin(2 * math.pi * (x + 2 * y) / 16 + n[y][x] * 4)
+            im.putpixel((x, y), (232, 246, 255, 150) if ripple > 0.8 else (200, 230, 248, 88 + int(30 * ripple)))
+    crack = [(0, 9), (3, 8), (5, 6), (8, 7), (10, 5), (13, 6), (16, 9)]
+    for (x0, y0), (x1, y1) in zip(crack, crack[1:]):
+        for t in range(6):
+            im.putpixel((round(x0 + (x1 - x0) * t / 6) % 16, round(y0 + (y1 - y0) * t / 6) % 16), (248, 252, 255, 190))
+    for x, y in ((5, 7), (6, 8), (6, 9), (10, 4), (11, 3)):
+        im.putpixel((x, y), (248, 252, 255, 200))
+    for x, y in ((12, 12), (13, 13), (3, 11), (9, 13), (7, 2), (14, 2)):
+        im.putpixel((x, y), (255, 255, 255, 235))
+        im.putpixel(((x + 1) % 16, y), (214, 238, 252, 170))
     im.save(tx + 'block/glaze.png')
-    # The sleeping bag: quilted green, the pillow pale.
+    # The sleeping bag: quilted green in channels, each round and lit on top, the seams stitched.
     im = Image.new('RGBA', (16, 16))
+    green = (0x2C4A22, 0x3B5E2C, 0x4C7636, 0x5A8A42, 0x6C9E52, 0x82B466)
     for y in range(16):
         for x in range(16):
-            seam = y % 4 == 0
-            light = 1.06 if y % 4 == 1 else 0.92 if y % 4 == 3 else 1.0
-            im.putpixel((x, y), rgb(0x3B5E2C) if seam else shade(rgb(0x5A8A42), light * (0.96 + 0.06 * r.random())))
+            if y % 4 == 0:
+                im.putpixel((x, y), rgb(green[1] if x % 2 else green[0]))
+            else:
+                v = {1: 4.6, 2: 3.4, 3: 2.2}[y % 4] + 0.5 * ((x * 7 + y * 3) % 5 == 0) - 0.4 * ((x + y) % 7 == 0)
+                im.putpixel((x, y), pick(green, v))
     im.save(tx + 'block/sleeping_bag.png')
+    # Its pillow: soft cream cloth with a stitched edge.
     im = Image.new('RGBA', (16, 16))
+    n = tiling(r, 16, 16, 3)
+    cloth = (0xB8AA90, 0xCFC2A8, 0xE2D7C0, 0xEFE6D4, 0xF8F2E6)
     for y in range(16):
         for x in range(16):
-            im.putpixel((x, y), shade(rgb(0xE8DEC8), 0.95 + 0.07 * r.random() - (0.08 if x in (0, 15) or y in (0, 15) else 0)))
+            e = min(x, y, 15 - x, 15 - y)
+            v = 0.6 if e == 0 else 1.4 if e == 1 and (x + y) % 2 == 0 else 3.2 + 0.8 * (n[y][x] - 0.5) - 0.6 * (x > 11 or y > 11) + 0.6 * (x < 4 and y < 4)
+            im.putpixel((x, y), pick(cloth, v))
     im.save(tx + 'block/sleeping_bag_pillow.png')
-    # Dark iron for the weather vane, its arrow with a copper head.
+    # Dark iron for the weather vane's post and cross, hammered, with a little rust.
     im = Image.new('RGBA', (16, 16))
+    iron = (0x2A2726, 0x353130, 0x3E3A38, 0x4A4644, 0x5A5552)
     for y in range(16):
         for x in range(16):
-            im.putpixel((x, y), shade(rgb(0x3E3A38), 0.9 + 0.2 * r.random()))
+            c = pick(iron, 2 + 1.4 * (r.random() - 0.5) + 0.8 * (x % 4 == 0) - 0.6 * (x % 4 == 3))
+            im.putpixel((x, y), blend(c, rgb(0x8A4A2A), 0.35) if r.random() < 0.06 else c)
     im.save(tx + 'block/weather_vane.png')
-    im = Image.new('RGBA', (32, 32))
-    for y in range(32):
-        for x in range(32):
-            c = rgb(0x3E3A38)
-            if x < 6 and 4 <= y < 7 or x < 4 and 8 <= y < 10:
-                c = rgb(0xC0703A)
-            elif x < 8 and 12 <= y < 18:
-                c = rgb(0x2A2726)
-            im.putpixel((x, y), shade(c, 0.88 + 0.22 * r.random()))
-    im.save(tx + 'entity/weather_vane.png')
-    # Apples on the tree, from a small green one to a red one, and on the ground, from fresh to rotten.
-    stem, leaf = rgb(0x5A3A22), rgb(0x4E8A2E)
-    colors = [(0x86C040, 0x6AA030), (0x8CC444, 0x70A434), (0xC8B03A, 0xB45A2A), (0xD43A2E, 0xA8221E)]
-    for i, size in enumerate((1.6, 2.2, 2.8, 3.0)):
-        im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-        for y in range(0, 7):
-            im.putpixel((8, y), stem)
-        im.putpixel((9, 2), leaf)
-        im.putpixel((10, 2), leaf)
-        im.putpixel((10, 1), leaf)
-        cy = 7 + size
-        for y in range(16):
-            for x in range(16):
-                d = math.hypot(x + 0.5 - 8.5, (y + 0.5 - cy) * 1.05)
-                if d <= size:
-                    light, dark = colors[i]
-                    c = rgb(light) if x + 0.5 < 8.5 + (y - cy) * 0.3 else rgb(dark)
-                    if math.hypot(x + 0.5 - 7.3, y + 0.5 - (cy - size * 0.5)) < 0.8:
-                        c = (255, 250, 230, 255)
-                    im.putpixel((x, y), c)
-        im.save(tx + f'block/hanging_apple_{i}.png')
-    for i, (skin, spots) in enumerate(((0xC8302A, 0), (0xB0422A, 0.25), (0x6A4A2A, 0.7))):
-        im = Image.new('RGBA', (16, 16))
-        for y in range(16):
-            for x in range(16):
-                c = rgb(skin)
-                if r.random() < spots:
-                    c = rgb(0x5A3A1E if i < 2 else 0x4A3A22)
-                if i == 0 and (x + y) % 7 == 0:
-                    c = rgb(0xE05A40)
-                im.putpixel((x, y), shade(c, 0.9 + 0.15 * r.random()))
-        im.putpixel((7, 7), stem)
-        im.putpixel((8, 7), stem)
-        im.save(tx + f'block/fallen_apple_{i}.png')
+    vane(k, r)
+    apples(k, r)
     items_art(k, r)
     particles(k, r)
     misc(k, r)
 
 
+def vane(k, r):
+    """The arrow that turns: an iron shaft, a copper head and a copper tail gone green in streaks, and an iron hub. The places follow the boxes of WeatherVaneRenderer."""
+    im = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+    iron = (0x2A2726, 0x353130, 0x3E3A38, 0x4A4644, 0x5A5552)
+    copper = (0x7A3E1E, 0x9A522A, 0xC0703A, 0xD8905A, 0xF0B88A)
+    def fill(x0, y0, x1, y1, tones, light):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                v = light(x - x0, y - y0, x1 - x0, y1 - y0) + 0.8 * (r.random() - 0.5)
+                im.putpixel((x, y), pick(tones, v))
+    top = lambda x, y, w, h: 3.2 - 2.0 * y / max(1, h - 1)
+    fill(0, 0, 30, 2, iron, top)           # the shaft
+    fill(0, 4, 6, 7, copper, top)          # the head
+    fill(0, 8, 4, 10, copper, top)         # its point
+    fill(0, 12, 8, 18, copper, lambda x, y, w, h: 3.4 - 2.2 * y / (h - 1) - 0.6 * x / (w - 1))   # the tail
+    for x, y in ((1, 14), (2, 15), (2, 16), (5, 13), (6, 14), (6, 15), (3, 17)):
+        im.putpixel((x, y), rgb(0x6FA090 if (x + y) % 2 else 0x8CC0AC))   # where it has gone green
+    fill(10, 4, 18, 8, iron, lambda x, y, w, h: 3.6 - 2.4 * y / (h - 1))   # the hub
+    im.save(k.TX + 'entity/weather_vane.png')
+
+
+def apples(k, r):
+    """Apples on the tree, from a small green one to a red one, and on the ground, from fresh to rotten. The hanging ones are round and lit from the top left;
+    a fallen one is a little box whose faces all use the middle of its picture, so only that part is drawn with care."""
+    light = (-0.5, -0.66, 0.56)
+    norm = math.sqrt(sum(v * v for v in light))
+    light = tuple(v / norm for v in light)
+    green = (0x4E7A1E, 0x649628, 0x7CAE34, 0x94C442, 0xB2DA62)
+    yellow = (0x9A8A24, 0xB8A432, 0xD0BC44, 0xE4D262, 0xF2E48C)
+    blush = (0x9A3A1A, 0xB8481E, 0xD05A28, 0xE07A3C, 0xF0A060)
+    red = (0x7A1414, 0x9C1E1A, 0xC02A22, 0xDC4432, 0xF07A5A)
+    for i, (size, tones, outline, cheek) in enumerate(((2.1, green, 0x3A5A14, None), (2.8, green, 0x3A5A14, None), (3.4, yellow, 0x6A4A1A, blush), (3.9, red, 0x5A0E0E, None))):
+        im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+        cx, top = 8.0, 5.6
+        cy = top + size
+        inside = {}
+        for y in range(16):
+            for x in range(16):
+                dx, dy = (x + 0.5 - cx) / size, (y + 0.5 - cy) / size
+                d = math.hypot(dx / (1 - 0.12 * dy), dy * 1.02)
+                if d <= 1 and not (abs(x + 0.5 - cx) < 0.6 and dy < -0.78):   # a dip where the stem goes in
+                    h = math.sqrt(max(0.0, 1 - d * d))
+                    inside[(x, y)] = dx * light[0] + dy * light[1] + h * light[2]
+        for (x, y), lit in inside.items():
+            j = max(0, min(4, int((lit * 0.6 + 0.45) * 5)))
+            c = cheek[j] if cheek and x + 0.5 - cx > -1 and lit < 0.85 else tones[j]
+            if any((x + a, y + b) not in inside for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                c = outline
+            im.putpixel((x, y), rgb(c))
+        hx, hy = int(cx - size * 0.45), int(cy - size * 0.45)
+        if size > 2 and (hx, hy) in inside:
+            im.putpixel((hx, hy), rgb(0xFFFFF0))
+        if size > 2.6 and (hx + 1, hy) in inside:
+            im.putpixel((hx + 1, hy), rgb(tones[-1]))
+        for y in range(int(top + 0.8)):
+            im.putpixel((8, y), rgb(0x6A4428 if y % 3 else 0x4E3018))
+        if size > 2.4:
+            im.putpixel((7, int(top + 0.5)), rgb(0x4E3018))
+        for x, y, c in ((9, 2, 0x3E7A26), (10, 2, 0x5E9E36), (11, 1, 0x5E9E36), (10, 1, 0x7CBC4A), (12, 1, 0x3E7A26), (11, 2, 0x3E7A26), (9, 3, 0x2E5E1C)):
+            im.putpixel((x, y), rgb(c))   # a leaf
+        im.save(k.TX + f'block/hanging_apple_{i}.png')
+    skins = ((red + (0xF8A080,), 0.04, (0xE8C060,)),
+             ((0x6A2A16, 0x8A3A1C, 0xA24A22, 0xB86030, 0xC87A44), 0.22, (0x5A3A1E, 0x7A5A2E)),
+             ((0x3A2A1A, 0x4A3820, 0x5A4628, 0x6A5634, 0x7A6440), 0.3, (0xC8C0A0, 0x8A7A5A, 0x2A2014)))
+    for i, (skin, share, spots) in enumerate(skins):
+        im = Image.new('RGBA', (16, 16))
+        for y in range(16):
+            for x in range(16):
+                c = skin[max(0, min(len(skin) - 1, round(3.2 - 1.6 * (x - 5) / 5 - 1.6 * (y - 5) / 5 + 0.6 * (r.random() - 0.5))))]
+                if r.random() < share:
+                    c = spots[r.randrange(len(spots))]   # freckles on a fresh one, brown and then mould on the older ones
+                im.putpixel((x, y), rgb(c))
+        im.putpixel((7, 7), rgb(0x4E3018))
+        im.save(k.TX + f'block/fallen_apple_{i}.png')
+
+
 def items_art(k, r):
-    tx = k.TX
-    k.pixels(["................", "....kkkk........", "....kbbk........", "....kbBk........", "....kbBk........", "....kbbk........",
-              "....kbbbk.......", "....kbbbbkk.....", "...kbbbbbbbkk...", "...kbbBbbbbbbk..", "...kwwwwwwwwwk..", "...kkkkkkkkkkk..",
-              "....g......g....", "..sssssssssssss.", "...hhhhhhhhhhh..", "................"],
-             dict(k=0x231A16, b=0x6B3A26, B=0x8A5034, w=0x3A2E2A, g=0x8A8F96, s=0xE4EAF0, h=0x9AA4AE)).save(tx + 'item/skates.png')
-    k.pixels(["................", "......kkkk......", ".....kccccck....", ".....kcCccck....", "......kkkk......", ".....krrrrrk....",
-              "....krwrrrrrk...", "....krwrrrrrk...", "....krwrrrrrk...", "....krrrrrrdk...", "....kyyyyyyyk...", "....krrrrrrdk...",
-              "....krwrrrrdk...", "....krrrrrddk...", ".....kkkkkkk....", "................"],
-             dict(k=0x2A1E1A, c=0x8A9096, C=0xC0C6CC, r=0xB5473C, w=0xE07A6A, d=0x8A3028, y=0xE8D8A8)).save(tx + 'item/thermos.png')
-    k.pixels(["................", "................", "................", "....kkkkkkkk....", "...kggggggggk...", "..kgGggggggGgk..",
-              "..kgggttttgggk..", "..kggggggggggk..", "..kggGgggggggk..", "..kgggttttgggk..", "..kggggggggGgk..", "...kggggggggk...",
-              "....kkkkkkkk....", "................", "................", "................"],
-             dict(k=0x24361C, g=0x5A8A42, G=0x7AAA5A, t=0x8A6240)).save(tx + 'item/sleeping_bag.png')
-    k.pixels(["................", "................", "..a........ff...", ".aa........ff...", "aaannnnnnnnffff.", ".aa....n...ff...",
-              "..a....n...ff...", ".......n........", "....c..n..c.....", "....ccnnncc.....", ".......n........", ".......n........",
-              ".......n........", "......nnn.......", ".....nnnnn......", "................"],
-             dict(a=0xC0703A, f=0x2E2B2A, n=0x3B3836, c=0x55504C)).save(tx + 'item/weather_vane.png')
-    k.pixels(["................", "......pppp......", ".....pPpppp.....", "....pPpppprpp...", "....pppprpppp...", "....rppppppppp..",
-              "....wwwwwwwwww..", ".....wcwcwcwcw..", ".....cwcwcwcwc..", "......wcwcwcw...", "......cwcwcwc...", ".......wcwcw....",
-              ".......cwcwc....", "........wcw.....", ".........c......", "................"],
-             dict(p=0xF4ECD8, P=0xFFFFFF, r=0xD84A5A, w=0xD8A860, c=0xB07A3A)).save(tx + 'item/ice_cream.png')
-    k.bottle('iced_compote', (0xE88AA0, 0xC8506E, 0x8C2A44), False)
-    im = Image.open(tx + 'item/iced_compote.png').convert('RGBA')
-    for x, y in ((5, 9), (6, 9), (5, 10), (9, 11), (10, 11), (9, 12)):
-        im.putpixel((x, y), (236, 246, 255, 255))
-    for x, y in ((7, 12), (8, 9)):
-        im.putpixel((x, y), (120, 30, 60, 255))
-    im.save(tx + 'item/iced_compote.png')
-    fish = {
-        'perch': (["................", "................", "................", "................", "......kkkkk.....", "....kkdgggdkk..r",
-                   "...kgggdgggdgkrr", "..kegggdgggdggrr", "..kgggdgggdgggkr", "..kwwwwwwwwwwkrr", "...kwwwwwwwwk..r", "....kkkrkkrkk...",
-                   "................", "................", "................", "................"],
-                  dict(k=0x2A3A1E, g=0x8AAA3A, d=0x3E5A22, e=0x111111, w=0xD8D8B0, r=0xD8542A)),
-        'burbot': (["................", "................", "................", "................", "................", ".....kkkkkkkkkk.",
-                    "...kkbBbbbBbbbbk", "..kebbbBbbbbBbbk", ".kbbbbbbbBbbbbkk", ".kkwwwwwwwwwwkk.", "..kkkkkkkkkkk...", "..h.............",
-                    "................", "................", "................", "................"],
-                   dict(k=0x2A2218, b=0x7A6A3E, B=0x4E4228, e=0x111111, w=0xC8BC90, h=0x5A4A30)),
-    }
-    for name, (rows, pal) in fish.items():
-        k.pixels(rows, pal).save(tx + f'item/{name}.png')
-        cooked = {c: (lambda v: (min(255, int((v >> 16 & 255) * 0.75 + 40)) << 16) | (int((v >> 8 & 255) * 0.62 + 20) << 8) | int((v & 255) * 0.45))(v)
-                  for c, v in pal.items()}
-        cooked['e'] = 0x2A1A10
-        k.pixels(rows, cooked).save(tx + f'item/cooked_{name}.png')
+    from outdoors_pixels import SPRITES, cooked
+    for name, (rows, pal) in SPRITES.items():
+        k.pixels(rows, pal).save(k.TX + f'item/{name}.png')
+        if name in ('perch', 'burbot'):
+            k.pixels(*cooked(rows, pal)).save(k.TX + f'item/cooked_{name}.png')
 
 
 def particles(k, r):
