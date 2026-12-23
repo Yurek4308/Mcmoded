@@ -90,10 +90,11 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
         if (shield > 0.01f) shield(matrices, buffers, light, age, shield, ShadowFx.block(id, tickDelta), player.bodyYaw);
         if (meditate > 0.01f) {
-            float ground = 1.5f + meditationOffset(age);
+            float ground = 1.5f + meditationOffset(age) / 0.9375f; // модель гравця трохи зменшена
             Liquid.draw(matrices, buffers, light, age, 0.9f, -1, q -> {
-                q.puddle(0, ground - 0.02f, 0, 1.25f * meditate, 0.95f);
-                q.tendrils(0, ground, 0, 1.05f, 1.75f, 5, 2.4f, 0.06f, meditate);
+                q.puddle(0, ground - 0.02f, 0, 1.35f * meditate, 0.95f);
+                petals(q, ground, 9, 0.62f, 0.8f, 0.95f, 0, meditate);
+                petals(q, ground, 9, 0.8f, 1.0f, 0.55f, 0.35f, meditate);
                 for (int i = 0; i < 7; i++) { // краплі, що піднімаються з калюжі
                     float t = (age * 0.012f + i * 0.143f) % 1, w = i * 2.4f + age * 0.02f, r = 0.45f + 0.5f * ((i * 37 % 10) / 10f);
                     q.drop(MathHelper.cos(w) * r, ground - t * 2.1f, MathHelper.sin(w) * r, 0.05f * MathHelper.sin(t * MathHelper.PI) * meditate, 0.95f);
@@ -102,23 +103,37 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
     }
 
+    /** Пелюстки рідкого лотоса навколо того, хто медитує. */
+    private static void petals(Liquid q, float ground, int count, float radius, float out, float height, float shift, float grow) {
+        for (int j = 0; j < count; j++) {
+            float w = (j + shift) * MathHelper.TAU / count + q.time * 0.006f, breath = 1 + 0.07f * MathHelper.sin(q.time * 0.07f + shift * 9);
+            float cos = MathHelper.cos(w), sin = MathHelper.sin(w);
+            q.sheet(8, 4, 0.5f, 0.9f, 0.015f, (s, t, o) -> {
+                float side = (t - 0.5f) * 2, wide = 0.3f * MathHelper.sin(0.35f + s * 2.8f) * grow;
+                float dist = radius + out * 0.55f * MathHelper.sin(s * 2.3f) * breath - 0.06f * side * side;
+                float y = ground - s * height * grow * breath;
+                o.set(cos * dist - sin * side * wide, y, sin * dist + cos * side * wide);
+            }, (s, t) -> 0.95f - 0.35f * s);
+        }
+    }
+
     // ---- Крило: пʼять струменів від лопатки і плівка між ними ----
 
     private static final float[] SPREAD = {-0.95f, -0.45f, 0.1f, 0.62f, 1.15f};
-    private static final float[] FOLDED = {1.02f, 1.16f, 1.3f, 1.42f, 1.52f};
+    private static final float[] FOLDED = {0.95f, 1.12f, 1.28f, 1.42f, 1.54f};
     private static final float[] LENGTH = {1.45f, 1.85f, 1.8f, 1.5f, 1.05f};
 
     private static Vector3f finger(float i, float t, int side, float open, float flap, float grow, float time) {
         int a = MathHelper.clamp((int) i, 0, 3);
         float f = i - a;
         float angle = MathHelper.lerp(open, MathHelper.lerp(f, FOLDED[a], FOLDED[a + 1]), MathHelper.lerp(f, SPREAD[a], SPREAD[a + 1]));
-        float length = MathHelper.lerp(f, LENGTH[a], LENGTH[a + 1]) * grow * MathHelper.lerp(open, 0.72f, 1);
+        float length = MathHelper.lerp(f, LENGTH[a], LENGTH[a + 1]) * grow * MathHelper.lerp(open, 0.86f, 1);
         // Спершу вгору й назад, далі вигин униз під власною вагою
-        float bend = angle - 0.55f * (1 - t) + 0.75f * t * t;
+        float bend = angle - (0.55f + 2.1f * (1 - open)) * (1 - t) * (1 - t) + 0.75f * t * t * open;
         float d = t * length;
         float x = 0.06f + MathHelper.cos(bend) * d, y = 0.12f + MathHelper.sin(bend) * d;
         float ripple = MathHelper.sin(time * 0.16f - t * 5 + i * 1.3f) * 0.05f * t;
-        float turn = MathHelper.lerp(open, 0.75f, 0.28f) + flap * (0.4f + 0.6f * t);
+        float turn = MathHelper.lerp(open, 0.5f, 0.28f) + flap * (0.4f + 0.6f * t);
         return new Vector3f(side * (x * MathHelper.cos(turn)), y + ripple, 0.15f + x * MathHelper.sin(turn) + ripple * 0.7f);
     }
 

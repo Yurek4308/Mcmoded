@@ -24,9 +24,9 @@ public class ShadowArms {
 
     private static void arm(Liquid q, int side, float phase, float grow) {
         float open = 0.5f - 0.5f * MathHelper.cos(phase), sink = (1 - grow) * 0.9f;
-        Vector3f shoulder = new Vector3f(side * 0.66f, -0.86f - sink, -0.2f);
-        Vector3f elbow = new Vector3f(side * (0.62f + 0.22f * open), -0.52f - sink, -0.62f);
-        Vector3f hand = new Vector3f(side * (0.2f + 0.62f * open), -0.36f - 0.1f * open - sink, -1.12f + 0.32f * open);
+        Vector3f shoulder = new Vector3f(side * 0.6f, -0.74f - sink, -0.2f);
+        Vector3f elbow = new Vector3f(side * (0.56f + 0.16f * open), -0.42f - sink, -0.62f);
+        Vector3f hand = new Vector3f(side * (0.17f + 0.45f * open), -0.2f - 0.08f * open - sink, -1.12f + 0.2f * open);
         int n = 10;
         Vector3f[] p = new Vector3f[n];
         float[] r = new float[n];

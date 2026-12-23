@@ -80,10 +80,10 @@ public class ShadowScreen extends Screen {
 
     @Override
     protected void init() {
-        outer = MathHelper.clamp((height - 118) / 2, 58, 104);
-        inner = outer * 42 / 100;
+        outer = MathHelper.clamp((height - 88) / 2, 58, 110);
+        inner = outer * 38 / 100;
         cx = width / 2;
-        cy = 34 + outer + 8;
+        cy = 20 + (height - 34 - 20) / 2;
     }
 
     private List<Entry> entries() {
@@ -111,6 +111,7 @@ public class ShadowScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
+        ctx.fill(0, 0, width, height, 0x58060310);
         opening = Math.min(1, opening + delta * 0.18f);
         float grow = 1 - (1 - opening) * (1 - opening);
         Net.Sync s = state();
@@ -121,10 +122,10 @@ public class ShadowScreen extends Screen {
         // Вкладки
         for (int i = 0; i < 3; i++) {
             int x = tabX(i);
-            boolean on = i == tab, over = mouseY >= 8 && mouseY < 26 && Math.abs(mouseX - x) < 42;
-            ctx.fill(x - 42, 8, x + 42, 26, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
-            ctx.fill(x - 42, 25, x + 42, 26, on ? 0xFFB98CFF : 0xFF3A2358);
-            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 13, on ? 0xFFFFFF : 0xA596BC);
+            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < 42;
+            ctx.fill(x - 42, 3, x + 42, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
+            ctx.fill(x - 42, 18, x + 42, 19, on ? 0xFFB98CFF : 0xFF3A2358);
+            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 7, on ? 0xFFFFFF : 0xA596BC);
         }
 
         ctx.draw();
@@ -152,14 +153,18 @@ public class ShadowScreen extends Screen {
         if (part > 0) ring(m, -MathHelper.HALF_PI, -MathHelper.HALF_PI + MathHelper.TAU * part, hub - 3, hub, 0xFFB070FF, 0xFFD0A8FF);
         RenderSystem.enableCull();
 
-        ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("hud.shadowself.level", level), cx, cy - 9, 0xE6D6FF);
-        ctx.drawCenteredTextWithShadow(textRenderer, level >= ShadowData.MAX_LEVEL ? "MAX" : Math.round(part * 100) + "%", cx, cy + 2, 0x9F86C4);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(cx, cy - 10, 0);
+        ctx.getMatrices().scale(1.6f, 1.6f, 1);
+        ctx.drawCenteredTextWithShadow(textRenderer, String.valueOf(level), 0, 0, 0xF0E4FF);
+        ctx.getMatrices().pop();
+        ctx.drawCenteredTextWithShadow(textRenderer, level >= ShadowData.MAX_LEVEL ? "MAX" : Math.round(part * 100) + "%", cx, cy + 5, 0x9F86C4);
 
         for (int i = 0; i < n; i++) {
             Entry e = list.get(i);
             boolean open = level >= e.level, over = i == selected;
             float a = i * step - MathHelper.HALF_PI, mid = (inner + outer) / 2f * grow;
-            int size = outer > 84 ? 32 : 24;
+            int size = outer >= 88 ? 32 : 24;
             int x = Math.round(cx + MathHelper.cos(a) * mid), y = Math.round(cy + MathHelper.sin(a) * mid);
             RenderSystem.enableBlend();
             ctx.setShaderColor(1, 1, 1, open ? 1 : 0.28f);
@@ -167,17 +172,17 @@ public class ShadowScreen extends Screen {
             ctx.setShaderColor(1, 1, 1, 1);
             // Підпис ззовні колеса: видно всі назви одразу
             MutableText label = Text.translatable(e.name);
-            int color = !open ? 0x6E6480 : over ? 0xFFFFFF : 0xCDBBE8;
+            int color = !open ? 0x9489AC : over ? 0xFFFFFF : 0xCDBBE8;
             int w = textRenderer.getWidth(label);
             float side = MathHelper.cos(a);
-            int lx = Math.round(cx + side * (outer + 12)), ly = Math.round(cy + MathHelper.sin(a) * (outer + 12)) - 4;
+            int lx = Math.round(cx + side * (outer + 12)), ly = Math.round(cy + MathHelper.sin(a) * (outer + 9)) - 4;
             lx = side > 0.2f ? lx : side < -0.2f ? lx - w : lx - w / 2;
             if (opening >= 1) {
                 ctx.drawTextWithShadow(textRenderer, label, lx, ly, color);
                 if (!open) {
                     Text need = Text.translatable("menu.shadowself.from_level", e.level);
                     int nw = textRenderer.getWidth(need);
-                    ctx.drawTextWithShadow(textRenderer, need, side > 0.2f ? lx : side < -0.2f ? lx + w - nw : cx - nw / 2, ly + (MathHelper.sin(a) < -0.9f ? -10 : 10), 0x8A5C5C);
+                    ctx.drawTextWithShadow(textRenderer, need, side > 0.2f ? lx : side < -0.2f ? lx + w - nw : cx - nw / 2, ly + (MathHelper.sin(a) < -0.9f ? -10 : 10), 0xD08A9A);
                 }
             }
         }
@@ -185,17 +190,17 @@ public class ShadowScreen extends Screen {
     }
 
     private void help(DrawContext ctx, Net.Sync s, int level, Entry e) {
-        int y = cy + outer + 20, half = Math.min(170, width / 2 - 8);
-        ctx.fill(cx - half, y, cx + half, y + 38, 0xC80B0614);
+        int y = height - 33, half = Math.min(170, width / 2 - 8);
+        ctx.fill(cx - half, y, cx + half, height, 0xD80B0614);
         ctx.fill(cx - half, y, cx + half, y + 1, 0xFF4A3170);
         if (e == null) {
-            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.hint"), cx, y + 7, 0xB9A9D2);
-            ctx.drawCenteredTextWithShadow(textRenderer, next(level), cx, y + 21, 0x8E7AB0);
+            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.hint"), cx, y + 6, 0xB9A9D2);
+            ctx.drawCenteredTextWithShadow(textRenderer, next(level), cx, y + 19, 0xA58ED0);
             return;
         }
-        int row = y + 5;
+        int row = y + 3;
         for (OrderedText line : textRenderer.wrapLines(Text.translatable(e.tip), half * 2 - 12)) {
-            if (row > y + 16) break;
+            if (row > y + 13) break;
             ctx.drawText(textRenderer, line, cx - textRenderer.getWidth(line) / 2, row, 0xFFE6D6FF, true);
             row += 10;
         }
@@ -207,7 +212,7 @@ public class ShadowScreen extends Screen {
             if (e.cost > 0 && level < ShadowData.MAX_LEVEL) info.append("   ").append(Text.translatable("menu.shadowself.cost", Math.round(e.cost * (1 - level * 0.012f))));
             if (e.stays() && s != null) info.append("   ").append(Text.translatable("msg.shadowself.size", Math.round(s.size() * 100)));
         }
-        ctx.drawCenteredTextWithShadow(textRenderer, info, cx, y + 27, 0x9F86C4);
+        ctx.drawCenteredTextWithShadow(textRenderer, info, cx, y + 23, 0xB09AD6);
     }
 
     /** Що відкриється далі: щоб було видно, куди розвиватися. */
@@ -258,7 +263,7 @@ public class ShadowScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (my >= 8 && my < 26) {
+        if (my >= 3 && my < 19) {
             for (int i = 0; i < 3; i++) {
                 if (Math.abs(mx - tabX(i)) < 42) {
                     tab(i);

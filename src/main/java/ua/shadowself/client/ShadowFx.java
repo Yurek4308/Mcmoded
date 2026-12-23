@@ -109,12 +109,12 @@ public class ShadowFx {
                 }
                 case Net.FX_SLASH -> {
                     float k = age / d.ticks(), head = d.a() + k * MathHelper.TAU * 1.05f;
-                    float r = 3.4f, y = e.getHeight() * 0.55f;
+                    float r = 3.0f, y = e.getHeight() * 0.55f;
                     Liquid.draw(m, buffers, light, time, 1.2f * (1 - k * k), 1, q -> q.sheet(3, 24, 3, 0.6f, 0.03f, (s, t, o) -> {
                         // t = 1 - вістря леза, позаду слід, що тоншає
                         float w = head - (1 - t) * 2.6f, wide = 0.95f * t * (1 - 0.3f * k);
-                        float dist = r - s * wide + 0.05f * MathHelper.sin(w * 7 + time);
-                        o.set(MathHelper.cos(w) * dist, y + 0.25f * MathHelper.sin(w * 1.5f) + (s - 0.5f) * 0.12f, MathHelper.sin(w) * dist);
+                        float dist = r - s * wide * 0.7f + 0.05f * MathHelper.sin(w * 7 + time);
+                        o.set(MathHelper.cos(w) * dist, y + 0.45f * MathHelper.sin(w - d.a()) + (0.5f - s) * 1.05f * t, MathHelper.sin(w) * dist);
                     }, (s, t) -> t * (1 - k * k)));
                 }
                 default -> {

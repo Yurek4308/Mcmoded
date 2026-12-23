@@ -89,7 +89,9 @@ public class ShadowEntity extends MobEntity {
         ServerWorld w = p.getServerWorld();
         ShadowEntity s = new ShadowEntity(ModEntities.SHADOW, w);
         s.dataTracker.set(OWNER, Optional.of(p.getUuid()));
-        s.refreshPositionAndAngles(p.getX(), p.getY(), p.getZ(), p.getYaw(), 0);
+        // Виростає перед гравцем, охоронець - одразу на своєму місці збоку
+        Vec3d start = mode == Mode.GUARD ? post(p, d.shadows.size()) : p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 25).multiply(2.4));
+        s.refreshPositionAndAngles(start.x, start.y, start.z, p.getYaw(), 0);
         s.mode = mode;
         s.center = where;
         s.target = where;
@@ -103,7 +105,7 @@ public class ShadowEntity extends MobEntity {
         }
         w.spawnEntity(s);
         d.shadows.add(s);
-        ShadowLogic.puddle(p, 1.2f, 34);
+        ShadowLogic.fx(p, new Net.Fx(Net.FX_PUDDLE, 0, start.x, start.y, start.z, 1.1f, 34));
         ShadowLogic.puff(s, 8);
         return s;
     }
@@ -236,11 +238,7 @@ public class ShadowEntity extends MobEntity {
             }
             return;
         }
-        // Стоїть півколом позаду власника
-        int index = Math.max(0, d.shadows.indexOf(this));
-        double a = Math.toRadians(owner.getYaw()) - Math.PI / 2 + ((index % 7) - 3) * 0.45;
-        double r = 2 + index / 7 * 1.3;
-        Vec3d spot = owner.getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+        Vec3d spot = post(owner, Math.max(0, d.shadows.indexOf(this)));
         if (squaredDistanceTo(owner) > 40 * 40) refreshPositionAndAngles(spot.x, spot.y, spot.z, owner.getYaw(), 0);
         if (squaredDistanceTo(spot) > 0.1) {
             flyTo(spot, d.shadowSpeed());
@@ -248,6 +246,13 @@ public class ShadowEntity extends MobEntity {
             setVelocity(Vec3d.ZERO);
             face(owner.getYaw(), 0);
         }
+    }
+
+    /** Місце охоронця: два крила обабіч власника, щоб не затуляти огляд ні спереду, ні ззаду. */
+    private static Vec3d post(ServerPlayerEntity owner, int index) {
+        int side = index % 2 == 0 ? 1 : -1, column = index / 2 % 4, row = index / 8;
+        Vec3d right = Vec3d.fromPolar(0, owner.getYaw() + 90), back = Vec3d.fromPolar(0, owner.getYaw() + 180);
+        return owner.getPos().add(right.multiply(side * (2.0 + column * 1.25))).add(back.multiply(0.3 + column * 0.55 + row * 1.5));
     }
 
     private void flyTo(Vec3d to, double speed) {

@@ -221,7 +221,7 @@ public class SmokeRun implements ClientModInitializer {
                     .check(p -> p.getMainHandStack().getItem() instanceof ShadowWeaponItem i && i.weapon == w && data(p).weapon == w.ordinal());
             s.photo();
         }
-        step("spin").ticks(4).server(p -> {
+        step("spin").ticks(6).server(p -> {
             p.getItemCooldownManager().set(p.getMainHandStack().getItem(), 0);
             p.getMainHandStack().use(p.getWorld(), p, Hand.MAIN_HAND);
         }).client(() -> view(Perspective.THIRD_PERSON_BACK)).photo();
@@ -288,7 +288,7 @@ public class SmokeRun implements ClientModInitializer {
         }).check(p -> Math.abs(p.getHeight() - 1.8) < 0.01);
 
         // Броня, крила, щит
-        step("armor and shield").server(p -> {
+        step("armor and shield").ticks(30).server(p -> {
             act(p, Net.ARMOR);
             act(p, Net.SHIELD);
         }).check(p -> p.getArmor() >= 20).photo();
@@ -300,9 +300,11 @@ public class SmokeRun implements ClientModInitializer {
             p.damage(p.getDamageSources().mobAttack(husk), 6);
             LOG.info("SMOKE shield: health {} -> {}", number, p.getHealth());
         }).ticks(5).check(p -> p.getHealth() >= number).photo();
-        step("wings").server(p -> {
+        step("wings").ticks(26).server(p -> {
             husk.discard();
             home(p);
+            act(p, Net.SHIELD);
+            act(p, Net.ARMOR);
             act(p, Net.WINGS);
         }).client(() -> view(Perspective.THIRD_PERSON_BACK)).check(p -> data(p).has(ShadowData.WINGS)).photo();
         step("in the air").ticks(6).server(p -> p.teleport(p.getServerWorld(), 0.5, GROUND + 6, 0.5, 0, -20));
@@ -317,8 +319,6 @@ public class SmokeRun implements ClientModInitializer {
         step("glide and land").ticks(90).check(p -> p.getHealth() >= p.getMaxHealth());
         step("take the wings off").client(() -> mc.options.jumpKey.setPressed(false)).server(p -> {
             act(p, Net.WINGS);
-            act(p, Net.ARMOR);
-            act(p, Net.SHIELD);
             home(p);
         }).check(p -> !data(p).active() && p.getArmor() == 0);
         step("swim").ticks(24).client(() -> mc.options.jumpKey.setPressed(false))
