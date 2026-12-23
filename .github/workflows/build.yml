@@ -72,7 +72,7 @@ jobs:
           from PIL import Image
           for f in glob.glob('pictures/alone/*.png'):
               name = os.path.basename(f)[3:-4]
-              if name.startswith('weapon') or name == 'steer':
+              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'meditation', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'spin'):
                   continue
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
           f = glob.glob('build/smoke/screenshots/*-wings.png')[0]

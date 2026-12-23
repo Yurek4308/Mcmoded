@@ -269,6 +269,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         int alpha = (int) (grow * 255) << 24;
         armor.render(matrices, buffers.getBuffer(ARMOR_LAYERS[look]), light, OverlayTexture.DEFAULT_UV, alpha | 0xFFFFFF);
         if (grow < 0.6f) return;
+        armor.hat.visible = false; // інакше потік світиться порожньою рамкою навколо шолома
         // Рідина повільно тече по пластинах
         float move = age * 0.004f % 1;
         armor.render(matrices, buffers.getBuffer(RenderLayer.getEnergySwirl(FLOW, move * 0.5f, move)), light, OverlayTexture.DEFAULT_UV, 0xFF3A2358);
