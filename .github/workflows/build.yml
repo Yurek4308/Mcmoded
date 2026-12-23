@@ -5,7 +5,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Запис потрібен лише для оновлення фото в docs
+# Запис потрібен для оновлення фото в docs і для релізів
 permissions:
   contents: write
 
@@ -72,12 +72,25 @@ jobs:
           from PIL import Image
           for f in glob.glob('pictures/alone/*.png'):
               name = os.path.basename(f)[3:-4]
+              if name.startswith('weapon') or name == 'steer':
+                  continue
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
-          for name in ('menu', 'wings', 'armor-and-shield'):
-              f = glob.glob(f'build/smoke/screenshots/*-{name}.png')[0]
-              Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/with-seasons-{name}.jpg', quality=86)
+          f = glob.glob('build/smoke/screenshots/*-wings.png')[0]
+          Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save('docs/with-seasons-wings.jpg', quality=86)
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs
           git diff --cached --quiet || { git commit -qm 'Refresh the pictures'; git push; }
+      - name: Publish the jar
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          jar="build/libs/shadow-self-$version.jar"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            gh release upload "v$version" "$jar" --clobber
+          else
+            gh release create "v$version" "$jar" --target "$GITHUB_SHA" --latest --title "Shadow Self $version" --notes-file CHANGELOG.md
+          fi

@@ -1,6 +1,18 @@
 # Shadow Self: мод на власну тінь
 
-Minecraft Java 1.21.1, Fabric. Потрібні Fabric Loader і Fabric API для 1.21.1.
+Мод для Minecraft Java 1.21.1 (Fabric): твоя тінь ходить на розвідку, б'ється поруч і стає зброєю, бронею та крилами.
+
+| Тіні-охоронці | Розвідник знайшов руди, скриню і спавнер |
+|---|---|
+| ![Охоронці](docs/guards.jpg) | ![Розвідка](docs/scout-marks-ore-and-chest.jpg) |
+| **Броня й авто-щит** | **Крила** |
+| ![Броня](docs/armor-and-shield.jpg) | ![Крила](docs/flap.jpg) |
+| **Форма тіні** | **Скований ворог** |
+| ![Форма](docs/form.jpg) | ![Скований](docs/bind.jpg) |
+| **Тіньові руки й ноги у воді** | **Коса** |
+| ![Плавання](docs/swim.jpg) | ![Коса](docs/scythe-in-first-person.jpg) |
+| **Меню тіні** | **Разом із Living Seasons** |
+| ![Меню](docs/menu.jpg) | ![Разом](docs/with-seasons-wings.jpg) |
 
 ## Як встановити
 
@@ -15,7 +27,7 @@ Minecraft Java 1.21.1, Fabric. Потрібні Fabric Loader і Fabric API дл
 
 Потрібна Java 21. На Windows двічі клацни `build.bat`, на Linux і macOS запусти `./gradlew build`. Готовий файл з'явиться в `build/libs`.
 
-Під час кожної зміни GitHub сам збирає мод, запускає справжню гру, пробує всі здібності й фотографує їх (`src/smoke`).
+Під час кожної зміни GitHub сам збирає мод і запускає справжню гру: пробує здібності, фотографує їх, а тоді повторює все разом із Living Seasons (`src/smoke`).
 
 ## Клавіші (змінюються в налаштуваннях керування)
 
