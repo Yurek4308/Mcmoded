@@ -151,6 +151,9 @@ final class OutdoorScenes {
 			stage.level().setBlockAndUpdate(entry.getKey(), entry.getValue());
 		}
 		BEFORE.clear();
+		// Down out of the world first, so that nothing vanishes in a puff in front of the camera; the herd of the snow scenes goes too.
+		stage.command("tp @e[tag=outdoor] 0 -200 0");
+		stage.command("tp @e[tag=snowy] 0 -200 0");
 		stage.command("kill @e[tag=outdoor]");
 		stage.command("kill @e[type=item]");
 	}

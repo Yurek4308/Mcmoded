@@ -81,7 +81,9 @@ public final class IceFloeEntity extends Entity {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
-		setShape(Math.max(SMALLEST, tag.getFloat("Size")), tag.getInt("Seed"));
+		// A floe summoned by a command comes without a size: it gets one of its own, instead of the smallest that melts away at once.
+		float size = tag.contains("Size") ? tag.getFloat("Size") : 1.2F + random.nextFloat() * 1.4F;
+		setShape(Math.max(SMALLEST, size), tag.contains("Seed") ? tag.getInt("Seed") : random.nextInt());
 	}
 
 	@Override
