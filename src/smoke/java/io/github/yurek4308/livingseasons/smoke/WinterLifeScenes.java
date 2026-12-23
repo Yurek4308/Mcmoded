@@ -48,6 +48,7 @@ final class WinterLifeScenes {
 				}),
 				new Extra("60-rink", 60).at(0, 4, -22, 180.0F, 28.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 6000);
+					clearView(stage);
 					// A rink flooded on flat ground and frozen, with a fence of spruce round it.
 					for (int x = -6; x <= 6; x++) {
 						for (int z = -36; z <= -27; z++) {
@@ -143,8 +144,9 @@ final class WinterLifeScenes {
 						}
 					}
 				}),
-				new Extra("60-village-winter", 220).at(-2, 3, -20, 200.0F, 14.0F).withShaders().start(stage -> {
+				new Extra("60-village-winter", 220).at(-4, 3, -15, 200.0F, 4.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 1500);
+					clearView(stage);
 					house(stage, stage.at(0, 1, -32));
 					int[][] places = {{-4, -25}, {-1, -26}, {8, -25}, {9, -28}};
 					for (int i = 0; i < 4; i++) {
@@ -165,14 +167,15 @@ final class WinterLifeScenes {
 					clearView(stage);
 					villagers(stage);
 				}),
-				new Extra("60-skis", 60).at(0, 1, -28, 160.0F, -30.0F).posing().start(stage -> {
+				new Extra("60-skis", 60).at(0, 1, -28, 200.0F, 40.0F).fromBehind().start(stage -> {
 					calm(stage, 3.4F, 6000);
 					clearView(stage);
 					stage.player().setGameMode(GameType.SURVIVAL);
 					Wardrobe.wear(stage.player(), Clothes.BOOTS, new ItemStack(ColdThings.SKIS));
 				}),
-				new Extra("60-dog-sled", 80).at(1, 3, -24, 180.0F, 22.0F).withShaders().start(stage -> {
+				new Extra("60-dog-team", 80).at(1, 3, -24, 180.0F, 22.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 6000);
+					clearView(stage);
 					// Flat snow to stand on, the sled facing east and four wolves in harness in front of it.
 					for (int x = -5; x <= 7; x++) {
 						for (int z = -33; z <= -27; z++) {
@@ -204,8 +207,8 @@ final class WinterLifeScenes {
 
 	/** Takes the flowers and grass out of the way between the camera and what it looks at. */
 	private static void clearView(Stage stage) {
-		for (int x = -3; x <= 3; x++) {
-			for (int z = -30; z <= -22; z++) {
+		for (int x = -7; x <= 7; x++) {
+			for (int z = -33; z <= -20; z++) {
 				for (int y = 2; y >= 1; y--) {
 					BlockPos pos = stage.at(x, y, z);
 					if (stage.level().getBlockState(pos).getBlock() instanceof BushBlock) {
@@ -214,6 +217,11 @@ final class WinterLifeScenes {
 				}
 			}
 		}
+		// The pigs of the valley wander off somewhere else for the picture.
+		BlockPos here = stage.at(0, 1, -27);
+		BlockPos away = stage.at(70, 6, -27);
+		stage.command("execute positioned %d %d %d run tp @e[type=minecraft:pig,distance=..36] %d %d %d".formatted(here.getX(), here.getY(), here.getZ(),
+				away.getX(), away.getY(), away.getZ()));
 	}
 
 	/** A birch of this many logs with a crown of leaves that grew by themselves. */

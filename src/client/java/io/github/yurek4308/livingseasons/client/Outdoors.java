@@ -338,7 +338,7 @@ final class Outdoors {
 		Direction wind = SeasonClock.wind();
 		float blow = SeasonClock.windStrength();
 		for (BlockPos roof : CHIMNEYS) {
-			if (random.nextInt(14) == 0) {
+			if (random.nextInt(6) == 0) {
 				level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, roof.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.3, roof.getY() + 0.2,
 						roof.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.3, wind.getStepX() * 0.02 * blow, 0.05, wind.getStepZ() * 0.02 * blow);
 			}
