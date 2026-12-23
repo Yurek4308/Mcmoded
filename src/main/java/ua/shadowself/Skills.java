@@ -154,7 +154,7 @@ public class Skills {
             }
             case FEATHERS -> {
                 int n = 9 + d.level / 8;
-                for (int i = 0; i < n; i++) bolt(p, 4 + k * 0.14f, p.getPitch(), p.getYaw(), 2.4f, 11);
+                for (int i = 0; i < n; i++) bolt(p, 2.5f + k * 0.08f, p.getPitch(), p.getYaw(), 2.4f, 11);
                 ShadowLogic.sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.2f);
             }
             case GUST -> {

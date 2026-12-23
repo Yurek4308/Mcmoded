@@ -213,7 +213,12 @@ public class ShadowLogic {
     /** У формі тіні присів - розтікся калюжею. Назад лише там, де вистачає місця. */
     private static void puddleForm(ServerPlayerEntity p, ShadowData d) {
         boolean was = d.has(ShadowData.PUDDLE);
-        boolean now = d.has(ShadowData.FORM) && p.isSneaking() && !p.getAbilities().flying || was && stuck(p);
+        boolean now = d.has(ShadowData.FORM) && p.isSneaking() && !p.getAbilities().flying;
+        if (was && !now && !fitsHuman(p, p.getPos())) {
+            Vec3d free = nearestRoom(p);
+            if (free == null) now = true; // під дверима чи в щілині лишається калюжею
+            else p.requestTeleport(free.x, free.y, free.z);
+        }
         if (was == now) return;
         d.set(ShadowData.PUDDLE, now);
         p.calculateDimensions();
@@ -222,9 +227,17 @@ public class ShadowLogic {
         sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, now ? 0.5f : 0.8f);
     }
 
-    private static boolean stuck(ServerPlayerEntity p) {
-        Box human = new Box(p.getX() - 0.3, p.getY() + 0.01, p.getZ() - 0.3, p.getX() + 0.3, p.getY() + 0.6, p.getZ() + 0.3);
-        return !p.getWorld().isSpaceEmpty(null, human);
+    private static boolean fitsHuman(ServerPlayerEntity p, Vec3d at) {
+        return p.getWorld().isSpaceEmpty(null, new Box(at.x - 0.3, at.y + 0.01, at.z - 0.3, at.x + 0.3, at.y + 0.6, at.z + 0.3));
+    }
+
+    /** Найближче місце до пів блока вбік, де можна знову стати людиною. */
+    private static Vec3d nearestRoom(ServerPlayerEntity p) {
+        for (double r = 0.1; r <= 0.55; r += 0.15) for (int i = 0; i < 8; i++) {
+            Vec3d at = p.getPos().add(Math.cos(i * Math.PI / 4) * r, 0, Math.sin(i * Math.PI / 4) * r);
+            if (fitsHuman(p, at)) return at;
+        }
+        return null;
     }
 
     /** Приземлення після піке, метеора чи стрибка дракона. */
@@ -243,7 +256,7 @@ public class ShadowLogic {
 
     /** Енергія скінчилась: усе розсіюється. */
     private static void dissolve(ServerPlayerEntity p, ShadowData d) {
-        d.flags = d.has(ShadowData.PUDDLE) && stuck(p) ? ShadowData.PUDDLE : 0;
+        d.flags = d.has(ShadowData.PUDDLE) && !fitsHuman(p, p.getPos()) ? ShadowData.PUDDLE : 0;
         d.weapon = -1;
         removeWeapons(p);
         for (ShadowEntity s : d.shadows) s.mode = ShadowEntity.Mode.RETURN;

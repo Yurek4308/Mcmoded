@@ -15,7 +15,7 @@ import ua.shadowself.ShadowData;
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
     @Unique
-    private static final EntityDimensions shadowself$PUDDLE = EntityDimensions.changing(0.5f, 0.2f).withEyeHeight(0.17f);
+    private static final EntityDimensions shadowself$PUDDLE = EntityDimensions.changing(0.6f, 0.2f).withEyeHeight(0.17f);
 
     @Unique
     private boolean shadowself$isPuddle() {
