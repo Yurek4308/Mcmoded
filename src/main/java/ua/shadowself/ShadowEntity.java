@@ -157,7 +157,7 @@ public class ShadowEntity extends MobEntity {
 
         if (steerTicks > 0) {
             steerTicks--;
-            scan(w, owner, d);
+            scan(w, owner, d, false);
             return;
         }
         if (d.controlled == this) d.controlled = null;
@@ -166,7 +166,8 @@ public class ShadowEntity extends MobEntity {
             case SCOUT -> {
                 if (--life <= 0) mode = Mode.RETURN;
                 Vec3d to = target.subtract(getPos());
-                if (to.length() < 1.2) {
+                boolean arrived = to.length() < 1.2;
+                if (arrived) {
                     // Долетіла: обшукує околиці точки
                     double r = 8 + d.level / 3.0;
                     Vec3d next = center.add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.5, (random.nextDouble() * 2 - 1) * r);
@@ -177,7 +178,7 @@ public class ShadowEntity extends MobEntity {
                 } else {
                     flyTo(target, d.shadowSpeed());
                 }
-                scan(w, owner, d);
+                scan(w, owner, d, arrived);
             }
             case RETURN -> {
                 Vec3d home = owner.getPos();
@@ -274,8 +275,9 @@ public class ShadowEntity extends MobEntity {
 
     // ---- Розвідка ----
 
-    private void scan(ServerWorld w, ServerPlayerEntity owner, ShadowData d) {
-        if (age % 10 != 0) return;
+    /** now - оглянути негайно: долетівши до точки, тінь не може її проґавити. */
+    private void scan(ServerWorld w, ServerPlayerEntity owner, ShadowData d, boolean now) {
+        if (!now && age % 10 != 0) return;
         int r = d.scanRadius();
 
         for (MobEntity m : w.getEntitiesByClass(MobEntity.class, getBoundingBox().expand(r + 5), e -> !(e instanceof ShadowEntity))) {
@@ -288,7 +290,7 @@ public class ShadowEntity extends MobEntity {
         }
 
         BlockPos c = getBlockPos();
-        if (lastScan != null && lastScan.getSquaredDistance(c) < 9) return;
+        if (lastScan != null && lastScan.getSquaredDistance(c) < (now ? 1 : 9)) return;
         if (!w.isRegionLoaded(c.add(-r, -r, -r), c.add(r, r, r))) return;
         lastScan = c;
 
