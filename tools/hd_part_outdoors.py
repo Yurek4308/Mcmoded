@@ -452,16 +452,13 @@ def glaze(s):
     art = Tile(s); w = 16 * s
     rip = np.sin(2 * math.pi * (art.x + 2 * art.y) / 16 + art.noise(1.0, 3) * 4) + .25 * np.sin(art.x * 5 + art.y * 3)
     c = np.zeros((art.w, art.w, 3)); a = np.zeros((art.w, art.w))
-    c[:] = (200, 230, 248); a[:] = 88 + 30 * rip
-    hi = rip > .85; c[hi] = (232, 246, 255); a[hi] = 150
-    crack = art.stroke([(0, 9), (3, 8), (5, 6), (8, 7), (10, 5), (13, 6), (16, 9)], .9 / s, smooth=False)[0] | art.stroke([(16, 9), (19, 8), (21, 6)], .9 / s, smooth=False)[0] \
-        | art.stroke([(-16, 9), (-13, 8), (-11, 6), (-8, 7), (-6, 5), (-3, 6), (0, 9)], .9 / s, smooth=False)[0] | art.stroke([(5, 6), (5.4, 7.6), (6.4, 9.6)], .7 / s)[0] | art.stroke([(10, 5), (10.8, 3.6), (11.2, 2.4)], .7 / s)[0]
-    c[crack] = (248, 252, 255); a[crack] = 200
-    for x, y, r in ((12.3, 12.4, .45), (13.4, 13.5, .3), (3.4, 11.5, .4), (9.5, 13.4, .3), (7.4, 2.4, .35), (14.6, 2.3, .4), (5.8, 14.2, .25), (1.2, 4.0, .3)):
+    c[:] = (206, 232, 250); a[:] = 44 + 16 * rip
+    hi = rip > .95; c[hi] = (236, 248, 255); a[hi] = 92
+    for x, y, r in ((12.3, 12.4, .3), (3.4, 11.5, .28), (7.4, 2.4, .26), (14.6, 5.3, .3)):
         for ox in (-16, 0, 16):
             for oy in (-16, 0, 16):
-                b = art.oval(x + ox, y + oy, r); c[b] = (214, 238, 252); a[b] = 170
-                if s == 4: k = art.oval(x + ox - r * .3, y + oy - r * .3, r * .4); c[k] = (255, 255, 255); a[k] = 235
+                b = art.oval(x + ox, y + oy, r); c[b] = (226, 244, 255); a[b] = 130
+                k = art.oval(x + ox - r * .3, y + oy - r * .3, r * .45); c[k] = (255, 255, 255); a[k] = 210
     out = np.zeros((w, w, 4), np.uint8)
     out[..., :3] = c[w:2 * w, w:2 * w]; out[..., 3] = np.clip(a[w:2 * w, w:2 * w], 0, 255)
     return out

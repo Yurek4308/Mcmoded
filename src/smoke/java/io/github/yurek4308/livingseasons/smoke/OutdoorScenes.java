@@ -43,7 +43,7 @@ final class OutdoorScenes {
 					calm(stage, 3.4F, 23600);
 					spring(stage, stage.at(0, 0, -30));
 				}),
-				new Extra("59-floes", 80).at(0, 4, -24, 180.0F, 34.0F).withShaders().start(stage -> {
+				new Extra("59-floes", 80).at(0, 4, -24, 0.0F, 30.0F).withShaders().start(stage -> {
 					calm(stage, 0.05F, 5000);
 					for (int i = 0; i < 5; i++) {
 						BlockPos water = stage.at(-8 + i * 4, 0, -14 - i % 2 * 2);

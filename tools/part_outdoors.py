@@ -122,22 +122,16 @@ def textures(k, r):
     for _ in range(8):
         im.putpixel((r.randrange(16), r.randrange(16)), rgb(0x8E7858))   # little holes left by gas
     im.save(tx + 'block/hot_spring_stone.png')
-    # Glaze: clear ice in frozen ripples, with a crack that runs across and a few trapped bubbles.
+    # Glaze: a thin skin of clear ice. Mostly see-through, a faint blue in its frozen ripples, with a few glints; nothing that would repeat block after block.
     im = Image.new('RGBA', (16, 16))
     n = tiling(r, 16, 16, 4)
     for y in range(16):
         for x in range(16):
             ripple = math.sin(2 * math.pi * (x + 2 * y) / 16 + n[y][x] * 4)
-            im.putpixel((x, y), (232, 246, 255, 150) if ripple > 0.8 else (200, 230, 248, 88 + int(30 * ripple)))
-    crack = [(0, 9), (3, 8), (5, 6), (8, 7), (10, 5), (13, 6), (16, 9)]
-    for (x0, y0), (x1, y1) in zip(crack, crack[1:]):
-        for t in range(6):
-            im.putpixel((round(x0 + (x1 - x0) * t / 6) % 16, round(y0 + (y1 - y0) * t / 6) % 16), (248, 252, 255, 190))
-    for x, y in ((5, 7), (6, 8), (6, 9), (10, 4), (11, 3)):
-        im.putpixel((x, y), (248, 252, 255, 200))
-    for x, y in ((12, 12), (13, 13), (3, 11), (9, 13), (7, 2), (14, 2)):
-        im.putpixel((x, y), (255, 255, 255, 235))
-        im.putpixel(((x + 1) % 16, y), (214, 238, 252, 170))
+            im.putpixel((x, y), (236, 248, 255, 92) if ripple > 0.86 else (206, 232, 250, 44 + int(16 * ripple)))
+    for x, y in ((12, 12), (3, 11), (7, 2), (14, 5)):
+        im.putpixel((x, y), (255, 255, 255, 200))
+        im.putpixel(((x + 1) % 16, y), (226, 244, 255, 120))
     im.save(tx + 'block/glaze.png')
     # The sleeping bag: quilted green in channels, each round and lit on top, the seams stitched.
     im = Image.new('RGBA', (16, 16))
