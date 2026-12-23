@@ -21,7 +21,11 @@ public class ShadowHud {
         float full = ShadowData.maxEnergy(s.level());
 
         int x = 8, y = ctx.getScaledWindowHeight() - 22;
-        ctx.drawText(font, Text.translatable("hud.shadowself.level", s.level(), s.shadows()), x, y - 11, 0xFFC9A6FF, true);
+        ctx.drawText(font, Text.translatable("hud.shadowself.level", s.level()), x, y - 11, 0xFFC9A6FF, true);
+        if (s.shadows() > 0) {
+            String out = "×" + s.shadows();
+            ctx.drawText(font, out, x + WIDTH - font.getWidth(out), y - 11, 0xFFFFFFFF, true);
+        }
 
         // Рамка, фон, енергія
         ctx.fill(x - 1, y - 1, x + WIDTH + 1, y + 10, 0xFF5B3A86);

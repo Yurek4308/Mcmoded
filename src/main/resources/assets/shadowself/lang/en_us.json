@@ -24,7 +24,7 @@
  "tooltip.shadowself.javelin": "Use: throw. Binds the target from level 25",
  "tooltip.shadowself.bow": "No arrows needed. Triple shot from level 40",
  "tooltip.shadowself.scythe": "Hits everyone nearby. Use: spin attack",
- "hud.shadowself.level": "Shadow lv. %s · out: %s",
+ "hud.shadowself.level": "Level %s",
  "hud.shadowself.controlling": "Controlling the shadow. WASD, Space, Shift: move, %s: bind, %s: return",
  "menu.shadowself.title": "Your Shadow",
  "menu.shadowself.info": "Level %s · XP %s · form size %s%%",

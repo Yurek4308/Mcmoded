@@ -38,11 +38,25 @@ jobs:
           export ALSOFT_DRIVERS=null
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
+      - name: The same together with Living Seasons
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          mkdir -p build/other && gh release download --repo Yurek4308/Mcmoded --pattern 'living-seasons-*.jar' --dir build/other
+          rm -f build/other/*-sources.jar && mv build/other/living-seasons-*.jar build/other/living-seasons.jar
+          mkdir -p pictures && mv build/smoke/screenshots pictures/alone && rm -rf build/smoke/saves
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithSeasons 2>&1 | tee seasons.log
+          grep -q 'livingseasons' seasons.log
+          grep -q 'SMOKE OK' seasons.log
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: smoke-pictures
           path: |
+            pictures/alone/*.png
             build/smoke/screenshots/*.png
             build/smoke/logs/latest.log
             build/smoke/crash-reports/*
@@ -56,9 +70,12 @@ jobs:
           python3 - <<'PY'
           import glob, os
           from PIL import Image
-          for f in glob.glob('build/smoke/screenshots/*.png'):
+          for f in glob.glob('pictures/alone/*.png'):
               name = os.path.basename(f)[3:-4]
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
+          for name in ('menu', 'wings', 'armor-and-shield'):
+              f = glob.glob(f'build/smoke/screenshots/*-{name}.png')[0]
+              Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/with-seasons-{name}.jpg', quality=86)
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

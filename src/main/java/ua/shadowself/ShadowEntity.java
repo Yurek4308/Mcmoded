@@ -348,7 +348,7 @@ public class ShadowEntity extends MobEntity {
 
     private void report(ServerPlayerEntity owner, ShadowData d) {
         if (ores + chests + mobs + dangers > 0) {
-            owner.sendMessage(Text.translatable("msg.shadowself.report", ores, chests, mobs, dangers).formatted(Formatting.DARK_PURPLE), false);
+            owner.sendMessage(Text.translatable("msg.shadowself.report", ores, chests, mobs, dangers).formatted(Formatting.LIGHT_PURPLE), false);
         }
         vanish();
     }

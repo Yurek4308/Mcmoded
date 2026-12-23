@@ -212,6 +212,7 @@ public class SmokeRun implements ClientModInitializer {
         // Зброя
         step("max level").server(p -> {
             home(p);
+            p.clearStatusEffects();
             data(p).level = 50;
         }).check(p -> data(p).infinite());
         for (ShadowWeapon w : ShadowWeapon.values()) {
@@ -238,7 +239,7 @@ public class SmokeRun implements ClientModInitializer {
             LOG.info("SMOKE javelin: husk {} of {}", husk.getHealth(), husk.getMaxHealth());
             return husk.getHealth() < husk.getMaxHealth();
         });
-        step("dropped weapon fades").server(p -> p.dropSelectedItem(true)).check(p ->
+        step("dropped weapon fades").client(() -> mc.player.dropSelectedItem(true)).check(p ->
                 p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(16), e -> e.getStack().getItem() instanceof ShadowWeaponItem).isEmpty());
         step("weapon off").server(p -> {
             act(p, Net.WEAPON);
@@ -263,6 +264,7 @@ public class SmokeRun implements ClientModInitializer {
                 .clientCheck(() -> mc.player.getSkinTextures().texture().equals(ShadowEntityRenderer.SILHOUETTE)).photo();
         step("giant form").server(p -> {
             for (int i = 0; i < 12; i++) act(p, Net.BIGGER);
+            p.teleport(p.getServerWorld(), 0.5, GROUND, 0.5, 180, 0);
         }).ticks(20).check(p -> p.getHeight() > 5).photo();
         step("tiny form").server(p -> {
             for (int i = 0; i < 30; i++) act(p, Net.SMALLER);
@@ -307,7 +309,11 @@ public class SmokeRun implements ClientModInitializer {
         step("glide and land").ticks(90).client(() -> {
         }).check(p -> p.getHealth() >= p.getMaxHealth());
         step("swim").ticks(20).client(() -> mc.options.jumpKey.setPressed(false))
-                .server(p -> p.teleport(p.getServerWorld(), 25.5, GROUND + 1, -2, 0, 0)).check(p -> data(p).has(ShadowData.SWIM)).photo();
+                .server(p -> {
+                    act(p, Net.ARMOR);
+                    act(p, Net.SHIELD);
+                    p.teleport(p.getServerWorld(), 25.5, GROUND + 1, 3, 0, 0);
+                }).check(p -> data(p).has(ShadowData.SWIM)).photo();
         step("swims fast").ticks(20).client(() -> {
             number = mc.player.getZ();
             mc.options.forwardKey.setPressed(true);
@@ -321,8 +327,6 @@ public class SmokeRun implements ClientModInitializer {
             mc.options.sprintKey.setPressed(false);
         }).server(p -> {
             act(p, Net.WINGS);
-            act(p, Net.ARMOR);
-            act(p, Net.SHIELD);
             home(p);
         }).check(p -> data(p).flags == 0 && p.getArmor() == 0);
 

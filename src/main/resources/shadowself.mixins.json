@@ -3,6 +3,6 @@
   "package": "ua.shadowself.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["ItemEntityMixin", "LivingEntityMixin"],
-  "client": ["client.AbstractClientPlayerEntityMixin", "client.LivingEntityRendererMixin"],
+  "client": ["client.AbstractClientPlayerEntityMixin", "client.HeldItemRendererMixin", "client.LivingEntityRendererMixin"],
   "injectors": { "defaultRequire": 0 }
 }

@@ -24,7 +24,7 @@
  "tooltip.shadowself.javelin": "ПКМ: кинути. З 25 рівня сковує ціль",
  "tooltip.shadowself.bow": "Стріляє без стріл. З 40 рівня по три",
  "tooltip.shadowself.scythe": "Б'є всіх поруч. ПКМ: коло косою",
- "hud.shadowself.level": "Тінь рів. %s · випущено %s",
+ "hud.shadowself.level": "Рівень %s",
  "hud.shadowself.controlling": "Ти керуєш тінню. WASD, пробіл і Shift - рух, %s - скувати, %s - назад",
  "menu.shadowself.title": "Твоя тінь",
  "menu.shadowself.info": "Рівень %s · досвід %s · розмір форми %s%%",

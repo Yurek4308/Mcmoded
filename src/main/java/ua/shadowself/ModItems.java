@@ -100,7 +100,7 @@ public class ModItems {
                 ShadowData d = ShadowData.get(p);
                 d.energy = d.maxEnergy();
                 ShadowLogic.addXp(p, d, 60);
-                p.addStatusEffect(new StatusEffectInstance(ModEffects.GROWTH, 20 * 60 * 5));
+                p.addStatusEffect(new StatusEffectInstance(ModEffects.GROWTH, 20 * 60 * 5, 0, false, false, true));
                 ShadowLogic.puff(p, 40);
                 if (!p.getAbilities().creativeMode) {
                     stack.decrement(1);

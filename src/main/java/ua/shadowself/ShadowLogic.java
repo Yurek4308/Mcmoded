@@ -52,7 +52,7 @@ public class ShadowLogic {
             reset(d);
             if (!d.greeted) {
                 d.greeted = true;
-                p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).formatted(Formatting.DARK_PURPLE), false);
+                p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).formatted(Formatting.LIGHT_PURPLE), false);
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -259,6 +259,8 @@ public class ShadowLogic {
     public static void action(ServerPlayerEntity p, int a) {
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
+        // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
+        if (a == Net.FORM || a == Net.BIND || a == Net.WINGS || a == Net.WEAPON_LAST || a >= Net.WEAPON) d.set(ShadowData.MEDITATE, false);
         switch (a) {
             case Net.SCOUT -> scout(p, d);
             case Net.GUARD -> guard(p, d);
@@ -451,7 +453,7 @@ public class ShadowLogic {
     }
 
     private static void unlocked(ServerPlayerEntity p, String key) {
-        p.sendMessage(Text.translatable("msg.shadowself.unlocked", Text.translatable(key)).formatted(Formatting.DARK_PURPLE), false);
+        p.sendMessage(Text.translatable("msg.shadowself.unlocked", Text.translatable(key)).formatted(Formatting.LIGHT_PURPLE), false);
     }
 
     // ---- Допоміжне ----
@@ -503,7 +505,7 @@ public class ShadowLogic {
     private static void line(ServerWorld w, Vec3d a, Vec3d b) {
         Vec3d d = b.subtract(a);
         int n = (int) Math.min(80, d.length() * 3) + 1;
-        for (int i = 0; i <= n; i++) {
+        for (int i = Math.min(5, n); i <= n; i++) { // не біля самих очей
             Vec3d v = a.add(d.multiply(i / (double) n));
             w.spawnParticles(ParticleTypes.SQUID_INK, v.x, v.y, v.z, 1, 0.03, 0.03, 0.03, 0);
         }
