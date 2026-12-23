@@ -1,0 +1,69 @@
+package ua.shadowself.client;
+
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.BipedEntityRenderer;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.feature.FeatureRenderer;
+import net.minecraft.client.render.entity.feature.FeatureRendererContext;
+import net.minecraft.client.render.entity.model.EntityModelLayers;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import ua.shadowself.RebelShadow;
+import ua.shadowself.ShadowEntity;
+import ua.shadowself.ShadowSelf;
+
+/** Бунтівна тінь: багряні очі й прожилки, а в останній фазі - крила. */
+public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntityModel<RebelShadow>> {
+    public static final int RED = 0xFF2A4A;
+    private static final RenderLayer EYES = RenderLayer.getEyes(ShadowSelf.id("textures/entity/rebel_eyes.png"));
+
+    public RebelRenderer(EntityRendererFactory.Context ctx) {
+        super(ctx, new PlayerEntityModel<>(ctx.getPart(EntityModelLayers.PLAYER), false), 0.5f);
+        addFeature(new Fury(this));
+    }
+
+    @Override
+    public Identifier getTexture(RebelShadow entity) {
+        return ShadowEntityRenderer.SILHOUETTE;
+    }
+
+    @Override
+    protected void setupTransforms(RebelShadow e, MatrixStack m, float age, float bodyYaw, float tickDelta, float scale) {
+        float rise = MathHelper.clamp(age / (ShadowEntity.RISE * 2), 0, 1);
+        m.translate(0, (rise * (2 - rise) - 1) * 2.2f, 0);
+        super.setupTransforms(e, m, age, bodyYaw, tickDelta, scale);
+    }
+
+    private static class Fury extends FeatureRenderer<RebelShadow, PlayerEntityModel<RebelShadow>> {
+        Fury(FeatureRendererContext<RebelShadow, PlayerEntityModel<RebelShadow>> ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, RebelShadow e,
+                           float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
+            getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
+            Liquid.draw(matrices, buffers, light, age, 0.8f, RED, -1, q -> {
+                ShadowGearFeature.flames(q, -0.42f);
+                if (e.isOnGround()) {
+                    q.puddle(0, 1.485f, 0, e.isClone() ? 0.7f : 1.15f, 0.92f);
+                    if (!e.isClone()) q.tendrils(0, 1.49f, 0, 1.0f, 0.7f + e.phase() * 0.35f, 3 + e.phase(), 1.6f, 0.06f, 1);
+                }
+            });
+            if (e.isClone() || e.phase() < 3) return;
+            boolean air = !e.isOnGround();
+            float flap = MathHelper.sin(age * (air ? 0.5f : 0.1f)) * (air ? 0.4f : 0.1f);
+            matrices.push();
+            getContextModel().body.rotate(matrices);
+            Liquid.draw(matrices, buffers, light, age, 0.9f, RED, -1, q -> {
+                ShadowGearFeature.wing(q, 1, 1, air ? 1 : 0.55f, flap);
+                ShadowGearFeature.wing(q, -1, 1, air ? 1 : 0.55f, flap);
+            });
+            matrices.pop();
+        }
+    }
+}

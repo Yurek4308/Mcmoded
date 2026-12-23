@@ -23,11 +23,12 @@ import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
 import ua.shadowself.ShadowWeapon;
+import ua.shadowself.Skill;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Колесо тіні: три вкладки, навколо іконки з підписами, унизу пояснення й клавіша. */
+/** Колесо тіні з підписами та поясненнями і четверта вкладка: книга навичок. */
 public class ShadowScreen extends Screen {
     private record Entry(String name, String tip, Identifier icon, String key, int level, int action, int flag, int cost) {
         boolean stays() {
@@ -36,7 +37,7 @@ public class ShadowScreen extends Screen {
     }
 
     private static final int CONTROL = -100;
-    private static final String[] TABS = {"shadow", "body", "weapon"};
+    private static final String[] TABS = {"shadow", "body", "weapon", "skills"};
     private static final List<List<Entry>> ALL = new ArrayList<>();
     /** Меню памʼятає останню вкладку. */
     private static int tab;
@@ -46,8 +47,10 @@ public class ShadowScreen extends Screen {
                 ability("scout", 1, Net.SCOUT, 0, 15),
                 ability("control", 1, CONTROL, 0, 0),
                 ability("guard", ShadowData.LV_GUARD, Net.GUARD, 0, 20),
-                ability("recall", 1, Net.RECALL, 0, 0),
                 ability("bind", ShadowData.LV_BIND, Net.BIND, 0, 15),
+                ability("rebel", ShadowData.LV_REBEL, Net.REBEL, 0, 0),
+                ability("recall", 1, Net.RECALL, 0, 0),
+                ability("pocket", ShadowData.LV_POCKET, Net.POCKET, 0, 0),
                 ability("meditate", 1, Net.MEDITATE, ShadowData.MEDITATE, 0)));
         ALL.add(List.of(
                 ability("form", ShadowData.LV_FORM, Net.FORM, ShadowData.FORM, 10),
@@ -60,16 +63,30 @@ public class ShadowScreen extends Screen {
         List<Entry> weapons = new ArrayList<>();
         for (ShadowWeapon w : ShadowWeapon.values()) {
             weapons.add(new Entry("item.shadowself.shadow_" + w.id, "tooltip.shadowself." + w.id,
-                    ShadowSelf.id("textures/item/shadow_" + w.id + ".png"), "weapon", w.level, Net.WEAPON + w.ordinal(), 0, 8));
+                    ShadowSelf.id("textures/item/shadow_" + w.id + ".png"), "take_weapon", w.level, Net.WEAPON + w.ordinal(), 0, 8));
         }
         ALL.add(weapons);
     }
 
     private static Entry ability(String id, int level, int action, int flag, int cost) {
         return new Entry("menu.shadowself." + id, "menu.shadowself." + id + ".tip",
-                ShadowSelf.id("textures/gui/" + id + ".png"), id, level, action, flag, cost);
+                ShadowSelf.id("textures/gui/" + id + ".png"), key(id), level, action, flag, cost);
     }
 
+    /** Навички самої тіні живуть на кнопках панелі, решта має власні клавіші. */
+    private static String key(String id) {
+        return switch (id) {
+            case "scout" -> "skill1";
+            case "bind" -> "skill2";
+            case "guard" -> "skill5";
+            case "recall" -> "recall_all";
+            case "swim", "rebel" -> "menu";
+            default -> id;
+        };
+    }
+
+    /** Набір, відкритий у книзі навичок. */
+    private Skill.Set book = SkillBar.current();
     private int selected = -1;
     private float opening;
     private int cx, cy, inner, outer;
@@ -104,7 +121,7 @@ public class ShadowScreen extends Screen {
 
     @Override
     public void mouseMoved(double mx, double my) {
-        int h = hovered(mx, my);
+        int h = tab == 3 ? -1 : hovered(mx, my);
         if (h >= 0) selected = h;
     }
 
@@ -112,6 +129,11 @@ public class ShadowScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         ctx.fill(0, 0, width, height, 0x58060310);
+        if (tab == 3) {
+            tabs(ctx, mouseX, mouseY);
+            book(ctx, mouseX, mouseY);
+            return;
+        }
         opening = Math.min(1, opening + delta * 0.18f);
         float grow = 1 - (1 - opening) * (1 - opening);
         Net.Sync s = state();
@@ -119,15 +141,7 @@ public class ShadowScreen extends Screen {
         List<Entry> list = entries();
         int n = list.size();
 
-        // Вкладки
-        for (int i = 0; i < 3; i++) {
-            int x = tabX(i);
-            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < 42;
-            ctx.fill(x - 42, 3, x + 42, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
-            ctx.fill(x - 42, 18, x + 42, 19, on ? 0xFFB98CFF : 0xFF3A2358);
-            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 7, on ? 0xFFFFFF : 0xA596BC);
-        }
-
+        tabs(ctx, mouseX, mouseY);
         ctx.draw();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -189,6 +203,91 @@ public class ShadowScreen extends Screen {
         help(ctx, s, level, selected >= 0 && selected < n ? list.get(selected) : null);
     }
 
+    private void tabs(DrawContext ctx, int mouseX, int mouseY) {
+        for (int i = 0; i < TABS.length; i++) {
+            int x = tabX(i);
+            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < 39;
+            ctx.fill(x - 39, 3, x + 39, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
+            ctx.fill(x - 39, 18, x + 39, 19, on ? 0xFFB98CFF : 0xFF3A2358);
+            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 7, on ? 0xFFFFFF : 0xA596BC);
+        }
+    }
+
+    // ---- Книга навичок: ліворуч набори, праворуч пʼять кнопок обраного ----
+
+    private static Identifier setIcon(Skill.Set set) {
+        return switch (set) {
+            case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
+            case FORM, ARMOR, WINGS, CONTROL -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+            default -> ShadowSelf.id("textures/item/shadow_" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+        };
+    }
+
+    private int bookLeft() {
+        return Math.max(4, width / 2 - 200);
+    }
+
+    private int bookStep() {
+        return MathHelper.clamp((height - 58) / 6, 24, 32);
+    }
+
+    private int bookAt(double mx, double my) {
+        int size = bookStep(), col = (int) Math.floor((mx - bookLeft()) / size), row = (int) Math.floor((my - 24) / size);
+        return col < 0 || col > 1 || row < 0 || row > 5 ? -1 : row * 2 + col;
+    }
+
+    private void book(DrawContext ctx, int mouseX, int mouseY) {
+        Net.Sync s = state();
+        int level = s == null ? 1 : s.level(), size = bookStep(), left = bookLeft();
+        Skill.Set[] sets = Skill.Set.values();
+        int over = bookAt(mouseX, mouseY);
+        for (int i = 0; i < sets.length; i++) {
+            int x = left + i % 2 * size, y = 24 + i / 2 * size;
+            boolean on = sets[i] == book, live = sets[i] == SkillBar.current();
+            ctx.fill(x + 1, y + 1, x + size - 1, y + size - 1, on ? 0xFFB98CFF : live ? 0xFF7A52B8 : 0xFF35214F);
+            ctx.fill(x + 2, y + 2, x + size - 2, y + size - 2, on ? 0xFF3A1D68 : i == over ? 0xFF2A1748 : 0xF0140A22);
+            int in = size >= 32 ? 24 : 18, pad = (size - in) / 2;
+            RenderSystem.enableBlend();
+            ctx.drawTexture(setIcon(sets[i]), x + pad, y + pad, in, in, 0, 0, 32, 32, 32, 32);
+        }
+        int x = left + size * 2 + 8, right = Math.min(width - 4, x + 400 - size * 2 - 8), step = (height - 58) / 5;
+        ctx.getMatrices().push();
+        for (int i = 0; i < 5; i++) {
+            Skill k = book.skills[i];
+            int y = 24 + i * step;
+            boolean open = level >= k.level;
+            ctx.fill(x, y + 1, right, y + step - 1, 0xC80B0614);
+            int in = Math.min(24, step - 6), iy = y + (step - in) / 2;
+            RenderSystem.enableBlend();
+            ctx.setShaderColor(1, 1, 1, open ? 1 : 0.3f);
+            ctx.drawTexture(SkillBar.icon(k), x + 4, iy, in, in, 0, 0, 32, 32, 32, 32);
+            ctx.setShaderColor(1, 1, 1, 1);
+            int tx = x + in + 10;
+            MutableText name = Text.literal("[").append(SkillBar.key(i)).append("] ").formatted(Formatting.LIGHT_PURPLE)
+                    .append(Text.translatable("skill.shadowself." + k.id()).formatted(open ? Formatting.WHITE : Formatting.GRAY));
+            ctx.drawText(textRenderer, name, tx, y + 4, 0xFFFFFFFF, true);
+            Text info = open ? Text.translatable("menu.shadowself.numbers", Math.round(k.cost * (1 - level * 0.012f)), String.format(java.util.Locale.ROOT, "%.1f", k.cooldown * (1 - level * 0.007f) / 20))
+                    : Text.translatable("menu.shadowself.from_level", k.level);
+            ctx.drawText(textRenderer, info, right - 4 - textRenderer.getWidth(info), y + 4, open ? 0xFF8E7AB0 : 0xFFD08A9A, true);
+            int row = y + 15;
+            Text tip = k == Skill.ABSORB && s != null && s.charges() > 0
+                    ? Text.translatable("menu.shadowself.absorbed", Text.translatable("absorbed.shadowself." + s.absorbed().toLowerCase(java.util.Locale.ROOT)), s.charges())
+                    : Text.translatable("skill.shadowself." + k.id() + ".tip");
+            for (OrderedText line : textRenderer.wrapLines(tip, right - tx - 4)) {
+                if (row + 8 > y + step) break;
+                ctx.drawText(textRenderer, line, tx, row, 0xFFBCA9D8, true);
+                row += 9;
+            }
+        }
+        ctx.getMatrices().pop();
+        int y = height - 33;
+        ctx.fill(left, y, right, height, 0xD80B0614);
+        ctx.fill(left, y, right, y + 1, 0xFF4A3170);
+        String id = book.name().toLowerCase(java.util.Locale.ROOT);
+        ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("set.shadowself." + id), (left + right) / 2, y + 6, 0xF0E4FF);
+        ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.how." + (book.weapon() ? "weapon" : id)), (left + right) / 2, y + 19, 0xA58ED0);
+    }
+
     private void help(DrawContext ctx, Net.Sync s, int level, Entry e) {
         int y = height - 33, half = Math.min(170, width / 2 - 8);
         ctx.fill(cx - half, y, cx + half, height, 0xD80B0614);
@@ -199,7 +298,13 @@ public class ShadowScreen extends Screen {
             return;
         }
         int row = y + 3;
-        for (OrderedText line : textRenderer.wrapLines(Text.translatable(e.tip), half * 2 - 12)) {
+        MutableText tip = Text.translatable(e.tip);
+        if (e.action >= Net.WEAPON) {
+            Skill[] skills = Skill.Set.of(ShadowWeapon.values()[e.action - Net.WEAPON]).skills;
+            tip = Text.empty();
+            for (int i = 0; i < 4; i++) tip.append(i == 0 ? "" : " · ").append(Text.translatable("skill.shadowself." + skills[i].id()));
+        }
+        for (OrderedText line : textRenderer.wrapLines(tip, half * 2 - 12)) {
             if (row > y + 13) break;
             ctx.drawText(textRenderer, line, cx - textRenderer.getWidth(line) / 2, row, 0xFFE6D6FF, true);
             row += 10;
@@ -223,7 +328,7 @@ public class ShadowScreen extends Screen {
     }
 
     private int tabX(int i) {
-        return width / 2 + (i - 1) * 88;
+        return width / 2 + Math.round((i - 1.5f) * 82);
     }
 
     private void ring(Matrix4f m, float from, float to, float r0, float r1, int low, int high) {
@@ -240,7 +345,8 @@ public class ShadowScreen extends Screen {
     // ---- Керування ----
 
     private void tab(int i) {
-        tab = Math.floorMod(i, 3);
+        tab = Math.floorMod(i, TABS.length);
+        book = SkillBar.current();
         selected = -1;
         opening = 0.4f;
         click();
@@ -264,12 +370,20 @@ public class ShadowScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (my >= 3 && my < 19) {
-            for (int i = 0; i < 3; i++) {
-                if (Math.abs(mx - tabX(i)) < 42) {
+            for (int i = 0; i < TABS.length; i++) {
+                if (Math.abs(mx - tabX(i)) < 39) {
                     tab(i);
                     return true;
                 }
             }
+        }
+        if (tab == 3) {
+            int i = bookAt(mx, my);
+            if (i >= 0) {
+                book = Skill.Set.values()[i];
+                click();
+            }
+            return true;
         }
         int h = hovered(mx, my);
         if (h < 0) return super.mouseClicked(mx, my, button);
@@ -289,13 +403,20 @@ public class ShadowScreen extends Screen {
             close();
             return true;
         }
-        int n = entries().size();
+        if (tab == 3 && (key == GLFW.GLFW_KEY_DOWN || key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_LEFT)) {
+            int move = key == GLFW.GLFW_KEY_DOWN ? 2 : key == GLFW.GLFW_KEY_RIGHT ? 1 : key == GLFW.GLFW_KEY_UP ? -2 : -1;
+            book = Skill.Set.values()[Math.floorMod(book.ordinal() + move, Skill.Set.values().length)];
+            return true;
+        }
+        int n = tab == 3 ? 0 : entries().size();
         switch (key) {
-            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4 -> tab(key - GLFW.GLFW_KEY_1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = Math.floorMod(selected + 1, n);
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = Math.floorMod(Math.max(selected, 0) - 1, n);
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_SPACE -> choose(selected);
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_SPACE -> {
+                if (tab != 3) choose(selected);
+            }
             default -> {
                 return super.keyPressed(key, scan, mods);
             }

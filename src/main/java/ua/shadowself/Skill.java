@@ -1,0 +1,83 @@
+package ua.shadowself;
+
+/** Навички: рівень відкриття, ціна в енергії, перезарядка в тіках. */
+public enum Skill {
+    // Сама тінь
+    SCOUT(1, 15, 20), BIND(2, 15, 30), STEP(7, 14, 50), ABSORB(9, 10, 40), GUARD(12, 20, 20),
+    // Форма тіні
+    FEAR(3, 12, 160), GLOOM(9, 18, 240), DECOY(14, 20, 300), BURST(25, 35, 240),
+    // Броня
+    SPIKES(5, 14, 80), HARDEN(11, 18, 300), RAM(15, 14, 90), MIRROR(21, 22, 360), WILL(30, 30, 600),
+    // Крила
+    AIR_DASH(8, 10, 30), DIVE(10, 12, 60), FEATHERS(14, 14, 70), GUST(18, 14, 90), VORTEX(28, 32, 360),
+    // Керування тінню
+    CLAW(1, 5, 12), SWAP(6, 15, 80), SHADOW_BOOM(8, 18, 100), RETURN(1, 0, 0),
+    // Кинджал
+    BACKSTAB(1, 12, 40), KNIVES(6, 10, 60), ROT(13, 16, 140), DANCE(21, 30, 300),
+    // Меч
+    DASH(4, 12, 35), BLADE_WAVE(9, 12, 60), WHIRL(16, 14, 70), SKY_CLEAVE(24, 32, 260),
+    // Рукавиці
+    SLAM(7, 12, 60), GRAB(12, 12, 70), BARRAGE(19, 16, 110), METEOR(27, 32, 280),
+    // Спис
+    LUNGE(10, 12, 40), UPPERCUT(15, 12, 70), SPEAR_FOREST(22, 20, 160), DRAGON(30, 30, 260),
+    // Метальне копйо
+    THROW(13, 8, 20), TRIPLE(18, 14, 60), RAIN(25, 22, 180), THUNDER(33, 34, 280),
+    // Лук
+    RAPID(16, 12, 60), FAN(21, 14, 80), WEB(28, 18, 160), STARS(36, 34, 300),
+    // Коса
+    REAP(20, 12, 50), HARVEST(25, 14, 80), SOUL_PULL(31, 18, 160), REAPER(40, 40, 360);
+
+    public final int level, cost, cooldown;
+
+    Skill(int level, int cost, int cooldown) {
+        this.level = level;
+        this.cost = cost;
+        this.cooldown = cooldown;
+    }
+
+    public String id() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Набір із пʼяти кнопок. Для зброї пʼята кнопка завжди «Скувати». */
+    public enum Set {
+        SHADOW(SCOUT, BIND, STEP, ABSORB, GUARD),
+        FORM(FEAR, GLOOM, STEP, DECOY, BURST),
+        ARMOR(SPIKES, HARDEN, RAM, MIRROR, WILL),
+        WINGS(AIR_DASH, DIVE, FEATHERS, GUST, VORTEX),
+        CONTROL(CLAW, BIND, SWAP, SHADOW_BOOM, RETURN),
+        DAGGER(BACKSTAB, KNIVES, ROT, DANCE, BIND),
+        SWORD(DASH, BLADE_WAVE, WHIRL, SKY_CLEAVE, BIND),
+        GAUNTLETS(SLAM, GRAB, BARRAGE, METEOR, BIND),
+        SPEAR(LUNGE, UPPERCUT, SPEAR_FOREST, DRAGON, BIND),
+        JAVELIN(THROW, TRIPLE, RAIN, THUNDER, BIND),
+        BOW(RAPID, FAN, WEB, STARS, BIND),
+        SCYTHE(REAP, HARVEST, SOUL_PULL, REAPER, BIND);
+
+        public final Skill[] skills;
+
+        Set(Skill... skills) {
+            this.skills = skills;
+        }
+
+        public static Set of(ShadowWeapon w) {
+            return valueOf(w.name());
+        }
+
+        public boolean weapon() {
+            return ordinal() > CONTROL.ordinal();
+        }
+
+        /** Чи може гравець зараз користуватися цим набором. */
+        public boolean available(int flags, int weapon, boolean controlling) {
+            return switch (this) {
+                case SHADOW -> true;
+                case FORM -> (flags & ShadowData.FORM) != 0;
+                case ARMOR -> (flags & ShadowData.ARMOR) != 0;
+                case WINGS -> (flags & ShadowData.WINGS) != 0;
+                case CONTROL -> controlling;
+                default -> weapon >= 0 && of(ShadowWeapon.values()[weapon]) == this;
+            };
+        }
+    }
+}

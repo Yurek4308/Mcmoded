@@ -12,7 +12,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -21,7 +20,6 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import java.util.List;
@@ -84,7 +82,7 @@ public class ShadowWeaponItem extends Item {
         target.damage(p.getDamageSources().playerAttack(p), amount);
     }
 
-    // ---- Права кнопка ----
+    // ---- Права кнопка: перша навичка набору ----
 
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
@@ -94,74 +92,8 @@ public class ShadowWeaponItem extends Item {
             user.setCurrentHand(hand);
             return TypedActionResult.consume(stack);
         }
-        if (user instanceof ServerPlayerEntity p) special(p, ShadowData.get(p));
+        if (user instanceof ServerPlayerEntity p) Skills.use(p, Skill.Set.of(weapon).skills[0]);
         return TypedActionResult.success(stack, world.isClient);
-    }
-
-    private void special(ServerPlayerEntity p, ShadowData d) {
-        ServerWorld w = p.getServerWorld();
-        LivingEntity stepTarget = null;
-        if (weapon == ShadowWeapon.DAGGER) {
-            stepTarget = ShadowLogic.lookTarget(p, p, 8 + d.level * 0.3);
-            if (stepTarget == null) {
-                ShadowLogic.say(p, "no_target");
-                return;
-            }
-        }
-        if (!d.spend(12)) {
-            ShadowLogic.say(p, "no_energy");
-            return;
-        }
-        Vec3d look = p.getRotationVector();
-        int cooldown = 30;
-        switch (weapon) {
-            case DAGGER -> { // крок крізь тінь за спину ворогу
-                Vec3d back = Vec3d.fromPolar(0, stepTarget.getYaw()).multiply(-1.3);
-                Vec3d to = stepTarget.getPos().add(back);
-                if (!w.isSpaceEmpty(p, p.getBoundingBox().offset(to.subtract(p.getPos())))) to = stepTarget.getPos();
-                ShadowLogic.puff(p, 20);
-                ShadowLogic.puddle(p, 0.9f, 24);
-                p.teleport(w, to.x, to.y, to.z, stepTarget.getYaw(), 0);
-                p.fallDistance = 0;
-                ShadowLogic.puddle(p, 0.9f, 24);
-            }
-            case SWORD, SPEAR -> { // ривок
-                double power = weapon == ShadowWeapon.SPEAR ? 1.6 : 1.2;
-                p.setVelocity(look.x * power, Math.max(0.15, look.y * 0.6), look.z * power);
-                p.velocityModified = true;
-                ShadowLogic.puff(p, 14);
-                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos().add(look.multiply(2.5)), 2.5)) {
-                    e.damage(p.getDamageSources().playerAttack(p), (float) weapon.damage + d.level * 0.15f);
-                }
-            }
-            case GAUNTLETS -> { // удар по землі
-                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 4.5)) {
-                    e.damage(p.getDamageSources().playerAttack(p), 4 + d.level * 0.12f);
-                    e.takeKnockback(1.2, p.getX() - e.getX(), p.getZ() - e.getZ());
-                }
-                ShadowLogic.fx(p, new Net.Fx(Net.FX_RING, 0, p.getX(), p.getY(), p.getZ(), 4.2f, 14));
-                w.spawnParticles(ModParticles.DROP, p.getX(), p.getY() + 0.2, p.getZ(), 26, 1.4, 0.1, 1.4, 0.15);
-                cooldown = 50;
-            }
-            case SCYTHE -> { // коло косою
-                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 5)) {
-                    e.damage(p.getDamageSources().playerAttack(p), 9 + d.level * 0.2f);
-                }
-                ShadowLogic.fx(p, new Net.Fx(Net.FX_SLASH, p.getId(), 0, 0, 0, (float) Math.toRadians(p.getYaw()), 11));
-                cooldown = 50;
-            }
-            case JAVELIN -> { // кидок
-                ShadowBolt bolt = new ShadowBolt(p, w, 8 + d.level * 0.25f, d.level >= 25 ? 40 : 0);
-                bolt.setItem(new ItemStack(this));
-                bolt.setVelocity(p, p.getPitch(), p.getYaw(), 0, 2.4f, 0.4f);
-                w.spawnEntity(bolt);
-                cooldown = 20;
-            }
-            default -> {
-            }
-        }
-        w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1, 0.6f);
-        p.getItemCooldownManager().set(this, cooldown);
     }
 
     // ---- Лук ----

@@ -45,7 +45,7 @@ import java.util.UUID;
 
 /** Тінь гравця: проходить крізь стіни, розвідує, повертається, охороняє або слухає прямого керування. */
 public class ShadowEntity extends MobEntity {
-    public enum Mode {SCOUT, RETURN, GUARD}
+    public enum Mode {SCOUT, RETURN, GUARD, DECOY}
 
     private static final TrackedData<Optional<UUID>> OWNER =
             DataTracker.registerData(ShadowEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
@@ -55,6 +55,8 @@ public class ShadowEntity extends MobEntity {
 
     public Mode mode = Mode.SCOUT;
     private Vec3d center = Vec3d.ZERO, target = Vec3d.ZERO;
+    /** Скільки тіків лишилось тимчасовій тіні, -1 - без обмеження. */
+    private int limit = -1;
     private int life, steerTicks, returnTicks, attackCooldown;
     private int ores, chests, mobs, dangers, xpGiven;
     private BlockPos lastScan;
@@ -108,6 +110,11 @@ public class ShadowEntity extends MobEntity {
         ShadowLogic.fx(p, new Net.Fx(Net.FX_PUDDLE, 0, start.x, start.y, start.z, 1.1f, 34));
         ShadowLogic.puff(s, 8);
         return s;
+    }
+
+    public ShadowEntity temporary(int ticks) {
+        limit = ticks;
+        return this;
     }
 
     // ---- Привид: нічого не штовхає і не отримує шкоди ----
@@ -169,6 +176,11 @@ public class ShadowEntity extends MobEntity {
         }
         ShadowData d = ShadowData.get(owner);
         double range = d.scoutRange();
+        if (limit >= 0 && --limit < 0) {
+            if (mode == Mode.DECOY) Skills.burst(owner, getPos(), 4, 6 + d.level * 0.25f);
+            vanish();
+            return;
+        }
         if (age < RISE && steerTicks == 0) {
             setVelocity(Vec3d.ZERO);
             return;
@@ -208,6 +220,12 @@ public class ShadowEntity extends MobEntity {
                 }
             }
             case GUARD -> guard(w, owner, d);
+            case DECOY -> { // стоїть і дражнить усіх довкола
+                setVelocity(Vec3d.ZERO);
+                if (age % 10 == 0) {
+                    for (MobEntity m : w.getEntitiesByClass(MobEntity.class, getBoundingBox().expand(18), m -> m instanceof Monster && !(m instanceof RebelShadow))) m.setTarget(this);
+                }
+            }
         }
     }
 

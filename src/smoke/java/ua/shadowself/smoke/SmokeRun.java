@@ -3,15 +3,23 @@ package ua.shadowself.smoke;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.HuskEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.server.integrated.IntegratedServer;
@@ -19,6 +27,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
@@ -37,10 +46,13 @@ import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowLogic;
 import ua.shadowself.ShadowWeapon;
 import ua.shadowself.ShadowWeaponItem;
+import ua.shadowself.Skill;
+import ua.shadowself.Skills;
 import ua.shadowself.client.MarkRenderer;
 import ua.shadowself.client.ShadowEntityRenderer;
 import ua.shadowself.client.ShadowScreen;
 import ua.shadowself.client.ShadowSelfClient;
+import ua.shadowself.client.SkillBar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -141,6 +153,45 @@ public class SmokeRun implements ClientModInitializer {
         husk.refreshPositionAndAngles(0.5, GROUND, z, 180, 0);
         husk.setPersistent();
         p.getServerWorld().spawnEntity(husk);
+    }
+
+    private static void ready(ServerPlayerEntity p) {
+        java.util.Arrays.fill(data(p).readyAt, 0);
+        data(p).energy = data(p).maxEnergy();
+    }
+
+    private boolean worked;
+
+    /** Одна навичка: потрібна форма, ворог попереду, застосувати, сфотографувати. */
+    private void skill(Skill.Set set, Skill k) {
+        step("skill " + set.name().toLowerCase() + " " + k.id()).ticks(k == Skill.METEOR || k == Skill.DRAGON ? 24 : k == Skill.STARS || k == Skill.VORTEX || k == Skill.RAIN ? 18 : 8).server(p -> {
+            ShadowData d = data(p);
+            for (ShadowEntity e : d.shadows) e.discard();
+            d.shadows.clear();
+            d.level = 50;
+            d.absorbed = "";
+            d.charges = 0;
+            d.flags = set == Skill.Set.FORM ? ShadowData.FORM : set == Skill.Set.ARMOR ? ShadowData.ARMOR : set == Skill.Set.WINGS ? ShadowData.WINGS : 0;
+            d.weapon = set.weapon() ? ShadowWeapon.valueOf(set.name()).ordinal() : -1;
+            p.setStackInHand(Hand.MAIN_HAND, set.weapon() ? new ItemStack(ModItems.WEAPONS[d.weapon]) : ItemStack.EMPTY);
+            p.clearStatusEffects();
+            ready(p);
+            home(p);
+            if (k == Skill.DIVE) p.teleport(p.getServerWorld(), 0.5, GROUND + 9, 0.5, 0, 0);
+            enemy(p, 4.5);
+            husk.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(90);
+            husk.setHealth(k == Skill.ABSORB ? 20 : 90);
+            p.setOnGround(k != Skill.DIVE);
+            if (set == Skill.Set.CONTROL) {
+                ShadowEntity e = ShadowEntity.release(p, d, ShadowEntity.Mode.SCOUT, p.getPos());
+                e.refreshPositionAndAngles(0.5, GROUND, 2.5, 0, 0);
+                e.steer(p, 0, 0, 0);
+            }
+            worked = Skills.use(p, k);
+        }).client(() -> view(Perspective.THIRD_PERSON_BACK)).check(p -> {
+            LOG.info("SMOKE skill {} {}: worked {}, husk {} of 90", set, k, worked, husk.getHealth());
+            return worked && (k != Skill.ABSORB || data(p).absorbed.equals("HORDE"));
+        }).photo();
     }
 
     private void view(Perspective view) {
@@ -369,6 +420,7 @@ public class SmokeRun implements ClientModInitializer {
         step("guards").ticks(50).server(p -> {
             p.getServerWorld().setTimeOfDay(12600);
             act(p, Net.GUARD);
+            ready(p);
             act(p, Net.GUARD);
         }).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> data(p).shadows.size() >= 10).photo();
         step("guards fight").ticks(80).server(p -> {
@@ -391,6 +443,115 @@ public class SmokeRun implements ClientModInitializer {
         step("menu acts").client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0))
                 .check(p -> data(p).weapon == ShadowWeapon.SWORD.ordinal()).clientCheck(() -> mc.currentScreen == null);
         step("menu closed").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
+
+        // Кожна навичка кожного набору
+        step("before skills").server(p -> p.getServerWorld().setTimeOfDay(5000));
+        java.util.Set<Skill> seen = new java.util.HashSet<>();
+        for (Skill.Set set : Skill.Set.values()) for (Skill k : set.skills) if (k != Skill.RETURN && seen.add(k)) skill(set, k);
+        step("absorbed power works").ticks(30).server(p -> {
+            data(p).flags = 0;
+            data(p).weapon = -1;
+            for (ShadowEntity e : data(p).shadows) e.discard();
+            data(p).shadows.clear();
+            husk.discard();
+            data(p).absorbed = "HORDE";
+            data(p).charges = 2;
+            ready(p);
+            worked = Skills.use(p, Skill.ABSORB);
+        }).check(p -> worked && data(p).charges == 1 && data(p).shadows.size() == 4);
+
+        // Панель сама перемикається на щойно взяту форму
+        step("sword on the bar").server(p -> {
+            for (ShadowEntity e : data(p).shadows) e.discard();
+            home(p);
+            p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            ready(p);
+            act(p, Net.WEAPON + ShadowWeapon.SWORD.ordinal());
+        }).client(() -> view(Perspective.FIRST_PERSON)).clientCheck(() -> SkillBar.current() == Skill.Set.SWORD).photo();
+        step("first button uses the sword skill").server(p -> ready(p)).client(() -> SkillBar.press(mc, 0))
+                .check(p -> data(p).readyAt[Skill.DASH.ordinal()] > 0);
+        step("wings on the bar").server(p -> act(p, Net.WINGS)).clientCheck(() -> SkillBar.current() == Skill.Set.WINGS);
+        step("back to the sword").server(p -> act(p, Net.WINGS)).clientCheck(() -> SkillBar.current() == Skill.Set.SWORD);
+
+        // Калюжа під залізними дверима
+        step("puddle").ticks(20).server(p -> {
+            ServerWorld w = p.getServerWorld();
+            for (int x = -4; x <= 4; x++) for (int y = 0; y < 3; y++) if (x != 0 || y == 2) w.setBlockState(new BlockPos(x, GROUND + y, 4), Blocks.STONE_BRICKS.getDefaultState());
+            w.setBlockState(new BlockPos(0, GROUND, 4), Blocks.IRON_DOOR.getDefaultState().with(DoorBlock.FACING, Direction.NORTH), 18);
+            w.setBlockState(new BlockPos(0, GROUND + 1, 4), Blocks.IRON_DOOR.getDefaultState().with(DoorBlock.FACING, Direction.NORTH).with(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
+            act(p, Net.WEAPON + ShadowWeapon.SWORD.ordinal());
+            data(p).size = 1;
+            home(p);
+            act(p, Net.FORM);
+        }).client(() -> {
+            view(Perspective.THIRD_PERSON_BACK);
+            mc.options.sneakKey.setPressed(true);
+        }).check(p -> data(p).has(ShadowData.PUDDLE) && p.getHeight() < 0.3).clientCheck(() -> mc.player.getHeight() < 0.3).photo();
+        step("under the door").ticks(30).client(() -> mc.options.forwardKey.setPressed(true)).check(p -> {
+            LOG.info("SMOKE puddle flowed to z {}", p.getZ());
+            return p.getZ() > 5;
+        });
+        step("human again").client(() -> {
+            mc.options.forwardKey.setPressed(false);
+            mc.options.sneakKey.setPressed(false);
+        }).check(p -> !data(p).has(ShadowData.PUDDLE) && p.getHeight() > 1.5);
+        step("the door stops a human").ticks(20).server(p -> {
+            act(p, Net.FORM);
+            home(p);
+        }).client(() -> mc.options.forwardKey.setPressed(true)).check(p -> p.getZ() < 4);
+
+        // Кишеня
+        step("pocket").ticks(15).client(() -> mc.options.forwardKey.setPressed(false)).server(p -> {
+            for (int x = -4; x <= 4; x++) for (int y = 0; y < 3; y++) p.getServerWorld().setBlockState(new BlockPos(x, GROUND + y, 4), Blocks.AIR.getDefaultState(), 18);
+            home(p);
+            data(p).pocket.setStack(3, new ItemStack(Items.DIAMOND, 7));
+            act(p, Net.POCKET);
+        }).clientCheck(() -> mc.currentScreen instanceof GenericContainerScreen).photo();
+        step("pocket survives saving").client(() -> mc.player.closeHandledScreen()).server(p -> {
+            NbtCompound saved = p.writeNbt(new NbtCompound());
+            data(p).pocket.clear();
+            p.readNbt(saved);
+        }).check(p -> data(p).pocket.getStack(3).isOf(Items.DIAMOND) && data(p).pocket.getStack(3).getCount() == 7);
+
+        // Повстання тіні
+        step("level 25 is the limit").server(p -> {
+            data(p).level = 25;
+            data(p).tamed = false;
+            data(p).xp = 0;
+            ShadowLogic.addXp(p, data(p), 5000);
+        }).check(p -> data(p).level == 25);
+        step("the shadow rebels").ticks(45).server(p -> {
+            p.getServerWorld().setTimeOfDay(13200);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 2000, 4, false, false));
+            home(p);
+            act(p, Net.REBEL);
+        }).client(() -> view(Perspective.FIRST_PERSON)).check(p -> data(p).fighting()).photo();
+        step("rebel second phase").ticks(100).server(p -> {
+            home(p);
+            data(p).boss.setHealth(100);
+        }).check(p -> data(p).fighting() && data(p).boss.phase() == 2).photo();
+        step("rebel third phase").ticks(40).server(p -> {
+            home(p);
+            data(p).boss.setHealth(45);
+            data(p).boss.refreshPositionAndAngles(0.5, GROUND, 6.5, 180, 0);
+        }).check(p -> data(p).fighting() && data(p).boss.phase() == 3).photo();
+        step("rebel fights on").ticks(120).server(p -> home(p)).check(p -> data(p).fighting());
+        step("the shadow obeys").ticks(30).server(p -> data(p).boss.damage(p.getDamageSources().playerAttack(p), 5000)).check(p ->
+                data(p).tamed && data(p).level > 25 && !data(p).fighting());
+        step("golden eyes").ticks(45).server(p -> {
+            home(p);
+            p.clearStatusEffects();
+            ready(p);
+            Skills.use(p, Skill.GUARD);
+            data(p).readyAt[Skill.GUARD.ordinal()] = 0;
+            Skills.use(p, Skill.GUARD);
+        }).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> data(p).shadows.size() == 2).photo();
+        step("menu skills").ticks(20).server(p -> p.getServerWorld().setTimeOfDay(5000)).client(() -> {
+            mc.setScreen(new ShadowScreen());
+            mc.currentScreen.keyPressed(GLFW.GLFW_KEY_4, 0, 0);
+            for (int i = 0; i < 6; i++) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+        }).photo();
+        step("menu closes").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
 
         // Прогрес не губиться після смерті
         step("death").ticks(30).server(p -> {
@@ -434,7 +595,7 @@ public class SmokeRun implements ClientModInitializer {
             ok = false;
         }
         if (s.photo) {
-            String file = String.format("%02d-%s.png", index, s.name.replace(' ', '-'));
+            String file = String.format("%03d-%s.png", index, s.name.replace(' ', '-'));
             ScreenshotRecorder.saveScreenshot(mc.runDirectory, file, mc.getFramebuffer(), t -> {
             });
         }

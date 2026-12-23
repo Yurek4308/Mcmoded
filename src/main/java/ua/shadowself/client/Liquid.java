@@ -29,9 +29,11 @@ public final class Liquid {
     private final VertexConsumer out;
     private final boolean glowing;
     private final float glow, up;
-    private final int light;
+    private final int light, color;
+    public static final int VIOLET = 0xA555FF;
 
-    private Liquid(MatrixStack.Entry at, VertexConsumer out, boolean glowing, float glow, float up, int light, float time) {
+    private Liquid(MatrixStack.Entry at, VertexConsumer out, boolean glowing, float glow, float up, int light, float time, int color) {
+        this.color = color;
         this.at = at;
         this.out = out;
         this.glowing = glowing;
@@ -43,25 +45,30 @@ public final class Liquid {
 
     /** up: 1 у світі, -1 у просторі моделі, де вісь Y дивиться вниз. */
     public static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, float glow, float up, Consumer<Liquid> shape) {
-        shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(BODY_LAYER), false, glow, up, light, time));
-        if (glow > 0) shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(GLOW_LAYER), true, glow, up, BRIGHT, time));
+        draw(matrices, buffers, light, time, glow, VIOLET, up, shape);
+    }
+
+    public static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, float glow, int color, float up, Consumer<Liquid> shape) {
+        shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(BODY_LAYER), false, glow, up, light, time, color));
+        if (glow > 0) shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(GLOW_LAYER), true, glow, up, BRIGHT, time, color));
     }
 
     private void vertex(Vector3f p, float u, float v, Vector3f n, float alpha) {
         int r, g, b, a;
         if (glowing) {
             float k = glow * alpha;
-            r = (int) (165 * k);
-            g = (int) (85 * k);
-            b = (int) (255 * k);
+            r = (int) ((color >> 16 & 255) * k);
+            g = (int) ((color >> 8 & 255) * k);
+            b = (int) ((color & 255) * k);
             a = 255;
         } else {
             // Верх рідини ловить світло, низ чорний: так вона здається обʼємною й мокрою
             float k = Math.max(0, n.y * up);
             k = 0.16f + 0.62f * k * k;
-            r = (int) (115 * k);
-            g = (int) (72 * k);
-            b = (int) (190 * k);
+            boolean red = color != VIOLET;
+            r = (int) ((red ? 185 : 115) * k);
+            g = (int) ((red ? 40 : 72) * k);
+            b = (int) ((red ? 70 : 190) * k);
             a = (int) (255 * alpha);
         }
         out.vertex(at.getPositionMatrix(), p.x, p.y, p.z)

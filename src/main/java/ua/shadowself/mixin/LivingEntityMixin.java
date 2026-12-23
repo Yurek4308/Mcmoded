@@ -15,7 +15,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "isClimbing", at = @At("RETURN"), cancellable = true)
     private void shadowself$climbWalls(CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValue() && (Object) this instanceof PlayerEntity p && p.horizontalCollision
-                && !p.isSpectator() && (Net.flags(p) & ShadowData.FORM) != 0) {
+                && !p.isSpectator() && (Net.flags(p) & (ShadowData.FORM | ShadowData.PUDDLE)) == ShadowData.FORM) {
             cir.setReturnValue(true);
         }
     }

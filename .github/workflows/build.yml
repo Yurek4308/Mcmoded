@@ -71,10 +71,19 @@ jobs:
           import glob, os
           from PIL import Image
           for f in glob.glob('pictures/alone/*.png'):
-              name = os.path.basename(f)[3:-4]
-              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'meditation', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'spin'):
+              name = os.path.basename(f)[4:-4]
+              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'meditation', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills'):
                   continue
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
+          # Усі навички на одному аркуші
+          from PIL import ImageDraw
+          shots = sorted(glob.glob('pictures/alone/*-skill-*.png'))
+          sheet = Image.new('RGB', (6 * 320, -(-len(shots) // 6) * 200), (14, 8, 24))
+          for i, f in enumerate(shots):
+              im = Image.open(f).convert('RGB').crop((200, 60, 1080, 555)).resize((318, 179), Image.LANCZOS)
+              sheet.paste(im, (i % 6 * 320 + 1, i // 6 * 200))
+              ImageDraw.Draw(sheet).text((i % 6 * 320 + 6, i // 6 * 200 + 183), ' '.join(os.path.basename(f)[4:-4].split('-')[1:]), fill=(217, 196, 255))
+          sheet.save('docs/skills.jpg', quality=84)
           f = glob.glob('build/smoke/screenshots/*-wings.png')[0]
           Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save('docs/with-seasons-wings.jpg', quality=86)
           PY

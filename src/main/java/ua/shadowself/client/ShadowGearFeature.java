@@ -137,7 +137,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         return new Vector3f(side * (x * MathHelper.cos(turn)), y + ripple, 0.15f + x * MathHelper.sin(turn) + ripple * 0.7f);
     }
 
-    private static void wing(Liquid q, int side, float grow, float open, float flap) {
+    static void wing(Liquid q, int side, float grow, float open, float flap) {
         for (int i = 0; i < 5; i++) {
             int n = 10;
             Vector3f[] p = new Vector3f[n];

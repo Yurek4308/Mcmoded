@@ -8,6 +8,7 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,10 +19,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, WEAPON = 20;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON = 20, SKILL = 100;
 
     // Види ефектів у світі
-    public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4;
+    public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
+            FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10;
 
     /** Стани гравців на клієнті, ключ - id сутності. */
     public static final Map<Integer, Sync> CLIENT = new ConcurrentHashMap<>();
@@ -31,7 +33,7 @@ public class Net {
             Sync s = CLIENT.get(e.getId());
             return s == null ? 0 : s.flags();
         }
-        return e instanceof ServerPlayerEntity p ? ShadowData.get(p).flags : 0;
+        return e instanceof ServerPlayerEntity p ? ShadowData.flagsOf(p) : 0;
     }
 
     public record Action(int action) implements CustomPayload {
@@ -61,7 +63,8 @@ public class Net {
         }
     }
 
-    public record Sync(int entity, int flags, int level, int xp, float energy, int shadows, float size) implements CustomPayload {
+    public record Sync(int entity, int flags, int level, int xp, float energy, int shadows, float size,
+                       int weapon, String absorbed, String absorbedFrom, int charges) implements CustomPayload {
         public static final Id<Sync> ID = new Id<>(ShadowSelf.id("sync"));
         public static final PacketCodec<RegistryByteBuf, Sync> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeVarInt(v.entity);
@@ -71,7 +74,12 @@ public class Net {
             b.writeFloat(v.energy);
             b.writeVarInt(v.shadows);
             b.writeFloat(v.size);
-        }, b -> new Sync(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readFloat()));
+            b.writeVarInt(v.weapon + 1);
+            b.writeString(v.absorbed);
+            b.writeString(v.absorbedFrom);
+            b.writeVarInt(v.charges);
+        }, b -> new Sync(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readFloat(),
+                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -79,8 +87,31 @@ public class Net {
         }
     }
 
-    /** Ефект у світі. a - розмір або кут, залежно від виду. */
-    public record Fx(int kind, int entity, double x, double y, double z, float a, int ticks) implements CustomPayload {
+    /** Навичка пішла на перезарядку. */
+    public record Cooldown(int skill, int ticks) implements CustomPayload {
+        public static final Id<Cooldown> ID = new Id<>(ShadowSelf.id("cooldown"));
+        public static final PacketCodec<RegistryByteBuf, Cooldown> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.skill);
+            b.writeVarInt(v.ticks);
+        }, b -> new Cooldown(b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Ефект у світі. a і b - розмір, кут чи варіант, залежно від виду. */
+    public record Fx(int kind, int entity, double x, double y, double z, float a, float b, int ticks) implements CustomPayload {
+        public static Fx at(int kind, Vec3d pos, float a, float b, int ticks) {
+            return new Fx(kind, 0, pos.x, pos.y, pos.z, a, b, ticks);
+        }
+
+        /** Ефект, що рухається разом із сутністю. */
+        public static Fx on(int kind, Entity e, float a, float b, int ticks) {
+            return new Fx(kind, e.getId(), e.getX(), e.getY(), e.getZ(), a, b, ticks);
+        }
+
         public static final Id<Fx> ID = new Id<>(ShadowSelf.id("fx"));
         public static final PacketCodec<RegistryByteBuf, Fx> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeVarInt(v.kind);
@@ -89,8 +120,9 @@ public class Net {
             b.writeDouble(v.y);
             b.writeDouble(v.z);
             b.writeFloat(v.a);
+            b.writeFloat(v.b);
             b.writeVarInt(v.ticks);
-        }, b -> new Fx(b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readVarInt()));
+        }, b -> new Fx(b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -129,6 +161,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Sync.ID, Sync.CODEC);
         PayloadTypeRegistry.playS2C().register(Marks.ID, Marks.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
+        PayloadTypeRegistry.playS2C().register(Cooldown.ID, Cooldown.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Steer.ID, (m, ctx) -> {

@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.SimpleInventory;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -16,10 +18,14 @@ public class ShadowData {
     public static final int MAX_LEVEL = 50;
 
     // Стани, які бачать і сервер, і клієнт
-    public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32, SWIM_READY = 64;
+    public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32, SWIM_READY = 64, PUDDLE = 128, TAMED = 256, RESTLESS = 512;
+    /** Прапорці, що не є увімкненими здібностями. */
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
-    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22;
+    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5;
+    /** На цьому рівні тінь повстає, і далі без перемоги над нею не піднятися. */
+    public static final int LV_REBEL = 25;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("level", 1).forGetter(d -> d.level),
@@ -28,7 +34,12 @@ public class ShadowData {
             Codec.FLOAT.optionalFieldOf("size", 1f).forGetter(d -> d.size),
             Codec.INT.optionalFieldOf("last_weapon", 0).forGetter(d -> d.lastWeapon),
             Codec.BOOL.optionalFieldOf("greeted", false).forGetter(d -> d.greeted),
-            Codec.BOOL.optionalFieldOf("swim", true).forGetter(d -> d.swim)
+            Codec.BOOL.optionalFieldOf("swim", true).forGetter(d -> d.swim),
+            Codec.BOOL.optionalFieldOf("tamed", false).forGetter(d -> d.tamed),
+            Codec.STRING.optionalFieldOf("absorbed", "").forGetter(d -> d.absorbed),
+            Codec.STRING.optionalFieldOf("absorbed_from", "").forGetter(d -> d.absorbedFrom),
+            Codec.INT.optionalFieldOf("charges", 0).forGetter(d -> d.charges),
+            ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("pocket", List.of()).forGetter(d -> List.copyOf(d.pocket.getHeldStacks()))
     ).apply(i, ShadowData::new));
 
     private static AttachmentType<ShadowData> type;
@@ -43,6 +54,12 @@ public class ShadowData {
     /** Чи перетворювати руки й ноги у воді. */
     public boolean swim = true;
 
+    /** Власну тінь переможено, вона підкорилась. */
+    public boolean tamed;
+    public String absorbed = "", absorbedFrom = "";
+    public int charges;
+    public final SimpleInventory pocket = new SimpleInventory(54);
+
     // Живе лише до виходу зі світу
     public int flags;
     public int weapon = -1;
@@ -50,6 +67,13 @@ public class ShadowData {
     public int sentLevel = -1;
     public long blockedAt = -1000;
     public long flapAt = -1000;
+    public final long[] readyAt = new long[Skill.values().length];
+    public long mirrorUntil;
+    public double slamRadius;
+    public float slamDamage;
+    public int slamTicks;
+    public boolean slamAirborne;
+    public RebelShadow boss;
     public Vec3d meditatePos = Vec3d.ZERO;
     public ShadowEntity controlled;
     public final List<ShadowEntity> shadows = new ArrayList<>();
@@ -57,7 +81,8 @@ public class ShadowData {
     public ShadowData() {
     }
 
-    private ShadowData(int level, int xp, float energy, float size, int lastWeapon, boolean greeted, boolean swim) {
+    private ShadowData(int level, int xp, float energy, float size, int lastWeapon, boolean greeted, boolean swim,
+                       boolean tamed, String absorbed, String absorbedFrom, int charges, List<ItemStack> pocket) {
         this.level = MathHelper.clamp(level, 1, MAX_LEVEL);
         this.xp = xp;
         this.energy = energy;
@@ -65,6 +90,11 @@ public class ShadowData {
         this.lastWeapon = MathHelper.clamp(lastWeapon, 0, ShadowWeapon.values().length - 1);
         this.greeted = greeted;
         this.swim = swim;
+        this.tamed = tamed || level > LV_REBEL; // хто вже прокачався в старій версії, тому бій не потрібен
+        this.absorbed = absorbed;
+        this.absorbedFrom = absorbedFrom;
+        this.charges = charges;
+        for (int i = 0; i < Math.min(54, pocket.size()); i++) this.pocket.setStack(i, pocket.get(i));
     }
 
     public static void init() {
@@ -78,7 +108,13 @@ public class ShadowData {
 
     /** Чи увімкнено щось, крім пасивного плавання. */
     public boolean active() {
-        return (flags & ~SWIM_READY) != 0;
+        return (flags & ~PASSIVE) != 0;
+    }
+
+    /** Прапорці без створення даних: безпечно, навіть поки гравець ще завантажується. */
+    public static int flagsOf(PlayerEntity p) {
+        ShadowData d = p.getAttached(type);
+        return d == null ? 0 : d.flags;
     }
 
     public boolean has(int flag) {
@@ -113,12 +149,33 @@ public class ShadowData {
         float r = 0.07f + level * 0.01f;
         if (dark) r *= 3f;
         if (has(MEDITATE)) r *= 2.5f;
+        if (tamed) r *= 1.5f;
         return r;
     }
 
     /** Чим вищий рівень, тим дешевші здібності. */
     public float cost(float base) {
         return base * (1 - level * 0.012f);
+    }
+
+    public boolean canSpend(float base) {
+        return infinite() || energy >= cost(base);
+    }
+
+    public int pocketRows() {
+        return MathHelper.clamp(1 + (level - LV_POCKET) / 8, 1, 6);
+    }
+
+    public boolean fighting() {
+        return boss != null && !boss.isRemoved() && boss.isAlive();
+    }
+
+    /** Наступне приземлення вдарить по землі. */
+    public void armSlam(double radius, float damage) {
+        slamRadius = radius;
+        slamDamage = damage;
+        slamTicks = 0;
+        slamAirborne = false;
     }
 
     public boolean spend(float base) {
@@ -130,7 +187,7 @@ public class ShadowData {
     }
 
     public int maxShadows() {
-        return infinite() ? Integer.MAX_VALUE : 1 + level / 5;
+        return infinite() ? Integer.MAX_VALUE : 1 + level / 5 + (tamed ? 2 : 0);
     }
 
     public double scoutRange() {

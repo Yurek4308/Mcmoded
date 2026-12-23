@@ -3,6 +3,7 @@ package ua.shadowself;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -15,6 +16,7 @@ import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -30,10 +32,15 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+
+import net.minecraft.world.Difficulty;
 
 import java.util.Comparator;
 import java.util.List;
@@ -42,8 +49,10 @@ import java.util.List;
 public class ShadowLogic {
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            ShadowTasks.tick();
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
         });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ShadowTasks.clear());
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayerEntity p = handler.player;
@@ -55,7 +64,9 @@ public class ShadowLogic {
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            for (ShadowEntity s : ShadowData.get(handler.player).shadows) s.discard();
+            ShadowData d = ShadowData.get(handler.player);
+            for (ShadowEntity s : d.shadows) s.discard();
+            if (d.boss != null) d.boss.discard();
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ShadowData d = ShadowData.get(newPlayer);
@@ -68,7 +79,7 @@ public class ShadowLogic {
 
         // Досвід і есенція за вбивства (удари тіней-охоронців теж рахуються власнику)
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, killer, killed) -> {
-            if (!(killer instanceof ServerPlayerEntity p) || killed instanceof ShadowEntity) return;
+            if (!(killer instanceof ServerPlayerEntity p) || killed instanceof ShadowEntity || killed instanceof RebelShadow r && r.isClone()) return;
             ShadowData d = ShadowData.get(p);
             boolean usesShadow = d.active() || d.weapon >= 0 || !d.shadows.isEmpty();
             int xp = Math.min(150, 3 + (int) (killed.getMaxHealth() / 5));
@@ -92,6 +103,9 @@ public class ShadowLogic {
         d.weapon = -1;
         d.sentFlags = -1;
         d.blockedAt = d.flapAt = -1000;
+        d.mirrorUntil = 0;
+        d.slamRadius = 0;
+        java.util.Arrays.fill(d.readyAt, 0);
     }
 
     // ---- Захист ----
@@ -111,11 +125,18 @@ public class ShadowLogic {
                 sound(p, SoundEvents.ITEM_SHIELD_BLOCK, 0.6f);
                 Vec3d from = source.getPosition() != null ? source.getPosition() : attacker.getPos();
                 Vec3d to = from.subtract(p.getPos());
-                fx(p, new Net.Fx(Net.FX_BLOCK, p.getId(), from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 18));
+                fx(p, new Net.Fx(Net.FX_BLOCK, p.getId(), from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0, 18));
                 Vec3d at = p.getPos().add(to.multiply(1, 0, 1).normalize().multiply(1.1)).add(0, p.getHeight() * 0.55, 0);
                 p.getServerWorld().spawnParticles(ModParticles.DROP, at.x, at.y, at.z, 14, 0.25, 0.35, 0.25, 0.08);
                 return false;
             }
+        }
+        // Дзеркало тіні повертає удар
+        if (now < d.mirrorUntil && attacker instanceof LivingEntity enemy && !source.isOf(DamageTypes.THORNS)) {
+            enemy.timeUntilRegen = 0;
+            enemy.damage(p.getDamageSources().thorns(p), amount * 1.5f);
+            puff(enemy, 8);
+            if (p.getRandom().nextFloat() < 0.5f) return false;
         }
         // Броня 5-го ступеня сковує нападника
         if (d.has(ShadowData.ARMOR) && d.armorTier() >= 5 && attacker instanceof MobEntity mob && p.getRandom().nextFloat() < 0.3f) {
@@ -153,9 +174,14 @@ public class ShadowLogic {
         d.set(ShadowData.SWIM, d.has(ShadowData.SWIM_READY) && !d.has(ShadowData.FORM) && p.isTouchingWater()
                 && (p.isSubmergedInWater() || p.isSwimming() || !p.isOnGround()));
 
+        d.set(ShadowData.TAMED, d.tamed);
+        d.set(ShadowData.RESTLESS, d.level == ShadowData.LV_REBEL && !d.tamed);
+        puddleForm(p, d);
+        landing(p, d);
+
         // Витрати й відновлення
         float drain = 0;
-        if (d.has(ShadowData.FORM)) drain += 0.30f;
+        if (d.has(ShadowData.FORM)) drain += d.has(ShadowData.PUDDLE) ? 0.15f : 0.30f;
         if (d.has(ShadowData.ARMOR)) drain += 0.05f + d.armorTier() * 0.02f;
         if (wings) drain += 0.05f;
         if (d.has(ShadowData.SWIM)) drain += 0.05f;
@@ -177,16 +203,47 @@ public class ShadowLogic {
         if (wings) p.fallDistance = 0;
         if (d.has(ShadowData.FORM)) {
             p.fallDistance = 0;
-            if (p.age % 5 == 0 && (dark || d.level >= 30)) {
+            if (p.age % 5 == 0 && (dark || d.level >= 30 || d.has(ShadowData.PUDDLE))) {
                 for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(24), m -> m.getTarget() == p)) m.setTarget(null);
             }
         }
         sync(p, d);
     }
 
+    /** У формі тіні присів - розтікся калюжею. Назад лише там, де вистачає місця. */
+    private static void puddleForm(ServerPlayerEntity p, ShadowData d) {
+        boolean was = d.has(ShadowData.PUDDLE);
+        boolean now = d.has(ShadowData.FORM) && p.isSneaking() && !p.getAbilities().flying || was && stuck(p);
+        if (was == now) return;
+        d.set(ShadowData.PUDDLE, now);
+        p.calculateDimensions();
+        puddle(p, 1.2f, 22);
+        puff(p, 10);
+        sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, now ? 0.5f : 0.8f);
+    }
+
+    private static boolean stuck(ServerPlayerEntity p) {
+        Box human = new Box(p.getX() - 0.3, p.getY() + 0.01, p.getZ() - 0.3, p.getX() + 0.3, p.getY() + 0.6, p.getZ() + 0.3);
+        return !p.getWorld().isSpaceEmpty(null, human);
+    }
+
+    /** Приземлення після піке, метеора чи стрибка дракона. */
+    private static void landing(ServerPlayerEntity p, ShadowData d) {
+        if (d.slamRadius <= 0) return;
+        p.fallDistance = 0;
+        if (!p.isOnGround()) d.slamAirborne = true;
+        if (d.slamAirborne && (p.isOnGround() || p.isTouchingWater())) {
+            Skills.slam(p, d.slamRadius, d.slamDamage);
+            Skills.spikes(p, p.getPos(), d.slamRadius * 0.7, 0, 0.2);
+            d.slamRadius = 0;
+        } else if (++d.slamTicks > 80) {
+            d.slamRadius = 0;
+        }
+    }
+
     /** Енергія скінчилась: усе розсіюється. */
     private static void dissolve(ServerPlayerEntity p, ShadowData d) {
-        d.flags = 0;
+        d.flags = d.has(ShadowData.PUDDLE) && stuck(p) ? ShadowData.PUDDLE : 0;
         d.weapon = -1;
         removeWeapons(p);
         for (ShadowEntity s : d.shadows) s.mode = ShadowEntity.Mode.RETURN;
@@ -201,7 +258,8 @@ public class ShadowLogic {
         var add = EntityAttributeModifier.Operation.ADD_VALUE;
         var mul = EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE;
 
-        mod(p, EntityAttributes.GENERIC_SCALE, "form_size", form ? d.size - 1 : 0, add);
+        mod(p, EntityAttributes.GENERIC_SCALE, "form_size", form && !d.has(ShadowData.PUDDLE) ? d.size - 1 : 0, add);
+        mod(p, EntityAttributes.PLAYER_SNEAKING_SPEED, "puddle_speed", d.has(ShadowData.PUDDLE) ? 0.9 : 0, add);
         mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "form_speed", form ? 0.25 + d.level * 0.012 : 0, mul);
         mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "form_step", form ? 0.6 : 0, add);
 
@@ -258,7 +316,7 @@ public class ShadowLogic {
     }
 
     private static Net.Sync packet(ServerPlayerEntity p, ShadowData d) {
-        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size);
+        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges);
     }
 
     // ---- Дії гравця ----
@@ -267,15 +325,18 @@ public class ShadowLogic {
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
-        if (a == Net.FORM || a == Net.BIND || a == Net.WINGS || a == Net.WEAPON_LAST || a >= Net.WEAPON) d.set(ShadowData.MEDITATE, false);
+        if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
         switch (a) {
-            case Net.SCOUT -> scout(p, d);
-            case Net.GUARD -> guard(p, d);
+            // У меню ці дії - ті самі навички, що й на кнопках
+            case Net.SCOUT -> Skills.use(p, Skill.SCOUT);
+            case Net.GUARD -> Skills.use(p, Skill.GUARD);
+            case Net.POCKET -> pocket(p, d);
+            case Net.REBEL -> rebel(p, d);
             case Net.RECALL -> {
                 for (ShadowEntity s : d.shadows) s.mode = ShadowEntity.Mode.RETURN;
                 say(p, "recall");
             }
-            case Net.BIND -> bind(p, d);
+            case Net.BIND -> Skills.use(p, Skill.BIND);
             case Net.FORM -> toggle(p, d, ShadowData.FORM, ShadowData.LV_FORM, 10, "form");
             case Net.ARMOR -> toggle(p, d, ShadowData.ARMOR, ShadowData.LV_ARMOR, 15, "armor");
             case Net.WINGS -> toggle(p, d, ShadowData.WINGS, ShadowData.LV_WINGS, 10, "wings");
@@ -306,6 +367,10 @@ public class ShadowLogic {
             case Net.WEAPON_LAST -> weapon(p, d, d.weapon >= 0 ? d.weapon : d.lastWeapon);
             case Net.STOP_CONTROL -> d.controlled = null;
             default -> {
+                if (a >= Net.SKILL) {
+                    if (a - Net.SKILL < Skill.values().length) Skills.use(p, Skill.values()[a - Net.SKILL]);
+                    return;
+                }
                 int w = a - Net.WEAPON;
                 if (w >= 0 && w < ShadowWeapon.values().length) weapon(p, d, w);
             }
@@ -341,36 +406,86 @@ public class ShadowLogic {
         return true;
     }
 
-    private static void scout(ServerPlayerEntity p, ShadowData d) {
-        if (noRoom(p, d) || !pay(p, d, 15)) return;
+    static boolean scout(ServerPlayerEntity p, ShadowData d) {
+        if (disobeys(p, d) || noRoom(p, d)) return false;
         // Летить туди, куди дивишся, на 60% дальності; далі нишпорить сама
         Vec3d where = p.getEyePos().add(p.getRotationVector().multiply(d.scoutRange() * 0.6));
         ShadowEntity.release(p, d, ShadowEntity.Mode.SCOUT, where);
         say(p, "scout");
         sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+        return true;
     }
 
-    private static void guard(ServerPlayerEntity p, ShadowData d) {
-        if (locked(p, d, ShadowData.LV_GUARD)) return;
+    static boolean guard(ServerPlayerEntity p, ShadowData d) {
+        if (disobeys(p, d)) return false;
         int count = d.infinite() ? 5 : 1; // на максимумі - цілий загін за раз
         for (int i = 0; i < count; i++) {
-            if (noRoom(p, d) || !pay(p, d, 20)) return;
+            if (noRoom(p, d)) return i > 0;
             ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos());
         }
         say(p, "guard");
         sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+        return true;
     }
 
-    private static void bind(ServerPlayerEntity p, ShadowData d) {
-        if (locked(p, d, ShadowData.LV_BIND)) return;
+    /** Під час бунту чужі тіні на боці ворога. */
+    private static boolean disobeys(ServerPlayerEntity p, ShadowData d) {
+        if (!d.fighting()) return false;
+        say(p, "rebel_fight");
+        return true;
+    }
+
+    private static void pocket(ServerPlayerEntity p, ShadowData d) {
+        if (locked(p, d, ShadowData.LV_POCKET)) return;
+        int rows = d.pocketRows();
+        ScreenHandlerType<?>[] types = {ScreenHandlerType.GENERIC_9X1, ScreenHandlerType.GENERIC_9X2, ScreenHandlerType.GENERIC_9X3,
+                ScreenHandlerType.GENERIC_9X4, ScreenHandlerType.GENERIC_9X5, ScreenHandlerType.GENERIC_9X6};
+        p.openHandledScreen(new SimpleNamedScreenHandlerFactory((id, inventory, player) ->
+                new GenericContainerScreenHandler(types[rows - 1], id, inventory, d.pocket, rows), Text.translatable("menu.shadowself.pocket")));
+        puddle(p, 1.1f, 30);
+        sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, 0.5f);
+    }
+
+    /** Викликати власну тінь на бій. */
+    private static void rebel(ServerPlayerEntity p, ShadowData d) {
+        if (locked(p, d, ShadowData.LV_REBEL)) return;
+        if (d.tamed) {
+            say(p, "rebel_tamed");
+            return;
+        }
+        if (d.fighting()) return;
+        if (p.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
+            say(p, "rebel_peaceful");
+            return;
+        }
+        for (ShadowEntity s : d.shadows) s.vanish();
+        d.shadows.clear();
+        Vec3d at = Skills.ground(p.getServerWorld(), p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(6)));
+        d.boss = RebelShadow.rise(p, at, false);
+        p.sendMessage(Text.translatable("msg.shadowself.rebel_start").formatted(Formatting.LIGHT_PURPLE), false);
+        sound(p, SoundEvents.ENTITY_WITHER_SPAWN, 0.5f);
+    }
+
+    /** Перемога над бунтівною тінню. */
+    static void tame(ServerPlayerEntity p) {
+        ShadowData d = ShadowData.get(p);
+        d.tamed = true;
+        d.boss = null;
+        d.energy = d.maxEnergy();
+        p.sendMessage(Text.translatable("msg.shadowself.rebel_won").formatted(Formatting.LIGHT_PURPLE), false);
+        sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.7f);
+        fx(p, Net.Fx.on(Net.FX_TORNADO, p, 1.6f, 0, 60));
+        addXp(p, d, 1);
+    }
+
+    static boolean bind(ServerPlayerEntity p, ShadowData d) {
         // Якщо керуєш тінню, сковує вона, а не ти
         LivingEntity from = d.controlled != null && !d.controlled.isRemoved() ? d.controlled : p;
         LivingEntity first = lookTarget(p, from, 10 + d.level * 0.5);
         if (first == null) {
             say(p, "no_target");
-            return;
+            return false;
         }
-        if (!pay(p, d, 15)) return;
         int count = 1 + d.level / 10;
         List<LivingEntity> targets = enemies(p, first.getPos(), 7);
         targets.remove(first);
@@ -380,9 +495,10 @@ public class ShadowLogic {
             int ticks = 60 + d.level * 5;
             if (t.getMaxHealth() >= 100) ticks /= 3; // боси вириваються швидше
             t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
-            fx(t, new Net.Fx(Net.FX_BIND, t.getId(), from.getX(), from.getY(), from.getZ(), 0, ticks));
+            fx(t, new Net.Fx(Net.FX_BIND, t.getId(), from.getX(), from.getY(), from.getZ(), 0, 0, ticks));
         }
         sound(p, SoundEvents.ENTITY_ILLUSIONER_CAST_SPELL, 0.6f);
+        return true;
     }
 
     private static void resize(ServerPlayerEntity p, ShadowData d, float k) {
@@ -445,6 +561,10 @@ public class ShadowLogic {
         d.xp += amount;
         boolean up = false;
         while (d.level < ShadowData.MAX_LEVEL && d.xp >= ShadowData.xpNeeded(d.level)) {
+            if (d.level == ShadowData.LV_REBEL && !d.tamed) { // далі лише через бій
+                d.xp = ShadowData.xpNeeded(d.level);
+                break;
+            }
             d.xp -= ShadowData.xpNeeded(d.level);
             d.level++;
             up = true;
@@ -459,10 +579,12 @@ public class ShadowLogic {
     }
 
     private static void unlocks(ServerPlayerEntity p, int level) {
-        String[] names = {"bind", "form", "swim", "armor", "wings", "guard", "shield"};
-        int[] levels = {ShadowData.LV_BIND, ShadowData.LV_FORM, ShadowData.LV_SWIM, ShadowData.LV_ARMOR, ShadowData.LV_WINGS, ShadowData.LV_GUARD, ShadowData.LV_SHIELD};
+        String[] names = {"form", "swim", "armor", "pocket", "wings", "shield"};
+        int[] levels = {ShadowData.LV_FORM, ShadowData.LV_SWIM, ShadowData.LV_ARMOR, ShadowData.LV_POCKET, ShadowData.LV_WINGS, ShadowData.LV_SHIELD};
         for (int i = 0; i < names.length; i++) if (levels[i] == level) unlocked(p, "menu.shadowself." + names[i]);
         for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) unlocked(p, "item.shadowself.shadow_" + w.id);
+        for (Skill k : Skill.values()) if (k.level == level && level > 1) unlocked(p, "skill.shadowself." + k.id());
+        if (level == ShadowData.LV_REBEL) p.sendMessage(Text.translatable("msg.shadowself.restless").formatted(Formatting.RED), false);
         if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").formatted(Formatting.LIGHT_PURPLE), false);
     }
 
@@ -525,6 +647,6 @@ public class ShadowLogic {
     }
 
     public static void puddle(Entity e, float radius, int ticks) {
-        fx(e, new Net.Fx(Net.FX_PUDDLE, 0, e.getX(), e.getY(), e.getZ(), radius, ticks));
+        fx(e, new Net.Fx(Net.FX_PUDDLE, 0, e.getX(), e.getY(), e.getZ(), radius, 0, ticks));
     }
 }

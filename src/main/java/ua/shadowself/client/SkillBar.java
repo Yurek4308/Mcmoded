@@ -1,0 +1,183 @@
+package ua.shadowself.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.lwjgl.glfw.GLFW;
+import ua.shadowself.Net;
+import ua.shadowself.ShadowData;
+import ua.shadowself.ShadowSelf;
+import ua.shadowself.Skill;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Пʼять постійних кнопок. Взяв меч - на них навички меча, розкрив крила - навички крил.
+ * Коли увімкнено кілька форм, набір перемикає окрема клавіша.
+ */
+public class SkillBar {
+    public static final int SLOTS = 5;
+    private static final KeyBinding[] KEYS = new KeyBinding[SLOTS];
+    private static final boolean[] DOWN = new boolean[SLOTS + 1];
+    private static KeyBinding nextKey;
+
+    private static Skill.Set current = Skill.Set.SHADOW, beforeControl = Skill.Set.SHADOW;
+    private static int seenFlags, seenWeapon = -1, clock;
+    private static final int[] READY = new int[Skill.values().length], TOTAL = new int[Skill.values().length];
+    private static float flash;
+
+    static void init() {
+        int[] codes = {GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B};
+        for (int i = 0; i < SLOTS; i++) KEYS[i] = ShadowSelfClient.key("skill" + (i + 1), codes[i]);
+        nextKey = ShadowSelfClient.key("next_set", GLFW.GLFW_KEY_R);
+    }
+
+    public static Skill.Set current() {
+        return current;
+    }
+
+    public static Text key(int slot) {
+        return KEYS[slot].getBoundKeyLocalizedText();
+    }
+
+    static void clear() {
+        current = Skill.Set.SHADOW;
+        seenFlags = 0;
+        seenWeapon = -1;
+        java.util.Arrays.fill(READY, 0);
+    }
+
+    static void cooldown(int skill, int ticks) {
+        if (skill < 0 || skill >= READY.length) return;
+        READY[skill] = clock + ticks;
+        TOTAL[skill] = ticks;
+    }
+
+    private static List<Skill.Set> available(Net.Sync s, boolean controlling) {
+        List<Skill.Set> list = new ArrayList<>();
+        for (Skill.Set set : Skill.Set.values()) if (set.available(s.flags(), s.weapon(), controlling)) list.add(set);
+        return list;
+    }
+
+    private static void choose(Skill.Set set) {
+        if (current != set) flash = 1;
+        current = set;
+    }
+
+    static void tick(MinecraftClient client, boolean controlling) {
+        clock++;
+        flash = Math.max(0, flash - 0.08f);
+        Net.Sync s = Net.CLIENT.get(client.player.getId());
+        if (s == null) return;
+
+        // Щойно увімкнув форму - її навички одразу на кнопках
+        int fresh = s.flags() & ~seenFlags;
+        if ((fresh & ShadowData.ARMOR) != 0) choose(Skill.Set.ARMOR);
+        if ((fresh & ShadowData.WINGS) != 0) choose(Skill.Set.WINGS);
+        if ((fresh & ShadowData.FORM) != 0) choose(Skill.Set.FORM);
+        if (s.weapon() >= 0 && s.weapon() != seenWeapon) choose(Skill.Set.of(ua.shadowself.ShadowWeapon.values()[s.weapon()]));
+        seenFlags = s.flags();
+        seenWeapon = s.weapon();
+
+        List<Skill.Set> list = available(s, controlling);
+        if (controlling && current != Skill.Set.CONTROL) {
+            beforeControl = current;
+            choose(Skill.Set.CONTROL);
+        } else if (!list.contains(current)) {
+            choose(current == Skill.Set.CONTROL && list.contains(beforeControl) ? beforeControl : list.get(list.size() - 1));
+        }
+
+        boolean typing = client.currentScreen != null;
+        for (int i = 0; i < SLOTS; i++) if (pressed(client, KEYS[i], i) && !typing) press(client, i);
+        if (pressed(client, nextKey, SLOTS) && !typing && !controlling) {
+            choose(list.get((list.indexOf(current) + 1) % list.size()));
+        }
+    }
+
+    /** Читає клавішу напряму, тому навичка спрацює, навіть якщо та сама клавіша зайнята чимось іншим. */
+    private static boolean pressed(MinecraftClient client, KeyBinding key, int index) {
+        boolean hit = false;
+        while (key.wasPressed()) hit = true;
+        InputUtil.Key bound = KeyBindingHelper.getBoundKeyOf(key);
+        boolean down = false;
+        long window = client.getWindow().getHandle();
+        if (bound.getCode() >= 0) {
+            down = bound.getCategory() == InputUtil.Type.MOUSE
+                    ? GLFW.glfwGetMouseButton(window, bound.getCode()) == GLFW.GLFW_PRESS
+                    : bound.getCategory() == InputUtil.Type.KEYSYM && InputUtil.isKeyPressed(window, bound.getCode());
+        }
+        if (down && !DOWN[index]) hit = true;
+        DOWN[index] = down;
+        return hit;
+    }
+
+    public static void press(MinecraftClient client, int slot) {
+        Skill skill = current.skills[slot];
+        if (skill == Skill.RETURN) {
+            ShadowSelfClient.toggleControl(client, client.player);
+        } else if (READY[skill.ordinal()] <= clock) {
+            ShadowSelfClient.send(Net.SKILL + skill.ordinal());
+        }
+    }
+
+    public static Identifier icon(Skill s) {
+        return ShadowSelf.id("textures/gui/skill/" + s.id() + ".png");
+    }
+
+    static void render(DrawContext ctx, Net.Sync s, boolean controlling, float delta) {
+        TextRenderer font = MinecraftClient.getInstance().textRenderer;
+        int w = ctx.getScaledWindowWidth(), x0 = w / 2 + 98, y = ctx.getScaledWindowHeight() - 21;
+        if (x0 + SLOTS * 20 > w - 2) { // вузьке вікно: піднімаємо панель над хотбаром
+            x0 = w - SLOTS * 20 - 2;
+            y -= 44;
+        }
+        boolean max = s.level() >= ShadowData.MAX_LEVEL;
+        for (int i = 0; i < SLOTS; i++) {
+            Skill k = current.skills[i];
+            int x = x0 + i * 20, left = READY[k.ordinal()] - clock;
+            boolean open = s.level() >= k.level;
+            boolean poor = !max && s.energy() < k.cost * (1 - s.level() * 0.012f);
+            int edge = !open ? 0xFF2A2433 : left > 0 ? 0xFF4A3170 : poor ? 0xFF7A2A48 : 0xFFA878F0;
+            ctx.fill(x, y, x + 19, y + 19, edge);
+            ctx.fill(x + 1, y + 1, x + 18, y + 18, open ? 0xF0140A22 : 0xF00B0910);
+            RenderSystem.enableBlend();
+            ctx.setShaderColor(1, 1, 1, !open ? 0.22f : poor ? 0.45f : 1);
+            ctx.drawTexture(icon(k), x + 1, y + 1, 17, 17, 0, 0, 32, 32, 32, 32);
+            ctx.setShaderColor(1, 1, 1, 1);
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(0, 0, 200);
+            if (!open) {
+                String need = String.valueOf(k.level);
+                ctx.drawText(font, need, x + 10 - font.getWidth(need) / 2, y + 6, 0xFFB08A9A, true);
+            } else if (left > 0) {
+                float part = MathHelper.clamp((left - delta) / TOTAL[k.ordinal()], 0, 1);
+                ctx.fill(x + 1, y + 18 - Math.round(17 * part), x + 18, y + 18, 0xB0000000);
+                String sec = left > 20 ? String.valueOf((left + 19) / 20) : "";
+                ctx.drawText(font, sec, x + 10 - font.getWidth(sec) / 2, y + 6, 0xFFFFFFFF, true);
+            } else if (k == Skill.ABSORB && s.charges() > 0) {
+                String n = String.valueOf(s.charges());
+                ctx.drawText(font, n, x + 18 - font.getWidth(n), y + 10, 0xFFFFE08A, true);
+            }
+            String key = key(i).getString();
+            if (font.getWidth(key) > 18) key = font.trimToWidth(key, 18);
+            ctx.drawText(font, key, x + 10 - font.getWidth(key) / 2, y - 9, open ? 0xFFD9C4FF : 0xFF6E6480, true);
+            ctx.getMatrices().pop();
+        }
+        // Назва набору; якщо є інші - підказка, чим перемкнути
+        Text name = Text.translatable("set.shadowself." + current.name().toLowerCase(java.util.Locale.ROOT));
+        int color = flash > 0 ? 0xFFFFFFFF : 0xFFB58CF0;
+        ctx.drawText(font, name, x0, y - 20, color, true);
+        if (!controlling && available(s, false).size() > 1) {
+            Text next = Text.literal("[").append(nextKey.getBoundKeyLocalizedText()).append("]");
+            ctx.drawText(font, next, x0 + 99 - font.getWidth(next), y - 20, 0xFF8E7AB0, true);
+        }
+    }
+}

@@ -46,22 +46,22 @@ public class ShadowSelfClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        SkillBar.init();
         menuKey = key("menu", GLFW.GLFW_KEY_Y);
         controlKey = key("control", GLFW.GLFW_KEY_U);
-        ACTIONS.put(key("scout", GLFW.GLFW_KEY_V), Net.SCOUT);
-        ACTIONS.put(key("recall", GLFW.GLFW_KEY_I), Net.RECALL);
-        ACTIONS.put(key("bind", GLFW.GLFW_KEY_B), Net.BIND);
-        ACTIONS.put(key("weapon", GLFW.GLFW_KEY_R), Net.WEAPON_LAST);
+        ACTIONS.put(key("take_weapon", GLFW.GLFW_KEY_LEFT_ALT), Net.WEAPON_LAST);
         ACTIONS.put(key("form", GLFW.GLFW_KEY_N), Net.FORM);
         ACTIONS.put(key("armor", GLFW.GLFW_KEY_J), Net.ARMOR);
         ACTIONS.put(key("wings", GLFW.GLFW_KEY_O), Net.WINGS);
         ACTIONS.put(key("shield", GLFW.GLFW_KEY_COMMA), Net.SHIELD);
         ACTIONS.put(key("meditate", GLFW.GLFW_KEY_M), Net.MEDITATE);
-        ACTIONS.put(key("guard", GLFW.GLFW_KEY_Z), Net.GUARD);
+        ACTIONS.put(key("pocket", GLFW.GLFW_KEY_I), Net.POCKET);
+        ACTIONS.put(key("recall_all", GLFW.GLFW_KEY_PERIOD), Net.RECALL);
         ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
 
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOLT, ctx -> new FlyingItemEntityRenderer<>(ctx));
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
@@ -77,7 +77,14 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
 
-        ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> Net.CLIENT.put(m.entity(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> {
+            Net.Sync old = Net.CLIENT.put(m.entity(), m);
+            // Калюжа змінює розмір тіла: перерахувати одразу
+            boolean changed = (((old == null ? 0 : old.flags()) ^ m.flags()) & ShadowData.PUDDLE) != 0;
+            Entity e = ctx.client().world == null ? null : ctx.client().world.getEntityById(m.entity());
+            if (changed && e != null) e.calculateDimensions();
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
@@ -85,12 +92,13 @@ public class ShadowSelfClient implements ClientModInitializer {
             MarkRenderer.clear();
             ShadowFx.clear();
             ShadowAnim.clear();
+            SkillBar.clear();
             controlled = null;
             waitForShadow = 0;
         }));
     }
 
-    private static KeyBinding key(String name, int code) {
+    static KeyBinding key(String name, int code) {
         return KeyBindingHelper.registerKeyBinding(
                 new KeyBinding("key.shadowself." + name, InputUtil.Type.KEYSYM, code, "key.categories.shadowself"));
     }
@@ -122,6 +130,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         while (controlKey.wasPressed()) toggleControl(client, p);
 
         control(client, p);
+        SkillBar.tick(client, controlled != null);
         if (controlled == null) wings(client, p);
         jumpWasDown = client.options.jumpKey.isPressed();
     }

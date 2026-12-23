@@ -1,6 +1,7 @@
 package ua.shadowself.client;
 
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.BipedEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -9,10 +10,13 @@ import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.EntityModelLayers;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Vector3f;
+import ua.shadowself.Net;
+import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowSelf;
 
@@ -28,6 +32,14 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
     @Override
     public Identifier getTexture(ShadowEntity entity) {
         return SILHOUETTE;
+    }
+
+    private static final RenderLayer TAMED_EYES = RenderLayer.getEyes(ShadowSelf.id("textures/entity/tamed_eyes.png"));
+
+    /** Після перемоги над власною тінню очі всіх її тіней стають золотими. */
+    private static boolean tamed(ShadowEntity e) {
+        PlayerEntity owner = e.ownerId() == null ? null : e.getWorld().getPlayerByUuid(e.ownerId());
+        return owner != null && (Net.flags(owner) & ShadowData.TAMED) != 0;
     }
 
     private static float speed(ShadowEntity e) {
@@ -73,7 +85,7 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         @Override
         public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, ShadowEntity e,
                            float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
-            getContextModel().render(matrices, buffers.getBuffer(ShadowGearFeature.EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
+            getContextModel().render(matrices, buffers.getBuffer(tamed(e) ? TAMED_EYES : ShadowGearFeature.EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
             float drag = speed(e) * 0.75f;
             Liquid.draw(matrices, buffers, light, age + e.getId() * 13, 0.55f, -1, q -> {
                 for (int j = 0; j < 9; j++) {

@@ -56,6 +56,7 @@ public class ShadowSelf implements ModInitializer {
                                             ShadowData d = ShadowData.get(p);
                                             d.level = IntegerArgumentType.getInteger(c, "level");
                                             d.xp = 0;
+                                            d.tamed = d.level > ShadowData.LV_REBEL; // 25 - можна викликати бій
                                             d.energy = d.maxEnergy();
                                             ShadowLogic.say(p, "level_up", d.level);
                                             return 1;

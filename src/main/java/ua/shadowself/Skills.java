@@ -1,0 +1,707 @@
+package ua.shadowself;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LightningEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Що робить кожна навичка. Викликається лише на сервері. */
+public class Skills {
+    /** Перевіряє рівень, набір, перезарядку й енергію, тоді виконує. */
+    public static boolean use(ServerPlayerEntity p, Skill s) {
+        ShadowData d = ShadowData.get(p);
+        long now = p.getWorld().getTime();
+        if (d.level < s.level) {
+            ShadowLogic.say(p, "locked", s.level);
+            return false;
+        }
+        if (!allowed(d, s) || now < d.readyAt[s.ordinal()]) return false;
+        if (!d.canSpend(s.cost)) {
+            ShadowLogic.say(p, "no_energy");
+            return false;
+        }
+        d.set(ShadowData.MEDITATE, d.has(ShadowData.MEDITATE) && (s == Skill.SCOUT || s == Skill.GUARD));
+        if (!run(p, d, s)) return false;
+        d.spend(s.cost);
+        // Прокачана тінь перезаряджається швидше, до -35%
+        int ticks = Math.round(s.cooldown * (1 - d.level * 0.007f));
+        d.readyAt[s.ordinal()] = now + ticks;
+        ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), ticks));
+        return true;
+    }
+
+    private static boolean allowed(ShadowData d, Skill s) {
+        for (Skill.Set set : Skill.Set.values()) {
+            if (!set.available(d.flags, d.weapon, d.controlled != null)) continue;
+            for (Skill k : set.skills) if (k == s) return true;
+        }
+        return false;
+    }
+
+    private static boolean run(ServerPlayerEntity p, ShadowData d, Skill s) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d look = p.getRotationVector(), flat = Vec3d.fromPolar(0, p.getYaw());
+        float k = d.level;
+        switch (s) {
+            // ---- Тінь ----
+            case SCOUT -> {
+                return ShadowLogic.scout(p, d);
+            }
+            case BIND -> {
+                return ShadowLogic.bind(p, d);
+            }
+            case GUARD -> {
+                return ShadowLogic.guard(p, d);
+            }
+            case STEP -> {
+                return step(p, d, 12 + d.level * 0.7, d.level < 30);
+            }
+            case ABSORB -> {
+                return absorb(p, d);
+            }
+
+            // ---- Форма тіні ----
+            case FEAR -> {
+                List<MobEntity> scared = w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(9 + k * 0.1), e -> !(e instanceof ShadowEntity) && !(e instanceof RebelShadow));
+                ShadowTasks.run(t -> {
+                    for (MobEntity m : scared) {
+                        if (!m.isAlive()) continue;
+                        m.setTarget(null);
+                        if (t % 8 == 0) {
+                            Vec3d away = m.getPos().add(m.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize().multiply(10));
+                            m.getNavigation().startMovingTo(away.x, away.y, away.z, 1.7);
+                        }
+                    }
+                    return t < 80;
+                });
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), 9, 0, 18));
+                ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_AMBIENT, 0.6f);
+            }
+            case GLOOM -> {
+                for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(8), e -> !(e instanceof ShadowEntity))) {
+                    if (m.getTarget() == p) m.setTarget(null);
+                    m.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 1), p);
+                    m.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1), p);
+                }
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 100, 0, false, false));
+                ShadowTasks.run(t -> {
+                    if (t % 3 == 0) w.spawnParticles(ModParticles.WISP, p.getX(), p.getY() + 1, p.getZ(), 26, 2.6, 0.9, 2.6, 0.02);
+                    return t < 60;
+                });
+            }
+            case DECOY -> {
+                ShadowEntity decoy = ShadowEntity.release(p, d, ShadowEntity.Mode.DECOY, p.getPos());
+                decoy.temporary(200);
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 60, 0, false, false));
+            }
+            case BURST -> burst(p, p.getPos(), 7, 12 + k * 0.4f);
+
+            // ---- Броня ----
+            case SPIKES -> spikes(p, p.getPos(), 3.8, 6 + k * 0.22f, 0.55);
+            case HARDEN -> {
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 100, 3, false, false));
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_DOME, p, 1.35f, 0, 100));
+            }
+            case RAM -> {
+                p.setVelocity(flat.x * 1.7, 0.12, flat.z * 1.7);
+                p.velocityModified = true;
+                charge(p, 12, 2.2, 7 + k * 0.25f, 1.4, false);
+            }
+            case MIRROR -> {
+                d.mirrorUntil = p.getWorld().getTime() + 120;
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_DOME, p, 1.45f, 1, 120));
+            }
+            case WILL -> {
+                p.heal(8 + k * 0.25f);
+                cleanse(p);
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 600, 1, false, false));
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TORNADO, p, 1.0f, 0, 24));
+            }
+
+            // ---- Крила ----
+            case AIR_DASH -> {
+                p.setVelocity(look.multiply(1.7 + k * 0.01));
+                p.velocityModified = true;
+                p.fallDistance = 0;
+                ShadowLogic.puff(p, 12);
+                ShadowLogic.sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.5f);
+            }
+            case DIVE -> {
+                if (p.isOnGround()) {
+                    ShadowLogic.say(p, "need_air");
+                    return false;
+                }
+                p.setVelocity(look.x * 0.6, -2.4, look.z * 0.6);
+                p.velocityModified = true;
+                d.armSlam(4.5, 9 + k * 0.35f);
+            }
+            case FEATHERS -> {
+                int n = 9 + d.level / 8;
+                for (int i = 0; i < n; i++) bolt(p, 4 + k * 0.14f, p.getPitch(), p.getYaw(), 2.4f, 11);
+                ShadowLogic.sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.2f);
+            }
+            case GUST -> {
+                for (LivingEntity e : cone(p, 10, 0.45)) {
+                    hit(p, e, 3 + k * 0.1f);
+                    e.setVelocity(look.x * 1.8, 0.6, look.z * 1.8);
+                    e.velocityModified = true;
+                }
+                ShadowLogic.fx(p, new Net.Fx(Net.FX_WAVE, 0, p.getX(), p.getY() + 1, p.getZ(), p.getYaw(), 3.4f, 12));
+                ShadowLogic.sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 0.7f);
+            }
+            case VORTEX -> {
+                Vec3d c = lookPoint(p, 22);
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_TORNADO, c, 3.2f, 0, 100));
+                ShadowTasks.run(t -> {
+                    for (LivingEntity e : ShadowLogic.enemies(p, c, 7)) {
+                        Vec3d in = c.subtract(e.getPos()).multiply(1, 0, 1);
+                        Vec3d side = new Vec3d(-in.z, 0, in.x).normalize().multiply(0.35);
+                        double up = e.getY() < c.y + 4 ? 0.28 : -0.05;
+                        e.setVelocity(in.multiply(0.12).add(side).add(0, up, 0));
+                        e.velocityModified = true;
+                        if (t % 10 == 0) hit(p, e, 3 + k * 0.1f);
+                    }
+                    return t < 100 && p.isAlive() && p.getWorld() == w;
+                });
+            }
+
+            // ---- Керування тінню ----
+            case CLAW -> {
+                LivingEntity t = ShadowLogic.lookTarget(p, d.controlled, 6);
+                ShadowLogic.fx(d.controlled, Net.Fx.on(Net.FX_SLASH, d.controlled, (float) Math.toRadians(p.getYaw()), 0, 9));
+                if (t != null) hit(p, t, 6 + k * 0.28f);
+            }
+            case SWAP -> {
+                ShadowEntity shadow = d.controlled;
+                Vec3d a = p.getPos(), b = shadow.getPos();
+                if (!fits(p, b)) {
+                    ShadowLogic.say(p, "no_space");
+                    return false;
+                }
+                ShadowLogic.puddle(p, 1, 24);
+                move(p, b);
+                shadow.refreshPositionAndAngles(a.x, a.y, a.z, p.getYaw(), 0);
+                ShadowLogic.puddle(p, 1, 24);
+            }
+            case SHADOW_BOOM -> {
+                ShadowEntity shadow = d.controlled;
+                burst(p, shadow.getPos(), 5.5, 10 + k * 0.4f);
+                shadow.vanish();
+            }
+            case RETURN -> {
+                return false; // камеру повертає клієнт
+            }
+
+            // ---- Кинджал ----
+            case BACKSTAB -> {
+                LivingEntity t = ShadowLogic.lookTarget(p, p, 8 + k * 0.3);
+                if (t == null) {
+                    ShadowLogic.say(p, "no_target");
+                    return false;
+                }
+                ShadowLogic.puddle(p, 0.9f, 24);
+                behind(p, t, true);
+                hit(p, t, 5 + k * 0.2f);
+                ShadowLogic.puddle(p, 0.9f, 24);
+            }
+            case KNIVES -> {
+                for (int i = 0; i < 7; i++) bolt(p, 4 + k * 0.13f, p.getPitch(), p.getYaw() + (i - 3) * 7, 2.3f, 0.5f);
+            }
+            case ROT -> {
+                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 5.5)) {
+                    hit(p, e, 3 + k * 0.1f);
+                    e.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 140, 1), p);
+                    e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 1), p);
+                }
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), 5.5f, 0, 16));
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, p.getPos(), 4.5f, 0, 60));
+            }
+            case DANCE -> {
+                List<LivingEntity> targets = ShadowLogic.enemies(p, p.getPos(), 12);
+                if (targets.isEmpty()) {
+                    ShadowLogic.say(p, "no_target");
+                    return false;
+                }
+                targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(p)));
+                Vec3d start = p.getPos();
+                int hits = 5 + d.level / 10;
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, hits * 3 + 10, 4, false, false));
+                ShadowTasks.run(t -> {
+                    if (!p.isAlive() || p.getWorld() != w) return false;
+                    if (t % 3 != 0) return true;
+                    int i = t / 3;
+                    targets.removeIf(e -> !e.isAlive());
+                    if (i >= hits || targets.isEmpty()) {
+                        move(p, start);
+                        ShadowLogic.puddle(p, 1.2f, 26);
+                        return false;
+                    }
+                    LivingEntity e = targets.get(i % targets.size());
+                    behind(p, e, true);
+                    hit(p, e, 7 + k * 0.22f);
+                    ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw()), 0, 7));
+                    return true;
+                });
+            }
+
+            // ---- Меч ----
+            case DASH -> {
+                p.setVelocity(look.x * 1.5, Math.max(0.15, look.y * 0.7), look.z * 1.5);
+                p.velocityModified = true;
+                charge(p, 8, 2.2, 7 + k * 0.2f, 0.4, false);
+            }
+            case BLADE_WAVE -> wave(p, 1.7f, 16, 8 + k * 0.3f);
+            case WHIRL -> {
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw()), 0, 9));
+                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 4.2)) {
+                    hit(p, e, 8 + k * 0.28f);
+                    e.takeKnockback(0.7, p.getX() - e.getX(), p.getZ() - e.getZ());
+                }
+            }
+            case SKY_CLEAVE -> {
+                wave(p, 3.2f, 18, 12 + k * 0.4f);
+                spikeLine(p, 15, 1.7, 10 + k * 0.35f, 0.7);
+                ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_SHOOT, 0.6f);
+            }
+
+            // ---- Рукавиці ----
+            case SLAM -> slam(p, 4.8, 6 + k * 0.22f);
+            case GRAB -> {
+                LivingEntity t = ShadowLogic.lookTarget(p, p, 16);
+                if (t == null) {
+                    ShadowLogic.say(p, "no_target");
+                    return false;
+                }
+                Vec3d pull = p.getPos().subtract(t.getPos());
+                double boss = t.getMaxHealth() >= 100 ? 0.4 : 1;
+                ShadowLogic.fx(t, new Net.Fx(Net.FX_BIND, t.getId(), p.getX(), p.getY() + 1, p.getZ(), 0, 0, 22));
+                t.setVelocity(pull.multiply(0.24 * boss).add(0, 0.32, 0));
+                t.velocityModified = true;
+                hit(p, t, 4 + k * 0.15f);
+            }
+            case BARRAGE -> {
+                LivingEntity t = ShadowLogic.lookTarget(p, p, 6);
+                if (t == null) {
+                    ShadowLogic.say(p, "no_target");
+                    return false;
+                }
+                hold(p, t, 26);
+                ShadowTasks.run(i -> {
+                    if (!t.isAlive() || !p.isAlive() || t.squaredDistanceTo(p) > 64) return false;
+                    if (i % 2 == 0) {
+                        hit(p, t, 2.5f + k * 0.09f);
+                        w.spawnParticles(ModParticles.DROP, t.getX(), t.getBodyY(0.6), t.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
+                        ShadowLogic.sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.7f + i * 0.04f);
+                    }
+                    if (i >= 20) {
+                        t.takeKnockback(2, p.getX() - t.getX(), p.getZ() - t.getZ());
+                        return false;
+                    }
+                    return true;
+                });
+            }
+            case METEOR -> {
+                p.setVelocity(look.x * 0.5, 1.5, look.z * 0.5);
+                p.velocityModified = true;
+                ShadowTasks.run(t -> {
+                    if (!p.isAlive()) return false;
+                    p.fallDistance = 0;
+                    if (t < 14) return true;
+                    p.setVelocity(0, -2.8, 0);
+                    p.velocityModified = true;
+                    d.armSlam(7, 14 + k * 0.5f);
+                    return false;
+                });
+            }
+
+            // ---- Спис ----
+            case LUNGE -> {
+                p.setVelocity(look.x * 1.9, Math.max(0.1, look.y * 0.7), look.z * 1.9);
+                p.velocityModified = true;
+                charge(p, 8, 2.4, 7 + k * 0.22f, 0.3, false);
+            }
+            case UPPERCUT -> {
+                for (LivingEntity e : cone(p, 6, 0.3)) {
+                    hit(p, e, 7 + k * 0.2f);
+                    e.setVelocity(0, 1.05, 0);
+                    e.velocityModified = true;
+                }
+                Vec3d at = p.getPos().add(flat.multiply(2.5));
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, ground(w, at), 1.6f, 0, 18));
+            }
+            case SPEAR_FOREST -> {
+                Vec3d c = lookPoint(p, 18);
+                spikes(p, c, 4.8, 9 + k * 0.3f, 0.35);
+                for (LivingEntity e : ShadowLogic.enemies(p, c, 4.8)) hold(p, e, 50);
+            }
+            case DRAGON -> {
+                p.setVelocity(look.x * 1.8, 0.75, look.z * 1.8);
+                p.velocityModified = true;
+                charge(p, 22, 2.6, 8 + k * 0.25f, 0.5, true);
+                d.armSlam(5.5, 11 + k * 0.35f);
+            }
+
+            // ---- Метальне копйо ----
+            case THROW -> javelin(p, d, p.getYaw());
+            case TRIPLE -> {
+                for (int i = -1; i <= 1; i++) javelin(p, d, p.getYaw() + i * 7);
+            }
+            case RAIN -> {
+                Vec3d c = lookPoint(p, 26);
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, c, 4, 0, 46));
+                ShadowTasks.run(t -> {
+                    if (p.getWorld() != w) return false;
+                    double a = p.getRandom().nextDouble() * Math.PI * 2, r = Math.sqrt(p.getRandom().nextDouble()) * 4;
+                    ShadowBolt b = new ShadowBolt(p, w, 7 + k * 0.22f, 0);
+                    b.setItem(new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
+                    b.setPosition(c.x + Math.cos(a) * r, c.y + 13, c.z + Math.sin(a) * r);
+                    b.setVelocity(0, -1.6, 0);
+                    w.spawnEntity(b);
+                    return t < 18 + d.level / 3;
+                });
+            }
+            case THUNDER -> {
+                ShadowBolt b = javelin(p, d, p.getYaw());
+                b.boom = 5;
+                b.boomDamage = 18 + k * 0.5f;
+                b.thunder = true;
+            }
+
+            // ---- Лук ----
+            case RAPID -> ShadowTasks.run(t -> {
+                if (!p.isAlive()) return false;
+                if (t % 3 == 0) {
+                    bolt(p, 5 + k * 0.17f, p.getPitch(), p.getYaw(), 3, 1);
+                    ShadowLogic.sound(p, SoundEvents.ENTITY_ARROW_SHOOT, 1.1f);
+                }
+                return t < 15;
+            });
+            case FAN -> {
+                for (int i = 0; i < 11; i++) bolt(p, 5 + k * 0.16f, p.getPitch(), p.getYaw() + (i - 5) * 6, 2.8f, 0.4f);
+            }
+            case WEB -> bolt(p, 5, p.getPitch(), p.getYaw(), 2.4f, 0.2f).web = 5;
+            case STARS -> {
+                List<LivingEntity> targets = ShadowLogic.enemies(p, p.getPos(), 26);
+                targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(p)));
+                int n = 12 + d.level / 8;
+                ShadowTasks.run(t -> {
+                    if (!p.isAlive() || p.getWorld() != w) return false;
+                    double a = t * Math.PI * 2 / n;
+                    ShadowBolt b = new ShadowBolt(p, w, 7 + k * 0.2f, 0);
+                    b.setPosition(p.getX() + Math.cos(a) * 1.6, p.getEyeY() + 1, p.getZ() + Math.sin(a) * 1.6);
+                    b.setVelocity(Math.cos(a) * 0.35, 0.75, Math.sin(a) * 0.35);
+                    if (!targets.isEmpty()) b.homing = targets.get(t % targets.size());
+                    w.spawnEntity(b);
+                    return t < n - 1;
+                });
+            }
+
+            // ---- Коса ----
+            case REAP -> {
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw()), 0, 11));
+                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 5)) hit(p, e, 9 + k * 0.2f);
+            }
+            case HARVEST -> {
+                float healed = 0;
+                for (LivingEntity e : cone(p, 7, 0.25)) {
+                    hit(p, e, 8 + k * 0.25f);
+                    healed += 2 + k * 0.03f;
+                }
+                p.heal(healed);
+                ShadowLogic.fx(p, new Net.Fx(Net.FX_WAVE, 0, p.getX(), p.getY() + 1, p.getZ(), p.getYaw(), 2.6f, 7));
+            }
+            case SOUL_PULL -> {
+                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 11)) {
+                    Vec3d pull = p.getPos().subtract(e.getPos());
+                    e.setVelocity(pull.multiply(0.22).add(0, 0.25, 0));
+                    e.velocityModified = true;
+                    hit(p, e, 3 + k * 0.1f);
+                    ShadowLogic.fx(e, new Net.Fx(Net.FX_BIND, e.getId(), p.getX(), p.getY() + 1, p.getZ(), 0, 0, 20));
+                }
+            }
+            case REAPER -> {
+                float healed = 0;
+                for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 7.5)) {
+                    boolean weak = e.getHealth() < e.getMaxHealth() * 0.35f && e.getMaxHealth() < 100;
+                    hit(p, e, weak ? 1000 : 14 + k * 0.45f);
+                    healed += weak ? 5 : 2;
+                }
+                p.heal(healed);
+                burst(p, p.getPos(), 7.5, 0);
+                for (int i = 0; i < 2; i++) ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw() + i * 180), 0, 14));
+                ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_SHOOT, 0.5f);
+            }
+        }
+        ShadowLogic.sound(p, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f);
+        return true;
+    }
+
+    // ---- Цеглинки, з яких складені навички ----
+
+    static void hit(ServerPlayerEntity p, LivingEntity e, float amount) {
+        if (amount <= 0) return;
+        e.timeUntilRegen = 0;
+        e.damage(p.getDamageSources().playerAttack(p), amount);
+    }
+
+    static void hold(ServerPlayerEntity p, LivingEntity e, int ticks) {
+        if (e.getMaxHealth() >= 100) ticks /= 3;
+        e.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
+        ShadowLogic.fx(e, new Net.Fx(Net.FX_BIND, e.getId(), p.getX(), p.getY(), p.getZ(), 0, 0, ticks));
+    }
+
+    static void cleanse(ServerPlayerEntity p) {
+        for (StatusEffectInstance e : new ArrayList<>(p.getStatusEffects())) if (Absorbed.harmful(e)) p.removeStatusEffect(e.getEffectType());
+        p.extinguish();
+    }
+
+    static List<LivingEntity> cone(ServerPlayerEntity p, double range, double dot) {
+        List<LivingEntity> list = ShadowLogic.enemies(p, p.getPos(), range);
+        Vec3d look = p.getRotationVector();
+        list.removeIf(e -> {
+            Vec3d to = e.getPos().add(0, e.getHeight() / 2, 0).subtract(p.getEyePos());
+            return to.length() > 1.5 && to.normalize().dotProduct(look) < dot;
+        });
+        return list;
+    }
+
+    static ShadowBolt bolt(ServerPlayerEntity p, float damage, float pitch, float yaw, float speed, float spread) {
+        ShadowBolt b = new ShadowBolt(p, p.getServerWorld(), damage, 0);
+        b.setVelocity(p, pitch, yaw, 0, speed, spread);
+        p.getServerWorld().spawnEntity(b);
+        return b;
+    }
+
+    private static ShadowBolt javelin(ServerPlayerEntity p, ShadowData d, float yaw) {
+        ShadowBolt b = new ShadowBolt(p, p.getServerWorld(), 8 + d.level * 0.25f, d.level >= 25 ? 40 : 0);
+        b.setItem(new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
+        b.setVelocity(p, p.getPitch(), yaw, 0, 2.4f, 0.4f);
+        p.getServerWorld().spawnEntity(b);
+        return b;
+    }
+
+    static void burst(ServerPlayerEntity p, Vec3d c, double radius, float damage) {
+        if (damage > 0) for (LivingEntity e : ShadowLogic.enemies(p, c, radius)) {
+            hit(p, e, damage);
+            e.takeKnockback(1.1, c.x - e.getX(), c.z - e.getZ());
+        }
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, c.add(0, 0.9, 0), (float) radius, 0, 14));
+        p.getServerWorld().spawnParticles(ModParticles.DROP, c.x, c.y + 1, c.z, 30, 0.6, 0.6, 0.6, 0.35);
+        ShadowLogic.sound(p, SoundEvents.ENTITY_WARDEN_HEARTBEAT, 0.6f);
+    }
+
+    static void slam(ServerPlayerEntity p, double radius, float damage) {
+        for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), radius)) {
+            hit(p, e, damage);
+            e.takeKnockback(1.2, p.getX() - e.getX(), p.getZ() - e.getZ());
+        }
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), (float) radius, 0, 14));
+        p.getServerWorld().spawnParticles(ModParticles.DROP, p.getX(), p.getY() + 0.2, p.getZ(), 26, radius * 0.3, 0.1, radius * 0.3, 0.15);
+        ShadowLogic.sound(p, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.5f);
+    }
+
+    static void spikes(ServerPlayerEntity p, Vec3d c, double radius, float damage, double launch) {
+        for (LivingEntity e : ShadowLogic.enemies(p, c, radius + 0.5)) {
+            hit(p, e, damage);
+            if (e.getMaxHealth() < 100) {
+                e.setVelocity(e.getVelocity().x, launch, e.getVelocity().z);
+                e.velocityModified = true;
+            }
+        }
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, c, (float) radius, 0, 24));
+        ShadowLogic.sound(p, SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 0.6f);
+    }
+
+    /** Шипи, що біжать землею вперед. */
+    static void spikeLine(ServerPlayerEntity p, int length, double radius, float damage, double launch) {
+        Vec3d start = p.getPos(), dir = Vec3d.fromPolar(0, p.getYaw());
+        ServerWorld w = p.getServerWorld();
+        ShadowTasks.run(t -> {
+            if (t % 2 == 0) spikes(p, ground(w, start.add(dir.multiply(1.5 + t))), radius, damage, launch);
+            return t < length;
+        });
+    }
+
+    /** Лезо з рідини, що летить уперед крізь усіх. */
+    static void wave(ServerPlayerEntity p, float size, int ticks, float damage) {
+        Vec3d start = p.getPos().add(0, 0.2, 0), dir = Vec3d.fromPolar(0, p.getYaw());
+        List<LivingEntity> done = new ArrayList<>();
+        ShadowLogic.fx(p, new Net.Fx(Net.FX_WAVE, 0, start.x, start.y + 0.8, start.z, p.getYaw(), size, ticks));
+        ShadowTasks.run(t -> {
+            for (LivingEntity e : ShadowLogic.enemies(p, start.add(dir.multiply(t * WAVE_SPEED)), size + 0.8)) {
+                if (done.contains(e)) continue;
+                done.add(e);
+                hit(p, e, damage);
+            }
+            return t < ticks;
+        });
+    }
+
+    public static final double WAVE_SPEED = 0.95;
+
+    static void beam(ServerPlayerEntity p, double length, double width, float damage) {
+        Vec3d eye = p.getEyePos(), look = p.getRotationVector();
+        List<LivingEntity> done = new ArrayList<>();
+        for (double t = 1; t < length; t++) {
+            for (LivingEntity e : ShadowLogic.enemies(p, eye.add(look.multiply(t)), width + 0.9)) {
+                if (done.contains(e)) continue;
+                done.add(e);
+                hit(p, e, damage);
+            }
+        }
+        ShadowLogic.fx(p, new Net.Fx(Net.FX_BEAM, (int) length, eye.x, eye.y - 0.3, eye.z, p.getYaw(), p.getPitch(), 14));
+        ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_SHOOT, 0.7f);
+    }
+
+    /** Поки гравець летить, ранить усіх на шляху. */
+    private static void charge(ServerPlayerEntity p, int ticks, double radius, float damage, double knock, boolean trail) {
+        List<LivingEntity> done = new ArrayList<>();
+        ShadowTasks.run(t -> {
+            if (!p.isAlive()) return false;
+            p.fallDistance = 0;
+            for (LivingEntity e : ShadowLogic.enemies(p, p.getPos().add(0, 0.8, 0), radius)) {
+                if (done.contains(e)) continue;
+                done.add(e);
+                hit(p, e, damage);
+                e.takeKnockback(knock, p.getX() - e.getX(), p.getZ() - e.getZ());
+            }
+            if (trail || t % 2 == 0) ShadowLogic.puff(p, 6);
+            return t < ticks;
+        });
+    }
+
+    /** Точка на землі, куди дивиться гравець. */
+    static Vec3d lookPoint(ServerPlayerEntity p, double range) {
+        HitResult hit = p.raycast(range, 1, false);
+        Vec3d at = hit.getPos().subtract(p.getRotationVector().multiply(0.3));
+        LivingEntity near = ShadowLogic.lookTarget(p, p, range);
+        return ground(p.getServerWorld(), near != null ? near.getPos() : at);
+    }
+
+    static Vec3d ground(ServerWorld w, Vec3d at) {
+        BlockPos.Mutable pos = new BlockPos.Mutable(at.x, at.y + 1, at.z);
+        for (int i = 0; i < 24; i++) {
+            if (!w.getBlockState(pos).getCollisionShape(w, pos).isEmpty()) return new Vec3d(at.x, pos.getY() + 1, at.z);
+            pos.move(0, -1, 0);
+        }
+        return at;
+    }
+
+    // ---- Переміщення ----
+
+    static boolean fits(ServerPlayerEntity p, Vec3d at) {
+        double half = p.getWidth() / 2;
+        return p.getWorld().isSpaceEmpty(p, new Box(at.x - half, at.y + 0.01, at.z - half, at.x + half, at.y + p.getHeight(), at.z + half));
+    }
+
+    static void move(ServerPlayerEntity p, Vec3d at) {
+        p.teleport(p.getServerWorld(), at.x, at.y, at.z, p.getYaw(), p.getPitch());
+        p.fallDistance = 0;
+    }
+
+    private static void behind(ServerPlayerEntity p, LivingEntity t, boolean turn) {
+        Vec3d to = t.getPos().add(Vec3d.fromPolar(0, t.getYaw()).multiply(-1.3));
+        if (!fits(p, to)) to = t.getPos();
+        ShadowLogic.puff(p, 8);
+        p.teleport(p.getServerWorld(), to.x, to.y, to.z, turn ? t.getYaw() : p.getYaw(), 0);
+        p.fallDistance = 0;
+    }
+
+    /** Крок крізь тіні: темрява потрібна і тут, і там. */
+    static boolean step(ServerPlayerEntity p, ShadowData d, double range, boolean needsDark) {
+        ServerWorld w = p.getServerWorld();
+        HitResult hit = p.raycast(range, 1, false);
+        Vec3d at = hit.getPos();
+        if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+            at = at.add(Vec3d.of(block.getSide().getVector()).multiply(0.45));
+            if (block.getSide().getAxis().isVertical()) at = new Vec3d(at.x, block.getSide().getOffsetY() > 0 ? block.getPos().getY() + 1 : at.y - p.getHeight(), at.z);
+        }
+        Vec3d floor = ground(w, at.subtract(0, 1, 0));
+        if (at.y - floor.y < 5) at = new Vec3d(at.x, Math.max(floor.y, at.y - 1.6), at.z);
+        Vec3d found = null;
+        for (double up = 0; up <= 2 && found == null; up += 0.5) if (fits(p, at.add(0, up, 0))) found = at.add(0, up, 0);
+        if (found == null) {
+            ShadowLogic.say(p, "no_space");
+            return false;
+        }
+        if (needsDark && (!ShadowLogic.isDark(p) || w.getLightLevel(BlockPos.ofFloored(found)) > 7)) {
+            ShadowLogic.say(p, "need_dark");
+            return false;
+        }
+        ShadowLogic.puddle(p, 1.1f, 28);
+        ShadowLogic.puff(p, 14);
+        move(p, found);
+        ShadowLogic.puddle(p, 1.1f, 28);
+        ShadowLogic.puff(p, 14);
+        ShadowLogic.sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+        return true;
+    }
+
+    // ---- Поглинання ----
+
+    private static boolean absorb(ServerPlayerEntity p, ShadowData d) {
+        LivingEntity t = ShadowLogic.lookTarget(p, p, 7);
+        if (t != null && Absorbed.edible(d, t)) {
+            eat(p, d, t);
+            return true;
+        }
+        Absorbed has = Absorbed.byName(d.absorbed);
+        if (has == null || d.charges <= 0) {
+            ShadowLogic.say(p, t == null ? "nothing_absorbed" : "too_strong");
+            return false;
+        }
+        if (!has.use(p, d)) return false;
+        if (--d.charges <= 0) d.absorbed = "";
+        return true;
+    }
+
+    /** Калюжа розступається, щупальця тягнуть моба вниз. */
+    private static void eat(ServerPlayerEntity p, ShadowData d, LivingEntity t) {
+        d.absorbed = Absorbed.of(t).name();
+        d.absorbedFrom = Registries.ENTITY_TYPE.getId(t.getType()).toString();
+        d.charges = 3 + d.level / 10;
+        t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, 60));
+        t.setInvulnerable(true);
+        t.noClip = true;
+        t.setNoGravity(true);
+        ShadowLogic.fx(t, new Net.Fx(Net.FX_BIND, t.getId(), p.getX(), p.getY(), p.getZ(), 0, 0, 40));
+        ShadowLogic.fx(t, Net.Fx.at(Net.FX_PUDDLE, t.getPos(), t.getWidth() + 0.9f, 0, 44));
+        ShadowLogic.sound(p, SoundEvents.ENTITY_GENERIC_EAT, 0.5f);
+        ShadowLogic.addXp(p, d, Math.min(150, 6 + (int) (t.getMaxHealth() / 3)));
+        p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.absorbed", t.getType().getName(),
+                net.minecraft.text.Text.translatable("absorbed.shadowself." + d.absorbed.toLowerCase(java.util.Locale.ROOT)), d.charges)
+                .formatted(net.minecraft.util.Formatting.LIGHT_PURPLE), false);
+        ShadowTasks.run(i -> {
+            if (t.isRemoved()) return false;
+            if (i > 6) t.setPosition(t.getX(), t.getY() - t.getHeight() / 20, t.getZ());
+            if (i < 28) return true;
+            t.discard();
+            return false;
+        });
+    }
+
+    static void lightning(ServerWorld w, Vec3d at) {
+        LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(w);
+        if (bolt == null) return;
+        bolt.refreshPositionAfterTeleport(at);
+        bolt.setCosmetic(true);
+        w.spawnEntity(bolt);
+    }
+}
