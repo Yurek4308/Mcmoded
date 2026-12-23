@@ -385,7 +385,7 @@ public enum Moves {
     /**
      * Накладає рух на позу. Торс гнеться в поясі, тому голова й плечі їдуть разом із ним, а ноги лишаються на місці.
      */
-    void apply(float[] pose, float[] base, float tick, float weight, float aim) {
+    void apply(float[] pose, float[] base, float tick, float weight, float legs, float aim) {
         if (weight <= 0.001f) return;
         float[] k = sample(tick);
         float yaw = rad(k[YAW]), pitch = rad(k[PITCH]), roll = rad(k[ROLL]);
@@ -397,8 +397,8 @@ public enum Moves {
             float[] off = angles(direction(k[OFF], k[OFF_LIFT], 0, aim * 0.5f), Math.abs(k[OFF_LIFT]) > 60);
             angle(pose, LEFT_ARM, weight, off[0], off[1], 0);
         }
-        angle(pose, RIGHT_LEG, weight, rad(k[LEG_R]), 0.05f, rad(k[SPREAD]));
-        angle(pose, LEFT_LEG, weight, rad(k[LEG_L]), -0.05f, -rad(k[SPREAD]));
+        angle(pose, RIGHT_LEG, weight * legs, rad(k[LEG_R]), 0.05f, rad(k[SPREAD]));
+        angle(pose, LEFT_LEG, weight * legs, rad(k[LEG_L]), -0.05f, -rad(k[SPREAD]));
     }
 
     /** Згин у поясі: стегна на місці, шия й плечі їдуть. */

@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -20,6 +21,7 @@ import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.Tameable;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.item.ItemStack;
@@ -91,6 +93,9 @@ public class ShadowLogic {
             }
         });
 
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity.getCommandTags().contains(Skills.EATEN)) entity.discard();
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayerEntity p) || allowDamage(p, source, amount));
     }
@@ -633,7 +638,7 @@ public class ShadowLogic {
         LivingEntity best = null;
         double bestScore = 0.94;
         for (MobEntity e : p.getServerWorld().getEntitiesByClass(MobEntity.class, from.getBoundingBox().expand(range),
-                e -> e.isAlive() && !(e instanceof ShadowEntity))) {
+                e -> e.isAlive() && !(e instanceof ShadowEntity) && e != p.getVehicle() && !(e instanceof Tameable t && p.getUuid().equals(t.getOwnerUuid())))) {
             Vec3d to = e.getPos().add(0, e.getHeight() * 0.5, 0).subtract(eye);
             double dist = to.length();
             if (dist > range) continue;

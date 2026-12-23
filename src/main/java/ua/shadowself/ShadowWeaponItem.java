@@ -1,5 +1,6 @@
 package ua.shadowself;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.component.type.AttributeModifierSlot;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.entity.Entity;
@@ -19,6 +20,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
@@ -57,35 +59,92 @@ public class ShadowWeaponItem extends Item {
     public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!(attacker instanceof ServerPlayerEntity p)) return true;
         ShadowData d = ShadowData.get(p);
-        // Кожен четвертий удар серії завершальний: сплеск ранить усіх поруч і повертає трохи енергії
-        long now = p.getWorld().getTime();
-        d.hits = now - d.lastHitAt < 26 ? d.hits + 1 : 1;
-        d.lastHitAt = now;
-        if (d.hits % 4 == 0) {
-            for (LivingEntity e : ShadowLogic.enemies(p, target.getPos(), 2.8)) if (e != target) Skills.hit(p, e, (float) weapon.damage * 0.7f + d.level * 0.12f);
-            extraDamage(p, target, (float) weapon.damage * 0.5f + d.level * 0.1f);
-            d.energy = Math.min(d.maxEnergy(), d.energy + 5);
-            ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, target.getPos().add(0, target.getHeight() * 0.5, 0), 1.9f, 0, 9));
-            ShadowLogic.sound(target, ModSounds.SPLAT, 0.8f);
-        }
-        switch (weapon) {
-            case DAGGER -> {
-                // Удар у спину
-                if (target.getRotationVector().dotProduct(p.getRotationVector()) > 0.4) {
-                    extraDamage(p, target, 5 + d.level * 0.2f);
-                    p.getServerWorld().spawnParticles(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6), target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
-                }
-            }
-            case GAUNTLETS -> target.takeKnockback(0.8 + d.level * 0.02, p.getX() - target.getX(), p.getZ() - target.getZ());
-            case SCYTHE -> {
-                for (LivingEntity e : ShadowLogic.enemies(p, target.getPos(), 3)) {
-                    if (e != target) e.damage(p.getDamageSources().playerAttack(p), 5 + d.level * 0.12f);
-                }
-            }
-            default -> {
-            }
+        d.direct = target;
+        d.directAt = p.getWorld().getTime();
+        spark(p, d, target);
+        landed(p, d, target);
+        if (weapon == ShadowWeapon.DAGGER && target.getRotationVector().dotProduct(p.getRotationVector()) > 0.4) { // удар у спину
+            extraDamage(p, target, 5 + d.level * 0.2f);
+            p.getServerWorld().spawnParticles(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6), target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
+        } else if (weapon == ShadowWeapon.GAUNTLETS) {
+            target.takeKnockback(0.8 + d.level * 0.02, p.getX() - target.getX(), p.getZ() - target.getZ());
         }
         return true;
+    }
+
+    /** Кожен четвертий удар серії завершальний: сплеск ранить усіх поруч і повертає трохи енергії. */
+    private void landed(ServerPlayerEntity p, ShadowData d, LivingEntity target) {
+        long now = p.getWorld().getTime();
+        d.hits = now - d.lastHitAt < 34 ? d.hits + 1 : 1;
+        d.lastHitAt = now;
+        if (d.hits % 4 != 0) return;
+        for (LivingEntity e : ShadowLogic.enemies(p, target.getPos(), 2.8)) if (e != target) Skills.hit(p, e, (float) weapon.damage * 0.7f + d.level * 0.12f);
+        extraDamage(p, target, (float) weapon.damage * 0.5f + d.level * 0.1f);
+        d.energy = Math.min(d.maxEnergy(), d.energy + 5);
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, target.getPos().add(0, target.getHeight() * 0.5, 0), 1.9f, 0, 9));
+        ShadowLogic.sound(target, ModSounds.SPLAT, 0.8f);
+    }
+
+    private static void spark(ServerPlayerEntity p, ShadowData d, LivingEntity target) {
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_HIT, target.getPos().add(0, target.getHeight() * 0.6, 0), p.getYaw(), 10 + d.hits % 4, 7));
+    }
+
+    /**
+     * Замах ранить усіх, кого дістає лезо, а не лише того, хто під прицілом.
+     * Шкода приходить тоді, коли лезо справді пролітає перед гравцем.
+     */
+    public static void swung(ServerPlayerEntity p) {
+        if (!(p.getMainHandStack().getItem() instanceof ShadowWeaponItem item) || item.weapon == ShadowWeapon.BOW || p.isSpectator()) return;
+        ShadowData d = ShadowData.get(p);
+        long now = p.getWorld().getTime();
+        if (now - d.arcAt < 20 / item.weapon.speed * 0.8 && now >= d.arcAt) return;
+        d.arcAt = now;
+        LivingEntity direct = now - d.directAt <= 1 ? d.direct : null;
+        ShadowTasks.run(t -> {
+            if (t < 2) return true;
+            if (p.isAlive() && p.getMainHandStack().getItem() == item) item.arc(p, d, direct);
+            return false;
+        });
+    }
+
+    private void arc(ServerPlayerEntity p, ShadowData d, LivingEntity direct) {
+        double reach = 3, dot = 0.3;
+        float part = 0.55f;
+        switch (weapon) {
+            case DAGGER -> reach = 2.6;
+            case SWORD -> {
+                reach = 3.5;
+                dot = 0.15;
+                part = 0.6f;
+            }
+            case SCYTHE -> {
+                reach = 4.6;
+                dot = -0.1;
+                part = 0.75f;
+            }
+            case SPEAR, JAVELIN -> {
+                reach = weapon == ShadowWeapon.SPEAR ? 5 : 4.2;
+                dot = 0.86;
+                part = 0.7f;
+            }
+            default -> dot = 0.45;
+        }
+        List<LivingEntity> hit = Skills.cone(p, reach, dot);
+        hit.removeIf(e -> e == direct || !p.canSee(e));
+        if (hit.isEmpty()) return;
+        float amount = (float) p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * part;
+        for (LivingEntity e : hit) {
+            Skills.hit(p, e, amount);
+            e.takeKnockback(weapon == ShadowWeapon.GAUNTLETS ? 0.9 : 0.35, p.getX() - e.getX(), p.getZ() - e.getZ());
+            spark(p, d, e);
+        }
+        if (direct == null) landed(p, d, hit.get(0));
+    }
+
+    /** У творчому режимі зброя не ламає блоки, як і звичайний меч. */
+    @Override
+    public boolean canMine(BlockState state, World world, BlockPos pos, PlayerEntity miner) {
+        return !miner.isCreative();
     }
 
     private static void extraDamage(ServerPlayerEntity p, LivingEntity target, float amount) {
@@ -103,8 +162,9 @@ public class ShadowWeaponItem extends Item {
             user.setCurrentHand(hand);
             return TypedActionResult.consume(stack);
         }
+        // Без зайвого помаху рукою: у навички власний рух
         if (user instanceof ServerPlayerEntity p) Skills.use(p, Skill.Set.of(weapon).skills[0]);
-        return TypedActionResult.success(stack, world.isClient);
+        return TypedActionResult.consume(stack);
     }
 
     // ---- Лук ----

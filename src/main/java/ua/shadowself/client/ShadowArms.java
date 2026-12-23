@@ -64,7 +64,7 @@ public class ShadowArms {
                 boolean strong = side == main;
                 if (strong && armed) continue;
                 float breath = 0.012f * MathHelper.sin(q.time * 0.08f + side);
-                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(fists ? new Vector3f(side * 0.4f, -0.4f + breath, -0.92f) : new Vector3f(side * 0.56f, -0.55f + breath, -0.98f), dark);
+                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(fists ? new Vector3f(side * 0.42f, -0.37f + breath, -0.98f) : new Vector3f(side * 0.56f, -0.55f + breath, -0.98f), dark);
                 float spread = fists ? 0.1f : 0.55f, show = dark;
                 if (old != null && old.edge == Moves.Edge.FREE) at.lerp(hand(old, oldTick, strong, main, side), old.weight(oldTick));
                 if (free) {
@@ -78,16 +78,33 @@ public class ShadowArms {
                 }
                 if (show < 0.02f) continue;
                 Vector3f shoulder = new Vector3f(side * 0.78f, -1.05f, 0);
-                arm(q, side, shoulder, new Vector3f(shoulder).lerp(at, 0.5f).add(side * 0.16f, -0.16f, 0.05f), at, spread, false);
+                Vector3f elbow = new Vector3f(shoulder).lerp(at, 0.5f).add(side * 0.16f, -0.16f, 0.05f);
+                if (fists) fist(q, side, shoulder, elbow, at, dark);
+                else arm(q, side, shoulder, elbow, at, spread, false);
             }
         });
+        if (fists && free && act.cutTo < 9) for (int side = -1; side <= 1; side += 2) {
+            boolean strong = side == main;
+            if (act != Moves.SLAM && strong == (act == Moves.FIST_2)) continue;
+            float from = Math.max(act.cutFrom, tick - 2.4f), to = Math.min(tick, act.cutTo);
+            if (to - from < 0.05f) continue;
+            Vector3f[] path = new Vector3f[16];
+            float[] fresh = new float[16];
+            for (int i = 0; i < 16; i++) {
+                float k = MathHelper.lerp(i / 15f, from, to);
+                path[i] = hand(act, k, strong, main, side);
+                fresh[i] = 1 - (tick - k) / 2.4f;
+            }
+            BladeTrail.comet(matrices, buffers, light, time, Liquid.VIOLET, 1, path, fresh, 0.11f);
+        }
         matrices.pop();
         return dark > 0.5f || free && !armed;
     }
 
     private static Vector3f hand(Moves act, float tick, boolean strong, int main, int side) {
         float[] d = act.gesture(tick, !strong);
-        return new Vector3f(side * 0.24f + d[0] * main * 0.78f, -0.3f + d[1] * 0.62f, -0.1f + d[2] * 1.05f);
+        // Рука, що йде вгору чи назад, не лізе в саме око
+        return new Vector3f(side * 0.24f + d[0] * main * 0.74f, -0.3f + d[1] * 0.5f, -0.6f + d[2] * (d[2] < 0 ? 0.62f : 0.5f));
     }
 
     /** Наскільки розкрита долоня. */
@@ -99,6 +116,32 @@ public class ShadowArms {
             case PULL -> 1 - 0.85f * ease((tick - 3.6f) / 1.6f);
             default -> 1;
         };
+    }
+
+    /** Важка рукавиця: наруч із шипами, кулак і кігті на кісточках. */
+    private static void fist(Liquid q, int side, Vector3f shoulder, Vector3f elbow, Vector3f hand, float grow) {
+        int n = 14;
+        Vector3f[] p = new Vector3f[n];
+        float[] r = new float[n], shape = {0.11f, 0.11f, 0.105f, 0.1f, 0.095f, 0.09f, 0.088f, 0.1f, 0.125f, 0.118f, 0.098f, 0.118f, 0.124f, 0.05f};
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), u = 1 - t;
+            p[i] = new Vector3f(shoulder).mul(u * u).add(new Vector3f(elbow).mul(2 * u * t)).add(new Vector3f(hand).mul(t * t));
+            r[i] = shape[i] * (1 + 0.04f * MathHelper.sin(t * 11 - q.time * 0.3f + side));
+        }
+        q.tube(p, r, 11, 0.99f, 0.99f, 0.04f);
+        Vector3f dir = new Vector3f(hand).sub(p[n - 4]).normalize(), across = dir.cross(new Vector3f(0, 1, 0), new Vector3f());
+        if (across.lengthSquared() < 0.01f) across.set(1, 0, 0);
+        across.normalize();
+        Vector3f above = across.cross(dir, new Vector3f()).normalize();
+        for (int i = 0; i < 4; i++) { // кігті на кісточках
+            float k = (i - 1.5f) * 0.05f;
+            Vector3f from = new Vector3f(p[n - 2]).add(new Vector3f(across).mul(k)).add(new Vector3f(above).mul(0.07f));
+            ShadowGearFeature.horn(q, from, new Vector3f(dir).add(new Vector3f(above).mul(0.35f)).add(new Vector3f(across).mul(k * 3)), 0.15f * grow, 0.026f);
+        }
+        for (int i = 0; i < 3; i++) { // шипи наруча
+            Vector3f from = new Vector3f(p[7 + i]).add(new Vector3f(above).mul(0.08f)).add(new Vector3f(across).mul((i - 1) * 0.05f));
+            ShadowGearFeature.horn(q, from, new Vector3f(above).add(new Vector3f(dir).mul(-0.9f)), 0.13f * grow, 0.028f);
+        }
     }
 
     /** Рука від плеча до розчепірених пальців. spread: 1 - розкрита долоня, 0 - кулак. */

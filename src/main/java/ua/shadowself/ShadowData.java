@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
@@ -77,6 +78,9 @@ public class ShadowData {
     /** Удари звичайної серії: кожен четвертий завершальний. */
     public int hits;
     public long lastHitAt = -1000;
+    /** Дуга удару: коли був останній замах і кого вже дістав прямий удар. */
+    public long arcAt = -1000, directAt = -1000;
+    public LivingEntity direct;
     public long mirrorUntil;
     public double slamRadius;
     public float slamDamage;

@@ -59,9 +59,9 @@ final class Rig {
     }
 
     /** {оберт у градусах, крок уперед, висота} усього тіла в мить tick; крок і висота в пікселях. */
-    static float[] body(Moves act, float tick) {
+    static float[] body(Moves act, float tick, float legs) {
         float[] k = act.sample(tick);
-        float w = act.weight(tick);
+        float w = act.weight(tick) * legs;
         float r = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_R]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w)), l = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_L]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w));
         return new float[]{k[Moves.ROOT], k[Moves.STEP] * w, k[Moves.HOP] * w - Math.max(0, 12 - Math.max(r, l) - 0.4f)};
     }

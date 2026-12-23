@@ -44,6 +44,7 @@ public class ShadowSelfClient implements ClientModInitializer {
     private static int waitForShadow;
     private static boolean jumpWasDown;
     private static int flapCooldown;
+    private static ClientPlayerEntity body;
 
     @Override
     public void onInitializeClient() {
@@ -87,7 +88,9 @@ public class ShadowSelfClient implements ClientModInitializer {
             if (changed && e != null) e.calculateDimensions();
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (m, ctx) -> {
-            if (m.skill() < Skill.values().length) ShadowPose.skill(m.entity(), Skill.values()[m.skill()]);
+            if (m.skill() < 0 || m.skill() >= Skill.values().length) return;
+            ShadowPose.skill(m.entity(), Skill.values()[m.skill()]);
+            if (ctx.player() != null && m.entity() == ctx.player().getId()) SkillBar.used(Skill.values()[m.skill()]);
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.ComboDone.ID, (m, ctx) -> ShadowHud.combo(Combo.values()[m.combo() % Combo.values().length], m.fresh()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
@@ -129,6 +132,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null) return;
         if (client.isPaused()) return;
+        if (p != body) { // відродження чи інший вимір: старі перезарядки вже не діють
+            if (body != null) SkillBar.clear();
+            body = p;
+        }
         MarkRenderer.tick(client.world);
         ShadowPose.tick(client.world);
         ShadowFx.tick(client.world);

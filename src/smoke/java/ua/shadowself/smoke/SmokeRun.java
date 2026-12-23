@@ -578,9 +578,50 @@ public class SmokeRun implements ClientModInitializer {
         step("wings for the fight").ticks(16).server(p -> act(p, Net.WINGS));
         chain("tp winged", ShadowWeapon.SWORD, 14, Perspective.THIRD_PERSON_BACK);
         step("wings folded").ticks(16).server(p -> act(p, Net.WINGS));
+        // Меч у формі тіні теж видно
+        step("form with a sword").ticks(20).server(p -> act(p, Net.FORM));
+        chain("tp form", ShadowWeapon.SWORD, 14, Perspective.THIRD_PERSON_FRONT);
+        step("form off again").ticks(16).server(p -> act(p, Net.FORM));
+        // Удар на бігу: ноги біжать далі
+        step("run up").ticks(10).server(p -> p.teleport(p.getServerWorld(), 0.5, GROUND, -16, 0, 0)).client(() -> mc.options.forwardKey.setPressed(true));
+        for (int i = 1; i <= 2; i++) step("tp running " + i).ticks(12).film(1).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
+        step("run down").ticks(4).client(() -> mc.options.forwardKey.setPressed(false));
+        // Замах без прицілу ранить того, хто збоку в межах дуги
+        step("arc hits aside").ticks(8).server(p -> {
+            home(p);
+            enemy(p, 2);
+            Vec3d side = p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 50).multiply(2.4));
+            husk.refreshPositionAndAngles(side.x, side.y, side.z, 0, 0);
+            husk.setAiDisabled(true);
+            data(p).arcAt = -1000;
+        });
+        step("arc lands").ticks(8).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).check(p -> {
+            LOG.info("SMOKE arc: husk {} of {}", husk.getHealth(), husk.getMaxHealth());
+            return husk.getHealth() < husk.getMaxHealth();
+        }).photo();
+        step("arc spares the one behind").ticks(8).server(p -> {
+            husk.setHealth(husk.getMaxHealth());
+            Vec3d back = p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 180).multiply(2));
+            husk.refreshPositionAndAngles(back.x, back.y, back.z, 0, 0);
+            husk.setVelocity(Vec3d.ZERO);
+            data(p).arcAt = -1000;
+        });
+        step("arc missed").ticks(8).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).check(p -> husk.getHealth() == husk.getMaxHealth());
+        // Дракон і жителі не їстівні
+        step("not food").server(p -> husk.discard()).check(p -> {
+            var villager = net.minecraft.entity.EntityType.VILLAGER.create(p.getServerWorld());
+            var dragon = net.minecraft.entity.EntityType.ENDER_DRAGON.create(p.getServerWorld());
+            villager.setHealth(1);
+            dragon.setHealth(1);
+            return !ua.shadowself.Absorbed.edible(data(p), villager) && !ua.shadowself.Absorbed.edible(data(p), dragon);
+        });
         step("empty hands").ticks(12).server(p -> {
             data(p).weapon = -1;
             p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        step("own eyes").ticks(8).client(() -> {
+            view(Perspective.FIRST_PERSON);
+            mc.options.getFov().setValue(70);
         });
         for (Moves a : new Moves[]{Moves.PUSH, Moves.RAISE, Moves.PULL, Moves.SLAM, Moves.ROAR, Moves.GRASP}) {
             step("fp " + a.name().toLowerCase()).ticks(18).film(2).client(() -> ShadowPose.play(mc.player.getId(), a));

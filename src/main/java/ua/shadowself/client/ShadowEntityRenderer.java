@@ -1,5 +1,6 @@
 package ua.shadowself.client;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -88,29 +89,32 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
                            float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
             getContextModel().render(matrices, buffers.getBuffer(tamed(e) ? TAMED_EYES : ShadowGearFeature.EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
             float drag = speed(e) * 0.75f;
-            Liquid.draw(matrices, buffers, light, age + e.getId() * 13, 0.55f, -1, q -> {
-                for (int j = 0; j < 9; j++) {
-                    float w = j * MathHelper.TAU / 9, len = 0.62f + 0.22f * ((j * 5 % 9) / 9f);
-                    Vector3f[] p = new Vector3f[8];
-                    float[] r = new float[8];
-                    for (int i = 0; i < 8; i++) {
-                        float t = i / 7f, in = 1 - 0.45f * t;
+            // Здалеку подробиць не видно, а на максимумі тіней десятки
+            boolean far = e.squaredDistanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos()) > 15 * 15;
+            int tails = far ? 5 : 9, bits = far ? 5 : 8;
+            Liquid.draw(matrices, buffers, light, age + e.getId() * 13, far ? 0 : 0.55f, -1, q -> {
+                for (int j = 0; j < tails; j++) {
+                    float w = j * MathHelper.TAU / tails, len = 0.62f + 0.22f * ((j * 5 % 9) / 9f);
+                    Vector3f[] p = new Vector3f[bits];
+                    float[] r = new float[bits];
+                    for (int i = 0; i < bits; i++) {
+                        float t = i / (bits - 1f), in = 1 - 0.45f * t;
                         p[i] = new Vector3f(MathHelper.cos(w) * 0.17f * in + MathHelper.sin(q.time * 0.13f + j * 1.9f - t * 3) * 0.13f * t,
                                 0.62f + t * len,
                                 MathHelper.sin(w) * 0.08f * in + MathHelper.cos(q.time * 0.11f + j - t * 2) * 0.08f * t + drag * t * t);
                         r[i] = 0.115f * (1 - t * 0.93f) + 0.012f * MathHelper.sin(t * 9 - q.time * 0.3f + j);
                         r[i] = Math.max(0.006f, r[i]);
                     }
-                    q.tube(p, r, 5, 0.97f, 0.35f, 0.045f);
+                    q.tube(p, r, far ? 4 : 5, 0.97f, 0.35f, 0.045f);
                 }
-                ShadowGearFeature.flames(q, -0.42f, 0.2f);
+                if (!far) ShadowGearFeature.flames(q, -0.42f, 0.2f);
             });
             matrices.push();
             getContextModel().body.rotate(matrices);
-            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, 0.45f, -1, q -> ShadowGearFeature.cloak(q, 0.95f, speed(e), MathHelper.clamp((age - 4) / 14, 0, 1)));
+            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.45f, -1, q -> ShadowGearFeature.cloak(q, 0.95f, speed(e), MathHelper.clamp((age - 4) / 14, 0, 1)));
             matrices.pop();
             for (int side = 0; side < 2; side++) {
-                if (side == 0 && !e.getMainHandStack().isEmpty()) continue;
+                if (far || side == 0 && !e.getMainHandStack().isEmpty()) continue;
                 float x = side == 0 ? -0.0625f : 0.0625f;
                 matrices.push();
                 (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);

@@ -2,6 +2,9 @@ package ua.shadowself;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.boss.WitherEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonEntity;
+import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -134,7 +137,9 @@ public enum Absorbed {
     }
 
     /** Чи може тінь проковтнути цього моба просто зараз. */
-    static boolean edible(ShadowData d, LivingEntity e) {
+    public static boolean edible(ShadowData d, LivingEntity e) {
+        // Без дракона Краю й Візера світ не піде далі, а жителів і названих улюбленців шкода
+        if (e instanceof EnderDragonEntity || e instanceof WitherEntity || e instanceof MerchantEntity || e.hasCustomName()) return false;
         if (!(e instanceof MobEntity) || e.getMaxHealth() >= 300 && d.level < 45 || e instanceof RebelShadow) return false;
         return e.getHealth() <= e.getMaxHealth() * (e.getWorld().getTime() < d.comboUntil ? 0.7f : 0.4f) || e.getMaxHealth() <= 8 + d.level * 0.4f;
     }

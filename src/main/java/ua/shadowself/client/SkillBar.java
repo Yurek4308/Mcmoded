@@ -64,9 +64,13 @@ public class SkillBar {
     static void cooldown(int skill, int ticks) {
         if (skill < 0 || skill >= READY.length) return;
         READY[skill] = clock + ticks;
-        last = Skill.values()[skill];
-        lastAt = clock;
         TOTAL[skill] = ticks;
+    }
+
+    /** Навичка спрацювала: звідси панель знає, чим її можна продовжити. */
+    static void used(Skill skill) {
+        last = skill;
+        lastAt = clock;
     }
 
     private static List<Skill.Set> available(Net.Sync s, boolean controlling) {

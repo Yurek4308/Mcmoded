@@ -33,7 +33,11 @@ public class Skills {
             ShadowLogic.say(p, "locked", s.level);
             return false;
         }
-        if (!allowed(d, s) || now < d.readyAt[s.ordinal()]) return false;
+        if (!allowed(d, s)) return false;
+        if (now < d.readyAt[s.ordinal()]) { // клієнт поспішив: нагадати, скільки ще чекати
+            ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), (int) (d.readyAt[s.ordinal()] - now)));
+            return false;
+        }
         if (!d.canSpend(s.cost)) {
             ShadowLogic.say(p, "no_energy");
             return false;
@@ -656,10 +660,22 @@ public class Skills {
     }
 
     private static void behind(ServerPlayerEntity p, LivingEntity t, boolean turn) {
-        Vec3d to = t.getPos().add(Vec3d.fromPolar(0, t.getYaw()).multiply(-1.3));
-        if (!fits(p, to)) to = t.getPos();
+        // Найкраще просто за спиною, та якщо там стіна - збоку; у блок не вкидаємо ніколи
+        Vec3d to = null;
+        for (int turnBy : new int[]{180, 150, 210, 120, 240, 90, 270, 45, 315, 0}) {
+            for (double up : new double[]{0, 0.5, 1}) {
+                Vec3d at = t.getPos().add(Vec3d.fromPolar(0, t.getYaw() + turnBy).multiply(1 + t.getWidth() * 0.5)).add(0, up, 0);
+                if (to == null && fits(p, at)) to = at;
+            }
+        }
         ShadowLogic.puff(p, 8);
-        p.teleport(p.getServerWorld(), to.x, to.y, to.z, turn ? t.getYaw() : p.getYaw(), 0);
+        if (to != null) {
+            Vec3d face = t.getPos().subtract(to);
+            float yaw = (float) Math.toDegrees(Math.atan2(-face.x, face.z));
+            p.teleport(p.getServerWorld(), to.x, to.y, to.z, turn ? yaw : p.getYaw(), 0);
+            // Ціль у небі: м'яко опустити, а не впустити
+            if (to.y - ground(p.getServerWorld(), to).y > 4) p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 60, 0, false, false));
+        }
         p.fallDistance = 0;
     }
 
@@ -718,6 +734,7 @@ public class Skills {
         d.charges = 3 + d.level / 10;
         t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, 60));
         t.setInvulnerable(true);
+        t.addCommandTag(EATEN); // якщо світ закриють посеред трапези, надкушений моб не лишиться назавжди
         t.noClip = true;
         t.setNoGravity(true);
         ShadowLogic.fx(t, new Net.Fx(Net.FX_BIND, t.getId(), p.getX(), p.getY(), p.getZ(), 0, 0, 40));
@@ -735,6 +752,8 @@ public class Skills {
             return false;
         });
     }
+
+    static final String EATEN = "shadowself_eaten";
 
     static void lightning(ServerWorld w, Vec3d at) {
         LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(w);

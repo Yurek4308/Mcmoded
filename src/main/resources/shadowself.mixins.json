@@ -6,7 +6,8 @@
     "AbstractBlockStateMixin",
     "ItemEntityMixin",
     "LivingEntityMixin",
-    "PlayerEntityMixin"
+    "PlayerEntityMixin",
+    "ServerPlayerEntityMixin"
   ],
   "client": [
     "client.AbstractClientPlayerEntityMixin",

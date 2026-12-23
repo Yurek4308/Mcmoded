@@ -10,6 +10,23 @@ final class BladeTrail {
     private BladeTrail() {
     }
 
+    /** Кулак лишає за собою хвіст комети. */
+    static void comet(MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, int color, float up, Vector3f[] path, float[] fresh, float size) {
+        int n = path.length;
+        Liquid.draw(matrices, buffers, light, time, 1.5f, color, up, q -> {
+            for (int strand = 0; strand < 4; strand++) {
+                Vector3f[] p = new Vector3f[n];
+                float[] r = new float[n];
+                for (int i = 0; i < n; i++) {
+                    float f = Math.max(0, fresh[i]), w = strand * 2.09f + i * 0.28f - time * 0.5f, off = strand == 0 ? 0 : size * (0.75f + 0.5f * (1 - f));
+                    p[i] = new Vector3f(path[i]).add(MathHelper.cos(w) * off, MathHelper.sin(w) * off, MathHelper.sin(w * 0.7f) * off * 0.5f);
+                    r[i] = size * (strand == 0 ? 0.85f : 0.2f) * f * f * (i == n - 1 ? 0.6f : 1) + 0.002f;
+                }
+                q.tube(p, r, 7, 0.05f, 0.95f, 0.12f);
+            }
+        });
+    }
+
     /** in, out - шлях основи й вістря від найстарішої точки до найновішої, fresh - свіжість кожної від 0 до 1. */
     static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, int color, float up,
                      Vector3f[] in, Vector3f[] out, float[] fresh, boolean thrust, boolean last) {

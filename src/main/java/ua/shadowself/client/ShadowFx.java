@@ -52,7 +52,7 @@ public class ShadowFx {
         if (LIST.size() < 160) LIST.add(new Fx(m));
         // Важкі удари поруч злегка трусять камеру
         MinecraftClient mc = MinecraftClient.getInstance();
-        float weight = m.kind() == Net.FX_RING ? 0.9f : m.kind() == Net.FX_BURST && m.a() > 2 ? 0.8f : m.kind() == Net.FX_SPIKES ? 0.55f : 0;
+        float weight = m.kind() == Net.FX_RING ? 0.9f : m.kind() == Net.FX_BURST && m.a() > 2 ? 0.8f : m.kind() == Net.FX_SPIKES ? 0.55f : m.kind() == Net.FX_HIT ? 0.3f : 0;
         if (weight > 0 && mc.player != null) {
             float near = 1 - (float) mc.player.getPos().distanceTo(new Vec3d(m.x(), m.y(), m.z())) / 14;
             if (near > 0) shake = Math.max(shake, weight * near);
@@ -334,6 +334,32 @@ public class ShadowFx {
                         q.tube(p, r, 5, fade, fade, 0.1f);
                     });
                 }
+                case Net.FX_HIT -> { // розріз спалахує поперек цілі, бризки летять за ударом
+                    float k = age / d.ticks(), yaw = (float) Math.toRadians(d.a()), fade = 1 - k * k, open = ease(Math.min(1, k * 3.2f));
+                    int which = Math.round(d.b()) - 10;
+                    float tilt = new float[]{0.05f, 0.5f, -0.45f, 1.45f}[MathHelper.clamp(which, 0, 3)];
+                    Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), fwd = new Vector3f(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
+                    Vector3f dir = new Vector3f(right).mul(MathHelper.cos(tilt)).add(0, MathHelper.sin(tilt), 0), across = new Vector3f(right).mul(-MathHelper.sin(tilt)).add(0, MathHelper.cos(tilt), 0);
+                    Liquid.draw(m, buffers, Liquid.BRIGHT, time, 2.6f * fade, 1, q -> {
+                        for (int line = 0; line < 2; line++) {
+                            int n = 11;
+                            Vector3f[] p = new Vector3f[n];
+                            float[] r = new float[n];
+                            float len = (line == 0 ? 1.25f : 0.5f) * open;
+                            for (int i = 0; i < n; i++) {
+                                float t = (i / (n - 1f) - 0.5f) * 2;
+                                p[i] = new Vector3f(line == 0 ? dir : across).mul(t * len).add(new Vector3f(fwd).mul(-0.32f + 0.25f * t * t));
+                                r[i] = (line == 0 ? 0.075f : 0.04f) * (1 - t * t) * fade * (1 - 0.6f * k) + 0.002f;
+                            }
+                            q.tube(p, r, 5, 0.98f * fade, 0.98f * fade, 0.1f);
+                        }
+                        for (int i = 0; i < 9; i++) {
+                            float wild = MathHelper.sin(i * 37.7f + (float) d.x() * 9), far = k * (0.7f + 0.6f * Math.abs(wild));
+                            Vector3f p = new Vector3f(dir).mul((i % 2 == 0 ? 1 : -0.4f) * far * (0.6f + 0.4f * wild)).add(new Vector3f(across).mul(far * 0.8f * MathHelper.cos(i * 2.4f))).add(new Vector3f(fwd).mul(0.7f * far));
+                            q.drop(p.x, p.y - 0.8f * k * k, p.z, (0.035f + 0.03f * Math.abs(wild)) * (1 - k), 0.97f);
+                        }
+                    });
+                }
                 case Net.FX_JAWS -> {
                     float rise = ease(Math.min(1, age / 6)), shut = ease(MathHelper.clamp((age - 7) / 6, 0, 1)), sink = ease(MathHelper.clamp((age - 20) / 16, 0, 1));
                     float wide = d.a(), tall = d.b() + 0.75f;
@@ -366,7 +392,7 @@ public class ShadowFx {
                               Vector3f fwd, Vector3f right, Vector3f up, float eye, int chain, float k) {
         float fade = 1 - k * k;
         int side = chain == 1 ? -1 : 1;
-        ShadowWeapon look = chain == 2 && weapon == ShadowWeapon.DAGGER ? ShadowWeapon.SPEAR : (weapon == ShadowWeapon.SPEAR || weapon == ShadowWeapon.JAVELIN) && chain >= 2 || weapon == ShadowWeapon.GAUNTLETS && chain >= 2 ? ShadowWeapon.SWORD : weapon;
+        ShadowWeapon look = chain == 2 && weapon == ShadowWeapon.DAGGER ? ShadowWeapon.SPEAR : (weapon == ShadowWeapon.SPEAR || weapon == ShadowWeapon.JAVELIN) && chain >= 2 ? ShadowWeapon.SWORD : weapon;
         switch (look) {
             case SPEAR, JAVELIN -> Liquid.draw(m, buffers, light, time, 1.3f * fade, color, 1, q -> {
                 float reach = 1.2f + 3.2f * ease(Math.min(1, k * 2.2f));
@@ -382,32 +408,6 @@ public class ShadowFx {
                     q.tube(p, r, 5, 0.7f * fade, fade, 0.2f);
                 }
             });
-            case GAUNTLETS -> Liquid.draw(m, buffers, light, time, 1.4f * fade, color, 1, q -> {
-                float at = 1.0f + 1.1f * ease(Math.min(1, k * 2)), ring = 0.1f + 0.42f * ease(k);
-                int n = 33;
-                Vector3f[] p = new Vector3f[n];
-                float[] r = new float[n];
-                for (int i = 0; i < n; i++) {
-                    float w = i * MathHelper.TAU / (n - 1), bump = ring * (1 + 0.05f * MathHelper.sin(w * 6 + time));
-                    p[i] = new Vector3f(fwd).mul(at).add(new Vector3f(right).mul(MathHelper.cos(w) * bump + 0.22f * side)).add(new Vector3f(up).mul(MathHelper.sin(w) * bump)).add(0, eye, 0);
-                    r[i] = 0.022f * fade + 0.002f;
-                }
-                q.tube(p, r, 5, fade, fade, 0.1f);
-                for (int j = 0; j < 11; j++) { // бризки від кулака
-                    float w = j * 2.4f, out = 0.12f + 0.5f * k * (0.6f + 0.4f * MathHelper.sin(j * 5f)), len = 0.45f * fade;
-                    Vector3f dir = new Vector3f(right).mul(MathHelper.cos(w)).add(new Vector3f(up).mul(MathHelper.sin(w))), from = new Vector3f(fwd).mul(at).add(new Vector3f(right).mul(0.22f * side)).add(0, eye, 0);
-                    Vector3f[] c = new Vector3f[5];
-                    float[] cr = new float[5];
-                    for (int i = 0; i < 5; i++) {
-                        float t = i / 4f;
-                        c[i] = new Vector3f(from).add(new Vector3f(dir).mul(out + len * 0.6f * t)).add(new Vector3f(fwd).mul(0.5f * t * fade));
-                        cr[i] = 0.05f * MathHelper.sin(0.2f + t * 2.7f) * fade;
-                    }
-                    q.tube(c, cr, 5, fade, fade, 0.1f);
-                }
-            });
-            case BOW -> {
-            }
             default -> {
             }
         }

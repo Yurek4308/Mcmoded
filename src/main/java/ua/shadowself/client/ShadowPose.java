@@ -36,7 +36,7 @@ public class ShadowPose {
         float run, lastRun, fly, lastFly, stance, lastStance, guard, lastGuard;
         // Кадр, що малюється зараз: поза до удару, погляд, крила
         float[] base;
-        float aim, wings, size = 1;
+        float aim, wings, size = 1, legs = 1;
         boolean left;
     }
 
@@ -211,6 +211,8 @@ public class ShadowPose {
         s.size = e instanceof PlayerEntity ? 0.9375f : 1;
         s.wings = e instanceof RebelShadow r ? (!r.isClone() && r.phase() >= 3 ? 1 : 0) : ShadowAnim.get(e.getId(), ShadowData.WINGS, tickDelta);
         s.aim = MathHelper.clamp(e.getPitch(tickDelta), -60, 60) * MathHelper.RADIANS_PER_DEGREE * 0.65f;
+        // На бігу ноги біжать далі, б'є лише корпус; верхи й у воді так само
+        s.legs = e.hasVehicle() || e.isSwimming() || e.isTouchingWater() ? 0 : 1 - MathHelper.clamp((e.limbAnimator.getSpeed(tickDelta) - 0.12f) * 2.4f, 0, 1);
         if (s.left) Moves.mirror(pose);
         locomotion(s, pose, e, age, tickDelta);
         s.base = pose;
@@ -275,9 +277,9 @@ public class ShadowPose {
         float[] pose = s.base.clone();
         Moves act = s.act;
         if (act != null && tick < act.ticks) {
-            if (s.old != null && tick < 1.4f) s.old.apply(pose, s.base, s.oldTick, s.old.weight(s.oldTick), s.aim);
+            if (s.old != null && tick < 1.4f) s.old.apply(pose, s.base, s.oldTick, s.old.weight(s.oldTick), s.legs, s.aim);
             float weight = act.weight(tick);
-            act.apply(pose, s.base, tick, weight, act.cuts() ? s.aim : s.aim * 0.5f);
+            act.apply(pose, s.base, tick, weight, s.legs, act.cuts() ? s.aim : s.aim * 0.5f);
             if (act.both && w != null && w != ShadowWeapon.BOW) {
                 Rig.Gear g = Rig.gear(w);
                 float[] at = Rig.point(Rig.held(pose, act, tick, weight, s.aim, g), g.second(), 0);
@@ -290,7 +292,7 @@ public class ShadowPose {
     }
 
     private static float[] body(State s, float tick) {
-        float[] b = Rig.body(s.act, tick);
+        float[] b = Rig.body(s.act, tick, s.legs);
         if (s.old != null && tick < 1.4f) b[0] += s.oldTurn * (1 - Moves.ease(Math.min(1, tick / 1.4f)));
         return b;
     }
@@ -308,7 +310,7 @@ public class ShadowPose {
             matrices.translate(0, -height, 0);
         }
         float tick = clock - s.start + tickDelta;
-        if (s.act == null || tick >= s.act.ticks) return;
+        if (s.act == null || tick >= s.act.ticks || e.hasVehicle()) return;
         float[] m = Rig.bodyMatrix(body(s, tick));
         matrices.multiplyPositionMatrix(joml(e.getMainArm() == Arm.LEFT ? Rig.mirrored(m) : m));
         matrices.peek().getNormalMatrix().mul(new Matrix3f(joml(e.getMainArm() == Arm.LEFT ? Rig.mirrored(m) : m)));
@@ -350,7 +352,12 @@ public class ShadowPose {
     /** Слід за вістрям: справжній шлях леза за останні миті, а не намальована окремо дуга. Матриця - простір моделі. */
     public static void trail(LivingEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
         State s = STATES.get(e.getId());
-        if (s == null || s.act == null || s.base == null || arm != e.getMainArm() || w == ShadowWeapon.BOW || w == ShadowWeapon.GAUNTLETS || !s.act.cuts()) return;
+        if (s == null || s.act == null || s.base == null || arm != e.getMainArm() || w == ShadowWeapon.BOW) return;
+        if (w == ShadowWeapon.GAUNTLETS) {
+            punches(s, e, matrices, buffers, light, tickDelta);
+            return;
+        }
+        if (!s.act.cuts()) return;
         float now = clock - s.start + tickDelta, from = Math.max(s.act.cutFrom, now - LASTS), to = Math.min(now, s.act.cutTo + 0.4f);
         if (to - from < 0.05f || now >= s.act.ticks) return;
         Rig.Gear g = Rig.gear(w);
@@ -368,6 +375,27 @@ public class ShadowPose {
         }
         trails++;
         BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, e instanceof RebelShadow ? RebelRenderer.RED : Liquid.VIOLET, -1, in, out, fresh, s.act.thrusts(), s.chain % 4 == 3);
+    }
+
+    /** Хвіст за кожним кулаком, що б'є. */
+    private static void punches(State s, LivingEntity e, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
+        boolean right = s.act != Moves.FIST_2, both = s.act == Moves.SLAM;
+        if (!both && s.act != Moves.FIST_1 && s.act != Moves.FIST_2 && s.act != Moves.FIST_3) return;
+        float now = clock - s.start + tickDelta, from = Math.max(s.act.cutFrom, now - LASTS), to = Math.min(now, s.act.cutTo);
+        if (to - from < 0.05f || now >= s.act.ticks) return;
+        float[] here = body(s, now), fresh = new float[STEPS];
+        for (int hand = 0; hand < 2; hand++) {
+            if (!both && hand == 0 != right) continue;
+            Vector3f[] path = new Vector3f[STEPS];
+            for (int i = 0; i < STEPS; i++) {
+                float t = MathHelper.lerp(i / (STEPS - 1f), from, to);
+                float[] m = Rig.mul(Rig.between(here, body(s, t), s.size), Rig.part(solve(s, ShadowWeapon.GAUNTLETS, t), hand == 0 ? Moves.RIGHT_ARM : Moves.LEFT_ARM));
+                float[] at = Rig.at(m, hand == 0 ? -0.0625f : 0.0625f, 0.55f, 0);
+                path[i] = new Vector3f(s.left ? -at[0] : at[0], at[1], at[2]);
+                fresh[i] = 1 - (now - t) / LASTS;
+            }
+            BladeTrail.comet(matrices, buffers, light, e.age + tickDelta, e instanceof RebelShadow ? RebelRenderer.RED : Liquid.VIOLET, -1, path, fresh, 0.2f);
+        }
     }
 
     /** Від першого лиця: зброя й слід за нею. Матриця - осі камери. */
