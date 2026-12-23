@@ -30,7 +30,7 @@ public final class Liquid {
     private final boolean glowing;
     private final float glow, up;
     private final int light, color;
-    public static final int VIOLET = 0xA555FF;
+    public static final int VIOLET = 0xA555FF, GOLD = 0xFFC04A;
 
     private Liquid(MatrixStack.Entry at, VertexConsumer out, boolean glowing, float glow, float up, int light, float time, int color) {
         this.color = color;
@@ -87,10 +87,11 @@ public final class Liquid {
             shine *= shine; // ^16
             shine = shine * (0.45f + 0.55f * shine);
             float up = Math.max(0, turned.y), k = 0.13f + 0.2f * up * up + 0.55f * rim;
-            boolean red = color != VIOLET;
-            r = (int) ((red ? 200 : 118) * k + 235 * shine);
-            g = (int) ((red ? 38 : 70) * k + (red ? 170 : 215) * shine);
-            b = (int) ((red ? 66 : 205) * k + 255 * shine);
+            boolean other = color != VIOLET;
+            if (color == GOLD) k = 0.6f + 0.7f * rim + 0.2f * up;
+            r = (int) ((other ? (color >> 16 & 255) * 0.8f : 118) * k + 235 * shine);
+            g = (int) ((other ? (color >> 8 & 255) * 0.8f : 70) * k + (color == RebelRenderer.RED ? 170 : 215) * shine);
+            b = (int) ((other ? (color & 255) * 0.8f : 205) * k + 255 * shine);
             a = (int) (255 * Math.min(1, alpha + 0.4f * shine + 0.2f * rim));
         }
         out.vertex(at.getPositionMatrix(), p.x, p.y, p.z)

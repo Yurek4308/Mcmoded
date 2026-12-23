@@ -539,11 +539,34 @@ public class SmokeRun implements ClientModInitializer {
             data(p).weapon = ShadowWeapon.SWORD.ordinal();
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
             home(p);
-        }).client(() -> view(Perspective.THIRD_PERSON_FRONT));
+        }).client(() -> {
+            view(Perspective.THIRD_PERSON_FRONT);
+            mc.options.getFov().setValue(48);
+        });
         for (int i = 0; i < 4; i++) {
             step("sword chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
         }
-        step("rest").ticks(28);
+        step("scythe in hand").ticks(16).server(p -> {
+            data(p).weapon = ShadowWeapon.SCYTHE.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SCYTHE.ordinal()]));
+        });
+        for (int i = 0; i < 4; i++) {
+            step("scythe chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
+        }
+        step("gauntlets on").ticks(16).server(p -> {
+            data(p).weapon = ShadowWeapon.GAUNTLETS.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.GAUNTLETS.ordinal()]));
+        }).client(() -> {
+            view(Perspective.FIRST_PERSON);
+            mc.options.getFov().setValue(70);
+        }).photo();
+        for (int i = 0; i < 4; i++) {
+            step("fp fists " + i).ticks(8).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
+        }
+        step("rest").ticks(28).server(p -> {
+            data(p).weapon = ShadowWeapon.SWORD.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
+        });
         step("first view").ticks(10).client(() -> view(Perspective.FIRST_PERSON));
         for (int i = 0; i < 4; i++) {
             step("fp chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
@@ -555,7 +578,13 @@ public class SmokeRun implements ClientModInitializer {
         for (ShadowPose.Act a : new ShadowPose.Act[]{ShadowPose.Act.PUSH, ShadowPose.Act.RAISE, ShadowPose.Act.PULL, ShadowPose.Act.SLAM, ShadowPose.Act.ROAR, ShadowPose.Act.GRASP}) {
             step("fp " + a.name().toLowerCase()).ticks(16).film(3).client(() -> ShadowPose.play(mc.player.getId(), a));
         }
-        step("third view").ticks(6).client(() -> view(Perspective.THIRD_PERSON_FRONT));
+        step("own claws").ticks(18).server(p -> act(p, Net.FORM)).photo();
+        step("fp claw").ticks(8).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
+        step("claws away").ticks(16).server(p -> act(p, Net.FORM));
+        step("third view").ticks(6).client(() -> {
+            view(Perspective.THIRD_PERSON_FRONT);
+            mc.options.getFov().setValue(48);
+        });
         for (ShadowPose.Act a : new ShadowPose.Act[]{ShadowPose.Act.PUSH, ShadowPose.Act.RAISE, ShadowPose.Act.KNEEL, ShadowPose.Act.ROAR, ShadowPose.Act.CROSS, ShadowPose.Act.SLAM, ShadowPose.Act.THROW, ShadowPose.Act.LEAP}) {
             step("tp " + a.name().toLowerCase()).ticks(16).film(3).client(() -> ShadowPose.play(mc.player.getId(), a));
         }
@@ -566,6 +595,11 @@ public class SmokeRun implements ClientModInitializer {
             mc.options.forwardKey.setPressed(true);
             mc.options.sprintKey.setPressed(true);
         });
+        step("shadow run side").ticks(12).photo().film(5).client(() -> {
+            view(Perspective.THIRD_PERSON_BACK);
+            mc.options.getFov().setValue(70);
+        });
+        step("stops").ticks(6).client(() -> view(Perspective.THIRD_PERSON_FRONT));
         step("melting").ticks(16).film(3).client(() -> {
             mc.options.forwardKey.setPressed(false);
             mc.options.sprintKey.setPressed(false);
@@ -580,6 +614,24 @@ public class SmokeRun implements ClientModInitializer {
         step("high armor").ticks(6).photo();
         step("high armor back").ticks(8).client(() -> view(Perspective.THIRD_PERSON_BACK)).photo();
         step("armor off").ticks(16).server(p -> act(p, Net.ARMOR));
+        step("cloak in the wind").ticks(18).film(5).photo().server(p -> {
+            p.teleport(p.getServerWorld(), 0.5, GROUND, -14, 0, 0);
+            act(p, Net.ARMOR);
+        }).client(() -> {
+            mc.options.forwardKey.setPressed(true);
+            mc.options.sprintKey.setPressed(true);
+        });
+        step("wings open").ticks(24).film(4).server(p -> {
+            act(p, Net.ARMOR);
+            act(p, Net.WINGS);
+            home(p);
+        }).client(() -> {
+            mc.options.forwardKey.setPressed(false);
+            mc.options.sprintKey.setPressed(false);
+            view(Perspective.THIRD_PERSON_BACK);
+        }).photo();
+        step("wings beat").ticks(28).film(4).client(() -> mc.options.jumpKey.setPressed(true)).photo();
+        step("wings away").ticks(26).server(p -> act(p, Net.WINGS)).client(() -> mc.options.jumpKey.setPressed(false));
         step("dark meditation").ticks(60).film(9).server(p -> {
             home(p);
             act(p, Net.MEDITATE);

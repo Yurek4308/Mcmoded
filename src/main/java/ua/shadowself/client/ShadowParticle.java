@@ -3,8 +3,11 @@ package ua.shadowself.client;
 import net.minecraft.client.particle.ParticleTextureSheet;
 import net.minecraft.client.particle.SpriteBillboardParticle;
 import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 /** Дим, іскри й краплі тіні. */
 public class ShadowParticle extends SpriteBillboardParticle {
@@ -71,6 +74,17 @@ public class ShadowParticle extends SpriteBillboardParticle {
             scale = size * 1.4f;
             alpha = 1 - t;
         }
+    }
+
+    /** Упритул до ока дим розчиняється, інакше він перетворюється на великі квадрати. */
+    @Override
+    public void buildGeometry(VertexConsumer out, Camera camera, float tickDelta) {
+        double d = camera.getPos().distanceTo(new Vec3d(MathHelper.lerp(tickDelta, prevPosX, x), MathHelper.lerp(tickDelta, prevPosY, y), MathHelper.lerp(tickDelta, prevPosZ, z)));
+        float whole = alpha, near = MathHelper.clamp((float) (d - 0.9) / 1.9f, 0, 1);
+        if (near * whole < 0.02f) return;
+        alpha = whole * near;
+        super.buildGeometry(out, camera, tickDelta);
+        alpha = whole;
     }
 
     @Override

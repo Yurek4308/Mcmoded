@@ -50,7 +50,7 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
                            float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
             getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
             Liquid.draw(matrices, buffers, light, age, 0.8f, RED, -1, q -> {
-                ShadowGearFeature.flames(q, -0.42f);
+                ShadowGearFeature.flames(q, -0.42f, 0.25f);
                 if (e.isOnGround()) {
                     q.puddle(0, 1.485f, 0, e.isClone() ? 0.7f : 1.15f, 0.92f);
                     if (!e.isClone()) q.tendrils(0, 1.49f, 0, 1.0f, 0.7f + e.phase() * 0.35f, 3 + e.phase(), 1.6f, 0.06f, 1);

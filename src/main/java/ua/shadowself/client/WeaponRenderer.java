@@ -47,6 +47,12 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         formed = Math.min(1, formed + 0.11f);
     }
 
+    /** Наскільки зброя вже витекла в руку. */
+    static float formed(float tickDelta) {
+        float t = MathHelper.lerp(tickDelta, lastFormed, formed);
+        return t * t * (3 - 2 * t);
+    }
+
     /** Точка у просторі предмета: a - уздовж руків'я до вістря, b - упоперек, c - товщина. */
     private static Vector3f at(float a, float b, float c) {
         return new Vector3f(0.5f + D * (a + b), 0.5f + D * (a - b), 0.5f + c);

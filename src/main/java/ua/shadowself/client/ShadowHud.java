@@ -106,7 +106,7 @@ public class ShadowHud {
         int cx = ctx.getScaledWindowWidth() / 2, y = ctx.getScaledWindowHeight() / 4;
         Text name = Text.translatable("combo.shadowself." + banner.id());
         int half = Math.round((font.getWidth(name) + 34) * in);
-        ctx.fillGradient(cx - half, y - 7, cx + half, y + 13, alpha >>> 25 << 24 | 0x1A0B2E, alpha >>> 25 << 24 | 0x0A0414);
+        ctx.fillGradient(cx - half, y - 7, cx + half, y + 13, (int) (225 * in * out) << 24 | 0x1A0B2E, (int) (225 * in * out) << 24 | 0x0A0414);
         ctx.fill(cx - half, y - 8, cx + half, y - 7, alpha | 0xFFC04A);
         ctx.fill(cx - half, y + 13, cx + half, y + 14, alpha | 0xFFC04A);
         ctx.getMatrices().push();
@@ -121,7 +121,7 @@ public class ShadowHud {
     /** Медитація: повіки опускаються, світ зникає в темряві, лишається подих і світлячки тіні. */
     private static void darkness(DrawContext ctx, float calm, float time, boolean first) {
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
-        float breath = 0.5f + 0.5f * MathHelper.sin(time * 0.07f), deep = first ? 0.86f : 0.66f;
+        float breath = 0.5f + 0.5f * MathHelper.sin(time * 0.07f), deep = first ? 0.88f : 0.76f;
         int base = (int) (255 * calm * (deep - 0.05f * breath)) << 24 | 0x05020B;
         ctx.fill(0, 0, w, h, base);
         vignette(ctx, calm);

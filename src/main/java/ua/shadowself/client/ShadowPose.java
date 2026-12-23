@@ -124,6 +124,11 @@ public class ShadowPose {
     }
 
     /** Жест для рідкої руки від першого лиця. */
+    static float run(int entity, float tickDelta) {
+        State s = STATES.get(entity);
+        return s == null ? 0 : MathHelper.lerp(tickDelta, s.lastRun, s.run);
+    }
+
     static Act current(int entity) {
         State s = STATES.get(entity);
         return progress(s, 0) == null ? null : s.act;

@@ -103,7 +103,7 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
                     }
                     q.tube(p, r, 5, 0.97f, 0.35f, 0.045f);
                 }
-                ShadowGearFeature.flames(q, -0.42f);
+                ShadowGearFeature.flames(q, -0.42f, 0.2f);
             });
             matrices.push();
             getContextModel().body.rotate(matrices);

@@ -1,5 +1,6 @@
 package ua.shadowself.client;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.model.TexturedModelData;
@@ -65,7 +66,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
             Liquid.draw(matrices, buffers, light, age, 0.45f, -1, q -> {
                 if (player.isOnGround()) q.puddle(0, 1.485f, 0, 0.75f * form, 0.9f);
-                flames(q, getContextModel().head.pivotY / 16f - 0.42f);
+                flames(q, getContextModel().head.pivotY / 16f - 0.42f, ShadowAnim.speed(id, tickDelta));
             });
             for (int side = 0; side < 2; side++) {
                 float x = side == 0 ? -0.0625f : 0.0625f;
@@ -77,21 +78,21 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
         if (armorOn > 0 && form < 0.5f) armor(matrices, buffers, light, age, s.level(), armorOn, player, wings < 0.1f);
         if (swim > 0) {
-            limb(getContextModel().rightArm, -0.0625f, 0.62f, 0.185f, 0.62f, 0.2f, swim, matrices, buffers, age);
-            limb(getContextModel().leftArm, 0.0625f, 0.62f, 0.185f, 0.62f, 0.2f, swim, matrices, buffers, age + 9);
-            limb(getContextModel().rightLeg, 0, 0.75f, 0.18f, 0.95f, 0.27f, swim, matrices, buffers, age + 4);
-            limb(getContextModel().leftLeg, 0, 0.75f, 0.18f, 0.95f, 0.27f, swim, matrices, buffers, age + 13);
+            limb(getContextModel().rightArm, -0.0625f, 0.64f, 0.235f, 0.62f, 0.23f, swim, matrices, buffers, age);
+            limb(getContextModel().leftArm, 0.0625f, 0.64f, 0.235f, 0.62f, 0.23f, swim, matrices, buffers, age + 9);
+            limb(getContextModel().rightLeg, 0, 0.75f, 0.22f, 0.95f, 0.28f, swim, matrices, buffers, age + 4);
+            limb(getContextModel().leftLeg, 0, 0.75f, 0.22f, 0.95f, 0.28f, swim, matrices, buffers, age + 13);
         }
         float out = wings * (1 - swim);
         if (out > 0.01f) {
-            boolean air = !player.isOnGround() && !player.isTouchingWater();
             float lift = MathHelper.clamp((float) (player.getY() - player.prevY) * 2, -1, 1);
-            float flap = air ? MathHelper.sin(age * 0.45f) * (0.28f + 0.35f * Math.max(0, lift)) : MathHelper.sin(age * 0.07f) * 0.05f;
+            float air = ShadowAnim.air(id, tickDelta), speed = ShadowAnim.speed(id, tickDelta), open = MathHelper.lerp(air, 0.34f + 0.035f * MathHelper.sin(age * 0.07f) - 0.1f * speed, 1);
+            float flap = MathHelper.lerp(air, MathHelper.sin(age * 0.07f) * 0.06f + 0.1f + 0.05f * speed * MathHelper.sin(age * 0.6f), MathHelper.sin(age * 0.45f) * (0.28f + 0.35f * Math.max(0, lift)));
             matrices.push();
             getContextModel().body.rotate(matrices);
             Liquid.draw(matrices, buffers, light, age, 0.8f, -1, q -> {
-                wing(q, 1, out, air ? 1 : 0.12f, flap);
-                wing(q, -1, out, air ? 1 : 0.12f, flap);
+                wing(q, 1, out, open, flap);
+                wing(q, -1, out, open, flap);
             });
             matrices.pop();
         }
@@ -170,7 +171,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
                 float hang = 1 - (0.26f + 0.05f * MathHelper.sin(q.time * 0.11f + base * 2)) * MathHelper.sin(t * MathHelper.PI);
                 o.set(finger(base + t, s * hang, side, open, flap, grow, q.time));
                 o.z += 0.05f * MathHelper.sin(t * MathHelper.PI) * MathHelper.sin(s * 6 - q.time * 0.18f + base);
-            }, (s, t) -> 0.93f - 0.32f * s);
+            }, (s, t) -> 0.99f - 0.1f * s * s);
         }
     }
 
@@ -229,7 +230,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             for (int i = 0; i < n; i++) {
                 float t = i / (n - 1f);
                 p[i] = new Vector3f(x, -0.1f + t * (length + 0.1f) * grow, 0);
-                r[i] = radius * (0.92f + 0.12f * MathHelper.sin(t * 8 - age * 0.35f));
+                r[i] = radius * (0.98f + 0.07f * MathHelper.sin(t * 8 - age * 0.35f));
             }
             r[0] = 0.02f;
             q.tube(p, r, 7, 0.95f, 0.98f, 0.05f);
@@ -255,7 +256,19 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
     }
 
     /** Язички темного полумʼя над плечима й головою. */
-    static void flames(Liquid q, float top) {
+    static void flames(Liquid q, float top, float speed) {
+        if (speed > 0.12f) for (int j = 0; j < 9; j++) { // на бігу тінь здирає вітром: довгі пасма за спиною
+            int n = 9;
+            Vector3f[] p = new Vector3f[n];
+            float[] r = new float[n];
+            float x = (j % 3 - 1) * 0.2f, y = top + 0.5f + (j / 3) * 0.34f, far = (0.5f + 0.35f * MathHelper.sin(j * 2.7f + 1)) * speed * 2.1f;
+            for (int i = 0; i < n; i++) {
+                float t = i / (n - 1f);
+                p[i] = new Vector3f(x * (1 + 0.5f * t) + 0.13f * t * MathHelper.sin(q.time * 0.45f - t * 5 + j * 1.9f), y - 0.12f * t + 0.12f * t * MathHelper.cos(q.time * 0.38f - t * 6 + j), 0.08f + far * t);
+                r[i] = 0.085f * (1 - t) * (1 + 0.2f * MathHelper.sin(t * 9 - q.time * 0.6f + j)) + 0.003f;
+            }
+            q.tube(p, r, 6, 0.95f, 0.1f, 0.12f);
+        }
         for (int j = 0; j < 7; j++) {
             Vector3f[] p = new Vector3f[6];
             float[] r = new float[6];
@@ -263,7 +276,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             for (int i = 0; i < 6; i++) {
                 float t = i / 5f;
                 p[i] = new Vector3f(sx * (Math.abs(j - 3) < 2 ? 1 : 1.15f) + MathHelper.sin(q.time * 0.19f + j * 1.7f - t * 3) * 0.07f * t,
-                        start + 0.05f - t * 0.42f * life, 0.06f + 0.16f * t);
+                        start + 0.05f - t * 0.42f * life * (1 - 0.5f * speed), 0.06f + (0.16f + 0.5f * speed) * t);
                 r[i] = 0.075f * (1 - t) * life + 0.004f;
             }
             q.tube(p, r, 5, 0.85f, 0.15f, 0.05f);
@@ -330,8 +343,8 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         if (tier >= 3 && cloak && !player.isTouchingWater()) {
             matrices.push();
             getContextModel().body.rotate(matrices);
-            float speed = (float) Math.min(1, player.getVelocity().horizontalLength() * 4), open = stage(grow, 0.45f, 1);
-            Liquid.draw(matrices, buffers, light, age, 0.55f, -1, q -> cloak(q, 0.5f + tier * 0.09f, speed, open));
+            float speed = ShadowAnim.speed(player.getId(), MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)), open = stage(grow, 0.45f, 1);
+            Liquid.draw(matrices, buffers, light, age, 0.55f, -1, q -> cloak(q, 0.62f + tier * 0.1f, speed, open));
             matrices.pop();
         }
     }
@@ -354,12 +367,12 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
     static void cloak(Liquid q, float length, float speed, float open) {
         if (open <= 0.02f) return;
         q.sheet(12, 12, 1.1f, 1.4f, 0.01f, (s, t, o) -> {
-            float side = (t - 0.5f) * 2, wide = 0.27f + 0.2f * s;
+            float side = (t - 0.5f) * 2, wide = 0.29f + 0.3f * s - 0.06f * s * s;
             float rag = 1 - 0.2f * Math.abs(MathHelper.sin(t * MathHelper.PI * 4.5f + 0.6f)) - 0.06f * MathHelper.sin(q.time * 0.1f + t * 17);
             float down = s * length * rag * open, swing = speed * 0.85f * s * s;
             float wave = 0.05f * s * MathHelper.sin(q.time * 0.13f + s * 5 + side * 1.6f) + 0.03f * s * MathHelper.sin(q.time * 0.21f - s * 8 + side * 3);
             o.set(side * wide, 0.02f + down * (1 - 0.35f * speed * s), 0.17f + 0.07f * s - 0.09f * side * side * (1 - s) + swing * length + wave);
-        }, (s, t) -> 0.97f - 0.45f * s * s);
+        }, (s, t) -> 0.99f - 0.16f * s * s);
         for (int i = 0; i < 2; i++) { // застібки на плечах
             float x = (i * 2 - 1) * 0.24f;
             q.drop(x, 0.03f, 0.12f, 0.05f * open, 0.98f);
