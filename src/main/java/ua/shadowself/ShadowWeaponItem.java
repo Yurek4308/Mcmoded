@@ -57,6 +57,17 @@ public class ShadowWeaponItem extends Item {
     public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!(attacker instanceof ServerPlayerEntity p)) return true;
         ShadowData d = ShadowData.get(p);
+        // Кожен четвертий удар серії завершальний: сплеск ранить усіх поруч і повертає трохи енергії
+        long now = p.getWorld().getTime();
+        d.hits = now - d.lastHitAt < 26 ? d.hits + 1 : 1;
+        d.lastHitAt = now;
+        if (d.hits % 4 == 0) {
+            for (LivingEntity e : ShadowLogic.enemies(p, target.getPos(), 2.8)) if (e != target) Skills.hit(p, e, (float) weapon.damage * 0.7f + d.level * 0.12f);
+            extraDamage(p, target, (float) weapon.damage * 0.5f + d.level * 0.1f);
+            d.energy = Math.min(d.maxEnergy(), d.energy + 5);
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, target.getPos().add(0, target.getHeight() * 0.5, 0), 1.9f, 0, 9));
+            ShadowLogic.sound(target, ModSounds.SPLAT, 0.8f);
+        }
         switch (weapon) {
             case DAGGER -> {
                 // Удар у спину

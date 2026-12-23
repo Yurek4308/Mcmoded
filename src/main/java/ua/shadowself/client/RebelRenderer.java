@@ -12,6 +12,7 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import org.joml.Vector3f;
 import ua.shadowself.RebelShadow;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowSelf;
@@ -36,6 +37,7 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
         float rise = MathHelper.clamp(age / (ShadowEntity.RISE * 2), 0, 1);
         m.translate(0, (rise * (2 - rise) - 1) * 2.2f, 0);
         super.setupTransforms(e, m, age, bodyYaw, tickDelta, scale);
+        ShadowPose.root(e, m, tickDelta);
     }
 
     private static class Fury extends FeatureRenderer<RebelShadow, PlayerEntityModel<RebelShadow>> {
@@ -54,6 +56,22 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
                     if (!e.isClone()) q.tendrils(0, 1.49f, 0, 1.0f, 0.7f + e.phase() * 0.35f, 3 + e.phase(), 1.6f, 0.06f, 1);
                 }
             });
+            matrices.push();
+            getContextModel().body.rotate(matrices);
+            float run = (float) Math.min(1, e.getVelocity().horizontalLength() * 4);
+            if (e.phase() < 3) Liquid.draw(matrices, buffers, light, age, 0.6f, RED, -1, q -> ShadowGearFeature.cloak(q, 1.05f, run, 1));
+            matrices.pop();
+            if (!e.isClone()) {
+                matrices.push();
+                getContextModel().head.rotate(matrices);
+                Liquid.draw(matrices, buffers, light, age, 0.9f, RED, -1, q -> {
+                    for (int i = 0; i < 7; i++) {
+                        float w = (i - 3) * 0.4f;
+                        ShadowGearFeature.horn(q, new Vector3f(MathHelper.sin(w) * 0.27f, -0.46f, -MathHelper.cos(w) * 0.24f), new Vector3f(MathHelper.sin(w) * 0.5f, -1, -MathHelper.cos(w) * 0.25f), i % 2 == 1 ? 0.4f : 0.24f, 0.045f);
+                    }
+                });
+                matrices.pop();
+            }
             if (e.isClone() || e.phase() < 3) return;
             boolean air = !e.isOnGround();
             float flap = MathHelper.sin(age * (air ? 0.5f : 0.1f)) * (air ? 0.4f : 0.1f);

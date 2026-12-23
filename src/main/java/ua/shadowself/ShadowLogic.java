@@ -122,7 +122,7 @@ public class ShadowLogic {
             if (since >= 0 && since < 10) return false;
             if ((since < 0 || since >= 70 - d.level) && d.spend(8 + amount * 2)) {
                 d.blockedAt = now;
-                sound(p, SoundEvents.ITEM_SHIELD_BLOCK, 0.6f);
+                sound(p, ModSounds.SHIELD, 0.85f + p.getRandom().nextFloat() * 0.3f);
                 Vec3d from = source.getPosition() != null ? source.getPosition() : attacker.getPos();
                 Vec3d to = from.subtract(p.getPos());
                 fx(p, new Net.Fx(Net.FX_BLOCK, p.getId(), from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0, 18));
@@ -224,7 +224,7 @@ public class ShadowLogic {
         p.calculateDimensions();
         puddle(p, 1.2f, 22);
         puff(p, 10);
-        sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, now ? 0.5f : 0.8f);
+        sound(p, now ? ModSounds.FLOW_OUT : ModSounds.FLOW_IN, now ? 0.8f : 1.15f);
     }
 
     private static boolean fitsHuman(ServerPlayerEntity p, Vec3d at) {
@@ -339,7 +339,7 @@ public class ShadowLogic {
     }
 
     private static Net.Sync packet(ServerPlayerEntity p, ShadowData d) {
-        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0);
+        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0, d.combos);
     }
 
     // ---- Дії гравця ----
@@ -417,8 +417,7 @@ public class ShadowLogic {
         if (on && (locked(p, d, level) || !pay(p, d, cost))) return;
         d.set(flag, on);
         say(p, name + (on ? "_on" : "_off"));
-        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, on ? 0.6f : 0.9f);
-        sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, on ? 0.6f : 0.9f);
+        sound(p, on ? ModSounds.FLOW_IN : ModSounds.FLOW_OUT, 0.9f + p.getRandom().nextFloat() * 0.2f);
         if (flag != ShadowData.MEDITATE && p.isOnGround()) puddle(p, 1.1f, 26);
         puff(p, 16);
     }
@@ -435,7 +434,7 @@ public class ShadowLogic {
         Vec3d where = p.getEyePos().add(p.getRotationVector().multiply(d.scoutRange() * 0.6));
         ShadowEntity.release(p, d, ShadowEntity.Mode.SCOUT, where);
         say(p, "scout");
-        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+        sound(p, ModSounds.FLOW_IN, 0.7f);
         return true;
     }
 
@@ -447,7 +446,7 @@ public class ShadowLogic {
             ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos());
         }
         say(p, "guard");
-        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+        sound(p, ModSounds.FLOW_IN, 0.7f);
         return true;
     }
 
@@ -466,7 +465,7 @@ public class ShadowLogic {
         p.openHandledScreen(new SimpleNamedScreenHandlerFactory((id, inventory, player) ->
                 new GenericContainerScreenHandler(types[rows - 1], id, inventory, d.pocket, rows), Text.translatable("menu.shadowself.pocket")));
         puddle(p, 1.1f, 30);
-        sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, 0.5f);
+        sound(p, ModSounds.FLOW_IN, 0.75f);
     }
 
     /** Викликати власну тінь на бій. */
@@ -520,7 +519,7 @@ public class ShadowLogic {
             t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
             fx(t, new Net.Fx(Net.FX_BIND, t.getId(), from.getX(), from.getY(), from.getZ(), 0, 0, ticks));
         }
-        sound(p, SoundEvents.ENTITY_ILLUSIONER_CAST_SPELL, 0.6f);
+        sound(p, ModSounds.BIND, 1);
         return true;
     }
 
@@ -564,7 +563,7 @@ public class ShadowLogic {
         }
         d.weapon = d.lastWeapon = index;
         p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[index]));
-        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.7f);
+        sound(p, ModSounds.FLOW_IN, 1.35f);
         puff(p, 15);
     }
 

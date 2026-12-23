@@ -1,8 +1,6 @@
 {
- "parent": "minecraft:item/handheld",
- "textures": {
-  "layer0": "shadowself:item/shadow_gauntlets"
- },
+ "parent": "minecraft:builtin/entity",
+ "gui_light": "front",
  "display": {
   "thirdperson_righthand": {
    "rotation": [
@@ -12,13 +10,13 @@
    ],
    "translation": [
     0,
-    1,
+    0.6,
     0.5
    ],
    "scale": [
-    0.6,
-    0.6,
-    0.6
+    0.62,
+    0.62,
+    0.62
    ]
   },
   "thirdperson_lefthand": {
@@ -29,13 +27,13 @@
    ],
    "translation": [
     0,
-    1,
+    0.6,
     0.5
    ],
    "scale": [
-    0.6,
-    0.6,
-    0.6
+    0.62,
+    0.62,
+    0.62
    ]
   },
   "firstperson_righthand": {
@@ -46,13 +44,13 @@
    ],
    "translation": [
     1.13,
-    3.2,
-    1.13
+    2.2,
+    1.6
    ],
    "scale": [
-    0.372,
-    0.372,
-    0.372
+    0.5,
+    0.5,
+    0.5
    ]
   },
   "firstperson_lefthand": {
@@ -63,13 +61,30 @@
    ],
    "translation": [
     1.13,
-    3.2,
-    1.13
+    2.2,
+    1.6
    ],
    "scale": [
-    0.372,
-    0.372,
-    0.372
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    2,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
    ]
   }
  }

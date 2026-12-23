@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ua.shadowself.ShadowData;
 import ua.shadowself.client.ShadowAnim;
 import ua.shadowself.client.ShadowGearFeature;
+import ua.shadowself.client.ShadowPose;
 import ua.shadowself.client.ShadowPuddle;
 
 /** У медитації гравець парить над калюжею тіні. */
@@ -22,6 +23,11 @@ public abstract class PlayerEntityRendererMixin {
             at = @At("HEAD"), cancellable = true)
     private void shadowself$puddle(AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
         if (ShadowPuddle.render(player, tickDelta, matrices, buffers, light)) ci.cancel();
+    }
+
+    @Inject(method = "setupTransforms(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("TAIL"))
+    private void shadowself$lean(AbstractClientPlayerEntity player, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
+        if (!player.isSwimming() && !player.isFallFlying() && !player.isSleeping()) ShadowPose.root(player, matrices, tickDelta);
     }
 
     /** Перед калюжею тіло осідає й розпливається, а назад виростає з неї. */

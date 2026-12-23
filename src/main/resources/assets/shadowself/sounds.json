@@ -1,0 +1,92 @@
+{
+ "flow_in": {
+  "subtitle": "subtitles.shadowself.flow_in",
+  "sounds": [
+   "shadowself:flow_in"
+  ]
+ },
+ "flow_out": {
+  "subtitle": "subtitles.shadowself.flow_out",
+  "sounds": [
+   "shadowself:flow_out"
+  ]
+ },
+ "whoosh": {
+  "subtitle": "subtitles.shadowself.whoosh",
+  "sounds": [
+   "shadowself:whoosh"
+  ]
+ },
+ "swing": {
+  "subtitle": "subtitles.shadowself.swing",
+  "sounds": [
+   "shadowself:swing"
+  ]
+ },
+ "slam": {
+  "subtitle": "subtitles.shadowself.slam",
+  "sounds": [
+   "shadowself:slam"
+  ]
+ },
+ "burst": {
+  "subtitle": "subtitles.shadowself.burst",
+  "sounds": [
+   "shadowself:burst"
+  ]
+ },
+ "spikes": {
+  "subtitle": "subtitles.shadowself.spikes",
+  "sounds": [
+   "shadowself:spikes"
+  ]
+ },
+ "bind": {
+  "subtitle": "subtitles.shadowself.bind",
+  "sounds": [
+   "shadowself:bind"
+  ]
+ },
+ "step": {
+  "subtitle": "subtitles.shadowself.step",
+  "sounds": [
+   "shadowself:step"
+  ]
+ },
+ "absorb": {
+  "subtitle": "subtitles.shadowself.absorb",
+  "sounds": [
+   "shadowself:absorb"
+  ]
+ },
+ "shield": {
+  "subtitle": "subtitles.shadowself.shield",
+  "sounds": [
+   "shadowself:shield"
+  ]
+ },
+ "combo": {
+  "subtitle": "subtitles.shadowself.combo",
+  "sounds": [
+   "shadowself:combo"
+  ]
+ },
+ "splat": {
+  "subtitle": "subtitles.shadowself.splat",
+  "sounds": [
+   "shadowself:splat"
+  ]
+ },
+ "heartbeat": {
+  "subtitle": "subtitles.shadowself.heartbeat",
+  "sounds": [
+   "shadowself:heartbeat"
+  ]
+ },
+ "hum": {
+  "subtitle": "subtitles.shadowself.hum",
+  "sounds": [
+   "shadowself:hum"
+  ]
+ }
+}

@@ -54,6 +54,7 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         m.translate(0, (rise - 1) * 2.2f + MathHelper.sin(age * 0.09f + e.getId()) * 0.05f, 0);
         super.setupTransforms(e, m, age, bodyYaw, tickDelta, scale);
         m.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(speed(e) * 32));
+        ShadowPose.root(e, m, tickDelta);
     }
 
     private static class Model extends PlayerEntityModel<ShadowEntity> {
@@ -65,7 +66,7 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         public void setAngles(ShadowEntity e, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
             super.setAngles(e, 0, 0, age, headYaw, headPitch);
             float back = speed(e) * 0.9f, sway = MathHelper.sin(age * 0.08f + e.getId()) * 0.08f;
-            if (handSwingProgress <= 0) {
+            if (ShadowPose.current(e.getId()) == null) {
                 if (e.getMainHandStack().isEmpty()) rightArm.pitch = back - 0.15f + sway;
                 rightArm.roll = 0.22f + sway;
                 leftArm.pitch = back - 0.15f - sway;
@@ -104,6 +105,18 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
                 }
                 ShadowGearFeature.flames(q, -0.42f);
             });
+            matrices.push();
+            getContextModel().body.rotate(matrices);
+            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, 0.45f, -1, q -> ShadowGearFeature.cloak(q, 0.95f, speed(e), MathHelper.clamp((age - 4) / 14, 0, 1)));
+            matrices.pop();
+            for (int side = 0; side < 2; side++) {
+                if (side == 0 && !e.getMainHandStack().isEmpty()) continue;
+                float x = side == 0 ? -0.0625f : 0.0625f;
+                matrices.push();
+                (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
+                Liquid.draw(matrices, buffers, light, age, 0.7f, -1, q -> ShadowGearFeature.claws(q, x, 0.24f));
+                matrices.pop();
+            }
         }
     }
 }

@@ -70,9 +70,9 @@ jobs:
           python3 - <<'PY'
           import glob, os
           from PIL import Image
-          for f in glob.glob('pictures/alone/*.png'):
+          for f in glob.glob('pictures/alone/[0-9]*.png'):
               name = os.path.basename(f)[4:-4]
-              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'meditation', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight'):
+              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'meditation', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight', 'up-the-wall', 'along-the-ceiling', 'hangs-still', 'combo', 'high-armor', 'high-armor-back', 'dark-meditation', 'meditation-aside', 'menu-combos'):
                   continue
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
           # Усі навички на одному аркуші
@@ -84,6 +84,21 @@ jobs:
               sheet.paste(im, (i % 6 * 320 + 1, i // 6 * 200))
               ImageDraw.Draw(sheet).text((i % 6 * 320 + 6, i // 6 * 200 + 183), ' '.join(os.path.basename(f)[4:-4].split('-')[1:]), fill=(217, 196, 255))
           sheet.save('docs/skills.jpg', quality=84)
+          # Плівки: рядок на кожен рух
+          clips = {}
+          for f in sorted(glob.glob('pictures/alone/film-*.png')):
+              clips.setdefault('-'.join(os.path.basename(f).split('-')[1:-1]), []).append(f)
+          reel = Image.new('RGB', (8 * 300, max(1, len(clips)) * 236), (14, 8, 24))
+          for row, (name, files) in enumerate(clips.items()):
+              for col, f in enumerate(files[:8]):
+                  im = Image.open(f).convert('RGB')
+                  w, h = im.size
+                  if '-fp' not in name and 'dark' not in name:
+                      im = im.crop((int(w * .24), int(h * .12), int(w * .76), int(h * .86)))
+                  im = im.resize((298, 210), Image.LANCZOS)
+                  reel.paste(im, (col * 300, row * 236))
+              ImageDraw.Draw(reel).text((6, row * 236 + 214), name, fill=(217, 196, 255))
+          reel.save('docs/film.jpg', quality=82)
           f = glob.glob('build/smoke/screenshots/*-wings.png')[0]
           Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save('docs/with-seasons-wings.jpg', quality=86)
           PY

@@ -7,6 +7,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import ua.shadowself.Combo;
+import ua.shadowself.ModSounds;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
@@ -18,6 +20,24 @@ public class ShadowHud {
     private static final Object[][] MODES = {{ShadowData.FORM, "form"}, {ShadowData.ARMOR, "armor"}, {ShadowData.WINGS, "wings"},
             {ShadowData.SHIELD, "shield"}, {ShadowData.MEDITATE, "meditate"}, {ShadowData.SWIM, "swim"}};
     private static float shown = -1;
+    private static Combo banner;
+    private static boolean bannerFresh;
+    private static int bannerTime;
+
+    static void combo(Combo c, boolean fresh) {
+        banner = c;
+        bannerFresh = fresh;
+        bannerTime = 0;
+    }
+
+    static void tick(MinecraftClient client) {
+        if (banner != null && ++bannerTime > 46) banner = null;
+        // У темряві медитації чути власне серце
+        if (client.player != null && ShadowAnim.get(client.player.getId(), ShadowData.MEDITATE, 1) > 0.5f) {
+            if (client.player.age % 45 == 0) client.player.playSound(ModSounds.HEARTBEAT, 0.7f, 0.9f);
+            if (client.player.age % 130 == 0) client.player.playSound(ModSounds.HUM, 0.5f, 1);
+        }
+    }
 
     public static void render(DrawContext ctx, boolean controlling, float delta) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -27,7 +47,7 @@ public class ShadowHud {
         TextRenderer font = client.textRenderer;
         float time = client.player.age + delta;
         float calm = ShadowAnim.get(client.player.getId(), ShadowData.MEDITATE, delta);
-        if (calm > 0 && client.options.getPerspective().isFirstPerson()) vignette(ctx, calm * (0.75f + 0.25f * MathHelper.sin(time * 0.07f)));
+        if (calm > 0) darkness(ctx, calm, time, client.options.getPerspective().isFirstPerson());
 
         boolean max = s.level() >= ShadowData.MAX_LEVEL;
         float full = ShadowData.maxEnergy(s.level()), part = max ? 1 : Math.min(1, s.energy() / full);
@@ -69,6 +89,7 @@ public class ShadowHud {
         }
 
         SkillBar.render(ctx, s, controlling, delta);
+        if (banner != null) banner(ctx, font, bannerTime + delta);
         if (controlling) {
             Text t = Text.translatable("hud.shadowself.controlling", Text.keybind("key.shadowself.control"));
             int w = font.getWidth(t), cx = ctx.getScaledWindowWidth() / 2, ty = ctx.getScaledWindowHeight() - 48;
@@ -76,6 +97,60 @@ public class ShadowHud {
             ctx.drawText(font, t, cx - w / 2, ty, 0xFFC9A6FF, true);
             vignette(ctx, 0.8f);
         }
+    }
+
+    /** Назва комбо влітає, спалахує і тане. */
+    private static void banner(DrawContext ctx, TextRenderer font, float t) {
+        float in = Math.min(1, t / 5), out = Math.min(1, (46 - t) / 10), pop = 1 + 1.4f * (1 - in) * (1 - in);
+        int alpha = MathHelper.clamp((int) (255 * in * out), 5, 255) << 24;
+        int cx = ctx.getScaledWindowWidth() / 2, y = ctx.getScaledWindowHeight() / 4;
+        Text name = Text.translatable("combo.shadowself." + banner.id());
+        int half = Math.round((font.getWidth(name) + 34) * in);
+        ctx.fillGradient(cx - half, y - 7, cx + half, y + 13, alpha >>> 25 << 24 | 0x1A0B2E, alpha >>> 25 << 24 | 0x0A0414);
+        ctx.fill(cx - half, y - 8, cx + half, y - 7, alpha | 0xFFC04A);
+        ctx.fill(cx - half, y + 13, cx + half, y + 14, alpha | 0xFFC04A);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(cx, y + 3, 0);
+        ctx.getMatrices().scale(1.6f * pop, 1.6f * pop, 1);
+        ctx.drawText(font, name, -font.getWidth(name) / 2, -4, alpha | 0xFFE3A0, true);
+        ctx.getMatrices().pop();
+        Text note = Text.translatable(bannerFresh ? "hud.shadowself.combo_new" : "hud.shadowself.combo");
+        ctx.drawText(font, note, cx - font.getWidth(note) / 2, y + 18, alpha | 0xC9A6FF, true);
+    }
+
+    /** Медитація: повіки опускаються, світ зникає в темряві, лишається подих і світлячки тіні. */
+    private static void darkness(DrawContext ctx, float calm, float time, boolean first) {
+        int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
+        float breath = 0.5f + 0.5f * MathHelper.sin(time * 0.07f), deep = first ? 0.86f : 0.66f;
+        int base = (int) (255 * calm * (deep - 0.05f * breath)) << 24 | 0x05020B;
+        ctx.fill(0, 0, w, h, base);
+        vignette(ctx, calm);
+        float lids = MathHelper.sin(MathHelper.clamp(calm, 0, 1) * MathHelper.PI);
+        int lid = Math.round(h * 0.52f * lids);
+        if (first && lid > 1) { // кліпання на початку й наприкінці
+            ctx.fill(0, 0, w, lid, 0xFF020106);
+            ctx.fill(0, h - lid, w, h, 0xFF020106);
+            ctx.fillGradient(0, lid, w, lid + 22, 0xFF020106, 0x00020106);
+            ctx.fillGradient(0, h - lid - 22, w, h - lid, 0x00020106, 0xFF020106);
+        }
+        float show = MathHelper.clamp(calm * 2 - 1, 0, 1);
+        if (show <= 0) return;
+        for (int i = 0; i < 46; i++) { // світлячки пливуть угору
+            float seed = i * 0.6180339f % 1, life = (time * (0.0022f + 0.0025f * seed) + i * 0.137f) % 1;
+            float px = (i * 0.7548776f % 1) * w + 14 * MathHelper.sin(time * 0.02f + i), py = h * (1.05f - 1.1f * life);
+            float bright = MathHelper.sin(life * MathHelper.PI) * (0.55f + 0.45f * MathHelper.sin(time * 0.11f + i * 2)) * show;
+            int size = seed > 0.7f ? 2 : 1, a = MathHelper.clamp((int) (190 * bright), 0, 255);
+            if (a > 8) {
+                ctx.fill((int) px - 1, (int) py - 1, (int) px + size + 1, (int) py + size + 1, a / 4 << 24 | 0x7A3FE0);
+                ctx.fill((int) px, (int) py, (int) px + size, (int) py + size, a << 24 | 0xD9B8FF);
+            }
+        }
+        if (!first) return;
+        // Коло подиху: розширюється на вдиху, стискається на видиху
+        float r = 24 + 20 * breath;
+        Shapes.ring(ctx, w / 2f, h / 2f, r - 1.2f, r, (int) (150 * show * (0.4f + 0.6f * breath)) << 24 | 0xB98CFF);
+        Shapes.ring(ctx, w / 2f, h / 2f, r + 3, r + 14 + 12 * breath, (int) (46 * show) << 24 | 0x6A35B8, 0x006A35B8);
+        Shapes.ring(ctx, w / 2f, h / 2f, 0, r * 0.9f, (int) (70 * show * breath) << 24 | 0x4A2285, 0x004A2285);
     }
 
     /** Темні краї екрана, що дихають. */

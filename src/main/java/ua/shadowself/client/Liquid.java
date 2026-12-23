@@ -53,27 +53,77 @@ public final class Liquid {
         if (glow > 0) shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(GLOW_LAYER), true, glow, up, BRIGHT, time, color));
     }
 
+    private static final Vector3f LIGHT = new Vector3f(0.35f, 0.88f, 0.3f).normalize();
+    private final Vector3f eye = new Vector3f(), turned = new Vector3f(), half = new Vector3f();
+
+    /**
+     * Колір точки залежить від погляду: край форми світиться тонким фіолетовим обідком,
+     * а там, де світло відбивається просто в око, лежить білий мокрий відблиск.
+     */
     private void vertex(Vector3f p, float u, float v, Vector3f n, float alpha) {
+        at.getPositionMatrix().transformPosition(p, eye);
+        at.getNormalMatrix().transform(n, turned);
+        float len = eye.length();
+        if (len > 1e-4f) eye.div(-len);
+        if (turned.lengthSquared() > 1e-8f) turned.normalize();
+        float facing = turned.dot(eye);
+        if (facing < 0) turned.negate();
+        float rim = 1 - Math.min(1, Math.abs(facing));
+        rim = rim * rim * rim;
+
         int r, g, b, a;
         if (glowing) {
-            float k = glow * alpha;
+            float k = glow * alpha * (0.6f + 1.5f * rim);
             r = (int) ((color >> 16 & 255) * k);
             g = (int) ((color >> 8 & 255) * k);
             b = (int) ((color & 255) * k);
             a = 255;
         } else {
-            // Верх рідини ловить світло, низ чорний: так вона здається обʼємною й мокрою
-            float k = Math.max(0, n.y * up);
-            k = 0.16f + 0.62f * k * k;
+            half.set(eye).add(LIGHT).normalize();
+            float shine = Math.max(0, turned.dot(half));
+            shine *= shine;
+            shine *= shine;
+            shine *= shine;
+            shine *= shine; // ^16
+            shine = shine * (0.45f + 0.55f * shine);
+            float up = Math.max(0, turned.y), k = 0.13f + 0.2f * up * up + 0.55f * rim;
             boolean red = color != VIOLET;
-            r = (int) ((red ? 185 : 115) * k);
-            g = (int) ((red ? 40 : 72) * k);
-            b = (int) ((red ? 70 : 190) * k);
-            a = (int) (255 * alpha);
+            r = (int) ((red ? 200 : 118) * k + 235 * shine);
+            g = (int) ((red ? 38 : 70) * k + (red ? 170 : 215) * shine);
+            b = (int) ((red ? 66 : 205) * k + 255 * shine);
+            a = (int) (255 * Math.min(1, alpha + 0.4f * shine + 0.2f * rim));
         }
         out.vertex(at.getPositionMatrix(), p.x, p.y, p.z)
                 .color(MathHelper.clamp(r, 0, 255), MathHelper.clamp(g, 0, 255), MathHelper.clamp(b, 0, 255), MathHelper.clamp(a, 0, 255))
                 .texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(at, n.x, n.y, n.z);
+    }
+
+    /** Клинок: ромб у перерізі. side - напрям леза, wide і thick - півширина й півтовщина в кожній точці. */
+    public void blade(Vector3f[] c, Vector3f[] side, float[] wide, float[] thick, float alpha, float flow) {
+        int n = c.length;
+        Vector3f[][] ring = new Vector3f[n][5];
+        Vector3f dir = new Vector3f(), flat = new Vector3f();
+        Vector3f[] flats = new Vector3f[n];
+        for (int i = 0; i < n; i++) {
+            dir.set(c[Math.min(n - 1, i + 1)]).sub(c[Math.max(0, i - 1)]).normalize();
+            dir.cross(side[i], flat).normalize();
+            flats[i] = new Vector3f(flat);
+            ring[i][0] = new Vector3f(side[i]).mul(wide[i]).add(c[i]);
+            ring[i][1] = new Vector3f(flat).mul(thick[i]).add(c[i]);
+            ring[i][2] = new Vector3f(side[i]).mul(-wide[i]).add(c[i]);
+            ring[i][3] = new Vector3f(flat).mul(-thick[i]).add(c[i]);
+            ring[i][4] = ring[i][0];
+        }
+        for (int i = 0; i < n - 1; i++) for (int f = 0; f < 4; f++) {
+            float s = f == 0 || f == 3 ? 1 : -1, t = f < 2 ? 1 : -1;
+            Vector3f n0 = new Vector3f(side[i]).mul(0.55f * s).add(new Vector3f(flats[i]).mul(0.85f * t)).normalize();
+            Vector3f n1 = new Vector3f(side[i + 1]).mul(0.55f * s).add(new Vector3f(flats[i + 1]).mul(0.85f * t)).normalize();
+            float v0 = i / (n - 1f) - time * flow, v1 = (i + 1) / (n - 1f) - time * flow, u0 = f * 0.2f, u1 = u0 + 0.2f;
+            vertex(ring[i][f], u0, v0, n0, alpha);
+            vertex(ring[i][f + 1], u1, v0, n0, alpha);
+            vertex(ring[i + 1][f + 1], u1, v1, n1, alpha);
+            vertex(ring[i + 1][f], u0, v1, n1, alpha);
+        }
     }
 
     /** Струмінь уздовж точок p із радіусом r у кожній точці. */

@@ -24,7 +24,7 @@ public class Net {
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
-            FX_TRAIL = 11, FX_SWING = 12, FX_CLAWS = 13, FX_JAWS = 14;
+            FX_TRAIL = 11, FX_SWING = 12, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15;
 
     /** Стани гравців на клієнті, ключ - id сутності. */
     public static final Map<Integer, Sync> CLIENT = new ConcurrentHashMap<>();
@@ -77,7 +77,7 @@ public class Net {
     }
 
     public record Sync(int entity, int flags, int level, int xp, float energy, int shadows, float size,
-                       int weapon, String absorbed, String absorbedFrom, int charges, int surface) implements CustomPayload {
+                       int weapon, String absorbed, String absorbedFrom, int charges, int surface, int combos) implements CustomPayload {
         public static final Id<Sync> ID = new Id<>(ShadowSelf.id("sync"));
         public static final PacketCodec<RegistryByteBuf, Sync> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeVarInt(v.entity);
@@ -92,8 +92,37 @@ public class Net {
             b.writeString(v.absorbedFrom);
             b.writeVarInt(v.charges);
             b.writeVarInt(v.surface);
+            b.writeInt(v.combos);
         }, b -> new Sync(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readFloat(),
-                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt(), b.readVarInt()));
+                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt(), b.readVarInt(), b.readInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Хтось застосував навичку: клієнт показує рух. */
+    public record Cast(int entity, int skill) implements CustomPayload {
+        public static final Id<Cast> ID = new Id<>(ShadowSelf.id("cast"));
+        public static final PacketCodec<RegistryByteBuf, Cast> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeVarInt(v.skill);
+        }, b -> new Cast(b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Комбо вдалося. */
+    public record ComboDone(int combo, boolean fresh) implements CustomPayload {
+        public static final Id<ComboDone> ID = new Id<>(ShadowSelf.id("combo"));
+        public static final PacketCodec<RegistryByteBuf, ComboDone> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.combo);
+            b.writeBoolean(v.fresh);
+        }, b -> new ComboDone(b.readVarInt(), b.readBoolean()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -177,6 +206,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Marks.ID, Marks.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
         PayloadTypeRegistry.playS2C().register(Cooldown.ID, Cooldown.CODEC);
+        PayloadTypeRegistry.playS2C().register(Cast.ID, Cast.CODEC);
+        PayloadTypeRegistry.playS2C().register(ComboDone.ID, ComboDone.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));

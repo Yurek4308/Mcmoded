@@ -19,6 +19,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
+import ua.shadowself.Combo;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
@@ -37,7 +38,7 @@ public class ShadowScreen extends Screen {
     }
 
     private static final int CONTROL = -100;
-    private static final String[] TABS = {"shadow", "body", "weapon", "skills"};
+    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "combos"};
     private static final List<List<Entry>> ALL = new ArrayList<>();
     /** Меню памʼятає останню вкладку. */
     private static int tab;
@@ -121,7 +122,7 @@ public class ShadowScreen extends Screen {
 
     @Override
     public void mouseMoved(double mx, double my) {
-        int h = tab == 3 ? -1 : hovered(mx, my);
+        int h = tab >= 3 ? -1 : hovered(mx, my);
         if (h >= 0) selected = h;
     }
 
@@ -129,9 +130,10 @@ public class ShadowScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         ctx.fill(0, 0, width, height, 0x58060310);
-        if (tab == 3) {
+        if (tab >= 3) {
             tabs(ctx, mouseX, mouseY);
-            book(ctx, mouseX, mouseY);
+            if (tab == 3) book(ctx, mouseX, mouseY);
+            else combos(ctx, mouseX, mouseY);
             return;
         }
         opening = Math.min(1, opening + delta * 0.18f);
@@ -206,9 +208,9 @@ public class ShadowScreen extends Screen {
     private void tabs(DrawContext ctx, int mouseX, int mouseY) {
         for (int i = 0; i < TABS.length; i++) {
             int x = tabX(i);
-            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < 39;
-            ctx.fill(x - 39, 3, x + 39, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
-            ctx.fill(x - 39, 18, x + 39, 19, on ? 0xFFB98CFF : 0xFF3A2358);
+            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < 34;
+            ctx.fill(x - 34, 3, x + 34, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
+            ctx.fill(x - 34, 18, x + 34, 19, on ? 0xFFB98CFF : 0xFF3A2358);
             ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 7, on ? 0xFFFFFF : 0xA596BC);
         }
     }
@@ -288,6 +290,45 @@ public class ShadowScreen extends Screen {
         ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.how." + (book.weapon() ? "weapon" : id)), (left + right) / 2, y + 19, 0xA58ED0);
     }
 
+    /** Список звʼязок: відкриті з назвами, решта - загадками з підказкою першої навички. */
+    private void combos(DrawContext ctx, int mouseX, int mouseY) {
+        Net.Sync s = state();
+        int known = s == null ? 0 : s.combos(), all = Combo.values().length, rows = (all + 1) / 2;
+        int wide = Math.min(204, width / 2 - 6), left = width / 2 - wide - 2, step = MathHelper.clamp((height - 58) / rows, 15, 22);
+        Combo over = null;
+        for (int i = 0; i < all; i++) {
+            Combo c = Combo.values()[i];
+            boolean open = (known >> i & 1) != 0;
+            int x = left + i / rows * (wide + 4), y = 23 + i % rows * step;
+            boolean hot = mouseX >= x && mouseX < x + wide && mouseY >= y && mouseY < y + step;
+            if (hot) over = c;
+            ctx.fill(x, y, x + wide, y + step - 1, hot ? 0xE02A1748 : 0xC80B0614);
+            ctx.fill(x, y, x + 1, y + step - 1, open ? 0xFFFFC04A : 0xFF35214F);
+            int in = step - 3;
+            RenderSystem.enableBlend();
+            ctx.drawTexture(SkillBar.icon(c.first), x + 4, y + 1, in, in, 0, 0, 32, 32, 32, 32);
+            ctx.drawText(textRenderer, "+", x + 7 + in, y + step / 2 - 4, 0xFF8E7AB0, true);
+            if (open) ctx.drawTexture(SkillBar.icon(c.second), x + 15 + in, y + 1, in, in, 0, 0, 32, 32, 32, 32);
+            else ctx.drawText(textRenderer, "?", x + 15 + in + in / 2 - 3, y + step / 2 - 4, 0xFF6E6480, true);
+            Text name = open ? Text.translatable("combo.shadowself." + c.id()) : Text.literal("???");
+            ctx.drawText(textRenderer, name, x + 22 + in * 2, y + step / 2 - 4, open ? 0xFFFFE3A0 : 0xFF7D7392, true);
+        }
+        int y = height - 33, right = width / 2 + wide + 2;
+        ctx.fill(left, y, right, height, 0xD80B0614);
+        ctx.fill(left, y, right, y + 1, 0xFF4A3170);
+        int cx = width / 2;
+        if (over == null) {
+            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.combos", Integer.bitCount(known), all), cx, y + 6, 0xF0E4FF);
+            ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.combos.how"), cx, y + 19, 0xA58ED0);
+            return;
+        }
+        boolean open = (known >> over.ordinal() & 1) != 0;
+        MutableText recipe = Text.translatable("skill.shadowself." + over.first.id()).append(" + ")
+                .append(open ? over == Combo.AMBUSH ? Text.translatable("menu.shadowself.combos.any") : Text.translatable("skill.shadowself." + over.second.id()) : Text.literal("?"));
+        ctx.drawCenteredTextWithShadow(textRenderer, recipe, cx, y + 6, 0xFFE3A0);
+        ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable(open ? "menu.shadowself.combos.bonus" : "menu.shadowself.combos.hint"), cx, y + 19, 0xA58ED0);
+    }
+
     private void help(DrawContext ctx, Net.Sync s, int level, Entry e) {
         int y = height - 33, half = Math.min(170, width / 2 - 8);
         ctx.fill(cx - half, y, cx + half, height, 0xD80B0614);
@@ -328,7 +369,7 @@ public class ShadowScreen extends Screen {
     }
 
     private int tabX(int i) {
-        return width / 2 + Math.round((i - 1.5f) * 82);
+        return width / 2 + (i - 2) * 71;
     }
 
     private void ring(Matrix4f m, float from, float to, float r0, float r1, int low, int high) {
@@ -371,7 +412,7 @@ public class ShadowScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (my >= 3 && my < 19) {
             for (int i = 0; i < TABS.length; i++) {
-                if (Math.abs(mx - tabX(i)) < 39) {
+                if (Math.abs(mx - tabX(i)) < 34) {
                     tab(i);
                     return true;
                 }
@@ -385,6 +426,7 @@ public class ShadowScreen extends Screen {
             }
             return true;
         }
+        if (tab == 4) return true;
         int h = hovered(mx, my);
         if (h < 0) return super.mouseClicked(mx, my, button);
         choose(h);
@@ -408,14 +450,14 @@ public class ShadowScreen extends Screen {
             book = Skill.Set.values()[Math.floorMod(book.ordinal() + move, Skill.Set.values().length)];
             return true;
         }
-        int n = tab == 3 ? 0 : entries().size();
+        int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
-            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5 -> tab(key - GLFW.GLFW_KEY_1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
-            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = Math.floorMod(selected + 1, n);
-            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = Math.floorMod(Math.max(selected, 0) - 1, n);
+            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = n == 0 ? -1 : Math.floorMod(selected + 1, n);
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = n == 0 ? -1 : Math.floorMod(Math.max(selected, 0) - 1, n);
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_SPACE -> {
-                if (tab != 3) choose(selected);
+                if (tab < 3) choose(selected);
             }
             default -> {
                 return super.keyPressed(key, scan, mods);

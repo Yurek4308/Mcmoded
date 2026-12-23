@@ -24,11 +24,13 @@ import net.minecraft.particle.SimpleParticleType;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
+import ua.shadowself.Combo;
 import ua.shadowself.ModEntities;
 import ua.shadowself.ModParticles;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
+import ua.shadowself.Skill;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,6 +61,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
 
+        WeaponRenderer.init();
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
@@ -83,6 +86,10 @@ public class ShadowSelfClient implements ClientModInitializer {
             Entity e = ctx.client().world == null ? null : ctx.client().world.getEntityById(m.entity());
             if (changed && e != null) e.calculateDimensions();
         });
+        ClientPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (m, ctx) -> {
+            if (m.skill() < Skill.values().length) ShadowPose.skill(m.entity(), Skill.values()[m.skill()]);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Net.ComboDone.ID, (m, ctx) -> ShadowHud.combo(Combo.values()[m.combo() % Combo.values().length], m.fresh()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
@@ -90,6 +97,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Net.CLIENT.clear();
             MarkRenderer.clear();
             ShadowFx.clear();
+            ShadowPose.clear();
             ShadowAnim.clear();
             SkillBar.clear();
             PuddleCrawl.reset();
@@ -122,10 +130,13 @@ public class ShadowSelfClient implements ClientModInitializer {
         if (p == null || client.world == null) return;
         if (client.isPaused()) return;
         MarkRenderer.tick(client.world);
+        ShadowPose.tick(client.world);
         ShadowFx.tick(client.world);
         ShadowAnim.tick();
         ShadowPuddle.tick(client.world);
         ShadowCamera.tick(client);
+        WeaponRenderer.tick(client);
+        ShadowHud.tick(client);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
         ACTIONS.forEach((key, action) -> {

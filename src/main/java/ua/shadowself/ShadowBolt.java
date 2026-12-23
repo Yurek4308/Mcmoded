@@ -27,7 +27,7 @@ public class ShadowBolt extends ThrownItemEntity {
 
     public ShadowBolt(LivingEntity owner, World world, float damage, int bindTicks) {
         super(ModEntities.BOLT, owner, world);
-        this.damage = damage;
+        this.damage = damage * (owner instanceof ServerPlayerEntity p ? Skills.power(p) : 1);
         this.bindTicks = bindTicks;
     }
 

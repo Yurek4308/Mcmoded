@@ -24,6 +24,7 @@ public class ShadowSelf implements ModInitializer {
     @Override
     public void onInitialize() {
         ShadowData.init();
+        ModSounds.init();
         ModParticles.init();
         ModEffects.init();
         ModItems.init();

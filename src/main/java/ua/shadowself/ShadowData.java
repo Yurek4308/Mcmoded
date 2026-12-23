@@ -39,7 +39,8 @@ public class ShadowData {
             Codec.STRING.optionalFieldOf("absorbed", "").forGetter(d -> d.absorbed),
             Codec.STRING.optionalFieldOf("absorbed_from", "").forGetter(d -> d.absorbedFrom),
             Codec.INT.optionalFieldOf("charges", 0).forGetter(d -> d.charges),
-            ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("pocket", List.of()).forGetter(d -> List.copyOf(d.pocket.getHeldStacks()))
+            ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("pocket", List.of()).forGetter(d -> List.copyOf(d.pocket.getHeldStacks())),
+            Codec.INT.optionalFieldOf("combos", 0).forGetter(d -> d.combos)
     ).apply(i, ShadowData::new));
 
     private static AttachmentType<ShadowData> type;
@@ -58,6 +59,8 @@ public class ShadowData {
     public boolean tamed;
     public String absorbed = "", absorbedFrom = "";
     public int charges;
+    /** Відкриті комбо, по біту на кожне. */
+    public int combos;
     public final SimpleInventory pocket = new SimpleInventory(54);
 
     // Живе лише до виходу зі світу
@@ -69,6 +72,11 @@ public class ShadowData {
     public long blockedAt = -1000;
     public long flapAt = -1000;
     public final long[] readyAt = new long[Skill.values().length];
+    public Skill lastSkill;
+    public long lastSkillAt = -1000, comboUntil;
+    /** Удари звичайної серії: кожен четвертий завершальний. */
+    public int hits;
+    public long lastHitAt = -1000;
     public long mirrorUntil;
     public double slamRadius;
     public float slamDamage;
@@ -83,7 +91,7 @@ public class ShadowData {
     }
 
     private ShadowData(int level, int xp, float energy, float size, int lastWeapon, boolean greeted, boolean swim,
-                       boolean tamed, String absorbed, String absorbedFrom, int charges, List<ItemStack> pocket) {
+                       boolean tamed, String absorbed, String absorbedFrom, int charges, List<ItemStack> pocket, int combos) {
         this.level = MathHelper.clamp(level, 1, MAX_LEVEL);
         this.xp = xp;
         this.energy = energy;
@@ -95,6 +103,7 @@ public class ShadowData {
         this.absorbed = absorbed;
         this.absorbedFrom = absorbedFrom;
         this.charges = charges;
+        this.combos = combos;
         for (int i = 0; i < Math.min(54, pocket.size()); i++) this.pocket.setStack(i, pocket.get(i));
     }
 

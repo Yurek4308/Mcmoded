@@ -67,8 +67,15 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
                 if (player.isOnGround()) q.puddle(0, 1.485f, 0, 0.75f * form, 0.9f);
                 flames(q, getContextModel().head.pivotY / 16f - 0.42f);
             });
+            for (int side = 0; side < 2; side++) {
+                float x = side == 0 ? -0.0625f : 0.0625f;
+                matrices.push();
+                (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
+                Liquid.draw(matrices, buffers, light, age, 0.7f, -1, q -> claws(q, x, 0.2f * form));
+                matrices.pop();
+            }
         }
-        if (armorOn > 0 && form < 0.5f) armor(matrices, buffers, light, age, Math.min(2, s.level() / 20), armorOn);
+        if (armorOn > 0 && form < 0.5f) armor(matrices, buffers, light, age, s.level(), armorOn, player, wings < 0.1f);
         if (swim > 0) {
             limb(getContextModel().rightArm, -0.0625f, 0.62f, 0.185f, 0.62f, 0.2f, swim, matrices, buffers, age);
             limb(getContextModel().leftArm, 0.0625f, 0.62f, 0.185f, 0.62f, 0.2f, swim, matrices, buffers, age + 9);
@@ -263,16 +270,113 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
     }
 
-    private void armor(MatrixStack matrices, VertexConsumerProvider buffers, int light, float age, int look, float grow) {
+    private static float stage(float grow, float from, float to) {
+        return MathHelper.clamp((grow - from) / (to - from), 0, 1);
+    }
+
+    /** Броня натікає знизу вгору: ноги, тулуб, руки, шолом. З рівнем росте й обростає шипами. */
+    private void armor(MatrixStack matrices, VertexConsumerProvider buffers, int light, float age, int level, float grow, AbstractClientPlayerEntity player, boolean cloak) {
+        int look = Math.min(2, level / 20), tier = Math.min(6, 1 + level / 10);
         getContextModel().copyBipedStateTo(armor);
-        armor.setVisible(true);
-        int alpha = (int) (grow * 255) << 24;
-        armor.render(matrices, buffers.getBuffer(ARMOR_LAYERS[look]), light, OverlayTexture.DEFAULT_UV, alpha | 0xFFFFFF);
-        if (grow < 0.6f) return;
-        armor.hat.visible = false; // інакше потік світиться порожньою рамкою навколо шолома
+        armor.hat.visible = false;
+        armor.rightLeg.visible = armor.leftLeg.visible = grow > 0.18f;
+        armor.body.visible = grow > 0.4f;
+        armor.rightArm.visible = armor.leftArm.visible = grow > 0.6f;
+        armor.head.visible = grow > 0.8f;
+        armor.render(matrices, buffers.getBuffer(ARMOR_LAYERS[look]), light, OverlayTexture.DEFAULT_UV);
         // Рідина повільно тече по пластинах
         float move = age * 0.004f % 1;
-        armor.render(matrices, buffers.getBuffer(RenderLayer.getEnergySwirl(FLOW, move * 0.5f, move)), light, OverlayTexture.DEFAULT_UV, 0xFF3A2358);
+        armor.render(matrices, buffers.getBuffer(RenderLayer.getEnergySwirl(FLOW, move * 0.5f, move)), light, OverlayTexture.DEFAULT_UV, 0xFF2E1C46);
         armor.render(matrices, buffers.getBuffer(ARMOR_GLOW[look]), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
+        if (grow < 1) { // поки вдягається, щупальця обплітають тіло
+            float wrap = MathHelper.sin(grow * MathHelper.PI);
+            Liquid.draw(matrices, buffers, light, age, 1.1f, -1, q -> q.tendrils(0, 1.49f, 0, 0.42f, 1.9f * grow, 7, 5.5f, 0.06f, wrap));
+        }
+        float arms = stage(grow, 0.6f, 0.9f), top = stage(grow, 0.8f, 1);
+        if (tier >= 2 && arms > 0) for (int side = -1; side <= 1; side += 2) {
+            matrices.push();
+            (side < 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
+            int out = side;
+            Liquid.draw(matrices, buffers, light, age, 0.8f, -1, q -> {
+                int spikes = tier >= 4 ? 3 : 2;
+                for (int i = 0; i < spikes; i++) horn(q, new Vector3f(out * (0.06f + 0.07f * i), -0.14f + 0.05f * i, (i - (spikes - 1) / 2f) * 0.09f),
+                        new Vector3f(out * (0.55f + 0.25f * i), -0.85f + 0.25f * i, (i - 1) * 0.25f), (0.24f + 0.03f * tier) * arms, 0.055f);
+                if (tier >= 4) for (int i = 0; i < 3; i++) // леза на передпліччях
+                    horn(q, new Vector3f(out * 0.17f, 0.3f + i * 0.11f, 0.02f), new Vector3f(out * 0.7f, -0.55f, 0.35f), (0.2f - i * 0.03f) * arms, 0.032f);
+            });
+            matrices.pop();
+        }
+        if (tier >= 5 && top > 0) {
+            matrices.push();
+            getContextModel().head.rotate(matrices);
+            Liquid.draw(matrices, buffers, light, age, 0.9f, -1, q -> {
+                for (int side = -1; side <= 1; side += 2) {
+                    Vector3f[] p = new Vector3f[8];
+                    float[] r = new float[8];
+                    for (int i = 0; i < 8; i++) {
+                        float t = i / 7f * top;
+                        p[i] = new Vector3f(side * (0.24f + 0.24f * MathHelper.sin(t * 2.4f)), -0.4f - 0.5f * t * t - 0.06f * t, -0.06f + 0.3f * t - 0.32f * t * t);
+                        r[i] = 0.065f * (1 - i / 7f) + 0.004f;
+                    }
+                    q.tube(p, r, 7, 0.98f, 0.98f, 0.02f);
+                }
+                if (tier >= 6) for (int i = 0; i < 7; i++) { // корона
+                    float w = (i - 3) * 0.36f;
+                    horn(q, new Vector3f(MathHelper.sin(w) * 0.29f, -0.53f, -MathHelper.cos(w) * 0.29f), new Vector3f(MathHelper.sin(w) * 0.35f, -1, -MathHelper.cos(w) * 0.3f), (i % 2 == 1 ? 0.3f : 0.18f) * top, 0.036f);
+                }
+            });
+            matrices.pop();
+        }
+        if (tier >= 3 && cloak && !player.isTouchingWater()) {
+            matrices.push();
+            getContextModel().body.rotate(matrices);
+            float speed = (float) Math.min(1, player.getVelocity().horizontalLength() * 4), open = stage(grow, 0.45f, 1);
+            Liquid.draw(matrices, buffers, light, age, 0.55f, -1, q -> cloak(q, 0.5f + tier * 0.09f, speed, open));
+            matrices.pop();
+        }
+    }
+
+    /** Вигнутий шип із точки from у напрямі to. */
+    static void horn(Liquid q, Vector3f from, Vector3f to, float length, float thick) {
+        if (length < 0.02f) return;
+        Vector3f dir = new Vector3f(to).normalize();
+        Vector3f[] p = new Vector3f[7];
+        float[] r = new float[7];
+        for (int i = 0; i < 7; i++) {
+            float t = i / 6f;
+            p[i] = new Vector3f(from).add(dir.x * t * length, dir.y * t * length - 0.16f * length * t * t, dir.z * t * length + 0.1f * length * t * t);
+            r[i] = thick * (1 - t) * (1 + 0.12f * MathHelper.sin(t * 9 - q.time * 0.2f)) + 0.003f;
+        }
+        q.tube(p, r, 6, 0.98f, 0.98f, 0.02f);
+    }
+
+    /** Рваний плащ із рідини, що тягнеться за рухом. */
+    static void cloak(Liquid q, float length, float speed, float open) {
+        if (open <= 0.02f) return;
+        q.sheet(12, 12, 1.1f, 1.4f, 0.01f, (s, t, o) -> {
+            float side = (t - 0.5f) * 2, wide = 0.27f + 0.2f * s;
+            float rag = 1 - 0.2f * Math.abs(MathHelper.sin(t * MathHelper.PI * 4.5f + 0.6f)) - 0.06f * MathHelper.sin(q.time * 0.1f + t * 17);
+            float down = s * length * rag * open, swing = speed * 0.85f * s * s;
+            float wave = 0.05f * s * MathHelper.sin(q.time * 0.13f + s * 5 + side * 1.6f) + 0.03f * s * MathHelper.sin(q.time * 0.21f - s * 8 + side * 3);
+            o.set(side * wide, 0.02f + down * (1 - 0.35f * speed * s), 0.17f + 0.07f * s - 0.09f * side * side * (1 - s) + swing * length + wave);
+        }, (s, t) -> 0.97f - 0.45f * s * s);
+        for (int i = 0; i < 2; i++) { // застібки на плечах
+            float x = (i * 2 - 1) * 0.24f;
+            q.drop(x, 0.03f, 0.12f, 0.05f * open, 0.98f);
+        }
+    }
+
+    /** Довгі пазурі на кінці руки. */
+    static void claws(Liquid q, float x, float length) {
+        for (int i = -1; i <= 1; i++) {
+            Vector3f[] p = new Vector3f[6];
+            float[] r = new float[6];
+            for (int j = 0; j < 6; j++) {
+                float t = j / 5f;
+                p[j] = new Vector3f(x + i * 0.06f * (1 + 0.5f * t), 0.56f + t * length, -0.05f - 0.14f * MathHelper.sin(t * 2.2f) * length * 3);
+                r[j] = 0.036f * (1 - t) + 0.003f;
+            }
+            q.tube(p, r, 5, 0.98f, 0.95f, 0.03f);
+        }
     }
 }

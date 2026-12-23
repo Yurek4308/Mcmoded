@@ -1,5 +1,6 @@
 package ua.shadowself;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
@@ -38,13 +39,41 @@ public class Skills {
             return false;
         }
         d.set(ShadowData.MEDITATE, d.has(ShadowData.MEDITATE) && (s == Skill.SCOUT || s == Skill.GUARD));
-        if (!run(p, d, s)) return false;
+        Combo combo = now - d.lastSkillAt <= Combo.WINDOW ? Combo.of(d.lastSkill, s) : null;
+        long before = d.comboUntil;
+        if (combo != null) d.comboUntil = now + 70;
+        if (!run(p, d, s)) {
+            d.comboUntil = before;
+            return false;
+        }
         d.spend(s.cost);
+        d.lastSkill = s;
+        d.lastSkillAt = now;
+        Net.Cast cast = new Net.Cast(p.getId(), s.ordinal());
+        for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, cast);
+        ServerPlayNetworking.send(p, cast);
+        if (combo != null) reward(p, d, combo);
         // Прокачана тінь перезаряджається швидше, до -35%
-        int ticks = Math.round(s.cooldown * (1 - d.level * 0.007f));
+        int ticks = Math.round(s.cooldown * (1 - d.level * 0.007f) * (combo != null ? 0.6f : 1));
         d.readyAt[s.ordinal()] = now + ticks;
         ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), ticks));
         return true;
+    }
+
+    private static void reward(ServerPlayerEntity p, ShadowData d, Combo c) {
+        boolean fresh = (d.combos >> c.ordinal() & 1) == 0;
+        d.combos |= 1 << c.ordinal();
+        d.energy = Math.min(d.maxEnergy(), d.energy + d.maxEnergy() * 0.15f);
+        if (c == Combo.UNBREAKABLE) p.heal(8);
+        ShadowLogic.addXp(p, d, fresh ? 60 : 6);
+        ServerPlayNetworking.send(p, new Net.ComboDone(c.ordinal(), fresh));
+        ShadowLogic.fx(p, Net.Fx.on(Net.FX_COMBO, p, 1, 0, 18));
+        ShadowLogic.sound(p, ModSounds.COMBO, 1);
+    }
+
+    /** Множник шкоди, поки діє комбо. */
+    static float power(ServerPlayerEntity p) {
+        return p.getWorld().getTime() < ShadowData.get(p).comboUntil ? Combo.POWER : 1;
     }
 
     private static boolean allowed(ShadowData d, Skill s) {
@@ -283,7 +312,7 @@ public class Skills {
             case SKY_CLEAVE -> {
                 wave(p, 3.2f, 18, 12 + k * 0.4f);
                 spikeLine(p, 15, 1.7, 10 + k * 0.35f, 0.7);
-                ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_SHOOT, 0.6f);
+                ShadowLogic.sound(p, ModSounds.BURST, 0.6f);
             }
 
             // ---- Рукавиці ----
@@ -456,10 +485,10 @@ public class Skills {
                 p.heal(healed);
                 burst(p, p.getPos(), 7.5, 0);
                 for (int i = 0; i < 2; i++) ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw() + i * 180), 0, 14));
-                ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_SHOOT, 0.5f);
+                ShadowLogic.sound(p, ModSounds.BURST, 0.5f);
             }
         }
-        ShadowLogic.sound(p, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f);
+        ShadowLogic.sound(p, ModSounds.WHOOSH, 0.8f + p.getRandom().nextFloat() * 0.3f);
         return true;
     }
 
@@ -468,7 +497,7 @@ public class Skills {
     static void hit(ServerPlayerEntity p, LivingEntity e, float amount) {
         if (amount <= 0) return;
         e.timeUntilRegen = 0;
-        e.damage(p.getDamageSources().playerAttack(p), amount);
+        e.damage(p.getDamageSources().playerAttack(p), amount * power(p));
     }
 
     static void hold(ServerPlayerEntity p, LivingEntity e, int ticks) {
@@ -514,7 +543,7 @@ public class Skills {
         }
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, c.add(0, 0.9, 0), (float) radius, 0, 14));
         p.getServerWorld().spawnParticles(ModParticles.DROP, c.x, c.y + 1, c.z, 30, 0.6, 0.6, 0.6, 0.35);
-        ShadowLogic.sound(p, SoundEvents.ENTITY_WARDEN_HEARTBEAT, 0.6f);
+        ShadowLogic.sound(p, ModSounds.BURST, 0.8f + p.getRandom().nextFloat() * 0.25f);
     }
 
     static void slam(ServerPlayerEntity p, double radius, float damage) {
@@ -524,7 +553,7 @@ public class Skills {
         }
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), (float) radius, 0, 14));
         p.getServerWorld().spawnParticles(ModParticles.DROP, p.getX(), p.getY() + 0.2, p.getZ(), 26, radius * 0.3, 0.1, radius * 0.3, 0.15);
-        ShadowLogic.sound(p, SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 0.5f);
+        ShadowLogic.sound(p, ModSounds.SLAM, 0.85f + p.getRandom().nextFloat() * 0.2f);
     }
 
     static void spikes(ServerPlayerEntity p, Vec3d c, double radius, float damage, double launch) {
@@ -536,7 +565,7 @@ public class Skills {
             }
         }
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, c, (float) radius, 0, 24));
-        ShadowLogic.sound(p, SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 0.6f);
+        ShadowLogic.sound(p, ModSounds.SPIKES, 0.8f + p.getRandom().nextFloat() * 0.3f);
     }
 
     /** Шипи, що біжать землею вперед. */
@@ -577,7 +606,7 @@ public class Skills {
             }
         }
         ShadowLogic.fx(p, new Net.Fx(Net.FX_BEAM, (int) length, eye.x, eye.y - 0.3, eye.z, p.getYaw(), p.getPitch(), 14));
-        ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_SHOOT, 0.7f);
+        ShadowLogic.sound(p, ModSounds.BURST, 0.7f);
     }
 
     /** Поки гравець летить, ранить усіх на шляху. */
@@ -660,7 +689,7 @@ public class Skills {
         move(p, found);
         ShadowLogic.puddle(p, 1.1f, 28);
         ShadowLogic.puff(p, 14);
-        ShadowLogic.sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+        ShadowLogic.sound(p, ModSounds.STEP, 1);
         return true;
     }
 
@@ -693,7 +722,7 @@ public class Skills {
         t.setNoGravity(true);
         ShadowLogic.fx(t, new Net.Fx(Net.FX_BIND, t.getId(), p.getX(), p.getY(), p.getZ(), 0, 0, 40));
         ShadowLogic.fx(t, Net.Fx.at(Net.FX_JAWS, t.getPos(), t.getWidth() * 0.75f + 0.45f, t.getHeight(), 40));
-        ShadowLogic.sound(p, SoundEvents.ENTITY_GENERIC_EAT, 0.5f);
+        ShadowLogic.sound(p, ModSounds.ABSORB, 1);
         ShadowLogic.addXp(p, d, Math.min(150, 6 + (int) (t.getMaxHealth() / 3)));
         p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.absorbed", t.getType().getName(),
                 net.minecraft.text.Text.translatable("absorbed.shadowself." + d.absorbed.toLowerCase(java.util.Locale.ROOT)), d.charges)

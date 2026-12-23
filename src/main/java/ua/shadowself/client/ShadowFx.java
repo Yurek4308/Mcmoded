@@ -8,10 +8,12 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
+import ua.shadowself.ModSounds;
 import ua.shadowself.Net;
 import ua.shadowself.RebelShadow;
 import ua.shadowself.ShadowWeapon;
@@ -74,7 +76,9 @@ public class ShadowFx {
         for (Entity e : world.getEntities()) {
             // Кожен удар зброєю з тіні лишає в повітрі мазок рідини
             if (e instanceof LivingEntity l && l.handSwinging && l.handSwingTicks == 0 && l.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
-                add(Net.Fx.on(Net.FX_SWING, l, w.weapon.ordinal(), l instanceof RebelShadow ? 1 : 0, 7));
+                int chain = ShadowPose.swing(l, w.weapon);
+                world.playSound(l.getX(), l.getY() + 1, l.getZ(), ModSounds.SWING, SoundCategory.PLAYERS, 0.45f, (w.weapon == ShadowWeapon.SCYTHE ? 0.7f : w.weapon == ShadowWeapon.DAGGER ? 1.3f : 1) + chain * 0.05f, false);
+                add(new Net.Fx(Net.FX_SWING, l.getId(), chain, 0, 0, w.weapon.ordinal(), l instanceof RebelShadow ? 1 : 0, chain == 3 ? 9 : 7));
             }
         }
         for (Fx f : LIST) {
@@ -112,7 +116,7 @@ public class ShadowFx {
             float age = f.age + delta, left = d.ticks() - age;
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_SWING || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_SWING || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_TORNADO && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
@@ -280,8 +284,9 @@ public class ShadowFx {
                     float k = age / d.ticks(), yaw = (float) Math.toRadians(e.getYaw(delta)), pitch = (float) Math.toRadians(e.getPitch(delta));
                     Vector3f fwd = new Vector3f(-MathHelper.sin(yaw) * MathHelper.cos(pitch), -MathHelper.sin(pitch), MathHelper.cos(yaw) * MathHelper.cos(pitch));
                     Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), up = right.cross(fwd, new Vector3f());
-                    float eye = e.getStandingEyeHeight() - 0.22f, side = d.entity() + clock - f.age & 1; // удари чергуються
-                    swing(m, buffers, light, time, color, ShadowWeapon.values()[(int) d.a()], fwd, right, up, eye, side == 0 ? 1 : -1, k);
+                    float eye = e.getStandingEyeHeight() - 0.22f;
+                    int chain = (int) d.x();
+                    swing(m, buffers, light, time, color, ShadowWeapon.values()[(int) d.a()], fwd, right, up, eye, chain, k);
                 }
                 case Net.FX_CLAWS -> {
                     float k = age / d.ticks(), yaw = (float) Math.toRadians(d.a()), size = d.b();
@@ -300,6 +305,32 @@ public class ShadowFx {
                             }
                             q.tube(p, r, 5, 0.98f, 0.98f, 0.1f);
                         }
+                    });
+                }
+                case Net.FX_COMBO -> {
+                    float k = age / d.ticks(), open = ease(Math.min(1, k * 2.4f)), fade = 1 - k * k;
+                    // Золота зірка на землі й промені, що здіймаються навколо
+                    Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.7f * fade, 0xFFC04A, 1, q -> {
+                        for (int i = 0; i < 8; i++) {
+                            float w = i * MathHelper.TAU / 8 + k * 0.9f, c = MathHelper.cos(w), z = MathHelper.sin(w);
+                            Vector3f[] p = new Vector3f[7];
+                            float[] r = new float[7];
+                            for (int j = 0; j < 7; j++) {
+                                float t = j / 6f, out = 0.55f + 1.25f * open * t;
+                                p[j] = new Vector3f(c * out, 0.06f + 1.5f * t * t * open, z * out);
+                                r[j] = 0.06f * (1 - t) * fade + 0.003f;
+                            }
+                            q.tube(p, r, 5, fade, 0.6f * fade, 0.15f);
+                        }
+                        int n = 33;
+                        Vector3f[] p = new Vector3f[n];
+                        float[] r = new float[n];
+                        for (int i = 0; i < n; i++) {
+                            float w = i * MathHelper.TAU / (n - 1);
+                            p[i] = new Vector3f(MathHelper.cos(w) * 1.6f * open, 0.06f, MathHelper.sin(w) * 1.6f * open);
+                            r[i] = 0.05f * fade + 0.002f;
+                        }
+                        q.tube(p, r, 5, fade, fade, 0.1f);
                     });
                 }
                 case Net.FX_JAWS -> {
@@ -331,9 +362,14 @@ public class ShadowFx {
 
     /** Слід від удару: дуга леза, укол списа чи кільце від кулака. */
     private static void swing(MatrixStack m, VertexConsumerProvider buffers, int light, float time, int color, ShadowWeapon weapon,
-                              Vector3f fwd, Vector3f right, Vector3f up, float eye, int side, float k) {
+                              Vector3f fwd, Vector3f right, Vector3f up, float eye, int chain, float k) {
         float fade = 1 - k * k;
-        switch (weapon) {
+        int side = chain == 1 ? -1 : 1;
+        boolean spin = chain == 3, chop = chain == 2 && weapon != ShadowWeapon.DAGGER;
+        ShadowWeapon look = (weapon == ShadowWeapon.SPEAR || weapon == ShadowWeapon.JAVELIN) && chain >= 2 ? ShadowWeapon.SWORD : weapon == ShadowWeapon.DAGGER && chain == 2 ? ShadowWeapon.SPEAR : weapon;
+        if (chop && look == ShadowWeapon.SWORD && weapon != ShadowWeapon.SWORD) chop = false;
+        boolean down = chop;
+        switch (look) {
             case SPEAR, JAVELIN -> Liquid.draw(m, buffers, light, time, 1.3f * fade, color, 1, q -> {
                 float reach = 1.2f + 3.2f * ease(Math.min(1, k * 2.2f));
                 for (int s = 0; s < 3; s++) {
@@ -363,11 +399,17 @@ public class ShadowFx {
             case BOW -> {
             }
             default -> {
-                float reach = weapon == ShadowWeapon.SCYTHE ? 3.1f : weapon == ShadowWeapon.SWORD ? 2.3f : 1.6f;
-                float wide = weapon == ShadowWeapon.SCYTHE ? 1.1f : weapon == ShadowWeapon.SWORD ? 0.7f : 0.42f, tilt = weapon == ShadowWeapon.SCYTHE ? 0.18f : 0.5f;
+                float reach = look == ShadowWeapon.SCYTHE ? 3.1f : look == ShadowWeapon.SWORD ? 2.3f : 1.6f;
+                float wide = look == ShadowWeapon.SCYTHE ? 1.1f : look == ShadowWeapon.SWORD ? 0.7f : 0.42f, tilt = spin ? 0.05f : look == ShadowWeapon.SCYTHE ? 0.18f : 0.5f;
                 Liquid.draw(m, buffers, light, time, 1.4f * fade, color, 1, q -> q.sheet(4, 20, 2.4f, 0.6f, 0.05f, (s, t, o) -> {
-                    float head = -1.35f + 2.9f * ease(Math.min(1, k * 1.5f)), w = (head - (1 - t) * 1.7f) * side;
+                    float turn = spin ? MathHelper.TAU : 2.9f, length = spin ? 2.6f : 1.7f;
+                    float head = -1.35f + turn * ease(Math.min(1, k * 1.5f)), w = (head - (1 - t) * length) * side;
                     float dist = reach * (1 - 0.12f * s) + 0.03f * MathHelper.sin(w * 9 + time);
+                    if (down) { // удар згори: дуга у вертикальній площині
+                        float edge = MathHelper.sin(Math.min(1, t * 1.12f) * MathHelper.PI * 0.62f + 0.05f) * t * (0.5f - s) * wide * (1 - 0.5f * k);
+                        o.set(fwd).mul(MathHelper.cos(w) * dist).add(new Vector3f(up).mul(-MathHelper.sin(w) * dist)).add(new Vector3f(right).mul(edge + 0.12f)).add(0, eye, 0);
+                        return;
+                    }
                     o.set(fwd).mul(MathHelper.cos(w) * dist).add(right.x * MathHelper.sin(w) * dist, 0, right.z * MathHelper.sin(w) * dist);
                     // Лезо повернуте до ока широким боком, з гострими кінцями
                     float blade = MathHelper.sin(Math.min(1, t * 1.12f) * MathHelper.PI * 0.62f + 0.05f) * t;

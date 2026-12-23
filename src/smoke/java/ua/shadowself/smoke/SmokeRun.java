@@ -38,6 +38,7 @@ import net.minecraft.world.level.LevelInfo;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.shadowself.Combo;
 import ua.shadowself.ModEffects;
 import ua.shadowself.ModItems;
 import ua.shadowself.Net;
@@ -51,6 +52,7 @@ import ua.shadowself.Skills;
 import ua.shadowself.client.MarkRenderer;
 import ua.shadowself.client.ShadowEntityRenderer;
 import ua.shadowself.client.ShadowFx;
+import ua.shadowself.client.ShadowPose;
 import ua.shadowself.client.ShadowScreen;
 import ua.shadowself.client.ShadowSelfClient;
 import ua.shadowself.client.SkillBar;
@@ -76,6 +78,8 @@ public class SmokeRun implements ClientModInitializer {
         Predicate<ServerPlayerEntity> check = p -> true;
         BooleanSupplier clientCheck = () -> true;
         boolean photo;
+        /** Знімати кожен n-й тік: покадрова перевірка анімації. */
+        int film;
 
         Step(String name) {
             this.name = name;
@@ -103,6 +107,11 @@ public class SmokeRun implements ClientModInitializer {
 
         Step clientCheck(BooleanSupplier c) {
             clientCheck = c;
+            return this;
+        }
+
+        Step film(int every) {
+            film = every;
             return this;
         }
 
@@ -508,6 +517,76 @@ public class SmokeRun implements ClientModInitializer {
             ready(p);
             worked = Skills.use(p, Skill.TRIPLE);
         }).client(ShadowFx::clear).check(p -> worked).photo();
+        // Комбо: скувати й ударити зі спини
+        step("combo").ticks(12).server(p -> {
+            data(p).weapon = ShadowWeapon.DAGGER.ordinal();
+            data(p).flags = 0;
+            data(p).combos = 0;
+            data(p).lastSkill = null;
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.DAGGER.ordinal()]));
+            p.clearStatusEffects();
+            ready(p);
+            home(p);
+            enemy(p, 5);
+            worked = Skills.use(p, Skill.BIND) && Skills.use(p, Skill.BACKSTAB);
+        }).client(() -> {
+            ShadowFx.clear();
+            view(Perspective.THIRD_PERSON_BACK);
+        }).check(p -> worked && data(p).combos == 1 << Combo.EXECUTION.ordinal() && data(p).comboUntil > p.getWorld().getTime()).photo();
+        // Плівки
+        step("form for film").ticks(16).server(p -> {
+            husk.discard();
+            data(p).weapon = ShadowWeapon.SWORD.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
+            home(p);
+        }).client(() -> view(Perspective.THIRD_PERSON_FRONT));
+        for (int i = 0; i < 4; i++) {
+            step("sword chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
+        }
+        step("rest").ticks(28);
+        step("first view").ticks(10).client(() -> view(Perspective.FIRST_PERSON));
+        for (int i = 0; i < 4; i++) {
+            step("fp chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
+        }
+        step("empty hands").ticks(12).server(p -> {
+            data(p).weapon = -1;
+            p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        for (ShadowPose.Act a : new ShadowPose.Act[]{ShadowPose.Act.PUSH, ShadowPose.Act.RAISE, ShadowPose.Act.PULL, ShadowPose.Act.SLAM, ShadowPose.Act.ROAR, ShadowPose.Act.GRASP}) {
+            step("fp " + a.name().toLowerCase()).ticks(16).film(3).client(() -> ShadowPose.play(mc.player.getId(), a));
+        }
+        step("third view").ticks(6).client(() -> view(Perspective.THIRD_PERSON_FRONT));
+        for (ShadowPose.Act a : new ShadowPose.Act[]{ShadowPose.Act.PUSH, ShadowPose.Act.RAISE, ShadowPose.Act.KNEEL, ShadowPose.Act.ROAR, ShadowPose.Act.CROSS, ShadowPose.Act.SLAM, ShadowPose.Act.THROW, ShadowPose.Act.LEAP}) {
+            step("tp " + a.name().toLowerCase()).ticks(16).film(3).client(() -> ShadowPose.play(mc.player.getId(), a));
+        }
+        step("shadow run").ticks(24).film(5).server(p -> {
+            act(p, Net.FORM);
+            p.teleport(p.getServerWorld(), 0.5, GROUND, -14, 0, 0);
+        }).client(() -> {
+            mc.options.forwardKey.setPressed(true);
+            mc.options.sprintKey.setPressed(true);
+        });
+        step("melting").ticks(16).film(3).client(() -> {
+            mc.options.forwardKey.setPressed(false);
+            mc.options.sprintKey.setPressed(false);
+            mc.options.sneakKey.setPressed(true);
+        });
+        step("rising").ticks(16).film(3).client(() -> mc.options.sneakKey.setPressed(false));
+        step("armor flows").ticks(18).film(3).server(p -> {
+            act(p, Net.FORM);
+            home(p);
+            act(p, Net.ARMOR);
+        });
+        step("high armor").ticks(6).photo();
+        step("high armor back").ticks(8).client(() -> view(Perspective.THIRD_PERSON_BACK)).photo();
+        step("armor off").ticks(16).server(p -> act(p, Net.ARMOR));
+        step("dark meditation").ticks(60).film(9).server(p -> {
+            home(p);
+            act(p, Net.MEDITATE);
+        }).client(() -> view(Perspective.FIRST_PERSON)).photo();
+        step("meditation aside").ticks(6).client(() -> view(Perspective.THIRD_PERSON_FRONT)).photo();
+        step("wake").ticks(16).server(p -> act(p, Net.MEDITATE));
+
         step("absorbed power works").ticks(30).server(p -> {
             data(p).flags = 0;
             data(p).weapon = -1;
@@ -659,6 +738,7 @@ public class SmokeRun implements ClientModInitializer {
             mc.currentScreen.keyPressed(GLFW.GLFW_KEY_4, 0, 0);
             for (int i = 0; i < 6; i++) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
         }).photo();
+        step("menu combos").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_5, 0, 0)).photo();
         step("menu closes").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
 
         // Прогрес не губиться після смерті
@@ -694,6 +774,10 @@ public class SmokeRun implements ClientModInitializer {
             return;
         }
         Step s = steps.get(index);
+        if (s.film > 0 && (lastTick - startTick) % s.film == 0) {
+            ScreenshotRecorder.saveScreenshot(mc.runDirectory, String.format("film-%03d-%s-%02d.png", index, s.name.replace(' ', '_'), (lastTick - startTick) / s.film), mc.getFramebuffer(), t -> {
+            });
+        }
         if (lastTick - startTick < s.ticks) return;
         boolean ok;
         try {

@@ -148,7 +148,7 @@ public class RebelShadow extends HostileEntity {
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 0, 24));
                 if (w.isSpaceEmpty(this, getBoundingBox().offset(to.subtract(getPos())))) refreshPositionAndAngles(to.x, to.y, to.z, p.getYaw(), 0);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 0, 24));
-                ShadowLogic.sound(this, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.4f);
+                ShadowLogic.sound(this, ModSounds.STEP, 0.7f);
             }
             case 1 -> { // ривок
                 Vec3d dir = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();

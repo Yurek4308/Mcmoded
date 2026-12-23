@@ -136,7 +136,7 @@ public enum Absorbed {
     /** Чи може тінь проковтнути цього моба просто зараз. */
     static boolean edible(ShadowData d, LivingEntity e) {
         if (!(e instanceof MobEntity) || e.getMaxHealth() >= 300 && d.level < 45 || e instanceof RebelShadow) return false;
-        return e.getHealth() <= e.getMaxHealth() * 0.4f || e.getMaxHealth() <= 8 + d.level * 0.4f;
+        return e.getHealth() <= e.getMaxHealth() * (e.getWorld().getTime() < d.comboUntil ? 0.7f : 0.4f) || e.getMaxHealth() <= 8 + d.level * 0.4f;
     }
 
     static boolean harmful(StatusEffectInstance e) {

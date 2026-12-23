@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.ShadowData;
 import ua.shadowself.client.ShadowAnim;
+import ua.shadowself.client.ShadowPose;
 
 /** Поза лотоса: схрещені ноги, руки на колінах, голова трохи схилена. */
 @Mixin(BipedEntityModel.class)
@@ -26,6 +27,7 @@ public abstract class BipedEntityModelMixin {
 
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void shadowself$lotus(LivingEntity e, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
+        if (ShadowPose.tracks(e)) ShadowPose.apply((BipedEntityModel<?>) (Object) this, e, age, MathHelper.clamp(age - e.age, 0, 1));
         if (!(e instanceof PlayerEntity)) return;
         float k = ShadowAnim.get(e.getId(), ShadowData.MEDITATE, 1);
         if (k <= 0) return;

@@ -11,6 +11,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
+import ua.shadowself.Combo;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
@@ -33,6 +34,10 @@ public class SkillBar {
     private static int seenFlags, seenWeapon = -1, clock;
     private static final int[] READY = new int[Skill.values().length], TOTAL = new int[Skill.values().length];
     private static float flash;
+    private static final float[] PRESSED = new float[SLOTS];
+    private static final int[] SHINE = new int[Skill.values().length];
+    private static Skill last;
+    private static int lastAt = -1000;
 
     static void init() {
         int[] codes = {GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_B};
@@ -53,11 +58,14 @@ public class SkillBar {
         seenFlags = 0;
         seenWeapon = -1;
         java.util.Arrays.fill(READY, 0);
+        last = null;
     }
 
     static void cooldown(int skill, int ticks) {
         if (skill < 0 || skill >= READY.length) return;
         READY[skill] = clock + ticks;
+        last = Skill.values()[skill];
+        lastAt = clock;
         TOTAL[skill] = ticks;
     }
 
@@ -75,6 +83,11 @@ public class SkillBar {
     static void tick(MinecraftClient client, boolean controlling) {
         clock++;
         flash = Math.max(0, flash - 0.08f);
+        for (int i = 0; i < SLOTS; i++) PRESSED[i] = Math.max(0, PRESSED[i] - 0.16f);
+        for (int i = 0; i < SHINE.length; i++) {
+            if (READY[i] == clock && TOTAL[i] > 25) SHINE[i] = 10;
+            else if (SHINE[i] > 0) SHINE[i]--;
+        }
         Net.Sync s = Net.CLIENT.get(client.player.getId());
         if (s == null) return;
 
@@ -121,6 +134,7 @@ public class SkillBar {
 
     public static void press(MinecraftClient client, int slot) {
         Skill skill = current.skills[slot];
+        PRESSED[slot] = 1;
         if (skill == Skill.RETURN) {
             ShadowSelfClient.toggleControl(client, client.player);
         } else if (READY[skill.ordinal()] <= clock) {
@@ -142,11 +156,20 @@ public class SkillBar {
         boolean max = s.level() >= ShadowData.MAX_LEVEL;
         for (int i = 0; i < SLOTS; i++) {
             Skill k = current.skills[i];
-            int x = x0 + i * 20, left = READY[k.ordinal()] - clock;
+            int x = x0 + i * 20 + Math.round(flash * flash * 14), left = READY[k.ordinal()] - clock;
             boolean open = s.level() >= k.level;
             boolean poor = !max && s.energy() < k.cost * (1 - s.level() * 0.012f);
             int edge = !open ? 0xFF2A2433 : left > 0 ? 0xFF4A3170 : poor ? 0xFF7A2A48 : 0xFFA878F0;
-            ctx.fill(x, y, x + 19, y + 19, edge);
+            // Золота рамка підказує, чим продовжити комбо
+            boolean combo = open && left <= 0 && clock - lastAt < Combo.WINDOW && Combo.of(last, k) != null;
+            if (combo) {
+                int glow = (int) (150 + 105 * MathHelper.sin((clock + delta) * 0.45f));
+                ctx.fill(x - 2, y - 2, x + 21, y + 21, glow << 24 | 0xFFC04A);
+                edge = 0xFFFFE3A0;
+            }
+            int sink = PRESSED[i] > 0.3f ? 1 : 0;
+            if (SHINE[k.ordinal()] > 0) edge = 0xFFFFFFFF;
+            ctx.fill(x + sink, y + sink, x + 19 - sink, y + 19 - sink, edge);
             ctx.fill(x + 1, y + 1, x + 18, y + 18, open ? 0xF0140A22 : 0xF00B0910);
             RenderSystem.enableBlend();
             ctx.setShaderColor(1, 1, 1, !open ? 0.22f : poor ? 0.45f : 1);
@@ -166,6 +189,7 @@ public class SkillBar {
                 String n = String.valueOf(s.charges());
                 ctx.drawText(font, n, x + 18 - font.getWidth(n), y + 10, 0xFFFFE08A, true);
             }
+            if (PRESSED[i] > 0 || SHINE[k.ordinal()] > 0) ctx.fill(x + 1, y + 1, x + 18, y + 18, (int) (130 * Math.max(PRESSED[i], SHINE[k.ordinal()] / 10f)) << 24 | 0xE2CCFF);
             String key = key(i).getString();
             if (font.getWidth(key) > 18) key = font.trimToWidth(key, 18);
             ctx.drawText(font, key, x + 10 - font.getWidth(key) / 2, y - 9, open ? 0xFFD9C4FF : 0xFF6E6480, true);
