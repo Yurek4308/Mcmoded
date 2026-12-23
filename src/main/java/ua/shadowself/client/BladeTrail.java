@@ -18,7 +18,9 @@ final class BladeTrail {
                 Vector3f[] p = new Vector3f[n];
                 float[] r = new float[n];
                 for (int i = 0; i < n; i++) {
-                    float f = Math.max(0, fresh[i]), w = strand * 2.09f + i * 0.28f - time * 0.5f, off = strand == 0 ? 0 : size * (0.75f + 0.5f * (1 - f));
+                    // Де рука ще стояла, хвоста немає: інакше пасма звиваються в кільця
+                    float moved = MathHelper.clamp(path[Math.min(n - 1, i + 1)].distance(path[Math.max(0, i - 1)]) * 16 / size * 0.12f, 0, 1);
+                    float f = Math.max(0, fresh[i]) * moved, w = strand * 2.09f + i * 0.28f - time * 0.5f, off = strand == 0 ? 0 : size * (0.75f + 0.5f * (1 - f));
                     p[i] = new Vector3f(path[i]).add(MathHelper.cos(w) * off, MathHelper.sin(w) * off, MathHelper.sin(w * 0.7f) * off * 0.5f);
                     r[i] = size * (strand == 0 ? 0.85f : 0.2f) * f * f * (i == n - 1 ? 0.6f : 1) + 0.002f;
                 }
@@ -30,10 +32,14 @@ final class BladeTrail {
     /** in, out - шлях основи й вістря від найстарішої точки до найновішої, fresh - свіжість кожної від 0 до 1. */
     static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, int color, float up,
                      Vector3f[] in, Vector3f[] out, float[] fresh, boolean thrust, boolean last) {
+        if (thrust) {
+            comet(matrices, buffers, light, time, color, up, out, fresh, last ? 0.1f : 0.075f);
+            return;
+        }
         int n = out.length;
         float power = last ? 1.35f : 1;
         Liquid.draw(matrices, buffers, light, time, 1.35f * power, color, up, q -> {
-            if (!thrust) q.sheet(6, n - 1, 2.4f, 0.7f, 0.05f, (s, t, o) -> {
+            q.sheet(6, n - 1, 2.4f, 0.7f, 0.05f, (s, t, o) -> {
                 int i = Math.round(t * (n - 1));
                 // Старий край розтікається назовні й тоншає
                 float old = 1 - fresh[i], spread = 0.1f * old, wave = 0.025f * old * MathHelper.sin(i * 1.3f + time * 0.9f);

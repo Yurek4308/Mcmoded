@@ -64,21 +64,22 @@ public class ShadowArms {
                 boolean strong = side == main;
                 if (strong && armed) continue;
                 float breath = 0.012f * MathHelper.sin(q.time * 0.08f + side);
-                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(fists ? new Vector3f(side * 0.42f, -0.37f + breath, -0.98f) : new Vector3f(side * 0.56f, -0.55f + breath, -0.98f), dark);
-                float spread = fists ? 0.1f : 0.55f, show = dark;
+                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(fists ? new Vector3f(side * 0.44f, -0.34f + breath, -1.02f) : new Vector3f(side * 0.58f, -0.44f + breath, -1.06f), dark);
+                float spread = fists ? 0.1f : 0.75f, show = dark, calm = 1;
                 if (old != null && old.edge == Moves.Edge.FREE) at.lerp(hand(old, oldTick, strong, main, side), old.weight(oldTick));
                 if (free) {
                     float k = act.weight(tick);
                     at.lerp(hand(act, tick, strong, main, side), k);
                     spread = MathHelper.lerp(k, spread, fists ? 0.1f : palm(act, tick));
                     show = Math.max(show, k);
+                    calm = 1 - k;
                 } else if (strong && hit > 0) { // пазурі розтинають повітря навскоси
                     float k = ease(hit * 1.5f);
                     at.lerp(new Vector3f(side * (0.75f - 1.15f * k), 0.18f - 0.55f * k, -1.15f), Math.min(1, MathHelper.sin(hit * MathHelper.PI) * 1.6f));
                 }
                 if (show < 0.02f) continue;
                 Vector3f shoulder = new Vector3f(side * 0.78f, -1.05f, 0);
-                Vector3f elbow = new Vector3f(shoulder).lerp(at, 0.5f).add(side * 0.16f, -0.16f, 0.05f);
+                Vector3f elbow = new Vector3f(shoulder).lerp(at, 0.5f).add(side * 0.16f, -0.16f, 0.05f).lerp(new Vector3f(at).add(side * 0.1f, -0.42f, 0.16f), 0.75f * calm);
                 if (fists) fist(q, side, shoulder, elbow, at, dark);
                 else arm(q, side, shoulder, elbow, at, spread, false);
             }
@@ -104,7 +105,7 @@ public class ShadowArms {
     private static Vector3f hand(Moves act, float tick, boolean strong, int main, int side) {
         float[] d = act.gesture(tick, !strong);
         // Рука, що йде вгору чи назад, не лізе в саме око
-        return new Vector3f(side * 0.24f + d[0] * main * 0.74f, -0.3f + d[1] * 0.5f, -0.6f + d[2] * (d[2] < 0 ? 0.62f : 0.5f));
+        return new Vector3f(side * 0.24f + d[0] * main * 0.74f, -0.3f + d[1] * 0.5f, -0.84f + d[2] * (d[2] < 0 ? 0.42f : 0.7f));
     }
 
     /** Наскільки розкрита долоня. */

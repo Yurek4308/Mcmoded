@@ -88,7 +88,10 @@ public final class Liquid {
             shine = shine * (0.45f + 0.55f * shine);
             float up = Math.max(0, turned.y), k = 0.13f + 0.2f * up * up + 0.55f * rim;
             boolean other = color != VIOLET;
-            if (color == GOLD) k = 0.6f + 0.7f * rim + 0.2f * up;
+            if (color == GOLD) { // темне тіло, золоті край і жили
+                k = 0.1f + 0.9f * rim + 0.15f * up;
+                shine *= 0.7f;
+            }
             r = (int) ((other ? (color >> 16 & 255) * 0.8f : 118) * k + 235 * shine);
             g = (int) ((other ? (color >> 8 & 255) * 0.8f : 70) * k + (color == RebelRenderer.RED ? 170 : 215) * shine);
             b = (int) ((other ? (color & 255) * 0.8f : 205) * k + 255 * shine);
@@ -127,12 +130,25 @@ public final class Liquid {
         }
     }
 
+    // Форми рахуються щокадру тисячами точок, тому сітки одні на всіх: усе малюється в одному потоці
+    private static final Vector3f[][] RING = grid(64, 48), NORMAL = grid(64, 48);
+
+    private static Vector3f[][] grid(int rows, int cols) {
+        Vector3f[][] g = new Vector3f[rows][cols];
+        for (Vector3f[] row : g) for (int i = 0; i < cols; i++) row[i] = new Vector3f();
+        return g;
+    }
+
+    private static Vector3f[][] scratch(Vector3f[][] shared, int rows, int cols) {
+        return rows <= shared.length && cols <= shared[0].length ? shared : grid(rows, cols);
+    }
+
     /** Струмінь уздовж точок p із радіусом r у кожній точці. */
     public void tube(Vector3f[] p, float[] r, int sides, float alphaStart, float alphaEnd, float flow) {
         int n = p.length;
         Vector3f whole = new Vector3f(p[n - 1]).sub(p[0]);
         Vector3f ref = Math.abs(whole.y) > 0.8f * whole.length() ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
-        Vector3f[][] ring = new Vector3f[n][sides + 1], normal = new Vector3f[n][sides + 1];
+        Vector3f[][] ring = scratch(RING, n, sides + 1), normal = scratch(NORMAL, n, sides + 1);
         Vector3f dir = new Vector3f(), a = new Vector3f(), b = new Vector3f();
         for (int i = 0; i < n; i++) {
             dir.set(p[Math.min(n - 1, i + 1)]).sub(p[Math.max(0, i - 1)]);
@@ -144,8 +160,8 @@ public final class Liquid {
             dir.cross(a, b).normalize();
             for (int s = 0; s <= sides; s++) {
                 float w = s * MathHelper.TAU / sides, c = MathHelper.cos(w), q = MathHelper.sin(w);
-                normal[i][s] = new Vector3f(a).mul(c).add(b.x * q, b.y * q, b.z * q);
-                ring[i][s] = new Vector3f(normal[i][s]).mul(r[i]).add(p[i]);
+                normal[i][s].set(a).mul(c).add(b.x * q, b.y * q, b.z * q);
+                ring[i][s].set(normal[i][s]).mul(r[i]).add(p[i]);
             }
         }
         float length = Math.max(0.2f, whole.length());
@@ -174,21 +190,19 @@ public final class Liquid {
 
     /** Плівка: сітка rows x cols, натягнута на довільну поверхню. */
     public void sheet(int rows, int cols, float uScale, float vScale, float flow, Surface surface, Fade fade) {
-        Vector3f[][] p = new Vector3f[rows + 1][cols + 1];
+        Vector3f[][] p = scratch(RING, rows + 1, cols + 1);
         for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
-            p[i][j] = new Vector3f();
             surface.at(i / (float) rows, j / (float) cols, p[i][j]);
         }
         Vector3f du = new Vector3f(), dv = new Vector3f();
-        Vector3f[][] n = new Vector3f[rows + 1][cols + 1];
+        Vector3f[][] n = scratch(NORMAL, rows + 1, cols + 1);
         for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
             du.set(p[Math.min(rows, i + 1)][j]).sub(p[Math.max(0, i - 1)][j]);
             dv.set(p[i][Math.min(cols, j + 1)]).sub(p[i][Math.max(0, j - 1)]);
-            Vector3f normal = du.cross(dv, new Vector3f());
+            Vector3f normal = du.cross(dv, n[i][j]);
             if (normal.lengthSquared() < 1e-10f) normal.set(0, up, 0);
             normal.normalize();
             if (normal.y * up < 0) normal.negate();
-            n[i][j] = normal;
         }
         for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) {
             corner(p, n, i, j, rows, cols, uScale, vScale, flow, fade);

@@ -64,6 +64,8 @@ jobs:
       # Коміт зі словом [pictures] оновлює фото в docs
       - name: Refresh the pictures in docs
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[pictures]') }}
+        env:
+          FILM: ${{ contains(github.event.head_commit.message, '[film]') }}
         run: |
           mkdir -p docs
           python3 -m pip install -q pillow
@@ -88,7 +90,25 @@ jobs:
           clips = {}
           for f in sorted(glob.glob('pictures/alone/film-*.png')):
               clips.setdefault('-'.join(os.path.basename(f).split('-')[1:-1]), []).append(f)
-          for part in ('fp', 'tp', 'etc'):
+          def gif(name, parts, crop):
+              frames = []
+              for part in parts:
+                  for n in sorted(clips):
+                      if n.split('-')[1].startswith(part):
+                          for f in clips[n]:
+                              im = Image.open(f).convert('RGB')
+                              w, h = im.size
+                              im = im.crop((int(w * crop[0]), int(h * crop[1]), int(w * crop[2]), int(h * crop[3])))
+                              frames.append(im.resize((400, round(400 * im.size[1] / im.size[0])), Image.LANCZOS))
+              base = Image.new('RGB', (frames[0].size[0], frames[0].size[1] * 6))
+              for i in range(6):
+                  base.paste(frames[i * (len(frames) - 1) // 5], (0, i * frames[0].size[1]))
+              pal = base.quantize(96)
+              frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+              frames[0].save('docs/' + name + '.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
+          gif('combat', ['tp_sword_', 'tp_scythe_', 'tp_fists_'], (.2, .1, .8, .84))
+          gif('own-eyes', ['fp_sword_', 'fp_scythe_', 'fp_fists_'], (0, 0, 1, 1))
+          for part in ('fp', 'tp', 'etc') if os.environ.get('FILM') == 'true' else ():
               mine = {n: f for n, f in clips.items() if (n.split('-')[1][:3] == part + '_') or part == 'etc' and n.split('-')[1][:3] not in ('fp_', 'tp_')}
               reel = Image.new('RGB', (12 * 250, max(1, len(mine)) * 190), (14, 8, 24))
               for row, (name, files) in enumerate(mine.items()):

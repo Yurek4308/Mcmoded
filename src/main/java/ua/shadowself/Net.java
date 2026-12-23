@@ -24,7 +24,7 @@ public class Net {
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
-            FX_TRAIL = 11, FX_SWING = 12, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16;
+            FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16;
 
     /** Стани гравців на клієнті, ключ - id сутності. */
     public static final Map<Integer, Sync> CLIENT = new ConcurrentHashMap<>();

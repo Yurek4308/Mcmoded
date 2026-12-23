@@ -1,5 +1,7 @@
 package ua.shadowself;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -40,6 +42,8 @@ public class RebelShadow extends HostileEntity {
     private UUID owner;
     private int timer = 60, life = 500, leaping;
     private int trick;
+    /** Прийом, до якого тінь уже готується: поза видна за пів секунди до удару. */
+    private int pending = -1, windup;
 
     public RebelShadow(EntityType<? extends RebelShadow> type, World world) {
         super(type, world);
@@ -140,9 +144,29 @@ public class RebelShadow extends HostileEntity {
             }
             return;
         }
+        if (windup > 0) {
+            getNavigation().stop();
+            if (--windup == 0) perform(w, p, pending);
+            return;
+        }
         if (--timer > 0 || age < 30) return;
         timer = 70 - phase * 12;
-        switch (trick++ % (phase + 2)) {
+        pending = trick++ % (phase + 2);
+        windup = 10 - phase;
+        Skill pose = switch (pending) {
+            case 0 -> Skill.STEP;
+            case 1 -> Skill.DASH;
+            case 2 -> Skill.THROW;
+            case 3 -> Skill.GUARD;
+            default -> Skill.METEOR;
+        };
+        Net.Cast cast = new Net.Cast(getId(), pose.ordinal());
+        for (ServerPlayerEntity other : PlayerLookup.tracking(this)) ServerPlayNetworking.send(other, cast);
+        ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
+    }
+
+    private void perform(ServerWorld w, ServerPlayerEntity p, int which) {
+        switch (which) {
             case 0 -> { // крок за спину
                 Vec3d to = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(-1.8));
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 0, 24));

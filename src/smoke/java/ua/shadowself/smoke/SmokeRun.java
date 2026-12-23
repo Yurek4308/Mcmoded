@@ -595,10 +595,15 @@ public class SmokeRun implements ClientModInitializer {
             husk.setAiDisabled(true);
             data(p).arcAt = -1000;
         });
-        step("arc lands").ticks(8).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).check(p -> {
+        step("tp arc").ticks(9).film(1).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).check(p -> {
             LOG.info("SMOKE arc: husk {} of {}", husk.getHealth(), husk.getMaxHealth());
             return husk.getHealth() < husk.getMaxHealth();
         }).photo();
+        step("arc in own eyes").ticks(16).client(() -> {
+            view(Perspective.FIRST_PERSON);
+            mc.options.getFov().setValue(70);
+        });
+        step("fp arc").ticks(9).film(1).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
         step("arc spares the one behind").ticks(8).server(p -> {
             husk.setHealth(husk.getMaxHealth());
             Vec3d back = p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 180).multiply(2));
