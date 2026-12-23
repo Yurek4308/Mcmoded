@@ -51,6 +51,7 @@ import ua.shadowself.Skill;
 import ua.shadowself.Skills;
 import ua.shadowself.client.MarkRenderer;
 import ua.shadowself.client.ShadowEntityRenderer;
+import ua.shadowself.client.Moves;
 import ua.shadowself.client.ShadowFx;
 import ua.shadowself.client.ShadowPose;
 import ua.shadowself.client.ShadowScreen;
@@ -145,6 +146,19 @@ public class SmokeRun implements ClientModInitializer {
 
     private static ShadowData data(ServerPlayerEntity p) {
         return ShadowData.get(p);
+    }
+
+    /** Чотири удари поспіль, знятих щотіку. */
+    private void chain(String name, ShadowWeapon w, int ticks, Perspective from) {
+        step(name + " ready").ticks(28).server(p -> {
+            home(p);
+            data(p).weapon = w.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+        }).client(() -> {
+            view(from);
+            mc.options.getFov().setValue(from == Perspective.FIRST_PERSON ? 70 : 60);
+        }).photo();
+        for (int i = 1; i <= 4; i++) step(name + " " + i).ticks(ticks).film(1).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
     }
 
     private static void act(ServerPlayerEntity p, int action) {
@@ -543,40 +557,33 @@ public class SmokeRun implements ClientModInitializer {
             view(Perspective.THIRD_PERSON_FRONT);
             mc.options.getFov().setValue(48);
         });
-        for (int i = 0; i < 4; i++) {
-            step("sword chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
-        }
-        step("scythe in hand").ticks(16).server(p -> {
-            data(p).weapon = ShadowWeapon.SCYTHE.ordinal();
-            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SCYTHE.ordinal()]));
+        chain("tp sword", ShadowWeapon.SWORD, 14, Perspective.THIRD_PERSON_FRONT);
+        chain("tp dagger", ShadowWeapon.DAGGER, 11, Perspective.THIRD_PERSON_FRONT);
+        chain("tp scythe", ShadowWeapon.SCYTHE, 19, Perspective.THIRD_PERSON_FRONT);
+        chain("tp spear", ShadowWeapon.SPEAR, 14, Perspective.THIRD_PERSON_BACK);
+        chain("tp fists", ShadowWeapon.GAUNTLETS, 12, Perspective.THIRD_PERSON_FRONT);
+        chain("fp sword", ShadowWeapon.SWORD, 14, Perspective.FIRST_PERSON);
+        chain("fp scythe", ShadowWeapon.SCYTHE, 19, Perspective.FIRST_PERSON);
+        chain("fp spear", ShadowWeapon.SPEAR, 13, Perspective.FIRST_PERSON);
+        chain("fp fists", ShadowWeapon.GAUNTLETS, 11, Perspective.FIRST_PERSON);
+        step("hooks work").clientCheck(() -> {
+            LOG.info("SMOKE hooks: wrist {}, trail {}, view {}", ShadowPose.wrists, ShadowPose.trails, ShadowPose.views);
+            return ShadowPose.wrists > 0 && ShadowPose.trails > 0 && ShadowPose.views > 0;
         });
-        for (int i = 0; i < 4; i++) {
-            step("scythe chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
-        }
-        step("gauntlets on").ticks(16).server(p -> {
-            data(p).weapon = ShadowWeapon.GAUNTLETS.ordinal();
-            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.GAUNTLETS.ordinal()]));
-        }).client(() -> {
-            view(Perspective.FIRST_PERSON);
-            mc.options.getFov().setValue(70);
-        }).photo();
-        for (int i = 0; i < 4; i++) {
-            step("fp fists " + i).ticks(8).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
-        }
-        step("rest").ticks(28).server(p -> {
-            data(p).weapon = ShadowWeapon.SWORD.ordinal();
-            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
-        });
-        step("first view").ticks(10).client(() -> view(Perspective.FIRST_PERSON));
-        for (int i = 0; i < 4; i++) {
-            step("fp chain " + i).ticks(9).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
-        }
+        step("left handed").ticks(8).server(p -> p.setMainArm(net.minecraft.util.Arm.LEFT)).client(() -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.LEFT));
+        chain("tp left", ShadowWeapon.SWORD, 14, Perspective.THIRD_PERSON_FRONT);
+        chain("fp left", ShadowWeapon.SWORD, 14, Perspective.FIRST_PERSON);
+        step("right handed").ticks(8).server(p -> p.setMainArm(net.minecraft.util.Arm.RIGHT)).client(() -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.RIGHT));
+        // Крила й удари: руки не мають проходити крізь перетинку
+        step("wings for the fight").ticks(16).server(p -> act(p, Net.WINGS));
+        chain("tp winged", ShadowWeapon.SWORD, 14, Perspective.THIRD_PERSON_BACK);
+        step("wings folded").ticks(16).server(p -> act(p, Net.WINGS));
         step("empty hands").ticks(12).server(p -> {
             data(p).weapon = -1;
             p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
         });
-        for (ShadowPose.Act a : new ShadowPose.Act[]{ShadowPose.Act.PUSH, ShadowPose.Act.RAISE, ShadowPose.Act.PULL, ShadowPose.Act.SLAM, ShadowPose.Act.ROAR, ShadowPose.Act.GRASP}) {
-            step("fp " + a.name().toLowerCase()).ticks(16).film(3).client(() -> ShadowPose.play(mc.player.getId(), a));
+        for (Moves a : new Moves[]{Moves.PUSH, Moves.RAISE, Moves.PULL, Moves.SLAM, Moves.ROAR, Moves.GRASP}) {
+            step("fp " + a.name().toLowerCase()).ticks(18).film(2).client(() -> ShadowPose.play(mc.player.getId(), a));
         }
         step("own claws").ticks(18).server(p -> act(p, Net.FORM)).photo();
         step("fp claw").ticks(8).film(2).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
@@ -585,8 +592,8 @@ public class SmokeRun implements ClientModInitializer {
             view(Perspective.THIRD_PERSON_FRONT);
             mc.options.getFov().setValue(48);
         });
-        for (ShadowPose.Act a : new ShadowPose.Act[]{ShadowPose.Act.PUSH, ShadowPose.Act.RAISE, ShadowPose.Act.KNEEL, ShadowPose.Act.ROAR, ShadowPose.Act.CROSS, ShadowPose.Act.SLAM, ShadowPose.Act.THROW, ShadowPose.Act.LEAP}) {
-            step("tp " + a.name().toLowerCase()).ticks(16).film(3).client(() -> ShadowPose.play(mc.player.getId(), a));
+        for (Moves a : new Moves[]{Moves.PUSH, Moves.RAISE, Moves.KNEEL, Moves.ROAR, Moves.CROSS, Moves.SLAM, Moves.THROW, Moves.LEAP}) {
+            step("tp " + a.name().toLowerCase()).ticks(18).film(2).client(() -> ShadowPose.play(mc.player.getId(), a));
         }
         step("shadow run").ticks(24).film(5).server(p -> {
             act(p, Net.FORM);

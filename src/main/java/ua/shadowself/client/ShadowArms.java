@@ -36,7 +36,7 @@ public class ShadowArms {
                 new Vector3f(side * (0.17f + 0.45f * open), -0.2f - 0.08f * open - sink, -1.12f + 0.2f * open), 1, true);
     }
 
-    // ---- Жести ----
+    // ---- Жести: та сама хореографія, що й від третьої особи ----
 
     private static float ease(float t) {
         t = MathHelper.clamp(t, 0, 1);
@@ -45,18 +45,15 @@ public class ShadowArms {
 
     /** true - звичайні руки ховаються. */
     private static boolean gesture(float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, ClientPlayerEntity p, int light, float time) {
-        ShadowPose.Act act = ShadowPose.current(p.getId());
+        Moves act = ShadowPose.current(p.getId());
         boolean fists = p.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.GAUNTLETS;
-        boolean armed = !fists && !p.getMainHandStack().isEmpty();
+        boolean armed = !fists && !p.getMainHandStack().isEmpty(), free = act != null && act.edge == Moves.Edge.FREE;
         // Тінь і той, на кому броня, бачать власні пазурі замість людської руки
         float dark = armed ? 0 : fists ? WeaponRenderer.formed(tickDelta) : Math.max(ShadowAnim.get(p.getId(), ShadowData.FORM, tickDelta), ShadowAnim.get(p.getId(), ShadowData.ARMOR, tickDelta));
-        boolean both = act != null && switch (act) {
-            case RAISE, PULL, GRASP, SLAM, ROAR, CROSS, RUSH, LEAP -> true;
-            default -> false;
-        };
-        boolean one = act == ShadowPose.Act.PUSH || act == ShadowPose.Act.KNEEL;
-        if (!both && !one && dark < 0.02f) return false;
-        float t = ShadowPose.time(p.getId(), tickDelta), hit = fists ? 0 : p.getHandSwingProgress(tickDelta);
+        if (!free && dark < 0.02f) return false;
+        float tick = ShadowPose.time(p.getId(), tickDelta), hit = fists ? 0 : p.getHandSwingProgress(tickDelta);
+        Moves old = free && tick < 1.4f ? ShadowPose.previous(p.getId()) : null;
+        float oldTick = ShadowPose.previousTime(p.getId());
         int main = p.getMainArm() == Arm.RIGHT ? 1 : -1;
         matrices.push();
         // Руки трохи відстають від погляду
@@ -64,57 +61,44 @@ public class ShadowArms {
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((p.getYaw(tickDelta) - MathHelper.lerp(tickDelta, p.lastRenderYaw, p.renderYaw)) * 0.1f));
         Liquid.draw(matrices, buffers, Math.max(light, 0x600060), time, 1.0f, 1, q -> {
             for (int side = -1; side <= 1; side += 2) {
-                boolean strikes = side == main && act == ShadowPose.Act.JAB_RIGHT || side != main && act == ShadowPose.Act.JAB_LEFT;
-                boolean moves = both && !armed || one && side != main || fists && strikes || both && side != main;
-                hand(q, moves ? act : null, side, t, dark, fists, side == main ? hit : 0);
+                boolean strong = side == main;
+                if (strong && armed) continue;
+                float breath = 0.012f * MathHelper.sin(q.time * 0.08f + side);
+                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(fists ? new Vector3f(side * 0.4f, -0.4f + breath, -0.92f) : new Vector3f(side * 0.56f, -0.55f + breath, -0.98f), dark);
+                float spread = fists ? 0.1f : 0.55f, show = dark;
+                if (old != null && old.edge == Moves.Edge.FREE) at.lerp(hand(old, oldTick, strong, main, side), old.weight(oldTick));
+                if (free) {
+                    float k = act.weight(tick);
+                    at.lerp(hand(act, tick, strong, main, side), k);
+                    spread = MathHelper.lerp(k, spread, fists ? 0.1f : palm(act, tick));
+                    show = Math.max(show, k);
+                } else if (strong && hit > 0) { // пазурі розтинають повітря навскоси
+                    float k = ease(hit * 1.5f);
+                    at.lerp(new Vector3f(side * (0.75f - 1.15f * k), 0.18f - 0.55f * k, -1.15f), Math.min(1, MathHelper.sin(hit * MathHelper.PI) * 1.6f));
+                }
+                if (show < 0.02f) continue;
+                Vector3f shoulder = new Vector3f(side * 0.78f, -1.05f, 0);
+                arm(q, side, shoulder, new Vector3f(shoulder).lerp(at, 0.5f).add(side * 0.16f, -0.16f, 0.05f), at, spread, false);
             }
         });
         matrices.pop();
-        return dark > 0.5f || both && !armed;
+        return dark > 0.5f || free && !armed;
     }
 
-    private static void hand(Liquid q, ShadowPose.Act act, int side, float t, float dark, boolean fists, float hit) {
-        float in = ease(t * 4), out = 1 - ease((t - 0.7f) / 0.3f), show = act == null ? 0 : in * out;
-        if (show < 0.02f && dark < 0.02f) return;
-        float breath = 0.012f * MathHelper.sin(q.time * 0.08f + side);
-        Vector3f rest = new Vector3f(side * 0.6f, -1.1f, -0.45f).lerp(fists ? new Vector3f(side * 0.4f, -0.4f + breath, -0.92f) : new Vector3f(side * 0.56f, -0.55f + breath, -0.98f), dark), hand = new Vector3f(rest);
-        float spread = 1;
-        if (act == null) {
-            if (hit > 0) { // пазурі розтинають повітря навскоси
-                float k = ease(hit * 1.5f), env = MathHelper.sin(hit * MathHelper.PI);
-                rest.lerp(new Vector3f(side * (0.75f - 1.15f * k), 0.18f - 0.55f * k, -1.15f), Math.min(1, env * 1.6f));
-            }
-        } else switch (act) {
-            case JAB_RIGHT, JAB_LEFT -> {
-                float go = MathHelper.sin(ease(t * 1.5f) * MathHelper.PI);
-                hand = new Vector3f(rest).lerp(new Vector3f(side * 0.1f, -0.12f, -1.75f), go);
-            }
-            case PUSH -> hand = new Vector3f(side * 0.2f, -0.18f, -0.75f - 0.55f * ease((t - 0.12f) * 4));
-            case KNEEL -> hand = new Vector3f(side * 0.34f, -0.5f - 0.12f * ease(t * 3), -1.05f);
-            case RAISE -> hand = new Vector3f(side * (0.55f - 0.08f * t), -0.55f + 0.65f * ease(t * 2.2f) + 0.02f * MathHelper.sin(t * 50), -1.0f);
-            case PULL -> {
-                float back = ease((t - 0.42f) / 0.35f);
-                hand = new Vector3f(side * (0.24f + 0.2f * back), -0.2f - 0.12f * back, -1.35f + 0.6f * back);
-                spread = 1 - 0.75f * back;
-            }
-            case GRASP -> { // долоні змикаються, наче паща
-                float shut = ease((t - 0.35f) / 0.25f);
-                hand = new Vector3f(side * (0.62f - 0.5f * shut), -0.12f - 0.06f * shut, -1.12f);
-                spread = 1 - 0.5f * shut;
-            }
-            case SLAM -> {
-                float down = ease((t - 0.36f) / 0.2f);
-                hand = new Vector3f(side * 0.3f, 0.32f - 0.85f * down, -0.95f);
-                spread = 0.25f;
-            }
-            case ROAR -> hand = new Vector3f(side * (0.3f + 0.55f * ease((t - 0.2f) * 4)), -0.1f + 0.015f * MathHelper.sin(t * 70), -0.95f);
-            case CROSS -> hand = new Vector3f(side * (0.55f - 0.72f * ease(t * 4)), -0.22f, -0.85f + 0.04f * side);
-            default -> hand = new Vector3f(side * 0.62f, -0.42f, -0.7f - 0.15f * t);
-        }
-        hand = new Vector3f(rest).lerp(hand, show);
-        Vector3f shoulder = new Vector3f(side * 0.75f, -1.0f, -0.05f);
-        Vector3f elbow = new Vector3f(shoulder).lerp(hand, 0.5f).add(side * 0.16f, -0.14f, 0.05f);
-        arm(q, side, shoulder, elbow, hand, fists ? Math.min(0.12f, spread) : MathHelper.lerp(show, 0.55f, spread), false);
+    private static Vector3f hand(Moves act, float tick, boolean strong, int main, int side) {
+        float[] d = act.gesture(tick, !strong);
+        return new Vector3f(side * 0.24f + d[0] * main * 0.78f, -0.3f + d[1] * 0.62f, -0.1f + d[2] * 1.05f);
+    }
+
+    /** Наскільки розкрита долоня. */
+    private static float palm(Moves act, float tick) {
+        return switch (act) {
+            case SLAM, FIST_1, FIST_2, FIST_3 -> 0.1f;
+            case CROSS -> 0.35f;
+            case GRASP -> 1 - 0.8f * ease((tick - 5.6f) / 1.8f);
+            case PULL -> 1 - 0.85f * ease((tick - 3.6f) / 1.6f);
+            default -> 1;
+        };
     }
 
     /** Рука від плеча до розчепірених пальців. spread: 1 - розкрита долоня, 0 - кулак. */
@@ -157,27 +141,5 @@ public class ShadowArms {
         float wide = side * (0.055f + 0.15f * s * (0.25f + 0.75f * spread)), far = s * reach * (1 - 0.16f * side * side) * (0.45f + 0.55f * spread);
         float curl = -0.05f * s * s - 0.22f * (1 - spread) * s * s + 0.02f * MathHelper.sin(time * 0.3f - s * 3 + side) * s;
         return o.set(palm).add(dir.x * far + across.x * wide + above.x * curl, dir.y * far + across.y * wide + above.y * curl, dir.z * far + across.z * wide + above.z * curl);
-    }
-
-    /** Власні замахи зброєю: чотири різні удари поспіль замість одного й того самого. */
-    public static void swing(MatrixStack m, Arm arm, float swing, int chain, ShadowWeapon weapon) {
-        int l = arm == Arm.RIGHT ? 1 : -1;
-        float env = MathHelper.sin(Math.min(1, swing) * MathHelper.PI), k = ease(Math.min(1, swing * 1.35f));
-        boolean thrust = (weapon == ShadowWeapon.SPEAR || weapon == ShadowWeapon.JAVELIN) && chain < 2 || weapon == ShadowWeapon.DAGGER && chain == 2 || weapon == ShadowWeapon.GAUNTLETS;
-        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(l * 45));
-        if (thrust) {
-            m.translate(-l * 0.28f * env, 0.16f * env, -0.75f * env);
-            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-62 * env));
-        } else if (chain == 2) { // згори вниз
-            m.translate(-l * 0.22f * env, 0.42f * env * (1 - k), -0.35f * env);
-            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees((38 - 150 * k) * env));
-        } else {
-            float side = chain == 1 ? -1 : 1, sweep = (0.5f - k) * 2 * side;
-            m.translate(l * (0.45f * sweep - 0.3f) * env, 0.1f * env, -0.3f * env);
-            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(l * -62 * side * env));
-            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(l * 62 * sweep * env));
-            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-78 * env));
-        }
-        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(l * -45));
     }
 }

@@ -1,0 +1,193 @@
+package ua.shadowself.client;
+
+import ua.shadowself.ShadowWeapon;
+
+/** Матриці скелета: де опиняється зброя в руці. Рядкові матриці 4x4, без жодної залежності від гри. */
+final class Rig {
+    /** Напрям леза й краю в осях кисті, як їх кладе вигляд предмета: від третьої та від першої особи. */
+    private static final float[] BLADE = {0, sin(100), cos(100)}, EDGE = {0, sin(10), cos(10)};
+    private static final float[] VIEW_BLADE = {0, sin(70), cos(70)}, VIEW_EDGE = {0, sin(-20), cos(-20)};
+    /** Спокій від першого лиця: кисть, лезо, край. */
+    private static final float[] VIEW_REST = {0.52f, -0.46f, -0.78f, -0.22f, 0.86f, -0.46f, -0.35f, 0.35f, 0.8f};
+    private static final float D = (float) Math.sqrt(0.5);
+
+    private Rig() {
+    }
+
+    /** scale й lift - з моделі предмета, from..to - лезо вздовж осі, grip - де тримає рука, second - де друга. */
+    record Gear(float scale, float lift, float viewScale, float from, float to, float grip, float second, boolean hook) {
+    }
+
+    static Gear gear(ShadowWeapon w) {
+        return switch (w) {
+            case DAGGER -> new Gear(0.95f, 3.4f, 0.72f, -0.05f, 0.42f, -0.3f, -0.4f, false);
+            case SPEAR -> new Gear(1.6f, 4.5f, 0.95f, 0.36f, 0.72f, -0.3f, 0.03f, false);
+            case JAVELIN -> new Gear(1.5f, 4.5f, 0.92f, 0.4f, 0.7f, -0.3f, 0.03f, false);
+            case SCYTHE -> new Gear(1.7f, 5, 0.95f, 0, 0, -0.3f, -0.46f, true);
+            default -> new Gear(1.05f, 4, 0.78f, 0.05f, 0.7f, -0.41f, -0.52f, false);
+        };
+    }
+
+    // ---- Третя особа ----
+
+    /** Кисть правої руки до повороту. */
+    static float[] hand(float[] pose) {
+        return mul(part(pose, Moves.RIGHT_ARM), rotX(-90), rotY(180), move(1 / 16f, 0.125f, -0.625f));
+    }
+
+    /** Поворот кисті, що кладе лезо в площину удару; null - зброя лежить як звичайно. */
+    static float[] wrist(float[] hand, Moves act, float tick, float weight, float aim, Gear g) {
+        if (act == null || act.edge == Moves.Edge.FREE || weight <= 0.001f) return null;
+        float[] edge = g.hook ? new float[]{0, -EDGE[1], -EDGE[2]} : EDGE, rest = new float[6], b = new float[3], e = new float[3];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+            rest[i] += hand[i * 4 + j] * BLADE[j];
+            rest[i + 3] += hand[i * 4 + j] * edge[j];
+        }
+        float[] want = act.blade(tick, weight, aim, rest);
+        for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
+            b[j] += hand[i * 4 + j] * want[i];
+            e[j] += hand[i * 4 + j] * want[i + 3];
+        }
+        return mul(move(0, -0.125f, 0.0625f), wide(Moves.align(BLADE, edge, b, e)), move(0, 0.125f, -0.0625f));
+    }
+
+    /** Предмет цілком: від простору моделі до простору предмета. */
+    static float[] held(float[] pose, Moves act, float tick, float weight, float aim, Gear g) {
+        float[] hand = hand(pose), wrist = wrist(hand, act, tick, weight, aim, g);
+        if (wrist != null) hand = mul(hand, wrist);
+        return mul(hand, move(0, g.lift / 16, 0.5f / 16), rotY(-90), rotZ(55), scale(g.scale), move(-0.5f, -0.5f, -0.5f));
+    }
+
+    /** {оберт у градусах, крок уперед, висота} усього тіла в мить tick; крок і висота в пікселях. */
+    static float[] body(Moves act, float tick) {
+        float[] k = act.sample(tick);
+        float w = act.weight(tick);
+        float r = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_R]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w)), l = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_L]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w));
+        return new float[]{k[Moves.ROOT], k[Moves.STEP] * w, k[Moves.HOP] * w - Math.max(0, 12 - Math.max(r, l) - 0.4f)};
+    }
+
+    static float[] bodyMatrix(float[] b) {
+        return mul(move(0, b[2] / 16, 0), rotY(b[0]), move(0, 0, -b[1] / 16));
+    }
+
+    /** Перехід у простір моделі, який гра додає сама. */
+    static float[] model(float size) {
+        return mul(new float[]{-size, 0, 0, 0, 0, -size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1}, move(0, -1.501f, 0));
+    }
+
+    /** Де була б точка моделі, якби тіло стояло так, як у мить b, а не now. */
+    static float[] between(float[] now, float[] b, float size) {
+        float[] c = model(size);
+        return mul(invert(c), invert(bodyMatrix(now)), bodyMatrix(b), c);
+    }
+
+    // ---- Перша особа ----
+
+    /** Матриця від осей камери до простору, у якому гра сама малює предмет. old - попередній удар, з якого рух перетікає. */
+    static float[] view(Moves act, float tick, Moves old, float oldTick, Gear g, float breath) {
+        float[] k = VIEW_REST.clone();
+        k[1] += breath;
+        if (old != null && tick < 1.4f) blend(k, old, oldTick);
+        if (act != null) blend(k, act, tick);
+        float[] edge = g.hook ? new float[]{0, -VIEW_EDGE[1], -VIEW_EDGE[2]} : VIEW_EDGE;
+        float[] grip = point(display(g), g.grip, 0);
+        return mul(move(k[0], k[1], k[2]), wide(Moves.align(VIEW_BLADE, edge, new float[]{k[3], k[4], k[5]}, new float[]{k[6], k[7], k[8]})), move(-grip[0], -grip[1], -grip[2]));
+    }
+
+    private static void blend(float[] k, Moves act, float tick) {
+        if (act.edge == Moves.Edge.FREE) return;
+        float[] v = act.view(tick);
+        float w = act.viewWeight(tick);
+        for (int i = 0; i < 9; i++) k[i] += (v[i] - k[i]) * w;
+    }
+
+    /** Поворот і розмір предмета від першого лиця, записані в його моделі. */
+    static float[] display(Gear g) {
+        return mul(move(1.13f / 16, 3.2f / 16, 1.13f / 16), rotY(-90), rotZ(25), scale(g.viewScale), move(-0.5f, -0.5f, -0.5f));
+    }
+
+    // ---- Точки зброї ----
+
+    /** along - уздовж осі предмета, across - упоперек. */
+    static float[] point(float[] m, float along, float across) {
+        return at(m, 0.5f + D * (along + across), 0.5f + D * (along - across), 0.5f);
+    }
+
+    /** {внутрішня точка леза, вістря}. */
+    static float[][] blade(float[] m, Gear g) {
+        return g.hook ? new float[][]{at(m, 0.6f, 0.95f, 0.5f), at(m, 0, 0.52f, 0.5f)} : new float[][]{point(m, g.from, 0), point(m, g.to, 0)};
+    }
+
+    // ---- Матриці ----
+
+    static float[] part(float[] p, int i) {
+        return mul(move(p[i] / 16, p[i + 1] / 16, p[i + 2] / 16), wide(Moves.euler(p[i + 3], p[i + 4], p[i + 5])));
+    }
+
+    static float[] mul(float[]... list) {
+        float[] a = list[0];
+        for (int n = 1; n < list.length; n++) {
+            float[] b = list[n], r = new float[16];
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) for (int k = 0; k < 4; k++) r[i * 4 + j] += a[i * 4 + k] * b[k * 4 + j];
+            a = r;
+        }
+        return a;
+    }
+
+    /** Обернена до повороту з рівним масштабом. */
+    static float[] invert(float[] m) {
+        float s = m[0] * m[0] + m[4] * m[4] + m[8] * m[8];
+        float[] r = new float[16];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) r[i * 4 + j] = m[j * 4 + i] / s;
+        for (int i = 0; i < 3; i++) r[i * 4 + 3] = -(r[i * 4] * m[3] + r[i * 4 + 1] * m[7] + r[i * 4 + 2] * m[11]);
+        r[15] = 1;
+        return r;
+    }
+
+    static float[] at(float[] m, float x, float y, float z) {
+        return new float[]{m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]};
+    }
+
+    static float[] move(float x, float y, float z) {
+        return new float[]{1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1};
+    }
+
+    static float[] scale(float s) {
+        return new float[]{s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1};
+    }
+
+    static float[] rotX(float degrees) {
+        return wide(Moves.euler(Moves.rad(degrees), 0, 0));
+    }
+
+    static float[] rotY(float degrees) {
+        return wide(Moves.euler(0, Moves.rad(degrees), 0));
+    }
+
+    static float[] rotZ(float degrees) {
+        return wide(Moves.euler(0, 0, Moves.rad(degrees)));
+    }
+
+    /** Дзеркало зліва направо: для шульги. */
+    static float[] mirrored(float[] m) {
+        float[] r = m.clone();
+        r[1] = -r[1];
+        r[2] = -r[2];
+        r[3] = -r[3];
+        r[4] = -r[4];
+        r[8] = -r[8];
+        return r;
+    }
+
+    private static float[] wide(float[] r) {
+        return new float[]{r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1};
+    }
+
+    private static float sin(double degrees) {
+        return (float) Math.sin(Math.toRadians(degrees));
+    }
+
+    private static float cos(double degrees) {
+        return (float) Math.cos(Math.toRadians(degrees));
+    }
+}

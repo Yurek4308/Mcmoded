@@ -1,18 +1,22 @@
 package ua.shadowself.mixin.client;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Arm;
+import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
+import ua.shadowself.ShadowWeapon;
 import ua.shadowself.ShadowWeaponItem;
 import ua.shadowself.client.ShadowArms;
 import ua.shadowself.client.ShadowPose;
@@ -31,11 +35,25 @@ public abstract class HeldItemRendererMixin {
         }
     }
 
+    /** Рука, у якій зброя з тіні, рухається за власними правилами: без ванільного помаху й опускання після удару. */
+    @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), argsOnly = true, ordinal = 2)
+    private float shadowself$noSwing(float swing, AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand) {
+        return hand == Hand.MAIN_HAND && player.getMainHandStack().getItem() instanceof ShadowWeaponItem ? 0 : swing;
+    }
+
+    @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
+    private float shadowself$noDip(float equip, AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand) {
+        return hand == Hand.MAIN_HAND && player.getMainHandStack().getItem() instanceof ShadowWeaponItem ? 0 : equip;
+    }
+
     @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true)
     private void shadowself$swing(MatrixStack matrices, Arm arm, float swing, CallbackInfo ci) {
-        ClientPlayerEntity p = MinecraftClient.getInstance().player;
-        if (p == null || arm != p.getMainArm() || !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem w)) return;
-        ShadowArms.swing(matrices, arm, swing, ShadowPose.chain(p.getId()), w.weapon);
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ClientPlayerEntity p = mc.player;
+        if (p == null || arm != p.getMainArm() || !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem w) || w.weapon == ShadowWeapon.BOW) return;
+        // Гра вже відсунула кисть на звичне місце; повертаємось до осей камери
+        matrices.translate(arm == Arm.RIGHT ? -0.56f : 0.56f, 0.52f, 0.72f);
+        ShadowPose.firstPerson(p, w.weapon, arm, matrices, mc.getBufferBuilders().getEntityVertexConsumers(), mc.getEntityRenderDispatcher().getLight(p, mc.getRenderTickCounter().getTickDelta(false)), mc.getRenderTickCounter().getTickDelta(false));
         ci.cancel();
     }
 }

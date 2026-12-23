@@ -2,7 +2,12 @@
   "required": true,
   "package": "ua.shadowself.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["AbstractBlockStateMixin", "ItemEntityMixin", "LivingEntityMixin", "PlayerEntityMixin"],
+  "mixins": [
+    "AbstractBlockStateMixin",
+    "ItemEntityMixin",
+    "LivingEntityMixin",
+    "PlayerEntityMixin"
+  ],
   "client": [
     "client.AbstractClientPlayerEntityMixin",
     "client.BipedEntityModelMixin",
@@ -10,7 +15,10 @@
     "client.HeldItemRendererMixin",
     "client.LivingEntityRendererMixin",
     "client.PlayerEntityRendererMixin",
-    "client.PlayerTravelMixin"
+    "client.PlayerTravelMixin",
+    "client.HeldItemFeatureRendererMixin"
   ],
-  "injectors": { "defaultRequire": 0 }
+  "injectors": {
+    "defaultRequire": 0
+  }
 }

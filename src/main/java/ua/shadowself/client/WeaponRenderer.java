@@ -71,6 +71,8 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
             for (float[] v : q) out.vertex(e.getPositionMatrix(), v[0], v[1], 0.5f).color(255, 255, 255, 255).texture(v[2], v[3]).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(e, 0, 0, 1);
             return;
         }
+        // На руках рукавиці малює сам скелет, обидві одразу
+        if (weapon == ShadowWeapon.GAUNTLETS && mode != ModelTransformationMode.GROUND) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         float delta = mc.getRenderTickCounter().getTickDelta(false);
         float time = mc.world == null ? 0 : mc.world.getTime() % 100000 + delta, grow = 1, pull = 0;

@@ -15,8 +15,11 @@ import ua.shadowself.client.ShadowEntityRenderer;
 public abstract class AbstractClientPlayerEntityMixin {
     @Inject(method = "getSkinTextures", at = @At("RETURN"), cancellable = true)
     private void shadowself$silhouette(CallbackInfoReturnable<SkinTextures> cir) {
-        if ((Net.flags((AbstractClientPlayerEntity) (Object) this) & ShadowData.FORM) == 0) return;
+        int flags = Net.flags((AbstractClientPlayerEntity) (Object) this);
         SkinTextures s = cir.getReturnValue();
+        // Звичайний плащ заважав би крилам і плащу з тіні
+        if ((flags & (ShadowData.WINGS | ShadowData.ARMOR)) != 0 && s.capeTexture() != null) cir.setReturnValue(s = new SkinTextures(s.texture(), s.textureUrl(), null, s.elytraTexture(), s.model(), s.secure()));
+        if ((flags & ShadowData.FORM) == 0) return;
         cir.setReturnValue(new SkinTextures(ShadowEntityRenderer.SILHOUETTE, null, null, null, s.model(), s.secure()));
     }
 }

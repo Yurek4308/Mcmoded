@@ -77,8 +77,9 @@ public class ShadowFx {
             // Кожен удар зброєю з тіні лишає в повітрі мазок рідини
             if (e instanceof LivingEntity l && l.handSwinging && l.handSwingTicks == 0 && l.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
                 int chain = ShadowPose.swing(l, w.weapon);
+                if (chain < 0) continue;
                 world.playSound(l.getX(), l.getY() + 1, l.getZ(), ModSounds.SWING, SoundCategory.PLAYERS, 0.45f, (w.weapon == ShadowWeapon.SCYTHE ? 0.7f : w.weapon == ShadowWeapon.DAGGER ? 1.3f : 1) + chain * 0.05f, false);
-                add(new Net.Fx(Net.FX_SWING, l.getId(), chain, 0, 0, w.weapon.ordinal(), l instanceof RebelShadow ? 1 : 0, chain == 3 ? 9 : 7));
+                add(new Net.Fx(Net.FX_SWING, l.getId(), chain, 0, 0, w.weapon.ordinal(), l instanceof RebelShadow ? 1 : 0, 7));
             }
         }
         for (Fx f : LIST) {
@@ -365,10 +366,7 @@ public class ShadowFx {
                               Vector3f fwd, Vector3f right, Vector3f up, float eye, int chain, float k) {
         float fade = 1 - k * k;
         int side = chain == 1 ? -1 : 1;
-        boolean spin = chain == 3, chop = chain == 2 && weapon != ShadowWeapon.DAGGER;
-        ShadowWeapon look = (weapon == ShadowWeapon.SPEAR || weapon == ShadowWeapon.JAVELIN) && chain >= 2 ? ShadowWeapon.SWORD : weapon == ShadowWeapon.DAGGER && chain == 2 ? ShadowWeapon.SPEAR : weapon;
-        if (chop && look == ShadowWeapon.SWORD && weapon != ShadowWeapon.SWORD) chop = false;
-        boolean down = chop;
+        ShadowWeapon look = chain == 2 && weapon == ShadowWeapon.DAGGER ? ShadowWeapon.SPEAR : (weapon == ShadowWeapon.SPEAR || weapon == ShadowWeapon.JAVELIN) && chain >= 2 || weapon == ShadowWeapon.GAUNTLETS && chain >= 2 ? ShadowWeapon.SWORD : weapon;
         switch (look) {
             case SPEAR, JAVELIN -> Liquid.draw(m, buffers, light, time, 1.3f * fade, color, 1, q -> {
                 float reach = 1.2f + 3.2f * ease(Math.min(1, k * 2.2f));
@@ -411,57 +409,8 @@ public class ShadowFx {
             case BOW -> {
             }
             default -> {
-                float reach = look == ShadowWeapon.SCYTHE ? 3.1f : look == ShadowWeapon.SWORD ? 2.4f : 1.7f;
-                float wide = look == ShadowWeapon.SCYTHE ? 1.35f : look == ShadowWeapon.SWORD ? 0.95f : 0.55f, tilt = spin ? 0.05f : look == ShadowWeapon.SCYTHE ? 0.2f : 0.5f;
-                float start = -1.35f, head = start + (spin ? MathHelper.TAU : 2.9f) * ease(Math.min(1, k * 1.5f)), tail = Math.max(start, head - (spin ? 3.6f : 2.2f)) + 0.6f * k;
-                Arc arc = (w, dist, across, o) -> {
-                    w *= side;
-                    if (down) { // удар згори: дуга у вертикальній площині
-                        o.set(fwd).mul(MathHelper.cos(w) * dist).add(up.x * -MathHelper.sin(w) * dist, up.y * -MathHelper.sin(w) * dist, up.z * -MathHelper.sin(w) * dist)
-                                .add(right.x * across, 0, right.z * across).add(0, eye, 0);
-                    } else {
-                        float lift = MathHelper.sin(w) * tilt * dist * -side + across;
-                        o.set(fwd).mul(MathHelper.cos(w) * dist).add(right.x * MathHelper.sin(w) * dist, 0, right.z * MathHelper.sin(w) * dist).add(up.x * lift, eye + up.y * lift, up.z * lift);
-                    }
-                };
-                // Півмісяць: зовнішнє вістря щільне, досередини рідина тоншає до нічого
-                Liquid.draw(m, buffers, light, time, 1.5f * fade, color, 1, q -> {
-                    q.sheet(6, 26, 2.2f, 0.7f, 0.06f, (s, t, o) -> {
-                        float w = MathHelper.lerp(t, tail, head), body = wide * moon(t) * (1 - 0.4f * k);
-                        arc.at(w, reach + 0.14f * k - s * body * 0.85f, s * body * 0.5f + 0.02f * MathHelper.sin(w * 8 + time), o);
-                    }, (s, t) -> fade * Math.min(1, t * 2.2f) * (1 - s * s * 0.95f) * 0.97f);
-                    for (int strand = 0; strand < 4; strand++) { // лезо й тонкі пасма, що відстають від нього
-                        int n = 24;
-                        Vector3f[] p = new Vector3f[n];
-                        float[] r = new float[n];
-                        float lag = strand * 0.22f, off = strand == 0 ? 0 : strand * 0.17f * wide;
-                        for (int i = 0; i < n; i++) {
-                            float t = i / (n - 1f), w = MathHelper.lerp(t, tail, Math.max(tail, head - lag));
-                            p[i] = new Vector3f();
-                            arc.at(w, reach + 0.14f * k + (strand % 2 == 0 ? -off : off * 0.6f), off * 0.5f + 0.05f * strand * MathHelper.sin(w * 5 + time * 0.6f + strand), p[i]);
-                            r[i] = (strand == 0 ? 0.05f : 0.022f) * moon(t) * fade + 0.002f;
-                        }
-                        q.tube(p, r, 5, 0.3f * fade, fade, 0.12f);
-                    }
-                    Vector3f at = new Vector3f();
-                    for (int i = 0; i < 9; i++) { // бризки зриваються з вістря
-                        float w = start + (spin ? 5.8f : 2.6f) * (i + 0.5f) / 9, wild = Math.abs(MathHelper.sin(i * 12.9f));
-                        if (w > head) break;
-                        arc.at(w + 0.25f * k, reach + (0.1f + 0.95f * k) * (0.4f + wild), 0.3f * (wild - 0.5f), at);
-                        q.drop(at.x, at.y - 0.7f * k * k, at.z, (0.03f + 0.045f * wild) * (1 - k), 0.97f);
-                    }
-                });
             }
         }
-    }
-
-    private interface Arc {
-        void at(float angle, float distance, float across, Vector3f out);
-    }
-
-    /** Товщина півмісяця: гострий хвіст, повне тіло ближче до голови, гострий кінець. */
-    private static float moon(float t) {
-        return (float) Math.pow(Math.max(0, MathHelper.sin(MathHelper.PI * (float) Math.pow(t, 1.6))), 0.75);
     }
 
     private static void stream(Liquid q, Vec3d from, float age) {

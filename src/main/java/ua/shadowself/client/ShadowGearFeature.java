@@ -21,6 +21,8 @@ import org.joml.Vector3f;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
+import ua.shadowself.ShadowWeapon;
+import ua.shadowself.ShadowWeaponItem;
 
 /** Усе рідке на гравцеві: броня, крила, руки й ноги у воді, щит, медитація, форма тіні. */
 public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
@@ -77,6 +79,16 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             }
         }
         if (armorOn > 0 && form < 0.5f) armor(matrices, buffers, light, age, s.level(), armorOn, player, wings < 0.1f);
+        if (player.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.GAUNTLETS && swim < 0.5f) {
+            float grow = player == MinecraftClient.getInstance().player ? WeaponRenderer.formed(tickDelta) : 1;
+            for (int side = 0; side < 2; side++) {
+                float x = side == 0 ? -0.0625f : 0.0625f;
+                matrices.push();
+                (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
+                Liquid.draw(matrices, buffers, light, age, 0.9f, -1, q -> gauntlet(q, x, grow));
+                matrices.pop();
+            }
+        }
         if (swim > 0) {
             limb(getContextModel().rightArm, -0.0625f, 0.64f, 0.235f, 0.62f, 0.23f, swim, matrices, buffers, age);
             limb(getContextModel().leftArm, 0.0625f, 0.64f, 0.235f, 0.62f, 0.23f, swim, matrices, buffers, age + 9);
@@ -137,12 +149,14 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         float angle = MathHelper.lerp(open, MathHelper.lerp(f, FOLDED[a], FOLDED[a + 1]), MathHelper.lerp(f, SPREAD[a], SPREAD[a + 1]));
         float length = MathHelper.lerp(f, LENGTH[a], LENGTH[a + 1]) * grow * MathHelper.lerp(open, 0.86f, 1);
         // Спершу вгору й назад, далі вигин униз під власною вагою
-        float bend = angle - (0.55f + 2.1f * (1 - open)) * (1 - t) * (1 - t) + 0.75f * t * t * open;
+        float beat = flap * (0.35f + 0.9f * t);
+        float bend = angle + beat - (0.55f + 2.1f * (1 - open)) * (1 - t) * (1 - t) + 0.75f * t * t * open;
         float d = t * length;
         float x = 0.06f + MathHelper.cos(bend) * d, y = 0.12f + MathHelper.sin(bend) * d;
         float ripple = MathHelper.sin(time * 0.16f - t * 5 + i * 1.3f) * 0.05f * t;
-        float turn = MathHelper.lerp(open, 0.5f, 0.28f) + flap * (0.4f + 0.6f * t);
-        return new Vector3f(side * (x * MathHelper.cos(turn)), y + ripple, 0.15f + x * MathHelper.sin(turn) + ripple * 0.7f);
+        // Помах іде вгору й униз, а назад-уперед лише трохи: перетинка завжди за руками
+        float turn = Math.max(0.2f, MathHelper.lerp(open, 0.55f, 0.4f) - flap * 0.25f * t);
+        return new Vector3f(side * (x * MathHelper.cos(turn)), y + ripple, 0.19f + 0.07f * Math.min(1, t * 5) + x * MathHelper.sin(turn) + Math.abs(ripple) * 0.7f);
     }
 
     static void wing(Liquid q, int side, float grow, float open, float flap) {
@@ -377,6 +391,26 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             float x = (i * 2 - 1) * 0.24f;
             q.drop(x, 0.03f, 0.12f, 0.05f * open, 0.98f);
         }
+    }
+
+    /** Рукавиця: рідкий наруч із шипами, важкий кулак і короткі кігті. */
+    static void gauntlet(Liquid q, float x, float grow) {
+        if (grow < 0.03f) return;
+        int n = 11;
+        Vector3f[] p = new Vector3f[n];
+        float[] r = new float[n];
+        float[] shape = {0.02f, 0.2f, 0.215f, 0.2f, 0.195f, 0.215f, 0.25f, 0.275f, 0.27f, 0.2f, 0.02f};
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f);
+            p[i] = new Vector3f(x, MathHelper.lerp(grow, 0.74f, 0.2f) + t * 0.56f * grow, 0);
+            r[i] = shape[i] * (0.97f + 0.05f * MathHelper.sin(t * 9 - q.time * 0.25f)) * (0.4f + 0.6f * grow);
+        }
+        q.tube(p, r, 9, 0.99f, 0.99f, 0.03f);
+        for (int i = 0; i < 4; i++) { // кісточки
+            float z = (i - 1.5f) * 0.11f;
+            horn(q, new Vector3f(x, 0.7f, z), new Vector3f(0, 1, z * 1.2f), 0.2f * grow, 0.06f);
+        }
+        for (int i = 0; i < 3; i++) for (int k = -1; k <= 1; k += 2) horn(q, new Vector3f(x + k * 0.16f, 0.3f + i * 0.1f, 0), new Vector3f(k, -0.7f, 0.2f), (0.17f - 0.03f * i) * grow, 0.035f);
     }
 
     /** Довгі пазурі на кінці руки. */
