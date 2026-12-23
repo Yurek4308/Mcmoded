@@ -1,0 +1,85 @@
+package ua.shadowself.client;
+
+import net.minecraft.client.particle.ParticleTextureSheet;
+import net.minecraft.client.particle.SpriteBillboardParticle;
+import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.MathHelper;
+
+/** Дим, іскри й краплі тіні. */
+public class ShadowParticle extends SpriteBillboardParticle {
+    public enum Kind {WISP, SPARK, DROP}
+
+    private final SpriteProvider sprites;
+    private final Kind kind;
+    private final float size, spin, phase;
+
+    public ShadowParticle(ClientWorld world, double x, double y, double z, double vx, double vy, double vz, SpriteProvider sprites, Kind kind) {
+        super(world, x, y, z, vx, vy, vz);
+        this.sprites = sprites;
+        this.kind = kind;
+        phase = random.nextFloat() * MathHelper.TAU;
+        spin = (random.nextFloat() - 0.5f) * 0.12f;
+        angle = prevAngle = random.nextFloat() * MathHelper.TAU;
+        switch (kind) {
+            case WISP -> {
+                size = 0.14f + random.nextFloat() * 0.16f;
+                maxAge = 18 + random.nextInt(16);
+                setVelocity(vx, vy * 0.5 + 0.02 + random.nextDouble() * 0.02, vz);
+                velocityMultiplier = 0.9f;
+                gravityStrength = 0;
+            }
+            case SPARK -> {
+                size = 0.035f + random.nextFloat() * 0.035f;
+                maxAge = 14 + random.nextInt(16);
+                setVelocity(vx * 1.5, vy + 0.03, vz * 1.5);
+                velocityMultiplier = 0.88f;
+                gravityStrength = -0.02f;
+            }
+            default -> {
+                size = 0.05f + random.nextFloat() * 0.04f;
+                maxAge = 24 + random.nextInt(10);
+                setVelocity(vx, vy + 0.08, vz);
+                velocityMultiplier = 0.98f;
+                gravityStrength = 0.7f;
+                angle = prevAngle = 0;
+            }
+        }
+        collidesWithWorld = kind == Kind.DROP;
+        scale = size;
+        setSpriteForAge(sprites);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (dead) return;
+        setSpriteForAge(sprites);
+        float t = age / (float) maxAge;
+        if (kind == Kind.WISP) {
+            prevAngle = angle;
+            angle += spin;
+            // Клуби закручуються, а не летять рівно
+            velocityX += MathHelper.sin(phase + age * 0.35f) * 0.003;
+            velocityZ += MathHelper.cos(phase + age * 0.35f) * 0.003;
+            scale = size * (0.6f + 1.1f * MathHelper.sin(Math.min(1, t * 1.15f) * MathHelper.HALF_PI));
+            alpha = 0.85f * (1 - t * t);
+        } else if (kind == Kind.SPARK) {
+            alpha = 1 - t;
+            scale = size * (1 - 0.6f * t);
+        } else if (onGround) {
+            scale = size * 1.4f;
+            alpha = 1 - t;
+        }
+    }
+
+    @Override
+    public int getBrightness(float tint) {
+        return kind == Kind.SPARK ? Liquid.BRIGHT : super.getBrightness(tint);
+    }
+
+    @Override
+    public ParticleTextureSheet getType() {
+        return ParticleTextureSheet.PARTICLE_SHEET_TRANSLUCENT;
+    }
+}

@@ -10,6 +10,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -22,7 +23,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
-import net.minecraft.particle.ParticleTypes;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.registry.tag.FluidTags;
@@ -48,6 +49,9 @@ public class ShadowEntity extends MobEntity {
 
     private static final TrackedData<Optional<UUID>> OWNER =
             DataTracker.registerData(ShadowEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
+
+    /** Скільки тіків тінь виростає з калюжі, перш ніж рушити. */
+    public static final int RISE = 14;
 
     public Mode mode = Mode.SCOUT;
     private Vec3d center = Vec3d.ZERO, target = Vec3d.ZERO;
@@ -90,9 +94,17 @@ public class ShadowEntity extends MobEntity {
         s.center = where;
         s.target = where;
         s.life = d.scoutLife();
+        if (mode == Mode.GUARD) {
+            // Охоронець приходить зі зброєю, яку вже знає його власник
+            java.util.List<ShadowWeapon> known = new ArrayList<>();
+            for (ShadowWeapon k : ShadowWeapon.values()) if (k.level <= d.level && k != ShadowWeapon.BOW && k != ShadowWeapon.GAUNTLETS) known.add(k);
+            ShadowWeapon k = known.get(d.shadows.size() % known.size());
+            s.equipStack(EquipmentSlot.MAINHAND, new ItemStack(ModItems.WEAPONS[k.ordinal()]));
+        }
         w.spawnEntity(s);
         d.shadows.add(s);
-        ShadowLogic.puff(s, 15);
+        ShadowLogic.puddle(p, 1.2f, 34);
+        ShadowLogic.puff(s, 8);
         return s;
     }
 
@@ -137,11 +149,12 @@ public class ShadowEntity extends MobEntity {
     @Override
     public void tick() {
         noClip = true;
+        tickHandSwing();
         super.tick();
         if (getWorld() instanceof ServerWorld w) {
             serverTick(w);
-        } else if (random.nextInt(3) == 0) {
-            getWorld().addParticle(ParticleTypes.SMOKE, getParticleX(0.5), getY() + random.nextDouble(), getParticleZ(0.5), 0, 0, 0);
+        } else if (random.nextInt(4) == 0) {
+            getWorld().addParticle(ModParticles.WISP, getParticleX(0.5), getY() + random.nextDouble(), getParticleZ(0.5), 0, 0, 0);
         }
     }
 
@@ -154,6 +167,10 @@ public class ShadowEntity extends MobEntity {
         }
         ShadowData d = ShadowData.get(owner);
         double range = d.scoutRange();
+        if (age < RISE && steerTicks == 0) {
+            setVelocity(Vec3d.ZERO);
+            return;
+        }
 
         if (steerTicks > 0) {
             steerTicks--;
@@ -356,7 +373,8 @@ public class ShadowEntity extends MobEntity {
     }
 
     public void vanish() {
-        ShadowLogic.puff(this, 15);
+        ShadowLogic.puff(this, 14);
+        if (mode != Mode.SCOUT) ShadowLogic.puddle(this, 0.9f, 20);
         discard();
     }
 }

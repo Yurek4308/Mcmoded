@@ -16,10 +16,10 @@ public class ShadowData {
     public static final int MAX_LEVEL = 50;
 
     // Стани, які бачать і сервер, і клієнт
-    public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32;
+    public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32, SWIM_READY = 64;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
-    public static final int LV_BIND = 2, LV_FORM = 3, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22;
+    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("level", 1).forGetter(d -> d.level),
@@ -27,7 +27,8 @@ public class ShadowData {
             Codec.FLOAT.optionalFieldOf("energy", 100f).forGetter(d -> d.energy),
             Codec.FLOAT.optionalFieldOf("size", 1f).forGetter(d -> d.size),
             Codec.INT.optionalFieldOf("last_weapon", 0).forGetter(d -> d.lastWeapon),
-            Codec.BOOL.optionalFieldOf("greeted", false).forGetter(d -> d.greeted)
+            Codec.BOOL.optionalFieldOf("greeted", false).forGetter(d -> d.greeted),
+            Codec.BOOL.optionalFieldOf("swim", true).forGetter(d -> d.swim)
     ).apply(i, ShadowData::new));
 
     private static AttachmentType<ShadowData> type;
@@ -39,6 +40,8 @@ public class ShadowData {
     public float size = 1;
     public int lastWeapon;
     public boolean greeted;
+    /** Чи перетворювати руки й ноги у воді. */
+    public boolean swim = true;
 
     // Живе лише до виходу зі світу
     public int flags;
@@ -54,13 +57,14 @@ public class ShadowData {
     public ShadowData() {
     }
 
-    private ShadowData(int level, int xp, float energy, float size, int lastWeapon, boolean greeted) {
+    private ShadowData(int level, int xp, float energy, float size, int lastWeapon, boolean greeted, boolean swim) {
         this.level = MathHelper.clamp(level, 1, MAX_LEVEL);
         this.xp = xp;
         this.energy = energy;
         this.size = size;
         this.lastWeapon = MathHelper.clamp(lastWeapon, 0, ShadowWeapon.values().length - 1);
         this.greeted = greeted;
+        this.swim = swim;
     }
 
     public static void init() {
@@ -70,6 +74,11 @@ public class ShadowData {
 
     public static ShadowData get(PlayerEntity p) {
         return p.getAttachedOrCreate(type);
+    }
+
+    /** Чи увімкнено щось, крім пасивного плавання. */
+    public boolean active() {
+        return (flags & ~SWIM_READY) != 0;
     }
 
     public boolean has(int flag) {

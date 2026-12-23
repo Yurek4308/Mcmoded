@@ -21,7 +21,6 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -71,7 +70,7 @@ public class ShadowLogic {
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, killer, killed) -> {
             if (!(killer instanceof ServerPlayerEntity p) || killed instanceof ShadowEntity) return;
             ShadowData d = ShadowData.get(p);
-            boolean usesShadow = d.flags != 0 || d.weapon >= 0 || !d.shadows.isEmpty();
+            boolean usesShadow = d.active() || d.weapon >= 0 || !d.shadows.isEmpty();
             int xp = Math.min(150, 3 + (int) (killed.getMaxHealth() / 5));
             addXp(p, d, usesShadow ? xp * 3 / 2 : xp);
             if (killed instanceof Monster) {
@@ -110,7 +109,11 @@ public class ShadowLogic {
             if ((since < 0 || since >= 70 - d.level) && d.spend(8 + amount * 2)) {
                 d.blockedAt = now;
                 sound(p, SoundEvents.ITEM_SHIELD_BLOCK, 0.6f);
-                puff(p, 12);
+                Vec3d from = source.getPosition() != null ? source.getPosition() : attacker.getPos();
+                Vec3d to = from.subtract(p.getPos());
+                fx(p, new Net.Fx(Net.FX_BLOCK, p.getId(), from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 18));
+                Vec3d at = p.getPos().add(to.multiply(1, 0, 1).normalize().multiply(1.1)).add(0, p.getHeight() * 0.55, 0);
+                p.getServerWorld().spawnParticles(ModParticles.DROP, at.x, at.y, at.z, 14, 0.25, 0.35, 0.25, 0.08);
                 return false;
             }
         }
@@ -127,7 +130,7 @@ public class ShadowLogic {
         ShadowData d = ShadowData.get(p);
         d.shadows.removeIf(Entity::isRemoved);
         if (!p.isAlive() || p.isSpectator()) {
-            if (d.flags != 0 || d.weapon >= 0) dissolve(p, d);
+            if (d.active() || d.weapon >= 0) dissolve(p, d);
             sync(p, d);
             return;
         }
@@ -140,18 +143,22 @@ public class ShadowLogic {
                 say(p, "meditate_off");
             } else {
                 if (p.age % 30 == 0) addXp(p, d, 1);
-                if (p.age % 5 == 0) w.spawnParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1, p.getZ(), 4, 0.5, 0.5, 0.5, 0.2);
+                if (p.age % 6 == 0) w.spawnParticles(ModParticles.SPARK, p.getX(), p.getY() + 0.4, p.getZ(), 2, 0.7, 0.3, 0.7, 0.01);
             }
         }
 
         boolean wings = d.has(ShadowData.WINGS);
-        d.set(ShadowData.SWIM, wings && p.isTouchingWater());
+        d.set(ShadowData.SWIM_READY, d.swim && d.level >= ShadowData.LV_SWIM);
+        // У воді руки й ноги самі стають тіньовими, крила для цього не потрібні
+        d.set(ShadowData.SWIM, d.has(ShadowData.SWIM_READY) && !d.has(ShadowData.FORM) && p.isTouchingWater()
+                && (p.isSubmergedInWater() || p.isSwimming() || !p.isOnGround()));
 
         // Витрати й відновлення
         float drain = 0;
         if (d.has(ShadowData.FORM)) drain += 0.30f;
         if (d.has(ShadowData.ARMOR)) drain += 0.05f + d.armorTier() * 0.02f;
         if (wings) drain += 0.05f;
+        if (d.has(ShadowData.SWIM)) drain += 0.05f;
         if (d.has(ShadowData.SHIELD)) drain += 0.05f;
         if (d.weapon >= 0) drain += 0.04f;
         drain += Math.min(40, d.shadows.size()) * 0.03f;
@@ -291,6 +298,11 @@ public class ShadowLogic {
             }
             case Net.BIGGER -> resize(p, d, 1.2f);
             case Net.SMALLER -> resize(p, d, 1 / 1.2f);
+            case Net.SWIMMING -> {
+                if (locked(p, d, ShadowData.LV_SWIM)) return;
+                d.swim = !d.swim;
+                say(p, d.swim ? "swim_on" : "swim_off");
+            }
             case Net.WEAPON_LAST -> weapon(p, d, d.weapon >= 0 ? d.weapon : d.lastWeapon);
             case Net.STOP_CONTROL -> d.controlled = null;
             default -> {
@@ -318,7 +330,9 @@ public class ShadowLogic {
         d.set(flag, on);
         say(p, name + (on ? "_on" : "_off"));
         sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, on ? 0.6f : 0.9f);
-        puff(p, 20);
+        sound(p, SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, on ? 0.6f : 0.9f);
+        if (flag != ShadowData.MEDITATE && p.isOnGround()) puddle(p, 1.1f, 26);
+        puff(p, 16);
     }
 
     private static boolean noRoom(ServerPlayerEntity p, ShadowData d) {
@@ -366,7 +380,7 @@ public class ShadowLogic {
             int ticks = 60 + d.level * 5;
             if (t.getMaxHealth() >= 100) ticks /= 3; // боси вириваються швидше
             t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
-            line(p.getServerWorld(), from.getPos().add(0, 0.2, 0), t.getPos().add(0, 0.2, 0));
+            fx(t, new Net.Fx(Net.FX_BIND, t.getId(), from.getX(), from.getY(), from.getZ(), 0, ticks));
         }
         sound(p, SoundEvents.ENTITY_ILLUSIONER_CAST_SPELL, 0.6f);
     }
@@ -445,8 +459,8 @@ public class ShadowLogic {
     }
 
     private static void unlocks(ServerPlayerEntity p, int level) {
-        String[] names = {"bind", "form", "armor", "wings", "guard", "shield"};
-        int[] levels = {ShadowData.LV_BIND, ShadowData.LV_FORM, ShadowData.LV_ARMOR, ShadowData.LV_WINGS, ShadowData.LV_GUARD, ShadowData.LV_SHIELD};
+        String[] names = {"bind", "form", "swim", "armor", "wings", "guard", "shield"};
+        int[] levels = {ShadowData.LV_BIND, ShadowData.LV_FORM, ShadowData.LV_SWIM, ShadowData.LV_ARMOR, ShadowData.LV_WINGS, ShadowData.LV_GUARD, ShadowData.LV_SHIELD};
         for (int i = 0; i < names.length; i++) if (levels[i] == level) unlocked(p, "menu.shadowself." + names[i]);
         for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) unlocked(p, "item.shadowself.shadow_" + w.id);
         if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").formatted(Formatting.LIGHT_PURPLE), false);
@@ -498,16 +512,19 @@ public class ShadowLogic {
 
     public static void puff(Entity e, int count) {
         if (e.getWorld() instanceof ServerWorld w) {
-            w.spawnParticles(ParticleTypes.SQUID_INK, e.getX(), e.getBodyY(0.5), e.getZ(), count, 0.3, 0.5, 0.3, 0.02);
+            double wide = e.getWidth() * 0.45;
+            w.spawnParticles(ModParticles.WISP, e.getX(), e.getBodyY(0.45), e.getZ(), count, wide, e.getHeight() * 0.25, wide, 0.015);
+            w.spawnParticles(ModParticles.SPARK, e.getX(), e.getBodyY(0.5), e.getZ(), count / 3, wide, e.getHeight() * 0.25, wide, 0.04);
         }
     }
 
-    private static void line(ServerWorld w, Vec3d a, Vec3d b) {
-        Vec3d d = b.subtract(a);
-        int n = (int) Math.min(80, d.length() * 3) + 1;
-        for (int i = Math.min(5, n); i <= n; i++) { // не біля самих очей
-            Vec3d v = a.add(d.multiply(i / (double) n));
-            w.spawnParticles(ParticleTypes.SQUID_INK, v.x, v.y, v.z, 1, 0.03, 0.03, 0.03, 0);
-        }
+    /** Показати ефект усім, хто бачить сутність. */
+    public static void fx(Entity near, Net.Fx m) {
+        for (ServerPlayerEntity other : PlayerLookup.tracking(near)) if (other != near) ServerPlayNetworking.send(other, m);
+        if (near instanceof ServerPlayerEntity p) ServerPlayNetworking.send(p, m);
+    }
+
+    public static void puddle(Entity e, float radius, int ticks) {
+        fx(e, new Net.Fx(Net.FX_PUDDLE, 0, e.getX(), e.getY(), e.getZ(), radius, ticks));
     }
 }

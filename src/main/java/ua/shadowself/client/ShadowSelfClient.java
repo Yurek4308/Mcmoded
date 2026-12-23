@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -14,14 +15,18 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.particle.ParticleFactory;
+import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
+import net.minecraft.particle.SimpleParticleType;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 import ua.shadowself.ModEntities;
+import ua.shadowself.ModParticles;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
@@ -59,21 +64,27 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOLT, ctx -> new FlyingItemEntityRenderer<>(ctx));
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
-        EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.LIMBS, ShadowGearFeature::limbsModel);
-        EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.GEAR, ShadowGearFeature::gearModel);
+        ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
+        particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
+        particles.register(ModParticles.SPARK, sprites -> factory(sprites, ShadowParticle.Kind.SPARK));
+        particles.register(ModParticles.DROP, sprites -> factory(sprites, ShadowParticle.Kind.DROP));
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof PlayerEntityRenderer player) helper.register(new ShadowGearFeature(player, ctx));
         });
 
-        HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null));
+        HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
+        WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
 
         ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> Net.CLIENT.put(m.entity(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             Net.CLIENT.clear();
             MarkRenderer.clear();
+            ShadowFx.clear();
+            ShadowAnim.clear();
             controlled = null;
             waitForShadow = 0;
         }));
@@ -84,6 +95,14 @@ public class ShadowSelfClient implements ClientModInitializer {
                 new KeyBinding("key.shadowself." + name, InputUtil.Type.KEYSYM, code, "key.categories.shadowself"));
     }
 
+    private static ParticleFactory<SimpleParticleType> factory(SpriteProvider sprites, ShadowParticle.Kind kind) {
+        return (type, world, x, y, z, vx, vy, vz) -> new ShadowParticle(world, x, y, z, vx, vy, vz, sprites, kind);
+    }
+
+    public static boolean isMenuKey(int key, int scan) {
+        return menuKey.matchesKey(key, scan);
+    }
+
     public static void send(int action) {
         if (ClientPlayNetworking.canSend(Net.Action.ID)) ClientPlayNetworking.send(new Net.Action(action));
     }
@@ -91,7 +110,10 @@ public class ShadowSelfClient implements ClientModInitializer {
     private static void tick(MinecraftClient client) {
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null) return;
+        if (client.isPaused()) return;
         MarkRenderer.tick(client.world);
+        ShadowFx.tick(client.world);
+        ShadowAnim.tick();
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
         ACTIONS.forEach((key, action) -> {

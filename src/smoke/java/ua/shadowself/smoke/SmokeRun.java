@@ -26,6 +26,7 @@ import net.minecraft.world.GameRules;
 import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.shadowself.ModEffects;
@@ -171,15 +172,15 @@ public class SmokeRun implements ClientModInitializer {
         // Перший рівень
         step("fresh player is level 1").check(p -> data(p).level == 1 && data(p).energy > 99)
                 .clientCheck(() -> Net.CLIENT.containsKey(mc.player.getId()));
-        step("scout goes out").ticks(15).server(p -> act(p, Net.SCOUT)).check(p -> data(p).shadows.size() == 1 && data(p).energy < 99);
+        step("scout goes out").ticks(9).server(p -> act(p, Net.SCOUT)).check(p -> data(p).shadows.size() == 1 && data(p).energy < 99).photo();
         step("only one shadow on level 1").server(p -> act(p, Net.SCOUT)).check(p -> data(p).shadows.size() == 1);
-        step("scout marks ore and chest").ticks(60).clientCheck(() -> MarkRenderer.count() >= 4).photo();
+        step("scout marks ore and chest").ticks(70).clientCheck(() -> MarkRenderer.count() >= 4).photo();
         step("recall").ticks(100).server(p -> act(p, Net.RECALL)).check(p -> data(p).shadows.isEmpty() && data(p).xp > 0);
         step("high abilities are locked").server(p -> {
             act(p, Net.WINGS);
             act(p, Net.SHIELD);
             act(p, Net.WEAPON + ShadowWeapon.SCYTHE.ordinal());
-        }).check(p -> data(p).flags == 0 && data(p).weapon == -1 && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
+        }).check(p -> !data(p).active() && data(p).weapon == -1 && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
         step("energy grows faster in meditation").ticks(20).server(p -> {
             home(p);
             data(p).energy = 0;
@@ -220,6 +221,10 @@ public class SmokeRun implements ClientModInitializer {
                     .check(p -> p.getMainHandStack().getItem() instanceof ShadowWeaponItem i && i.weapon == w && data(p).weapon == w.ordinal());
             s.photo();
         }
+        step("spin").ticks(4).server(p -> {
+            p.getItemCooldownManager().set(p.getMainHandStack().getItem(), 0);
+            p.getMainHandStack().use(p.getWorld(), p, Hand.MAIN_HAND);
+        }).client(() -> view(Perspective.THIRD_PERSON_BACK)).photo();
         step("scythe in first person").client(() -> view(Perspective.FIRST_PERSON)).photo();
         step("scythe hurts").ticks(25).server(p -> enemy(p, 3));
         step("scythe strike").server(p -> {
@@ -247,7 +252,7 @@ public class SmokeRun implements ClientModInitializer {
         }).check(p -> p.getMainHandStack().isEmpty() && data(p).weapon == -1);
 
         // Сковування
-        step("bind").ticks(40).server(p -> {
+        step("bind").ticks(24).server(p -> {
             home(p);
             enemy(p, 6);
             husk.setTarget(p);
@@ -290,9 +295,11 @@ public class SmokeRun implements ClientModInitializer {
         step("shield blocks").server(p -> {
             enemy(p, 5);
             number = p.getHealth();
+            husk.refreshPositionAndAngles(-1.5, GROUND, 2.6, 180, 0);
+            husk.setAiDisabled(true);
             p.damage(p.getDamageSources().mobAttack(husk), 6);
             LOG.info("SMOKE shield: health {} -> {}", number, p.getHealth());
-        }).ticks(2).check(p -> p.getHealth() >= number);
+        }).ticks(5).check(p -> p.getHealth() >= number).photo();
         step("wings").server(p -> {
             husk.discard();
             home(p);
@@ -306,29 +313,35 @@ public class SmokeRun implements ClientModInitializer {
             LOG.info("SMOKE flap: {} -> {}", number, mc.player.getY());
             return mc.player.getY() > number + 0.5;
         }).photo();
-        step("glide and land").ticks(90).client(() -> {
-        }).check(p -> p.getHealth() >= p.getMaxHealth());
-        step("swim").ticks(20).client(() -> mc.options.jumpKey.setPressed(false))
+        step("glide").ticks(12).client(() -> view(Perspective.THIRD_PERSON_FRONT)).photo();
+        step("glide and land").ticks(90).check(p -> p.getHealth() >= p.getMaxHealth());
+        step("take the wings off").client(() -> mc.options.jumpKey.setPressed(false)).server(p -> {
+            act(p, Net.WINGS);
+            act(p, Net.ARMOR);
+            act(p, Net.SHIELD);
+            home(p);
+        }).check(p -> !data(p).active() && p.getArmor() == 0);
+        step("swim").ticks(24).client(() -> mc.options.jumpKey.setPressed(false))
                 .server(p -> {
-                    act(p, Net.ARMOR);
-                    act(p, Net.SHIELD);
-                    p.teleport(p.getServerWorld(), 25.5, GROUND + 1, 3, 0, 0);
+                    p.teleport(p.getServerWorld(), 25.5, GROUND + 1, 0, 0, 0);
                 }).check(p -> data(p).has(ShadowData.SWIM)).photo();
+        step("swim from the front").client(() -> view(Perspective.THIRD_PERSON_FRONT)).photo();
+        step("own hands in water").client(() -> view(Perspective.FIRST_PERSON)).photo();
         step("swims fast").ticks(20).client(() -> {
+            view(Perspective.FIRST_PERSON);
             number = mc.player.getZ();
             mc.options.forwardKey.setPressed(true);
             mc.options.sprintKey.setPressed(true);
         }).clientCheck(() -> {
             LOG.info("SMOKE swam {} blocks in a second", mc.player.getZ() - number);
             return mc.player.getZ() - number > 5;
-        });
+        }).photo();
         step("out of water").client(() -> {
             mc.options.forwardKey.setPressed(false);
             mc.options.sprintKey.setPressed(false);
         }).server(p -> {
-            act(p, Net.WINGS);
             home(p);
-        }).check(p -> data(p).flags == 0 && p.getArmor() == 0);
+        }).check(p -> !data(p).has(ShadowData.SWIM));
 
         // Керування тінню
         step("take control").ticks(40).client(() -> {
@@ -349,9 +362,12 @@ public class SmokeRun implements ClientModInitializer {
         }).clientCheck(() -> mc.getCameraEntity() == mc.player);
 
         // Загін
-        step("guards").ticks(50).server(p -> {
+        step("guards rise").ticks(60).server(p -> {
             act(p, Net.RECALL);
             home(p);
+        });
+        step("guards").ticks(50).server(p -> {
+            p.getServerWorld().setTimeOfDay(12600);
             act(p, Net.GUARD);
             act(p, Net.GUARD);
         }).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> data(p).shadows.size() >= 10).photo();
@@ -362,7 +378,18 @@ public class SmokeRun implements ClientModInitializer {
             LOG.info("SMOKE guards left the husk {} health", husk.getHealth());
             return husk.getHealth() < husk.getMaxHealth();
         });
-        step("menu").client(() -> mc.setScreen(new ShadowScreen())).clientCheck(() -> mc.currentScreen instanceof ShadowScreen).photo();
+        step("guards from behind").ticks(20).server(p -> husk.discard()).client(() -> view(Perspective.THIRD_PERSON_BACK)).photo();
+        step("menu shadow").ticks(20).server(p -> p.getServerWorld().setTimeOfDay(5000)).client(() -> mc.setScreen(new ShadowScreen())).clientCheck(() -> mc.currentScreen instanceof ShadowScreen).photo();
+        step("menu body").ticks(20).server(p -> data(p).level = 13).client(() -> {
+            mc.currentScreen.keyPressed(GLFW.GLFW_KEY_2, 0, 0);
+            for (int i = 0; i < 3; i++) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+        }).photo();
+        step("menu weapon").ticks(20).client(() -> {
+            mc.currentScreen.keyPressed(GLFW.GLFW_KEY_3, 0, 0);
+            for (int i = 0; i < 2; i++) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+        }).photo();
+        step("menu acts").client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0))
+                .check(p -> data(p).weapon == ShadowWeapon.SWORD.ordinal()).clientCheck(() -> mc.currentScreen == null);
         step("menu closed").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
 
         // Прогрес не губиться після смерті
@@ -374,7 +401,7 @@ public class SmokeRun implements ClientModInitializer {
         step("respawn").ticks(40).client(() -> {
             mc.player.requestRespawn();
             mc.setScreen(null);
-        }).check(p -> p.isAlive() && data(p).level == 23 && data(p).flags == 0 && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
+        }).check(p -> p.isAlive() && data(p).level == 23 && !data(p).active() && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
     }
 
     private void tick() {
@@ -429,6 +456,9 @@ public class SmokeRun implements ClientModInitializer {
         }
         Step s = steps.get(index);
         startTick = server.getTicks();
+        // Знімки без сторонніх написів
+        mc.getToastManager().clear();
+        mc.inGameHud.getChatHud().clear(false);
         try {
             server.submit(() -> s.server.accept(player(server))).join();
             s.client.run();

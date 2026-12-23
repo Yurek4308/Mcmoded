@@ -5,7 +5,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
 import net.minecraft.item.Item;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
@@ -39,7 +38,7 @@ public class ShadowBolt extends ThrownItemEntity {
     public void tick() {
         super.tick();
         if (getWorld().isClient) {
-            getWorld().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.1, getZ(), 0, 0, 0);
+            getWorld().addParticle(ModParticles.WISP, getX(), getY() + 0.1, getZ(), 0, 0, 0);
         } else if (age > 200) {
             discard();
         }

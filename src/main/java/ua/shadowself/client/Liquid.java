@@ -1,0 +1,186 @@
+package ua.shadowself.client;
+
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.joml.Vector3f;
+import ua.shadowself.ShadowSelf;
+
+import java.util.function.Consumer;
+
+/**
+ * Рідка тінь: трубки, плівки й калюжі, які щокадру обчислюються заново й тому течуть.
+ * Кожна форма малюється двічі: темне тіло і поверх нього фіолетові відблиски, що світяться.
+ */
+public final class Liquid {
+    private static final Identifier TEXTURE = ShadowSelf.id("textures/entity/liquid.png");
+    private static final Identifier GLOW = ShadowSelf.id("textures/entity/liquid_glow.png");
+    private static final RenderLayer BODY_LAYER = RenderLayer.getEntityTranslucent(TEXTURE);
+    private static final RenderLayer GLOW_LAYER = RenderLayer.getEnergySwirl(GLOW, 0, 0);
+    public static final int BRIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+    public final float time;
+    private final MatrixStack.Entry at;
+    private final VertexConsumer out;
+    private final boolean glowing;
+    private final float glow, up;
+    private final int light;
+
+    private Liquid(MatrixStack.Entry at, VertexConsumer out, boolean glowing, float glow, float up, int light, float time) {
+        this.at = at;
+        this.out = out;
+        this.glowing = glowing;
+        this.glow = glow;
+        this.up = up;
+        this.light = light;
+        this.time = time;
+    }
+
+    /** up: 1 у світі, -1 у просторі моделі, де вісь Y дивиться вниз. */
+    public static void draw(MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, float glow, float up, Consumer<Liquid> shape) {
+        shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(BODY_LAYER), false, glow, up, light, time));
+        if (glow > 0) shape.accept(new Liquid(matrices.peek(), buffers.getBuffer(GLOW_LAYER), true, glow, up, BRIGHT, time));
+    }
+
+    private void vertex(Vector3f p, float u, float v, Vector3f n, float alpha) {
+        int r, g, b, a;
+        if (glowing) {
+            float k = glow * alpha;
+            r = (int) (165 * k);
+            g = (int) (85 * k);
+            b = (int) (255 * k);
+            a = 255;
+        } else {
+            // Верх рідини ловить світло, низ чорний: так вона здається обʼємною й мокрою
+            float k = Math.max(0, n.y * up);
+            k = 0.16f + 0.62f * k * k;
+            r = (int) (115 * k);
+            g = (int) (72 * k);
+            b = (int) (190 * k);
+            a = (int) (255 * alpha);
+        }
+        out.vertex(at.getPositionMatrix(), p.x, p.y, p.z)
+                .color(MathHelper.clamp(r, 0, 255), MathHelper.clamp(g, 0, 255), MathHelper.clamp(b, 0, 255), MathHelper.clamp(a, 0, 255))
+                .texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(at, n.x, n.y, n.z);
+    }
+
+    /** Струмінь уздовж точок p із радіусом r у кожній точці. */
+    public void tube(Vector3f[] p, float[] r, int sides, float alphaStart, float alphaEnd, float flow) {
+        int n = p.length;
+        Vector3f whole = new Vector3f(p[n - 1]).sub(p[0]);
+        Vector3f ref = Math.abs(whole.y) > 0.8f * whole.length() ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+        Vector3f[][] ring = new Vector3f[n][sides + 1], normal = new Vector3f[n][sides + 1];
+        Vector3f dir = new Vector3f(), a = new Vector3f(), b = new Vector3f();
+        for (int i = 0; i < n; i++) {
+            dir.set(p[Math.min(n - 1, i + 1)]).sub(p[Math.max(0, i - 1)]);
+            if (dir.lengthSquared() < 1e-9f) dir.set(0, 1, 0);
+            dir.normalize();
+            dir.cross(ref, a);
+            if (a.lengthSquared() < 1e-6f) a.set(0, 0, 1);
+            a.normalize();
+            dir.cross(a, b).normalize();
+            for (int s = 0; s <= sides; s++) {
+                float w = s * MathHelper.TAU / sides, c = MathHelper.cos(w), q = MathHelper.sin(w);
+                normal[i][s] = new Vector3f(a).mul(c).add(b.x * q, b.y * q, b.z * q);
+                ring[i][s] = new Vector3f(normal[i][s]).mul(r[i]).add(p[i]);
+            }
+        }
+        float length = Math.max(0.2f, whole.length());
+        for (int i = 0; i < n - 1; i++) {
+            float t0 = i / (n - 1f), t1 = (i + 1) / (n - 1f);
+            float v0 = t0 * length - time * flow, v1 = t1 * length - time * flow;
+            float a0 = MathHelper.lerp(t0, alphaStart, alphaEnd), a1 = MathHelper.lerp(t1, alphaStart, alphaEnd);
+            for (int s = 0; s < sides; s++) {
+                float u0 = s * 0.5f / sides, u1 = (s + 1) * 0.5f / sides;
+                vertex(ring[i][s], u0, v0, normal[i][s], a0);
+                vertex(ring[i][s + 1], u1, v0, normal[i][s + 1], a0);
+                vertex(ring[i + 1][s + 1], u1, v1, normal[i + 1][s + 1], a1);
+                vertex(ring[i + 1][s], u0, v1, normal[i + 1][s], a1);
+            }
+        }
+    }
+
+    public interface Surface {
+        /** Точка поверхні для s, t від 0 до 1. */
+        void at(float s, float t, Vector3f out);
+    }
+
+    public interface Fade {
+        float at(float s, float t);
+    }
+
+    /** Плівка: сітка rows x cols, натягнута на довільну поверхню. */
+    public void sheet(int rows, int cols, float uScale, float vScale, float flow, Surface surface, Fade fade) {
+        Vector3f[][] p = new Vector3f[rows + 1][cols + 1];
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            p[i][j] = new Vector3f();
+            surface.at(i / (float) rows, j / (float) cols, p[i][j]);
+        }
+        Vector3f du = new Vector3f(), dv = new Vector3f();
+        Vector3f[][] n = new Vector3f[rows + 1][cols + 1];
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            du.set(p[Math.min(rows, i + 1)][j]).sub(p[Math.max(0, i - 1)][j]);
+            dv.set(p[i][Math.min(cols, j + 1)]).sub(p[i][Math.max(0, j - 1)]);
+            Vector3f normal = du.cross(dv, new Vector3f());
+            if (normal.lengthSquared() < 1e-10f) normal.set(0, up, 0);
+            normal.normalize();
+            if (normal.y * up < 0) normal.negate();
+            n[i][j] = normal;
+        }
+        for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) {
+            corner(p, n, i, j, rows, cols, uScale, vScale, flow, fade);
+            corner(p, n, i, j + 1, rows, cols, uScale, vScale, flow, fade);
+            corner(p, n, i + 1, j + 1, rows, cols, uScale, vScale, flow, fade);
+            corner(p, n, i + 1, j, rows, cols, uScale, vScale, flow, fade);
+        }
+    }
+
+    private void corner(Vector3f[][] p, Vector3f[][] n, int i, int j, int rows, int cols, float us, float vs, float flow, Fade fade) {
+        float s = i / (float) rows, t = j / (float) cols;
+        vertex(p[i][j], t * us, s * vs - time * flow, n[i][j], fade.at(s, t));
+    }
+
+    /** Крапля. */
+    public void drop(float x, float y, float z, float radius, float alpha) {
+        if (radius < 0.004f) return;
+        Vector3f[] p = new Vector3f[5];
+        float[] r = {0.01f, radius * 0.75f, radius, radius * 0.75f, 0.01f};
+        for (int i = 0; i < 5; i++) p[i] = new Vector3f(x, y + (i - 2) * radius * 0.55f, z);
+        tube(p, r, 5, alpha, alpha, 0.01f);
+    }
+
+    /** Калюжа з живим краєм на площині y. */
+    public void puddle(float x, float y, float z, float radius, float alpha) {
+        if (radius < 0.03f) return;
+        sheet(4, 20, 2, radius * 0.8f, 0.006f, (s, t, o) -> {
+            float w = t * MathHelper.TAU;
+            float edge = 1 + 0.09f * MathHelper.sin(w * 3 + time * 0.09f) + 0.06f * MathHelper.sin(w * 5 - time * 0.13f);
+            float q = s * radius * edge;
+            o.set(x + MathHelper.cos(w) * q, y + up * 0.012f * (1 - s) * (1 + MathHelper.sin(s * 9 - time * 0.2f)), z + MathHelper.sin(w) * q);
+        }, (s, t) -> alpha * (s > 0.99f ? 0.35f : 0.95f));
+    }
+
+    /** Щупальця, що піднімаються з калюжі й закручуються навколо осі. */
+    public void tendrils(float x, float ground, float z, float radius, float height, int count, float turns, float thickness, float grow) {
+        if (grow <= 0.02f) return;
+        for (int j = 0; j < count; j++) {
+            int n = 11;
+            Vector3f[] p = new Vector3f[n];
+            float[] r = new float[n];
+            for (int i = 0; i < n; i++) {
+                float t = i / (n - 1f) * grow;
+                float w = j * MathHelper.TAU / count + t * turns + MathHelper.sin(time * 0.07f + j * 1.7f) * 0.25f * t;
+                float q = radius * (1 - 0.35f * t) + 0.04f * MathHelper.sin(time * 0.15f + t * 8 + j);
+                p[i] = new Vector3f(x + MathHelper.cos(w) * q, ground + up * t * height * (1 + 0.12f * MathHelper.sin(j * 2.4f)), z + MathHelper.sin(w) * q);
+                float k = i / (n - 1f);
+                r[i] = thickness * (1 - k * 0.85f) * (1 + 0.25f * Math.max(0, MathHelper.sin(k * 10 - time * 0.3f + j)));
+            }
+            tube(p, r, 5, 0.97f, 0.8f, 0.02f);
+        }
+    }
+}

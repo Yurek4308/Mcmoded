@@ -7,7 +7,6 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -55,9 +54,9 @@ public class ModEffects {
                 mob.setTarget(null);
             }
             if (e instanceof CreeperEntity creeper) creeper.setFuseSpeed(-1);
-            if (e.getWorld() instanceof ServerWorld w && e.age % 4 == 0) {
-                w.spawnParticles(ParticleTypes.SQUID_INK, e.getX(), e.getY() + 0.1, e.getZ(),
-                        3, e.getWidth() * 0.4, 0.05, e.getWidth() * 0.4, 0.01);
+            // Щупальця навколо моба малює клієнт (ShadowFx), тут лише трохи диму
+            if (e.getWorld() instanceof ServerWorld w && e.age % 10 == 0) {
+                w.spawnParticles(ModParticles.WISP, e.getX(), e.getY() + 0.1, e.getZ(), 1, e.getWidth() * 0.4, 0.05, e.getWidth() * 0.4, 0.005);
             }
             return true;
         }
