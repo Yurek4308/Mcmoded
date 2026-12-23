@@ -311,6 +311,10 @@ final class WinterLifeTests {
 	private static void wolvesPullTheSled(GameTestHelper helper, ServerLevel level) {
 		LivingSeasons.changeYear(level.getServer(), WINTER);
 		BlockPos foot = SeasonTests.openGround(helper, level, 640);
+		// The whole way loaded, as it is around a player who drives: a wolf that runs into a chunk that is not loaded is lost.
+		for (int z = -1; z <= 5; z++) {
+			level.getChunk(foot.offset(0, 0, z * 16));
+		}
 		for (int x = -3; x <= 3; x++) {
 			for (int z = -4; z <= 44; z++) {
 				level.setBlock(foot.offset(x, -1, z), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
