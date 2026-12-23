@@ -20,6 +20,8 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
 
     @Override
     public void render(ShadowBolt e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        // Щойно випущений снаряд ще перед самими очима: не малюємо, щоб не затуляв усе
+        if (e.age < 2 && dispatcher.camera.getFocusedEntity().squaredDistanceTo(e) < 12.25) return;
         Vec3d v = e.getVelocity();
         Vector3f dir = v.lengthSquared() < 1e-4 ? new Vector3f(0, 0, 1) : new Vector3f((float) v.x, (float) v.y, (float) v.z).normalize();
         Vector3f a = dir.cross(Math.abs(dir.y) > 0.9f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), new Vector3f()).normalize(), b = dir.cross(a, new Vector3f());

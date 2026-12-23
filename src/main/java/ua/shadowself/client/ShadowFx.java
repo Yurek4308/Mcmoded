@@ -280,7 +280,7 @@ public class ShadowFx {
                     float k = age / d.ticks(), yaw = (float) Math.toRadians(e.getYaw(delta)), pitch = (float) Math.toRadians(e.getPitch(delta));
                     Vector3f fwd = new Vector3f(-MathHelper.sin(yaw) * MathHelper.cos(pitch), -MathHelper.sin(pitch), MathHelper.cos(yaw) * MathHelper.cos(pitch));
                     Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), up = right.cross(fwd, new Vector3f());
-                    float eye = e.getStandingEyeHeight() - 0.3f, side = d.entity() + clock - f.age & 1; // удари чергуються
+                    float eye = e.getStandingEyeHeight() - 0.22f, side = d.entity() + clock - f.age & 1; // удари чергуються
                     swing(m, buffers, light, time, color, ShadowWeapon.values()[(int) d.a()], fwd, right, up, eye, side == 0 ? 1 : -1, k);
                 }
                 case Net.FX_CLAWS -> {
@@ -349,14 +349,14 @@ public class ShadowFx {
                 }
             });
             case GAUNTLETS -> Liquid.draw(m, buffers, light, time, 1.4f * fade, color, 1, q -> {
-                float at = 1.1f + 0.9f * k, ring = 0.2f + 0.65f * ease(k);
-                int n = 19;
+                float at = 1.1f + 0.9f * k, ring = 0.1f + 0.36f * ease(k);
+                int n = 27;
                 Vector3f[] p = new Vector3f[n];
                 float[] r = new float[n];
                 for (int i = 0; i < n; i++) {
-                    float w = i * MathHelper.TAU / (n - 1), bump = ring * (1 + 0.12f * MathHelper.sin(w * 5 + time));
+                    float w = i * MathHelper.TAU / (n - 1), bump = ring * (1 + 0.07f * MathHelper.sin(w * 5 + time));
                     p[i] = new Vector3f(fwd).mul(at).add(new Vector3f(right).mul(MathHelper.cos(w) * bump + 0.25f * side)).add(new Vector3f(up).mul(MathHelper.sin(w) * bump)).add(0, eye, 0);
-                    r[i] = 0.09f * fade + 0.003f;
+                    r[i] = 0.055f * fade + 0.003f;
                 }
                 q.tube(p, r, 5, fade, fade, 0.1f);
             });
@@ -367,9 +367,11 @@ public class ShadowFx {
                 float wide = weapon == ShadowWeapon.SCYTHE ? 1.1f : weapon == ShadowWeapon.SWORD ? 0.7f : 0.42f, tilt = weapon == ShadowWeapon.SCYTHE ? 0.18f : 0.5f;
                 Liquid.draw(m, buffers, light, time, 1.4f * fade, color, 1, q -> q.sheet(4, 20, 2.4f, 0.6f, 0.05f, (s, t, o) -> {
                     float head = -1.35f + 2.9f * ease(Math.min(1, k * 1.5f)), w = (head - (1 - t) * 1.7f) * side;
-                    float dist = reach - s * wide * t * (1 - 0.4f * k) + 0.03f * MathHelper.sin(w * 9 + time);
+                    float dist = reach * (1 - 0.12f * s) + 0.03f * MathHelper.sin(w * 9 + time);
                     o.set(fwd).mul(MathHelper.cos(w) * dist).add(right.x * MathHelper.sin(w) * dist, 0, right.z * MathHelper.sin(w) * dist);
-                    float lift = MathHelper.sin(w) * tilt * dist * -side + (0.5f - s) * 0.22f * t;
+                    // Лезо повернуте до ока широким боком, з гострими кінцями
+                    float blade = MathHelper.sin(Math.min(1, t * 1.12f) * MathHelper.PI * 0.62f + 0.05f) * t;
+                    float lift = MathHelper.sin(w) * tilt * dist * -side + (0.5f - s) * wide * blade * (1 - 0.5f * k);
                     o.add(up.x * lift, eye + up.y * lift, up.z * lift);
                 }, (s, t) -> t * fade * (1 - 0.4f * s)));
             }

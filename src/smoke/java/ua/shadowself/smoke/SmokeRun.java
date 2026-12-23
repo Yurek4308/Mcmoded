@@ -474,7 +474,10 @@ public class SmokeRun implements ClientModInitializer {
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
             ready(p);
             worked = Skills.use(p, Skill.DASH);
-        }).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> worked).photo();
+        }).client(() -> {
+            ShadowFx.clear();
+            view(Perspective.THIRD_PERSON_FRONT);
+        }).check(p -> worked).photo();
         for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.SWORD, ShadowWeapon.SCYTHE, ShadowWeapon.SPEAR, ShadowWeapon.GAUNTLETS}) {
             step("ready to swing " + w.id).ticks(14).server(p -> {
                 home(p);
@@ -482,7 +485,10 @@ public class SmokeRun implements ClientModInitializer {
                 data(p).weapon = w.ordinal();
                 p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
             }).client(() -> view(Perspective.FIRST_PERSON));
-            step("swing " + w.id).ticks(4).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).photo();
+            step("swing " + w.id).ticks(4).client(() -> {
+                ShadowFx.clear();
+                mc.player.swingHand(Hand.MAIN_HAND);
+            }).photo();
         }
         step("claws").ticks(4).server(p -> {
             data(p).weapon = -1;
@@ -494,14 +500,14 @@ public class SmokeRun implements ClientModInitializer {
             ready(p);
             worked = Skills.use(p, Skill.CLAW);
         }).check(p -> worked).photo();
-        step("spears in flight").ticks(3).server(p -> {
+        step("spears in flight").ticks(5).server(p -> {
             for (ShadowEntity e : data(p).shadows) e.discard();
             data(p).weapon = ShadowWeapon.JAVELIN.ordinal();
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
             husk.discard();
             ready(p);
             worked = Skills.use(p, Skill.TRIPLE);
-        }).check(p -> worked).photo();
+        }).client(ShadowFx::clear).check(p -> worked).photo();
         step("absorbed power works").ticks(30).server(p -> {
             data(p).flags = 0;
             data(p).weapon = -1;
