@@ -364,7 +364,9 @@ final class WinterLifeTests {
 		helper.assertTrue(way > 15.0, "the team should pull the sled over flat snow, but it went " + way + " blocks");
 		helper.assertTrue(fastest > 0.4, "three wolves should pull faster than a driver can push, but the sled only reached " + fastest);
 		for (Wolf wolf : wolves) {
-			helper.assertTrue(wolf.distanceTo(sled) < 5.0, "the wolves should keep up with the sled");
+			helper.assertTrue(wolf.distanceTo(sled) < 5.0, "the wolves should keep up with the sled, but with " + sled.dogs() + " in harness one is at "
+					+ wolf.position() + ", alive " + wolf.isAlive() + ", sitting " + wolf.isOrderedToSit() + ", and the sled at " + sled.position()
+					+ " after " + way + " blocks");
 		}
 		rider.stopRiding();
 		owner.setShiftKeyDown(true);

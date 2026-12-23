@@ -168,6 +168,15 @@ def entities(k, r):
     for y in range(0, 20):
         px[19, y] = rgb(0x5A3A20)
         px[21, y] = rgb(0x5A3A20)
+        # The top of the ski (u 22 to 25): darker edges, a light groove, and a red band at each end.
+        px[22, y] = rgb(0x7A5430)
+        px[23, y] = rgb(0xD8A468) if y % 3 else rgb(0xC8945A)
+        px[24, y] = rgb(0x7A5430)
+        if y in (2, 3, 16, 17):
+            for x in (22, 23, 24):
+                px[x, y] = rgb(0xB0302A if x != 23 else 0xD04A3A)
+    for x in range(0, 44):
+        px[x, 19] = rgb(0x6A4424)   # the edge seen from the side
     fill(0, 20, 19, 27, lambda x, y: rgb(0x1E1A18 if (x + y) % 4 else 0x3A3430))
     fill(20, 20, 32, 24, wood)
     im.save(tx + 'entity/skis.png')
