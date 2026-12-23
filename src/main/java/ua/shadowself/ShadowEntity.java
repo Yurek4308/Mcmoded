@@ -1,0 +1,360 @@
+package ua.shadowself;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+import net.minecraft.block.AbstractChestBlock;
+import net.minecraft.block.BarrelBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.ShulkerBoxBlock;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/** Тінь гравця: проходить крізь стіни, розвідує, повертається, охороняє або слухає прямого керування. */
+public class ShadowEntity extends MobEntity {
+    public enum Mode {SCOUT, RETURN, GUARD}
+
+    private static final TrackedData<Optional<UUID>> OWNER =
+            DataTracker.registerData(ShadowEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
+
+    public Mode mode = Mode.SCOUT;
+    private Vec3d center = Vec3d.ZERO, target = Vec3d.ZERO;
+    private int life, steerTicks, returnTicks, attackCooldown;
+    private int ores, chests, mobs, dangers, xpGiven;
+    private BlockPos lastScan;
+    private final Set<Long> seen = new HashSet<>();
+    private final Set<Integer> seenMobs = new HashSet<>();
+
+    public ShadowEntity(EntityType<? extends ShadowEntity> type, World world) {
+        super(type, world);
+        noClip = true;
+        setNoGravity(true);
+        setPersistent();
+    }
+
+    public static DefaultAttributeContainer.Builder createAttributes() {
+        return MobEntity.createMobAttributes()
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 20)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3);
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        super.initDataTracker(builder);
+        builder.add(OWNER, Optional.empty());
+    }
+
+    public UUID ownerId() {
+        return dataTracker.get(OWNER).orElse(null);
+    }
+
+    /** Випустити тінь. where - куди летіти на розвідку. */
+    public static ShadowEntity release(ServerPlayerEntity p, ShadowData d, Mode mode, Vec3d where) {
+        ServerWorld w = p.getServerWorld();
+        ShadowEntity s = new ShadowEntity(ModEntities.SHADOW, w);
+        s.dataTracker.set(OWNER, Optional.of(p.getUuid()));
+        s.refreshPositionAndAngles(p.getX(), p.getY(), p.getZ(), p.getYaw(), 0);
+        s.mode = mode;
+        s.center = where;
+        s.target = where;
+        s.life = d.scoutLife();
+        w.spawnEntity(s);
+        d.shadows.add(s);
+        ShadowLogic.puff(s, 15);
+        return s;
+    }
+
+    // ---- Привид: нічого не штовхає і не отримує шкоди ----
+
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        return source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.damage(source, amount);
+    }
+
+    @Override
+    public boolean canHit() {
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void pushAway(Entity entity) {
+    }
+
+    @Override
+    public boolean isPushedByFluids() {
+        return false;
+    }
+
+    @Override
+    public boolean canImmediatelyDespawn(double distanceSquared) {
+        return false;
+    }
+
+    @Override
+    public void travel(Vec3d input) {
+        if (isLogicalSideForUpdatingMovement()) move(MovementType.SELF, getVelocity());
+    }
+
+    // ---- Логіка ----
+
+    @Override
+    public void tick() {
+        noClip = true;
+        super.tick();
+        if (getWorld() instanceof ServerWorld w) {
+            serverTick(w);
+        } else if (random.nextInt(3) == 0) {
+            getWorld().addParticle(ParticleTypes.SMOKE, getParticleX(0.5), getY() + random.nextDouble(), getParticleZ(0.5), 0, 0, 0);
+        }
+    }
+
+    private void serverTick(ServerWorld w) {
+        UUID id = ownerId();
+        ServerPlayerEntity owner = id == null ? null : w.getServer().getPlayerManager().getPlayer(id);
+        if (owner == null || !owner.isAlive() || owner.getWorld() != w) {
+            discard();
+            return;
+        }
+        ShadowData d = ShadowData.get(owner);
+        double range = d.scoutRange();
+
+        if (steerTicks > 0) {
+            steerTicks--;
+            scan(w, owner, d);
+            return;
+        }
+        if (d.controlled == this) d.controlled = null;
+
+        switch (mode) {
+            case SCOUT -> {
+                if (--life <= 0) mode = Mode.RETURN;
+                Vec3d to = target.subtract(getPos());
+                if (to.length() < 1.2) {
+                    // Долетіла: обшукує околиці точки
+                    double r = 8 + d.level / 3.0;
+                    Vec3d next = center.add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.5, (random.nextDouble() * 2 - 1) * r);
+                    Vec3d fromOwner = next.subtract(owner.getPos());
+                    if (fromOwner.length() > range) next = owner.getPos().add(fromOwner.normalize().multiply(range));
+                    target = new Vec3d(next.x, MathHelper.clamp(next.y, w.getBottomY() + 3, w.getTopY() - 3), next.z);
+                    setVelocity(Vec3d.ZERO);
+                } else {
+                    flyTo(target, d.shadowSpeed());
+                }
+                scan(w, owner, d);
+            }
+            case RETURN -> {
+                Vec3d home = owner.getPos();
+                if (squaredDistanceTo(home) < 4 || ++returnTicks > 400) {
+                    report(owner, d);
+                } else {
+                    flyTo(home, d.shadowSpeed() * 1.8);
+                }
+            }
+            case GUARD -> guard(w, owner, d);
+        }
+    }
+
+    private void guard(ServerWorld w, ServerPlayerEntity owner, ShadowData d) {
+        if (attackCooldown > 0) attackCooldown--;
+        LivingEntity enemy = null;
+        for (LivingEntity e : new LivingEntity[]{owner.getAttacking(), owner.getAttacker()}) {
+            if (e != null && e.isAlive() && e != owner && !(e instanceof ShadowEntity) && e.squaredDistanceTo(owner) < 24 * 24) {
+                enemy = e;
+                break;
+            }
+        }
+        if (enemy == null && age % 10 == 0) {
+            for (LivingEntity e : ShadowLogic.enemies(owner, owner.getPos(), 12)) {
+                if (e instanceof MobEntity m && m.getTarget() == owner) {
+                    owner.onAttacking(m); // запамʼятати як ціль власника
+                    enemy = e;
+                    break;
+                }
+            }
+        }
+        if (enemy != null) {
+            flyTo(enemy.getPos(), d.shadowSpeed());
+            if (attackCooldown == 0 && squaredDistanceTo(enemy) < 3.5) {
+                attackCooldown = 20;
+                swingHand(net.minecraft.util.Hand.MAIN_HAND);
+                enemy.damage(owner.getDamageSources().playerAttack(owner), 2 + d.level * 0.2f);
+            }
+            return;
+        }
+        // Стоїть півколом позаду власника
+        int index = Math.max(0, d.shadows.indexOf(this));
+        double a = Math.toRadians(owner.getYaw()) - Math.PI / 2 + ((index % 7) - 3) * 0.45;
+        double r = 2 + index / 7 * 1.3;
+        Vec3d spot = owner.getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+        if (squaredDistanceTo(owner) > 40 * 40) refreshPositionAndAngles(spot.x, spot.y, spot.z, owner.getYaw(), 0);
+        if (squaredDistanceTo(spot) > 0.1) {
+            flyTo(spot, d.shadowSpeed());
+        } else {
+            setVelocity(Vec3d.ZERO);
+            face(owner.getYaw(), 0);
+        }
+    }
+
+    private void flyTo(Vec3d to, double speed) {
+        Vec3d dir = to.subtract(getPos());
+        double len = dir.length();
+        if (len < 0.01) return;
+        setVelocity(dir.multiply(Math.min(speed, len) / len));
+        if (dir.horizontalLengthSquared() > 0.01) {
+            face((float) Math.toDegrees(Math.atan2(-dir.x, dir.z)), 0);
+        }
+    }
+
+    private void face(float yaw, float pitch) {
+        setYaw(yaw);
+        setBodyYaw(yaw);
+        setHeadYaw(yaw);
+        setPitch(pitch);
+    }
+
+    public void steer(ServerPlayerEntity owner, float yaw, float pitch, int keys) {
+        ShadowData d = ShadowData.get(owner);
+        d.controlled = this;
+        steerTicks = 10;
+        if (mode == Mode.SCOUT) center = target = getPos();
+        face(yaw, MathHelper.clamp(pitch, -90, 90));
+        Vec3d look = Vec3d.fromPolar(pitch, yaw), side = Vec3d.fromPolar(0, yaw - 90), v = Vec3d.ZERO;
+        if ((keys & 1) != 0) v = v.add(look);
+        if ((keys & 2) != 0) v = v.subtract(look);
+        if ((keys & 4) != 0) v = v.add(side);
+        if ((keys & 8) != 0) v = v.subtract(side);
+        if ((keys & 16) != 0) v = v.add(0, 1, 0);
+        if ((keys & 32) != 0) v = v.add(0, -1, 0);
+        // На межі дальності тінь тягне назад до власника
+        Vec3d back = owner.getPos().subtract(getPos());
+        if (back.length() > d.scoutRange()) {
+            setVelocity(back.normalize().multiply(0.4));
+            ShadowLogic.say(owner, "leash", (int) d.scoutRange());
+            return;
+        }
+        setVelocity(v.lengthSquared() < 0.001 ? Vec3d.ZERO : v.normalize().multiply(d.shadowSpeed()));
+    }
+
+    // ---- Розвідка ----
+
+    private void scan(ServerWorld w, ServerPlayerEntity owner, ShadowData d) {
+        if (age % 10 != 0) return;
+        int r = d.scanRadius();
+
+        for (MobEntity m : w.getEntitiesByClass(MobEntity.class, getBoundingBox().expand(r + 5), e -> !(e instanceof ShadowEntity))) {
+            m.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 200, 0, false, false), this);
+            if (seenMobs.add(m.getId())) {
+                if (m instanceof Monster) dangers++;
+                else mobs++;
+                giveXp(owner, d, 1);
+            }
+        }
+
+        BlockPos c = getBlockPos();
+        if (lastScan != null && lastScan.getSquaredDistance(c) < 9) return;
+        if (!w.isRegionLoaded(c.add(-r, -r, -r), c.add(r, r, r))) return;
+        lastScan = c;
+
+        List<Net.Mark> marks = new ArrayList<>();
+        int lava = 0;
+        for (BlockPos pos : BlockPos.iterate(c.add(-r, -r, -r), c.add(r, r, r))) {
+            BlockState s = w.getBlockState(pos);
+            if (s.isAir()) continue;
+            int color;
+            int kind;
+            if (s.isIn(ConventionalBlockTags.ORES)) {
+                kind = 0;
+                color = oreColor(s.getBlock());
+            } else if (s.getBlock() instanceof AbstractChestBlock<?> || s.getBlock() instanceof BarrelBlock || s.getBlock() instanceof ShulkerBoxBlock) {
+                kind = 1;
+                color = 0xFFA726;
+            } else if (s.isOf(Blocks.SPAWNER) || s.isOf(Blocks.TRIAL_SPAWNER) || s.isOf(Blocks.TNT) || s.isOf(Blocks.SCULK_SHRIEKER)) {
+                kind = 2;
+                color = 0xFF1744;
+            } else if (lava < 12 && s.getFluidState().isIn(FluidTags.LAVA) && w.isAir(pos.up())) {
+                kind = 2;
+                color = 0xFF5722;
+            } else {
+                continue;
+            }
+            if (!seen.add(pos.asLong())) continue;
+            if (s.getFluidState().isIn(FluidTags.LAVA)) lava++;
+            if (marks.size() >= 400) break;
+            marks.add(new Net.Mark(pos.toImmutable(), color));
+            if (kind == 0) ores++;
+            else if (kind == 1) chests++;
+            else dangers++;
+            if (kind != 2) giveXp(owner, d, kind == 1 ? 3 : 1);
+        }
+        if (!marks.isEmpty()) ServerPlayNetworking.send(owner, new Net.Marks(marks));
+    }
+
+    private void giveXp(ServerPlayerEntity owner, ShadowData d, int amount) {
+        if (xpGiven >= 40) return; // стеля досвіду за один вихід
+        xpGiven += amount;
+        ShadowLogic.addXp(owner, d, amount);
+    }
+
+    private static int oreColor(Block block) {
+        String n = Registries.BLOCK.getId(block).getPath();
+        if (n.contains("diamond")) return 0x4AEDD9;
+        if (n.contains("debris") || n.contains("netherite")) return 0x9C5B4A;
+        if (n.contains("emerald")) return 0x17DD62;
+        if (n.contains("gold")) return 0xFCEE4B;
+        if (n.contains("lapis")) return 0x345EC3;
+        if (n.contains("redstone")) return 0xE53935;
+        if (n.contains("copper")) return 0xE0734D;
+        if (n.contains("iron")) return 0xD8AF93;
+        if (n.contains("coal")) return 0x555555;
+        return 0xE0E0E0;
+    }
+
+    private void report(ServerPlayerEntity owner, ShadowData d) {
+        if (ores + chests + mobs + dangers > 0) {
+            owner.sendMessage(Text.translatable("msg.shadowself.report", ores, chests, mobs, dangers).formatted(Formatting.DARK_PURPLE), false);
+        }
+        vanish();
+    }
+
+    public void vanish() {
+        ShadowLogic.puff(this, 15);
+        discard();
+    }
+}

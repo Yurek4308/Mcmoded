@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "shadowself_smoke",
+  "version": "1.0.0",
+  "name": "Shadow Self smoke test",
+  "environment": "client",
+  "entrypoints": { "client": ["ua.shadowself.smoke.SmokeRun"] },
+  "depends": { "shadowself": "*" }
+}

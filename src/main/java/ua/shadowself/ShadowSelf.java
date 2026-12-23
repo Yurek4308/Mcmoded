@@ -1,0 +1,63 @@
+package ua.shadowself;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.minecraft.loot.LootPool;
+import net.minecraft.loot.condition.RandomChanceLootCondition;
+import net.minecraft.loot.entry.ItemEntry;
+import net.minecraft.loot.function.SetCountLootFunction;
+import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
+import net.minecraft.loot.provider.number.UniformLootNumberProvider;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+
+public class ShadowSelf implements ModInitializer {
+    public static final String ID = "shadowself";
+
+    public static Identifier id(String path) {
+        return Identifier.of(ID, path);
+    }
+
+    @Override
+    public void onInitialize() {
+        ShadowData.init();
+        ModEffects.init();
+        ModItems.init();
+        ModEntities.init();
+        Net.initServer();
+        ShadowLogic.init();
+
+        // Есенція і чорна матерія у скринях світу
+        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+            if (!key.getValue().getPath().startsWith("chests/")) return;
+            table.pool(LootPool.builder()
+                    .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(RandomChanceLootCondition.builder(0.35f))
+                    .with(ItemEntry.builder(ModItems.ESSENCE)
+                            .apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(1, 3)))));
+            table.pool(LootPool.builder()
+                    .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(RandomChanceLootCondition.builder(0.15f))
+                    .with(ItemEntry.builder(ModItems.DARK_MATTER)));
+        });
+
+        // /shadow level 50 - для тестів, потрібні права оператора (чити)
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, env) ->
+                dispatcher.register(CommandManager.literal("shadow")
+                        .requires(s -> s.hasPermissionLevel(2))
+                        .then(CommandManager.literal("level")
+                                .then(CommandManager.argument("level", IntegerArgumentType.integer(1, ShadowData.MAX_LEVEL))
+                                        .executes(c -> {
+                                            ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                                            ShadowData d = ShadowData.get(p);
+                                            d.level = IntegerArgumentType.getInteger(c, "level");
+                                            d.xp = 0;
+                                            d.energy = d.maxEnergy();
+                                            ShadowLogic.say(p, "level_up", d.level);
+                                            return 1;
+                                        })))));
+    }
+}

@@ -1,0 +1,199 @@
+package ua.shadowself.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.entity.FlyingItemEntityRenderer;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
+import ua.shadowself.ModEntities;
+import ua.shadowself.Net;
+import ua.shadowself.ShadowData;
+import ua.shadowself.ShadowEntity;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class ShadowSelfClient implements ClientModInitializer {
+    private static final Map<KeyBinding, Integer> ACTIONS = new LinkedHashMap<>();
+    private static KeyBinding menuKey, controlKey;
+
+    /** Тінь, очима якої зараз дивиться гравець. */
+    private static ShadowEntity controlled;
+    private static int waitForShadow;
+    private static boolean jumpWasDown;
+    private static int flapCooldown;
+
+    @Override
+    public void onInitializeClient() {
+        menuKey = key("menu", GLFW.GLFW_KEY_Y);
+        controlKey = key("control", GLFW.GLFW_KEY_U);
+        ACTIONS.put(key("scout", GLFW.GLFW_KEY_V), Net.SCOUT);
+        ACTIONS.put(key("recall", GLFW.GLFW_KEY_I), Net.RECALL);
+        ACTIONS.put(key("bind", GLFW.GLFW_KEY_B), Net.BIND);
+        ACTIONS.put(key("weapon", GLFW.GLFW_KEY_R), Net.WEAPON_LAST);
+        ACTIONS.put(key("form", GLFW.GLFW_KEY_N), Net.FORM);
+        ACTIONS.put(key("armor", GLFW.GLFW_KEY_J), Net.ARMOR);
+        ACTIONS.put(key("wings", GLFW.GLFW_KEY_O), Net.WINGS);
+        ACTIONS.put(key("shield", GLFW.GLFW_KEY_COMMA), Net.SHIELD);
+        ACTIONS.put(key("meditate", GLFW.GLFW_KEY_M), Net.MEDITATE);
+        ACTIONS.put(key("guard", GLFW.GLFW_KEY_Z), Net.GUARD);
+        ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
+        ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
+
+        EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BOLT, ctx -> new FlyingItemEntityRenderer<>(ctx));
+        EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
+        EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.LIMBS, ShadowGearFeature::limbsModel);
+        EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.GEAR, ShadowGearFeature::gearModel);
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof PlayerEntityRenderer player) helper.register(new ShadowGearFeature(player, ctx));
+        });
+
+        HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null));
+        WorldRenderEvents.LAST.register(MarkRenderer::render);
+        ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
+
+        ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> Net.CLIENT.put(m.entity(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            Net.CLIENT.clear();
+            MarkRenderer.clear();
+            controlled = null;
+            waitForShadow = 0;
+        }));
+    }
+
+    private static KeyBinding key(String name, int code) {
+        return KeyBindingHelper.registerKeyBinding(
+                new KeyBinding("key.shadowself." + name, InputUtil.Type.KEYSYM, code, "key.categories.shadowself"));
+    }
+
+    public static void send(int action) {
+        if (ClientPlayNetworking.canSend(Net.Action.ID)) ClientPlayNetworking.send(new Net.Action(action));
+    }
+
+    private static void tick(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.world == null) return;
+        MarkRenderer.tick(client.world);
+
+        while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
+        ACTIONS.forEach((key, action) -> {
+            while (key.wasPressed()) send(action);
+        });
+        while (controlKey.wasPressed()) toggleControl(client, p);
+
+        control(client, p);
+        if (controlled == null) wings(client, p);
+        jumpWasDown = client.options.jumpKey.isPressed();
+    }
+
+    // ---- Керування тінню напряму ----
+
+    public static void toggleControl(MinecraftClient client, ClientPlayerEntity p) {
+        if (controlled != null) {
+            release(client, p);
+            return;
+        }
+        ShadowEntity mine = nearestShadow(client, p);
+        if (mine == null) {
+            send(Net.SCOUT); // тіні ще немає: випустити й одразу вселитися
+            waitForShadow = 30;
+        } else {
+            possess(client, mine);
+        }
+    }
+
+    private static ShadowEntity nearestShadow(MinecraftClient client, ClientPlayerEntity p) {
+        ShadowEntity best = null;
+        for (Entity e : client.world.getEntities()) {
+            if (e instanceof ShadowEntity s && p.getUuid().equals(s.ownerId())
+                    && (best == null || s.squaredDistanceTo(p) < best.squaredDistanceTo(p))) best = s;
+        }
+        return best;
+    }
+
+    private static void possess(MinecraftClient client, ShadowEntity s) {
+        controlled = s;
+        waitForShadow = 0;
+        client.setCameraEntity(s);
+        client.player.sendMessage(Text.translatable("msg.shadowself.control"), true);
+    }
+
+    private static void release(MinecraftClient client, ClientPlayerEntity p) {
+        controlled = null;
+        client.setCameraEntity(p);
+        send(Net.STOP_CONTROL);
+    }
+
+    private static void control(MinecraftClient client, ClientPlayerEntity p) {
+        if (controlled == null) {
+            if (waitForShadow > 0) {
+                waitForShadow--;
+                ShadowEntity s = nearestShadow(client, p);
+                if (s != null) possess(client, s);
+            }
+            return;
+        }
+        // Тіло поранили або тінь зникла - одразу назад
+        if (controlled.isRemoved() || !p.isAlive() || p.hurtTime > 0 || client.getCameraEntity() != controlled) {
+            release(client, p);
+            return;
+        }
+        GameOptions o = client.options;
+        int keys = 0;
+        if (client.currentScreen == null) {
+            if (o.forwardKey.isPressed()) keys |= 1;
+            if (o.backKey.isPressed()) keys |= 2;
+            if (o.leftKey.isPressed()) keys |= 4;
+            if (o.rightKey.isPressed()) keys |= 8;
+            if (o.jumpKey.isPressed()) keys |= 16;
+            if (o.sneakKey.isPressed()) keys |= 32;
+        }
+        ClientPlayNetworking.send(new Net.Steer(controlled.getId(), p.getYaw(), p.getPitch(), keys));
+        // Камера бере кут голови тіні, тож крутимо її мишкою гравця
+        controlled.prevHeadYaw = controlled.headYaw;
+        controlled.headYaw = p.getYaw();
+        controlled.prevPitch = controlled.getPitch();
+        controlled.setPitch(p.getPitch());
+    }
+
+    // ---- Крила: пробіл у повітрі - помах, утримання - планерування ----
+
+    private static void wings(MinecraftClient client, ClientPlayerEntity p) {
+        if (flapCooldown > 0) flapCooldown--;
+        Net.Sync s = Net.CLIENT.get(p.getId());
+        if (s == null || (s.flags() & ShadowData.WINGS) == 0) return;
+        if (p.isOnGround() || p.isTouchingWater() || p.getAbilities().flying || p.isFallFlying() || client.currentScreen != null) return;
+
+        boolean jump = client.options.jumpKey.isPressed();
+        Vec3d v = p.getVelocity();
+        boolean enough = s.level() >= ShadowData.MAX_LEVEL || s.energy() >= 8;
+        if (jump && !jumpWasDown && flapCooldown == 0 && enough) {
+            flapCooldown = 6;
+            double power = 0.6 + s.level() * 0.014;
+            Vec3d look = p.getRotationVector();
+            p.setVelocity(v.x * 0.5 + look.x * power, 0.45 + power * 0.4, v.z * 0.5 + look.z * power);
+            send(Net.FLAP);
+        } else if (jump && v.y < -0.12) {
+            Vec3d look = p.getRotationVector();
+            p.setVelocity(v.x + look.x * 0.03, -0.12, v.z + look.z * 0.03);
+        }
+    }
+}

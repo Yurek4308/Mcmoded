@@ -1,0 +1,511 @@
+package ua.shadowself;
+
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.Comparator;
+import java.util.List;
+
+/** Уся серверна логіка здібностей. */
+public class ShadowLogic {
+    public static void init() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
+        });
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayerEntity p = handler.player;
+            ShadowData d = ShadowData.get(p);
+            reset(d);
+            if (!d.greeted) {
+                d.greeted = true;
+                p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).formatted(Formatting.DARK_PURPLE), false);
+            }
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            for (ShadowEntity s : ShadowData.get(handler.player).shadows) s.discard();
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            ShadowData d = ShadowData.get(newPlayer);
+            reset(d);
+            if (!alive) d.energy = d.maxEnergy() / 2;
+        });
+        EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
+            if (entity instanceof ServerPlayerEntity p) ServerPlayNetworking.send(watcher, packet(p, ShadowData.get(p)));
+        });
+
+        // Досвід і есенція за вбивства (удари тіней-охоронців теж рахуються власнику)
+        ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, killer, killed) -> {
+            if (!(killer instanceof ServerPlayerEntity p) || killed instanceof ShadowEntity) return;
+            ShadowData d = ShadowData.get(p);
+            boolean usesShadow = d.flags != 0 || d.weapon >= 0 || !d.shadows.isEmpty();
+            int xp = Math.min(150, 3 + (int) (killed.getMaxHealth() / 5));
+            addXp(p, d, usesShadow ? xp * 3 / 2 : xp);
+            if (killed instanceof Monster) {
+                float chance = isDark(p) ? 0.15f : 0.07f;
+                if (killed.getMaxHealth() >= 100) chance = 1;
+                if (world.random.nextFloat() < chance) killed.dropStack(new ItemStack(ModItems.ESSENCE));
+            }
+        });
+
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayerEntity p) || allowDamage(p, source, amount));
+    }
+
+    private static void reset(ShadowData d) {
+        for (ShadowEntity s : d.shadows) s.discard();
+        d.shadows.clear();
+        d.controlled = null;
+        d.flags = 0;
+        d.weapon = -1;
+        d.sentFlags = -1;
+        d.blockedAt = d.flapAt = -1000;
+    }
+
+    // ---- Захист ----
+
+    private static boolean allowDamage(ServerPlayerEntity p, DamageSource source, float amount) {
+        ShadowData d = ShadowData.get(p);
+        long now = p.getWorld().getTime();
+        Entity attacker = source.getAttacker();
+        if (attacker == null || attacker == p || p.isInvulnerableTo(source)) return true;
+
+        // Авто-щит ловить удар сам, без кнопок
+        if (d.has(ShadowData.SHIELD) && !source.isIn(DamageTypeTags.BYPASSES_SHIELD)) {
+            long since = now - d.blockedAt;
+            if (since >= 0 && since < 10) return false;
+            if ((since < 0 || since >= 70 - d.level) && d.spend(8 + amount * 2)) {
+                d.blockedAt = now;
+                sound(p, SoundEvents.ITEM_SHIELD_BLOCK, 0.6f);
+                puff(p, 12);
+                return false;
+            }
+        }
+        // Броня 5-го ступеня сковує нападника
+        if (d.has(ShadowData.ARMOR) && d.armorTier() >= 5 && attacker instanceof MobEntity mob && p.getRandom().nextFloat() < 0.3f) {
+            mob.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, 40));
+        }
+        return true;
+    }
+
+    // ---- Щотіка ----
+
+    private static void tick(ServerPlayerEntity p) {
+        ShadowData d = ShadowData.get(p);
+        d.shadows.removeIf(Entity::isRemoved);
+        if (!p.isAlive() || p.isSpectator()) {
+            if (d.flags != 0 || d.weapon >= 0) dissolve(p, d);
+            sync(p, d);
+            return;
+        }
+        boolean dark = isDark(p);
+        ServerWorld w = p.getServerWorld();
+
+        if (d.has(ShadowData.MEDITATE)) {
+            if (p.getPos().squaredDistanceTo(d.meditatePos) > 0.1 || p.hurtTime > 0) {
+                d.set(ShadowData.MEDITATE, false);
+                say(p, "meditate_off");
+            } else {
+                if (p.age % 30 == 0) addXp(p, d, 1);
+                if (p.age % 5 == 0) w.spawnParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1, p.getZ(), 4, 0.5, 0.5, 0.5, 0.2);
+            }
+        }
+
+        boolean wings = d.has(ShadowData.WINGS);
+        d.set(ShadowData.SWIM, wings && p.isTouchingWater());
+
+        // Витрати й відновлення
+        float drain = 0;
+        if (d.has(ShadowData.FORM)) drain += 0.30f;
+        if (d.has(ShadowData.ARMOR)) drain += 0.05f + d.armorTier() * 0.02f;
+        if (wings) drain += 0.05f;
+        if (d.has(ShadowData.SHIELD)) drain += 0.05f;
+        if (d.weapon >= 0) drain += 0.04f;
+        drain += Math.min(40, d.shadows.size()) * 0.03f;
+        if (d.infinite()) {
+            d.energy = d.maxEnergy();
+        } else {
+            d.energy = MathHelper.clamp(d.energy + d.regen(dark) - d.cost(drain), 0, d.maxEnergy());
+            if (d.energy <= 0 && drain > 0) {
+                dissolve(p, d);
+                say(p, "exhausted");
+            }
+        }
+
+        attributes(p, d);
+        if (p.age % 10 == 0) effects(p, d);
+        if (wings) p.fallDistance = 0;
+        if (d.has(ShadowData.FORM)) {
+            p.fallDistance = 0;
+            if (p.age % 5 == 0 && (dark || d.level >= 30)) {
+                for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(24), m -> m.getTarget() == p)) m.setTarget(null);
+            }
+        }
+        sync(p, d);
+    }
+
+    /** Енергія скінчилась: усе розсіюється. */
+    private static void dissolve(ServerPlayerEntity p, ShadowData d) {
+        d.flags = 0;
+        d.weapon = -1;
+        removeWeapons(p);
+        for (ShadowEntity s : d.shadows) s.mode = ShadowEntity.Mode.RETURN;
+        attributes(p, d);
+        puff(p, 25);
+    }
+
+    private static void attributes(ServerPlayerEntity p, ShadowData d) {
+        boolean form = d.has(ShadowData.FORM), armor = d.has(ShadowData.ARMOR), swim = d.has(ShadowData.SWIM);
+        int tier = d.armorTier();
+        boolean weapon = p.getMainHandStack().getItem() instanceof ShadowWeaponItem;
+        var add = EntityAttributeModifier.Operation.ADD_VALUE;
+        var mul = EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+
+        mod(p, EntityAttributes.GENERIC_SCALE, "form_size", form ? d.size - 1 : 0, add);
+        mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "form_speed", form ? 0.25 + d.level * 0.012 : 0, mul);
+        mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "form_step", form ? 0.6 : 0, add);
+
+        mod(p, EntityAttributes.GENERIC_ARMOR, "armor", armor ? tier * 3.5 : 0, add);
+        mod(p, EntityAttributes.GENERIC_ARMOR_TOUGHNESS, "toughness", armor ? tier * 2 : 0, add);
+        mod(p, EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, "armor_kb", armor ? tier * 0.1 : 0, add);
+
+        mod(p, EntityAttributes.GENERIC_WATER_MOVEMENT_EFFICIENCY, "swim", swim ? 1 : 0, add);
+        mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "weapon_level", weapon && d.weapon != ShadowWeapon.BOW.ordinal() ? d.level * 0.16 : 0, add);
+    }
+
+    private static void mod(ServerPlayerEntity p, RegistryEntry<EntityAttribute> attribute, String name, double value, EntityAttributeModifier.Operation op) {
+        EntityAttributeInstance inst = p.getAttributeInstance(attribute);
+        if (inst == null) return;
+        var id = ShadowSelf.id(name);
+        EntityAttributeModifier current = inst.getModifier(id);
+        if (current != null && current.value() == value) return;
+        if (current != null) inst.removeModifier(id);
+        if (value != 0) inst.addTemporaryModifier(new EntityAttributeModifier(id, value, op));
+    }
+
+    private static void effects(ServerPlayerEntity p, ShadowData d) {
+        if (d.has(ShadowData.ARMOR)) {
+            int tier = d.armorTier();
+            if (tier >= 2) effect(p, StatusEffects.SPEED, 30, 0);
+            if (tier >= 3) effect(p, StatusEffects.FIRE_RESISTANCE, 30, 0);
+            if (tier >= 4) effect(p, StatusEffects.NIGHT_VISION, 240, 0);
+            if (tier >= 6) {
+                effect(p, StatusEffects.STRENGTH, 30, 1);
+                if (p.getHealth() < p.getMaxHealth() && p.age % 40 == 0) p.heal(1);
+            }
+        }
+        if (d.has(ShadowData.SWIM)) {
+            effect(p, StatusEffects.DOLPHINS_GRACE, 30, 0);
+            if (d.level >= 20) effect(p, StatusEffects.WATER_BREATHING, 30, 0);
+        }
+        if (d.controlled != null) effect(p, StatusEffects.NIGHT_VISION, 240, 0);
+    }
+
+    private static void effect(ServerPlayerEntity p, RegistryEntry<StatusEffect> e, int ticks, int amplifier) {
+        p.addStatusEffect(new StatusEffectInstance(e, ticks, amplifier, true, false, false));
+    }
+
+    private static void sync(ServerPlayerEntity p, ShadowData d) {
+        boolean changed = d.flags != d.sentFlags || d.level != d.sentLevel;
+        if (!changed && p.age % 4 != 0) return;
+        Net.Sync m = packet(p, d);
+        ServerPlayNetworking.send(p, m);
+        if (changed) {
+            d.sentFlags = d.flags;
+            d.sentLevel = d.level;
+            for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, m);
+        }
+    }
+
+    private static Net.Sync packet(ServerPlayerEntity p, ShadowData d) {
+        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size);
+    }
+
+    // ---- Дії гравця ----
+
+    public static void action(ServerPlayerEntity p, int a) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        ShadowData d = ShadowData.get(p);
+        switch (a) {
+            case Net.SCOUT -> scout(p, d);
+            case Net.GUARD -> guard(p, d);
+            case Net.RECALL -> {
+                for (ShadowEntity s : d.shadows) s.mode = ShadowEntity.Mode.RETURN;
+                say(p, "recall");
+            }
+            case Net.BIND -> bind(p, d);
+            case Net.FORM -> toggle(p, d, ShadowData.FORM, ShadowData.LV_FORM, 10, "form");
+            case Net.ARMOR -> toggle(p, d, ShadowData.ARMOR, ShadowData.LV_ARMOR, 15, "armor");
+            case Net.WINGS -> toggle(p, d, ShadowData.WINGS, ShadowData.LV_WINGS, 10, "wings");
+            case Net.SHIELD -> toggle(p, d, ShadowData.SHIELD, ShadowData.LV_SHIELD, 15, "shield");
+            case Net.MEDITATE -> {
+                if (!d.has(ShadowData.MEDITATE) && !p.isOnGround()) return;
+                d.meditatePos = p.getPos();
+                toggle(p, d, ShadowData.MEDITATE, 1, 0, "meditate");
+            }
+            case Net.FLAP -> {
+                if (!d.has(ShadowData.WINGS) || p.isOnGround()) return;
+                long now = p.getWorld().getTime();
+                if (now - d.flapAt < 5) return;
+                d.flapAt = now;
+                // Рух робить клієнт, тут лише оплата і ефекти
+                if (!d.spend(8)) d.energy = 0;
+                p.fallDistance = 0;
+                sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.3f);
+                puff(p, 10);
+            }
+            case Net.BIGGER -> resize(p, d, 1.2f);
+            case Net.SMALLER -> resize(p, d, 1 / 1.2f);
+            case Net.WEAPON_LAST -> weapon(p, d, d.weapon >= 0 ? d.weapon : d.lastWeapon);
+            case Net.STOP_CONTROL -> d.controlled = null;
+            default -> {
+                int w = a - Net.WEAPON;
+                if (w >= 0 && w < ShadowWeapon.values().length) weapon(p, d, w);
+            }
+        }
+    }
+
+    private static boolean locked(ServerPlayerEntity p, ShadowData d, int level) {
+        if (d.level >= level) return false;
+        say(p, "locked", level);
+        return true;
+    }
+
+    private static boolean pay(ServerPlayerEntity p, ShadowData d, float cost) {
+        if (d.spend(cost)) return true;
+        say(p, "no_energy");
+        return false;
+    }
+
+    private static void toggle(ServerPlayerEntity p, ShadowData d, int flag, int level, float cost, String name) {
+        boolean on = !d.has(flag);
+        if (on && (locked(p, d, level) || !pay(p, d, cost))) return;
+        d.set(flag, on);
+        say(p, name + (on ? "_on" : "_off"));
+        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, on ? 0.6f : 0.9f);
+        puff(p, 20);
+    }
+
+    private static boolean noRoom(ServerPlayerEntity p, ShadowData d) {
+        if (d.shadows.size() < d.maxShadows()) return false;
+        say(p, "limit", d.maxShadows());
+        return true;
+    }
+
+    private static void scout(ServerPlayerEntity p, ShadowData d) {
+        if (noRoom(p, d) || !pay(p, d, 15)) return;
+        // Летить туди, куди дивишся, на 60% дальності; далі нишпорить сама
+        Vec3d where = p.getEyePos().add(p.getRotationVector().multiply(d.scoutRange() * 0.6));
+        ShadowEntity.release(p, d, ShadowEntity.Mode.SCOUT, where);
+        say(p, "scout");
+        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+    }
+
+    private static void guard(ServerPlayerEntity p, ShadowData d) {
+        if (locked(p, d, ShadowData.LV_GUARD)) return;
+        int count = d.infinite() ? 5 : 1; // на максимумі - цілий загін за раз
+        for (int i = 0; i < count; i++) {
+            if (noRoom(p, d) || !pay(p, d, 20)) return;
+            ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos());
+        }
+        say(p, "guard");
+        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f);
+    }
+
+    private static void bind(ServerPlayerEntity p, ShadowData d) {
+        if (locked(p, d, ShadowData.LV_BIND)) return;
+        // Якщо керуєш тінню, сковує вона, а не ти
+        LivingEntity from = d.controlled != null && !d.controlled.isRemoved() ? d.controlled : p;
+        LivingEntity first = lookTarget(p, from, 10 + d.level * 0.5);
+        if (first == null) {
+            say(p, "no_target");
+            return;
+        }
+        if (!pay(p, d, 15)) return;
+        int count = 1 + d.level / 10;
+        List<LivingEntity> targets = enemies(p, first.getPos(), 7);
+        targets.remove(first);
+        targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(first)));
+        targets.add(0, first);
+        for (LivingEntity t : targets.subList(0, Math.min(count, targets.size()))) {
+            int ticks = 60 + d.level * 5;
+            if (t.getMaxHealth() >= 100) ticks /= 3; // боси вириваються швидше
+            t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
+            line(p.getServerWorld(), from.getPos().add(0, 0.2, 0), t.getPos().add(0, 0.2, 0));
+        }
+        sound(p, SoundEvents.ENTITY_ILLUSIONER_CAST_SPELL, 0.6f);
+    }
+
+    private static void resize(ServerPlayerEntity p, ShadowData d, float k) {
+        if (locked(p, d, ShadowData.LV_FORM)) return;
+        float next = MathHelper.clamp(d.size * k, d.minSize(), d.maxSize());
+        if (Math.abs(next - 1) < 0.08f) next = 1;
+        if (d.has(ShadowData.FORM) && next > d.size) {
+            double half = p.getWidth() / d.size * next / 2, height = p.getHeight() / d.size * next;
+            Box box = new Box(p.getX() - half, p.getY() + 0.01, p.getZ() - half, p.getX() + half, p.getY() + height, p.getZ() + half);
+            if (!p.getWorld().isSpaceEmpty(p, box)) {
+                say(p, "no_space");
+                return;
+            }
+        }
+        d.size = next;
+        say(p, "size", Math.round(next * 100));
+    }
+
+    private static void weapon(ServerPlayerEntity p, ShadowData d, int index) {
+        ShadowWeapon type = ShadowWeapon.values()[index];
+        boolean had = d.weapon == index && p.getInventory().contains(new ItemStack(ModItems.WEAPONS[index]));
+        removeWeapons(p);
+        d.weapon = -1;
+        if (had) {
+            say(p, "weapon_off");
+            return;
+        }
+        if (locked(p, d, type.level)) return;
+        ItemStack held = p.getMainHandStack();
+        if (!held.isEmpty()) {
+            int free = p.getInventory().getEmptySlot();
+            if (free < 0) {
+                say(p, "full");
+                return;
+            }
+            if (!pay(p, d, 8)) return;
+            p.getInventory().setStack(free, held.copy());
+        } else if (!pay(p, d, 8)) {
+            return;
+        }
+        d.weapon = d.lastWeapon = index;
+        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[index]));
+        sound(p, SoundEvents.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.7f);
+        puff(p, 15);
+    }
+
+    private static void removeWeapons(ServerPlayerEntity p) {
+        for (int i = 0; i < p.getInventory().size(); i++) {
+            if (p.getInventory().getStack(i).getItem() instanceof ShadowWeaponItem) p.getInventory().setStack(i, ItemStack.EMPTY);
+        }
+    }
+
+    // ---- Досвід ----
+
+    public static void addXp(ServerPlayerEntity p, ShadowData d, int amount) {
+        if (d.level >= ShadowData.MAX_LEVEL) return;
+        if (p.hasStatusEffect(ModEffects.GROWTH)) {
+            amount = amount == 1 ? 1 + p.getRandom().nextInt(2) : amount * 3 / 2;
+        }
+        d.xp += amount;
+        boolean up = false;
+        while (d.level < ShadowData.MAX_LEVEL && d.xp >= ShadowData.xpNeeded(d.level)) {
+            d.xp -= ShadowData.xpNeeded(d.level);
+            d.level++;
+            up = true;
+            unlocks(p, d.level);
+        }
+        if (d.level >= ShadowData.MAX_LEVEL) d.xp = 0;
+        if (up) {
+            d.energy = d.maxEnergy();
+            say(p, "level_up", d.level);
+            sound(p, SoundEvents.ENTITY_PLAYER_LEVELUP, 0.5f);
+        }
+    }
+
+    private static void unlocks(ServerPlayerEntity p, int level) {
+        String[] names = {"bind", "form", "armor", "wings", "guard", "shield"};
+        int[] levels = {ShadowData.LV_BIND, ShadowData.LV_FORM, ShadowData.LV_ARMOR, ShadowData.LV_WINGS, ShadowData.LV_GUARD, ShadowData.LV_SHIELD};
+        for (int i = 0; i < names.length; i++) if (levels[i] == level) unlocked(p, "menu.shadowself." + names[i]);
+        for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) unlocked(p, "item.shadowself.shadow_" + w.id);
+        if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").formatted(Formatting.LIGHT_PURPLE), false);
+    }
+
+    private static void unlocked(ServerPlayerEntity p, String key) {
+        p.sendMessage(Text.translatable("msg.shadowself.unlocked", Text.translatable(key)).formatted(Formatting.DARK_PURPLE), false);
+    }
+
+    // ---- Допоміжне ----
+
+    public static boolean isDark(ServerPlayerEntity p) {
+        return p.getWorld().getLightLevel(p.getBlockPos()) <= 7;
+    }
+
+    /** Моби, яких можна бити здібностями: вороги та ті, хто полює на гравця. */
+    public static List<LivingEntity> enemies(ServerPlayerEntity p, Vec3d center, double radius) {
+        return p.getServerWorld().getEntitiesByClass(LivingEntity.class, Box.of(center, radius * 2, radius * 2, radius * 2),
+                e -> e.isAlive() && !(e instanceof ShadowEntity) && e.squaredDistanceTo(center) <= radius * radius
+                        && (e instanceof Monster || e instanceof MobEntity m && m.getTarget() == p));
+    }
+
+    /** Моб, на якого дивиться from (з невеликою допомогою у прицілюванні). */
+    public static LivingEntity lookTarget(ServerPlayerEntity p, LivingEntity from, double range) {
+        Vec3d eye = from.getEyePos(), look = from.getRotationVector();
+        LivingEntity best = null;
+        double bestScore = 0.94;
+        for (MobEntity e : p.getServerWorld().getEntitiesByClass(MobEntity.class, from.getBoundingBox().expand(range),
+                e -> e.isAlive() && !(e instanceof ShadowEntity))) {
+            Vec3d to = e.getPos().add(0, e.getHeight() * 0.5, 0).subtract(eye);
+            double dist = to.length();
+            if (dist > range) continue;
+            double score = dist < 0.5 ? 1 : to.multiply(1 / dist).dotProduct(look);
+            if (score > bestScore && (from instanceof ShadowEntity || from.canSee(e))) {
+                best = e;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    public static void say(ServerPlayerEntity p, String key, Object... args) {
+        p.sendMessage(Text.translatable("msg.shadowself." + key, args).formatted(Formatting.LIGHT_PURPLE), true);
+    }
+
+    public static void sound(Entity e, SoundEvent sound, float pitch) {
+        e.getWorld().playSound(null, e.getX(), e.getY(), e.getZ(), sound, SoundCategory.PLAYERS, 0.7f, pitch);
+    }
+
+    public static void puff(Entity e, int count) {
+        if (e.getWorld() instanceof ServerWorld w) {
+            w.spawnParticles(ParticleTypes.SQUID_INK, e.getX(), e.getBodyY(0.5), e.getZ(), count, 0.3, 0.5, 0.3, 0.02);
+        }
+    }
+
+    private static void line(ServerWorld w, Vec3d a, Vec3d b) {
+        Vec3d d = b.subtract(a);
+        int n = (int) Math.min(80, d.length() * 3) + 1;
+        for (int i = 0; i <= n; i++) {
+            Vec3d v = a.add(d.multiply(i / (double) n));
+            w.spawnParticles(ParticleTypes.SQUID_INK, v.x, v.y, v.z, 1, 0.03, 0.03, 0.03, 0);
+        }
+    }
+}
