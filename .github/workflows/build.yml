@@ -5,8 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Запис потрібен лише для оновлення фото в docs
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,3 +47,20 @@ jobs:
             build/smoke/logs/latest.log
             build/smoke/crash-reports/*
           if-no-files-found: ignore
+      # Коміт зі словом [pictures] оновлює фото в docs
+      - name: Refresh the pictures in docs
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[pictures]') }}
+        run: |
+          mkdir -p docs
+          python3 -m pip install -q pillow
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          for f in glob.glob('build/smoke/screenshots/*.png'):
+              name = os.path.basename(f)[3:-4]
+              Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs
+          git diff --cached --quiet || { git commit -qm 'Refresh the pictures'; git push; }
