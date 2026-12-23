@@ -40,13 +40,13 @@ final class OutdoorScenes {
 						}
 					}
 				}),
-				new Extra("59-igloo", 60).at(0, 8, -14, 180.0F, 28.0F).withShaders().start(stage -> {
+				new Extra("59-igloo", 60).at(0, 5, -19, 180.0F, 16.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 6000);
 					// The three designs side by side, their ways in towards the camera.
 					RandomSource random = RandomSource.create(3);
-					Igloos.build(placer(stage), stage.at(-9, 1, -32), Direction.SOUTH, Igloos.Design.BIG, true, random);
-					Igloos.build(placer(stage), stage.at(3, 1, -31), Direction.SOUTH, Igloos.Design.WINDOWS, true, random);
-					Igloos.build(placer(stage), stage.at(12, 1, -29), Direction.SOUTH, Igloos.Design.SMALL, true, random);
+					Igloos.build(placer(stage), stage.at(-6, 1, -31), Direction.SOUTH, Igloos.Design.BIG, true, random);
+					Igloos.build(placer(stage), stage.at(5, 1, -30), Direction.SOUTH, Igloos.Design.WINDOWS, true, random);
+					Igloos.build(placer(stage), stage.at(12, 1, -27), Direction.SOUTH, Igloos.Design.SMALL, true, random);
 				}),
 				new Extra("59-igloo-inside", 60).at(0, 1, -28, 180.0F, 12.0F).withShaders().start(stage -> {
 					calm(stage, 3.4F, 9000);
