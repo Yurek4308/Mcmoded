@@ -327,7 +327,7 @@ public class ShadowPose {
         return s == null ? 0 : MathHelper.lerp(tickDelta, s.lastRun, s.run);
     }
 
-    static Moves current(int entity) {
+    public static Moves current(int entity) {
         State s = STATES.get(entity);
         return s == null || s.act == null || clock - s.start >= s.act.ticks ? null : s.act;
     }

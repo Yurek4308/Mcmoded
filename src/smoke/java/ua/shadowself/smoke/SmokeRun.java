@@ -66,105 +66,10 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun implements ClientModInitializer {
+public class SmokeRun extends Motion implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
-    private static final int GROUND = -60;
-
-    private static class Step {
-        final String name;
-        int ticks = 10;
-        Consumer<ServerPlayerEntity> server = p -> {
-        };
-        Runnable client = () -> {
-        };
-        Predicate<ServerPlayerEntity> check = p -> true;
-        BooleanSupplier clientCheck = () -> true;
-        boolean photo;
-        /** Знімати кожен n-й тік: покадрова перевірка анімації. */
-        int film;
-
-        Step(String name) {
-            this.name = name;
-        }
-
-        Step server(Consumer<ServerPlayerEntity> a) {
-            server = a;
-            return this;
-        }
-
-        Step client(Runnable a) {
-            client = a;
-            return this;
-        }
-
-        Step ticks(int n) {
-            ticks = n;
-            return this;
-        }
-
-        Step check(Predicate<ServerPlayerEntity> c) {
-            check = c;
-            return this;
-        }
-
-        Step clientCheck(BooleanSupplier c) {
-            clientCheck = c;
-            return this;
-        }
-
-        /** Щотіку на сервері; виняток тут - це провал кроку. */
-        Consumer<ServerPlayerEntity> each;
-        Runnable clientEach;
-        /** Закінчити раніше, щойно справджується. */
-        Predicate<ServerPlayerEntity> until;
-
-        Step each(Consumer<ServerPlayerEntity> server, Runnable client) {
-            each = server;
-            clientEach = client;
-            return this;
-        }
-
-        Step until(Predicate<ServerPlayerEntity> u) {
-            until = u;
-            return this;
-        }
-
-        Step film(int every) {
-            film = every;
-            return this;
-        }
-
-        Step photo() {
-            photo = true;
-            return this;
-        }
-
-        /** Плавна зйомка: perTick кадрів на кожен тік гри, незалежно від того, як повільно малює ця машина. */
-        String clip;
-        int perTick;
-
-        Step reel(String clip, int perTick) {
-            this.clip = clip;
-            this.perTick = perTick;
-            return this;
-        }
-    }
-
-    private final MinecraftClient mc = MinecraftClient.getInstance();
-    private final List<Step> steps = new ArrayList<>();
     private boolean opened;
-    private int index = -1, startTick, lastTick, failures;
-
-    // Памʼять між кроками
-    private HuskEntity husk;
-    private double number;
-    private Vec3d place;
-
-    private Step step(String name) {
-        Step s = new Step(name);
-        steps.add(s);
-        return s;
-    }
+    private int failures;
 
     @Override
     public void onInitializeClient() {
@@ -174,10 +79,6 @@ public class SmokeRun implements ClientModInitializer {
         Thread watch = new Thread(this::watch, "smoke-watch");
         watch.setDaemon(true);
         watch.start();
-    }
-
-    private static ShadowData data(ServerPlayerEntity p) {
-        return ShadowData.get(p);
     }
 
     /** Чотири удари поспіль, знятих щотіку. */
@@ -192,24 +93,6 @@ public class SmokeRun implements ClientModInitializer {
             mc.options.getFov().setValue(from == Perspective.FIRST_PERSON ? 70 : 60);
         }).photo();
         for (int i = 1; i <= 4; i++) step(name + " " + i).ticks(ticks).film(1).client(() -> mc.player.swingHand(Hand.MAIN_HAND));
-    }
-
-    private static void act(ServerPlayerEntity p, int action) {
-        ShadowLogic.action(p, action);
-    }
-
-    private void home(ServerPlayerEntity p) {
-        p.teleport(p.getServerWorld(), 0.5, GROUND, 0.5, 0, 0);
-        p.setHealth(p.getMaxHealth());
-        p.getHungerManager().setFoodLevel(20);
-    }
-
-    private void enemy(ServerPlayerEntity p, double z) {
-        if (husk != null) husk.discard();
-        husk = EntityType.HUSK.create(p.getServerWorld());
-        husk.refreshPositionAndAngles(0.5, GROUND, z, 180, 0);
-        husk.setPersistent();
-        p.getServerWorld().spawnEntity(husk);
     }
 
     private static ShadowWeapon s0(int stage) {
@@ -307,6 +190,7 @@ public class SmokeRun implements ClientModInitializer {
         if (rnd.nextInt(7) == 0 && mc.currentScreen == null) click(1);
         if (rnd.nextInt(25) == 0) mc.options.useKey.setPressed(rnd.nextBoolean());
         if (rnd.nextInt(18) == 0 && mc.currentScreen == null) flow();
+        if (rnd.nextInt(16) == 0 && mc.currentScreen == null) press(GLFW.GLFW_KEY_G);
         if (rnd.nextInt(40) == 0) view(Perspective.values()[rnd.nextInt(3)]);
         if (rnd.nextInt(70) == 0) ShadowSelfClient.toggleControl(mc, mc.player);
         if (rnd.nextInt(60) == 0) {
@@ -314,10 +198,6 @@ public class SmokeRun implements ClientModInitializer {
             else mc.setScreen(mc.currentScreen == null ? new ShadowScreen() : null);
         }
         if (rnd.nextInt(50) == 0) mc.player.getInventory().selectedSlot = rnd.nextInt(9);
-    }
-
-    private static void click(int button) {
-        net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.Type.MOUSE.createFromCode(button));
     }
 
     private void release() {
@@ -375,21 +255,6 @@ public class SmokeRun implements ClientModInitializer {
 
     private static void flow() {
         net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.fromKeyCode(GLFW.GLFW_KEY_F, 0));
-    }
-
-    /** Зброя w на рівні level, без перезарядок. */
-    private void arm(ServerPlayerEntity p, ShadowWeapon w, int level) {
-        ShadowData d = data(p);
-        d.level = level;
-        d.tamed = true;
-        d.flags = 0;
-        d.weapon = d.lastWeapon = w.ordinal();
-        d.pressedAt = d.morphAt = d.markUntil = d.riposteUntil = -1000;
-        d.energy = d.maxEnergy();
-        p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(w, ShadowData.stage(level), d.rank(w)));
-        for (ShadowWeapon any : ShadowWeapon.values()) p.getItemCooldownManager().remove(ModItems.WEAPONS[any.ordinal()]);
-        p.clearStatusEffects();
-        home(p);
     }
 
     private void dummy(ServerPlayerEntity p, double z, double health) {
@@ -742,10 +607,6 @@ public class SmokeRun implements ClientModInitializer {
         }).photo();
     }
 
-    private void view(Perspective view) {
-        mc.options.setPerspective(view);
-    }
-
     /** Кілька хвилин безладу, а потім усе вимкнути й перевірити, що по ньому нічого не лишилось. */
     private void chaosRound(int n) {
         step("chaos " + n).ticks(3000).server(p -> {
@@ -779,6 +640,7 @@ public class SmokeRun implements ClientModInitializer {
             }
             if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
             act(p, Net.RECALL);
+            act(p, Net.MOVE + ua.shadowself.Agile.STAND);
         }).check(p -> {
             ShadowData d = data(p);
             int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow || e instanceof ua.shadowself.RiftShade).size()
@@ -824,8 +686,18 @@ public class SmokeRun implements ClientModInitializer {
             return;
         }
 
-        if (Boolean.getBoolean("smoke.reel")) {
-            reels();
+        String reel = System.getProperty("smoke.reel", "");
+        if (Boolean.getBoolean("smoke.motion")) { // лише рухи
+            site();
+            motion();
+            if (!reel.isEmpty()) films();
+            return;
+        }
+        if (!reel.isEmpty()) {
+            if (reel.equals("motion")) {
+                site();
+                films();
+            } else reels();
             return;
         }
         if (Boolean.getBoolean("smoke.arsenal")) { // лише зброя й розломи
@@ -1493,6 +1365,8 @@ public class SmokeRun implements ClientModInitializer {
             return true;
         });
 
+        site();
+        motion();
         chaosRound(1);
 
         // Прогрес не губиться після смерті
@@ -1560,13 +1434,6 @@ public class SmokeRun implements ClientModInitializer {
         });
         step("reel " + clip + " end").ticks(10).reel(clip, 3);
         step("reel " + clip + " done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20));
-    }
-
-    private void dummy(ServerPlayerEntity p) {
-        enemy(p, 3.1);
-        husk.setAiDisabled(true);
-        husk.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(1000);
-        husk.setHealth(1000);
     }
 
     /** Лише плівки для опису: зброя кожного покоління в русі. */
@@ -1660,6 +1527,7 @@ public class SmokeRun implements ClientModInitializer {
             return;
         }
         Step s = steps.get(index);
+        while (s.done < s.plan.size() && s.times.get(s.done) <= lastTick - startTick) s.plan.get(s.done++).run();
         if (s.film > 0 && (lastTick - startTick) % s.film == 0) {
             ScreenshotRecorder.saveScreenshot(mc.runDirectory, String.format("film-%03d-%s-%02d.png", index, s.name.replace(' ', '_'), (lastTick - startTick) / s.film), mc.getFramebuffer(), t -> {
             });

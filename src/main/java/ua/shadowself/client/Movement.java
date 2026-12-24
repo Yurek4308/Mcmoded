@@ -260,7 +260,7 @@ public final class Movement {
         double speed;
         if (roll > 0) {
             roll--;
-            speed = 0.24 + 0.4 * Math.sin((ROLL - roll) / (double) ROLL * 2.6);
+            speed = 0.18 + 0.29 * Math.sin((ROLL - roll) / (double) ROLL * 2.6);
             if (roll == 0) sinceRoll = 0;
         } else if (dash > 0) {
             dash--;
