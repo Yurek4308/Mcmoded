@@ -77,7 +77,9 @@ public final class Limbs {
             if (mask != 0) ServerPlayNetworking.send(watcher, new Net.Limb(entity.getId(), mask, 0, 0, 0, 0));
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-            if (entity instanceof MobEntity m && mask(m) != 0) weaken(m, mask(m));
+            if (!(entity instanceof MobEntity m) || mask(m) == 0) return;
+            weaken(m, mask(m));
+            m.calculateDimensions();
         });
     }
 
@@ -229,7 +231,7 @@ public final class Limbs {
     private static void weaken(MobEntity m, int mask) {
         int arms = Integer.bitCount(mask & ARMS), legs = Integer.bitCount(mask & LEGS);
         if (upright(m)) {
-            put(m, EntityAttributes.GENERIC_MOVEMENT_SPEED, SLOWER, legs == 0 ? 0 : legs == 1 ? -0.45 : -0.7);
+            put(m, EntityAttributes.GENERIC_MOVEMENT_SPEED, SLOWER, legs == 0 ? 0 : legs == 1 ? -0.4 : -0.6);
             put(m, EntityAttributes.GENERIC_ATTACK_DAMAGE, WEAKER, arms == 0 ? 0 : arms == 1 ? -0.35 : -0.75);
         } else put(m, EntityAttributes.GENERIC_MOVEMENT_SPEED, SLOWER, -(m instanceof SpiderEntity ? 0.11 : 0.22) * Integer.bitCount(mask & ~HEAD));
     }

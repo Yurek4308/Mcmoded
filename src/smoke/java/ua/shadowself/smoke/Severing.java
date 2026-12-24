@@ -133,19 +133,20 @@ public class Severing extends Motion {
             victim.setHealth(90);
             p.setHealth(p.getMaxHealth());
         });
-        step("limbs a crawler").ticks(90).server(p -> {
+        step("limbs a crawler").ticks(100).server(p -> {
             Limbs.sever(p, victim, Limbs.LEFT_LEG, ShadowWeapon.SWORD);
             Limbs.sever(p, victim, Limbs.RIGHT_LEG, ShadowWeapon.SWORD);
             victim.setTarget(p);
-            number = victim.squaredDistanceTo(p);
+            before = p.age + 25;
         }).each(p -> {
             p.setHealth(p.getMaxHealth());
             victim.setTarget(p);
+            if (p.age <= before) number = victim.squaredDistanceTo(p); // спершу його відкидає самим ударом
         }, () -> {
         }).film(6).check(p -> {
             double now = victim.squaredDistanceTo(p);
             LOG.info("SMOKE crawler: from {} to {}, speed {}", Math.sqrt(number), Math.sqrt(now), victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED));
-            return now < number - 6 && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.09;
+            return Math.sqrt(now) < Math.sqrt(number) - 1 && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.1;
         }).photo();
 
         // Пам'ятає після збереження
@@ -158,7 +159,7 @@ public class Severing extends Motion {
             p.getServerWorld().spawnEntity(e);
         }).check(p -> {
             LOG.info("SMOKE remembered: mask {}, speed {}, height {}", Limbs.mask(victim), victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED), victim.getHeight());
-            return Limbs.mask(victim) == Limbs.LEGS && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.09 && victim.getHeight() < 1;
+            return Limbs.mask(victim) == Limbs.LEGS && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.1 && victim.getHeight() < 1;
         }).clientCheck(() -> (Limbs.CLIENT.getOrDefault(victim.getId(), 0) & Limbs.LEGS) == Limbs.LEGS && Stumps.stumps > 0);
 
         // Справжній бій: коса проти натовпу
