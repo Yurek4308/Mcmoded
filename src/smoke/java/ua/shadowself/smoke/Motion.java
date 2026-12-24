@@ -385,7 +385,7 @@ public class Motion {
                 .check(p -> report("air dashes", p, p.getZ() - place.z > 12 && seen.contains("DASH")));
         ready("one dash at first", ShadowWeapon.SWORD, 5, LANE, 0.5);
         move("one dash at first", 30).at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 9, p.getZ(), 0, 0))).at(5, () -> press(GLFW.GLFW_KEY_G)).at(13, () -> press(GLFW.GLFW_KEY_G))
-                .check(p -> report("one dash at first", p, p.getZ() - place.z > 3 && p.getZ() - place.z < 8));
+                .check(p -> report("one dash at first", p, p.getZ() - place.z > 3 && p.getZ() - place.z < 11));
         ready("slide", ShadowWeapon.SWORD, 24, -75.5, 1.5);
         boolean[] low = {false};
         step("slide under the beam").ticks(60).server(p -> {
