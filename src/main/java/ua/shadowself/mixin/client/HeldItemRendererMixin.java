@@ -11,6 +11,7 @@ import net.minecraft.item.ItemStack;
 import ua.shadowself.client.WeaponRenderer;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -26,6 +27,25 @@ import ua.shadowself.client.ShadowPose;
 /** Очима тіні власних рук не видно, а у воді замість них рідкі руки. */
 @Mixin(HeldItemRenderer.class)
 public abstract class HeldItemRendererMixin {
+    @Shadow
+    private ItemStack mainHand;
+    @Shadow
+    private float equipProgressMainHand;
+    @Shadow
+    private float prevEquipProgressMainHand;
+
+    /** Гра ще кілька тіків показує попередній предмет, опускаючи руку. Зброя з тіні міняється сама, тож чекати нічого. */
+    @Inject(method = "updateHeldItems", at = @At("HEAD"))
+    private void shadowself$change(CallbackInfo ci) {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
+        if (p == null) return;
+        ItemStack now = p.getMainHandStack();
+        boolean ours = now.getItem() instanceof ShadowWeaponItem;
+        if (now.getItem() == mainHand.getItem() || !ours && !(mainHand.getItem() instanceof ShadowWeaponItem)) return;
+        mainHand = now;
+        equipProgressMainHand = prevEquipProgressMainHand = ours ? 1 : 0;
+    }
+
     @Inject(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
             at = @At("HEAD"), cancellable = true)
     private void shadowself$hands(float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate buffers, ClientPlayerEntity player, int light, CallbackInfo ci) {
