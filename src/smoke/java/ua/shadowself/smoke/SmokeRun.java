@@ -249,7 +249,7 @@ public class SmokeRun implements ClientModInitializer {
                 act(p, Net.SKILL + one.ordinal());
             }
         } else if (r < 7) {
-            int a = rnd.nextInt(15);
+            int a = rnd.nextInt(16);
             remember("action " + a, p);
             act(p, a);
         }
@@ -279,14 +279,20 @@ public class SmokeRun implements ClientModInitializer {
             mc.player.setPitch(rnd.nextInt(180) - 90);
         }
         if (rnd.nextInt(5) == 0 && mc.currentScreen == null) {
-            if (mc.targetedEntity != null) mc.interactionManager.attackEntity(mc.player, mc.targetedEntity);
-            mc.player.swingHand(Hand.MAIN_HAND);
+            click(0); // справжній клац, а не виклик методу: так само тисне гравець
         }
-        if (rnd.nextInt(30) == 0) mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+        if (rnd.nextInt(30) == 0 && mc.currentScreen == null) click(1);
         if (rnd.nextInt(40) == 0) view(Perspective.values()[rnd.nextInt(3)]);
         if (rnd.nextInt(70) == 0) ShadowSelfClient.toggleControl(mc, mc.player);
-        if (rnd.nextInt(60) == 0) mc.setScreen(mc.currentScreen == null ? new ShadowScreen() : null);
+        if (rnd.nextInt(60) == 0) {
+            if (mc.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?>) mc.player.closeHandledScreen();
+            else mc.setScreen(mc.currentScreen == null ? new ShadowScreen() : null);
+        }
         if (rnd.nextInt(50) == 0) mc.player.getInventory().selectedSlot = rnd.nextInt(9);
+    }
+
+    private static void click(int button) {
+        net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.Type.MOUSE.createFromCode(button));
     }
 
     private void release() {
@@ -635,6 +641,15 @@ public class SmokeRun implements ClientModInitializer {
             view(Perspective.FIRST_PERSON);
             ShadowSelfClient.toggleControl(mc, mc.player);
         }).clientCheck(() -> mc.getCameraEntity() instanceof ShadowEntity);
+        // Очима тіні вдарити власне тіло: сервер не повинен викинути
+        step("hit own body").ticks(20).server(p -> ready(p)).client(() -> {
+            var shadow = mc.getCameraEntity();
+            Vec3d to = mc.player.getEyePos().subtract(shadow.getEyePos());
+            mc.player.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            mc.player.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
+            click(0);
+        }).each(p -> {
+        }, () -> click(0)).clientCheck(() -> mc.getNetworkHandler() != null && mc.world != null && mc.getNetworkHandler().getConnection().isOpen());
         step("steer").ticks(20).client(() -> {
             place = mc.getCameraEntity().getPos();
             mc.options.forwardKey.setPressed(true);

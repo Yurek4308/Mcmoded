@@ -1,5 +1,8 @@
 package ua.shadowself.client;
 
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.util.ActionResult;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -80,6 +83,14 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
 
+        // Очима тіні ліва кнопка - це її пазурі. Без цього гра била б власне тіло, а за таке сервер викидає зі світу
+        ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
+            if (controlled == null) return false;
+            if (clicks > 0) send(Net.SKILL + Skill.CLAW.ordinal());
+            return true;
+        });
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> entity == player ? ActionResult.FAIL : ActionResult.PASS);
+
         ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> {
             Net.Sync old = Net.CLIENT.put(m.entity(), m);
             // Калюжа змінює розмір тіла: перерахувати одразу
@@ -109,6 +120,11 @@ public class ShadowSelfClient implements ClientModInitializer {
             controlled = null;
             waitForShadow = 0;
         }));
+    }
+
+    /** Гравець зараз дивиться очима тіні. */
+    public static boolean controlling() {
+        return controlled != null;
     }
 
     static KeyBinding key(String name, int code) {
