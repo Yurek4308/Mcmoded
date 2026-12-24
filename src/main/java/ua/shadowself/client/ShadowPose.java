@@ -682,8 +682,8 @@ public class ShadowPose {
         if (Math.abs(away) > 0.001f) { // стара форма йде донизу, нова виринає й провертається в руці
             float[] at = Rig.point(Rig.mul(m, Rig.display(g)), g.grip(), 0);
             // Меч і кинджал роблять повний оберт у пальцях, держак описує дугу над головою
-            float turn = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -115 - 245 * Math.max(0, away) * (WeaponRenderer.rises(e.getId(), tickDelta) ? 1 : 0) : -150, side = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -32 : -75;
-            m = Rig.mul(Rig.move(0, -0.42f * Math.abs(away), 0.08f * Math.abs(away)), Rig.move(at[0], at[1], at[2]), Rig.rotX(turn * away), Rig.rotZ(side * away), Rig.move(-at[0], -at[1], -at[2]), m);
+            float turn = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -115 - 245 * Math.max(0, away) * (WeaponRenderer.rises(e.getId(), tickDelta) ? 1 : 0) : -150, lean = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -32 : -75;
+            m = Rig.mul(Rig.move(0, -0.42f * Math.abs(away), 0.08f * Math.abs(away)), Rig.move(at[0], at[1], at[2]), Rig.rotX(turn * away), Rig.rotZ(lean * away), Rig.move(-at[0], -at[1], -at[2]), m);
         }
         // Для шульги руки малюються як для правої і віддзеркалюються цілком
         float[] item = Rig.mul(m, Rig.display(g), Steel.ITEM);
