@@ -28,7 +28,20 @@ jobs:
         with:
           name: shadow-self
           path: build/libs/*.jar
+      # Коміт зі словом [chaos] ганяє лише безлад, зате довго й щоразу інакше
+      - name: Only chaos
+        if: ${{ contains(github.event.head_commit.message, '[chaos]') }}
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p build/smoke
+          printf 'onboardAccessibility:false\nrenderDistance:6\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:30\nlang:uk_ua\n' > build/smoke/options.txt
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -Pchaos=6 2>&1 | tee smoke.log
+          grep -q 'SMOKE OK' smoke.log
       - name: Try every ability in the real game
+        if: ${{ !contains(github.event.head_commit.message, '[chaos]') }}
         timeout-minutes: 25
         run: |
           set -o pipefail
@@ -39,6 +52,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
       - name: The same together with Living Seasons
+        if: ${{ !contains(github.event.head_commit.message, '[chaos]') }}
         timeout-minutes: 25
         env:
           GH_TOKEN: ${{ github.token }}

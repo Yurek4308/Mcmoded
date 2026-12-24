@@ -160,6 +160,9 @@ public class SmokeRun implements ClientModInitializer {
     public void onInitializeClient() {
         script();
         ClientTickEvents.END_CLIENT_TICK.register(c -> tick());
+        Thread watch = new Thread(this::watch, "smoke-watch");
+        watch.setDaemon(true);
+        watch.start();
     }
 
     private static ShadowData data(ServerPlayerEntity p) {
@@ -378,6 +381,53 @@ public class SmokeRun implements ClientModInitializer {
         mc.options.setPerspective(view);
     }
 
+    /** Кілька хвилин безладу, а потім усе вимкнути й перевірити, що по ньому нічого не лишилось. */
+    private void chaosRound(int n) {
+        step("chaos " + n).ticks(3000).server(p -> {
+            rnd.setSeed(seed + n);
+            fallen = 0;
+            slowest = 0;
+            LOG.info("SMOKE chaos seed {}", seed + n);
+            p.getServer().getTickManager().setTickRate(50);
+            p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
+            home(p);
+        }).each(this::chaos, this::fumble);
+        step("chaos with the rebel " + n).ticks(700).server(p -> {
+            data(p).level = 25;
+            data(p).tamed = false;
+            data(p).flags = 0;
+            home(p);
+            act(p, Net.REBEL);
+        }).each(this::chaos, this::fumble);
+        step("calm down " + n).ticks(20).server(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            crowd(p, 120).forEach(net.minecraft.entity.Entity::discard);
+            home(p);
+        }).client(this::release);
+        step("everything off " + n).ticks(120).server(p -> {
+            ShadowData d = data(p);
+            d.level = 50;
+            for (int a : new int[]{Net.FORM, Net.ARMOR, Net.WINGS, Net.SHIELD, Net.MEDITATE}) {
+                int flag = a == Net.FORM ? ShadowData.FORM : a == Net.ARMOR ? ShadowData.ARMOR : a == Net.WINGS ? ShadowData.WINGS : a == Net.SHIELD ? ShadowData.SHIELD : ShadowData.MEDITATE;
+                if (d.has(flag)) act(p, a);
+            }
+            if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
+            act(p, Net.RECALL);
+        }).check(p -> {
+            ShadowData d = data(p);
+            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow).size();
+            boolean clean = true;
+            for (var a : List.of(EntityAttributes.GENERIC_SCALE, EntityAttributes.GENERIC_MOVEMENT_SPEED, EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_STEP_HEIGHT, EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.PLAYER_SNEAKING_SPEED)) {
+                for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself")) {
+                    clean = false;
+                    LOG.error("SMOKE left over: {}", m);
+                }
+            }
+            LOG.info("SMOKE after chaos: flags {}, weapon {}, shadows {}, entities {}, fell out {} times, slowest tick {} ms, in a wall {}", d.flags, d.weapon, d.shadows.size(), left, fallen, slowest, p.isInsideWall());
+            return !d.active() && d.weapon < 0 && d.shadows.isEmpty() && left == 0 && clean && !p.isInsideWall() && fallen == 0;
+        }).clientCheck(() -> mc.getCameraEntity() == mc.player && mc.player.getHeight() > 1.7f).photo();
+    }
+
     private void script() {
         step("build the site").ticks(60).server(p -> {
             ServerWorld w = p.getServerWorld();
@@ -399,6 +449,12 @@ public class SmokeRun implements ClientModInitializer {
             }
             home(p);
         });
+
+        int rounds = Integer.getInteger("smoke.chaos", 0);
+        if (rounds > 0) { // лише хаос: швидка перевірка на витривалість
+            for (int i = 1; i <= rounds; i++) chaosRound(i);
+            return;
+        }
 
         // Перший рівень
         step("fresh player is level 1").check(p -> data(p).level == 1 && data(p).energy > 99)
@@ -1049,44 +1105,7 @@ public class SmokeRun implements ClientModInitializer {
             return true;
         });
 
-        step("chaos").ticks(3000).server(p -> {
-            LOG.info("SMOKE chaos seed {}", seed);
-            p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
-            home(p);
-        }).each(this::chaos, this::fumble);
-        step("chaos with the rebel").ticks(700).server(p -> {
-            data(p).level = 25;
-            data(p).tamed = false;
-            data(p).flags = 0;
-            home(p);
-            act(p, Net.REBEL);
-        }).each(this::chaos, this::fumble);
-        step("calm down").ticks(20).server(p -> {
-            crowd(p, 120).forEach(net.minecraft.entity.Entity::discard);
-            home(p);
-        }).client(this::release);
-        step("everything off").ticks(120).server(p -> {
-            ShadowData d = data(p);
-            d.level = 50;
-            for (int a : new int[]{Net.FORM, Net.ARMOR, Net.WINGS, Net.SHIELD, Net.MEDITATE}) {
-                int flag = a == Net.FORM ? ShadowData.FORM : a == Net.ARMOR ? ShadowData.ARMOR : a == Net.WINGS ? ShadowData.WINGS : a == Net.SHIELD ? ShadowData.SHIELD : ShadowData.MEDITATE;
-                if (d.has(flag)) act(p, a);
-            }
-            if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
-            act(p, Net.RECALL);
-        }).check(p -> {
-            ShadowData d = data(p);
-            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow).size();
-            boolean clean = true;
-            for (var a : List.of(EntityAttributes.GENERIC_SCALE, EntityAttributes.GENERIC_MOVEMENT_SPEED, EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_STEP_HEIGHT, EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.PLAYER_SNEAKING_SPEED)) {
-                for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself")) {
-                    clean = false;
-                    LOG.error("SMOKE left over: {}", m);
-                }
-            }
-            LOG.info("SMOKE after chaos: flags {}, weapon {}, shadows {}, entities {}, fell out {} times, slowest tick {} ms, in a wall {}", d.flags, d.weapon, d.shadows.size(), left, fallen, slowest, p.isInsideWall());
-            return !d.active() && d.weapon < 0 && d.shadows.isEmpty() && left == 0 && clean && !p.isInsideWall() && fallen == 0;
-        }).clientCheck(() -> mc.getCameraEntity() == mc.player && mc.player.getHeight() > 1.7f).photo();
+        chaosRound(1);
 
         // Прогрес не губиться після смерті
         step("death").ticks(30).server(p -> {
@@ -1098,6 +1117,30 @@ public class SmokeRun implements ClientModInitializer {
             mc.player.requestRespawn();
             mc.setScreen(null);
         }).check(p -> p.isAlive() && data(p).level == 23 && !data(p).active() && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
+    }
+
+    /** Гра мовчить пів хвилини - зняти, що робить кожен потік, і закінчити. */
+    private void watch() {
+        int seen = -1, silent = 0;
+        while (true) {
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                return;
+            }
+            if (!opened || index < 0 || startTick > Integer.MAX_VALUE / 4) continue;
+            silent = seen == lastTick ? silent + 1 : 0;
+            seen = lastTick;
+            if (silent < 40) continue;
+            LOG.error("SMOKE FAIL: the game hangs in \"{}\", screen {}, recent {}", steps.get(index).name, mc.currentScreen, recent);
+            Thread.getAllStackTraces().forEach((t, stack) -> {
+                if (!t.getName().contains("Server thread") && !t.getName().contains("Render thread")) return;
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < Math.min(45, stack.length); i++) b.append("\n\tat ").append(stack[i]);
+                LOG.error("SMOKE stack of {} ({}):{}", t.getName(), t.getState(), b);
+            });
+            Runtime.getRuntime().halt(1);
+        }
     }
 
     private void tick() {
