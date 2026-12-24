@@ -46,8 +46,6 @@ def gif(name, parts, crop):
     pal = tints.quantize(192)
     frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
     frames[0].save('docs/' + name + '.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
-gif('combat', ['tp_sword_', 'tp_scythe_', 'tp_fists_'], (.2, .1, .8, .84))
-gif('own-eyes', ['fp_sword_', 'fp_scythe_', 'fp_fists_'], (0, 0, 1, 1))
 # Зброя: рядок на вид, стовпчик на покоління
 kinds = ['dagger', 'sword', 'gauntlets', 'spear', 'javelin', 'bow', 'scythe']
 fonts = [f for f in glob.glob('/usr/share/fonts/**/*.ttf', recursive=True) if 'DejaVuSans-Bold.' in f or 'LiberationSans-Bold.' in f]
@@ -72,7 +70,6 @@ for row, kind in enumerate(kinds):
 if any_look:
     sheet.save('docs/looks.jpg', quality=88)
 gif('specials', ['rmb_sword_', 'rmb_spear_pull', 'rmb_scythe_release', 'rmb_fists_', 'rmb_dagger_jump', 'rmb_javelin_'], (.12, .1, .88, .9))
-gif('morph', ['morph_scythe_', 'morph_sword_', 'morph_spear_', 'morph_gauntlets_'], (.2, .1, .8, .84))
 gif('rift', ['rift_opens', 'rift_wave', 'rift_fight', 'rift_guardian'], (0, 0, 1, 1))
 for part in ('fp', 'tp', 'rmb', 'morph', 'rift', 'etc') if os.environ.get('FILM') == 'true' else ():
     mine = {n: f for n, f in clips.items() if n.split('-')[1].startswith(part + '_') or part == 'etc' and n.split('-')[1].split('_')[0] not in ('fp', 'tp', 'rmb', 'morph', 'rift')}

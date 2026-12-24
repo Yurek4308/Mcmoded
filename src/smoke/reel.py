@@ -12,10 +12,10 @@ for (name, per), files in clips.items():
         if name.startswith('tp'):  # гравець далеко: лишаємо середину
             w, h = im.size
             im = im.crop((int(w * .16), int(h * .2), int(w * .84), int(h * .88)))
-        frames.append(im.resize((640, round(640 * im.size[1] / im.size[0])), Image.LANCZOS))
+        frames.append(im.resize((600, round(600 * im.size[1] / im.size[0])), Image.LANCZOS))
         after = files[i + 1][0] if i + 1 < len(files) else n + 1
         # Загублений кадр не пришвидшує плівку: попередній просто висить довше
         times.append(round(after * 50 / per) - round(n * 50 / per))
     path = f'docs/reel-{name}.webp'
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=times, loop=0, quality=74, method=4)
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=times, loop=0, quality=64, method=4)
     print('SMOKE reel', name, len(frames), 'frames', os.path.getsize(path) // 1024, 'KB')

@@ -23,7 +23,7 @@ final class ShardForge extends Forge {
     private float[] flight(int seed, float[] home, float along, float loose, float lag) {
         float t = time, w1 = wild(seed), w2 = wild(seed + 71), w3 = wild(seed + 143);
         // Спокій: повільне ширяння й погойдування
-        float da = loose * 0.019f * sin(t * 0.055f + seed), db = loose * 0.02f * sin(t * 0.071f + seed * 2.1f), dc = loose * 0.028f * sin(t * 0.053f + seed * 3.3f);
+        float da = loose * (0.019f * sin(t * 0.055f + seed) + 0.016f * sin(t * 0.023f + seed * 1.3f)), db = loose * 0.02f * sin(t * 0.071f + seed * 2.1f), dc = loose * 0.028f * sin(t * 0.053f + seed * 3.3f);
         float roll = loose * 26 * sin(t * 0.049f + seed * 1.7f), yaw = loose * 8 * sin(t * 0.039f + seed), pitch = loose * 13 * sin(t * 0.037f + seed * 2.3f);
         // Хвиля: раз на кілька секунд лезо розсипається від руків'я до вістря, перевертається і збирається знову
         float wave = ((t - along * 26) % 86 + 86) % 86 / 38;
@@ -100,12 +100,12 @@ final class ShardForge extends Forge {
             float u = (i * 0.618034f + time * speed) % 1, fade = Math.min(1, Math.min(u, 1 - u) * 9), w = time * (0.05f + 0.05f * Math.abs(r1)) * (r2 > 0 ? 1 : -1) + i * 2.4f;
             float[] c = spline(path, u), e = spline(path, Math.min(1, u + 0.02f));
             float da = e[0] - c[0], db = e[1] - c[1], l = (float) Math.sqrt(da * da + db * db) + 1e-6f, na = -db / l, nb = da / l;
-            float breathe = 1 + 0.35f * sin(time * 0.05f + i), r = radius * (0.65f + 0.55f * Math.abs(r2)) * breathe * (1 + 1.1f * s.spread()) * (0.55f + 0.45f * sin(PI * Math.min(1, u * 1.3f + 0.15f)));
+            float breathe = 1.2f + 0.45f * sin(time * 0.05f + i), r = radius * (0.65f + 0.55f * Math.abs(r2)) * breathe * (1 + 1.1f * s.spread()) * (0.55f + 0.45f * sin(PI * Math.min(1, u * 1.3f + 0.15f)));
             float g = ease(s.grow() * 1.6f - u * 0.6f);
             r += (1 - g) * 0.5f;
             float x = cos(w) * r, y = sin(w) * r;
             float[] at = {c[0] + na * x, c[1] + nb * x, y}, dir = {da / l + 0.7f * sin(time * 0.06f + i * 1.9f), db / l + 0.7f * cos(time * 0.052f + i * 2.7f), 0.8f * sin(time * 0.047f + i)};
-            float k = size * (0.55f + 0.75f * Math.abs(r1)) * fade * Math.max(0.05f, g), lag = 0.4f + 3.4f * Math.abs(wild(i * 17 + 9));
+            float k = size * (0.7f + 0.85f * Math.abs(r1)) * fade * Math.max(0.05f, g), lag = 0.4f + 3.4f * Math.abs(wild(i * 17 + 9));
             float[] past = s.drift() == null ? null : s.drift().back(lag);
             int seed = i;
             float[] a = {c[0] - da / l * 0.05f + na * cos(w - 0.5f) * r, c[1] - db / l * 0.05f + nb * cos(w - 0.5f) * r, sin(w - 0.5f) * r};
