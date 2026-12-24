@@ -128,16 +128,16 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
     private static void shed(Forge.Out o, float t, float time, Forge.Skin was, Forge.Skin now) {
         float late = MathHelper.clamp((t - 0.35f) / 0.65f, 0, 1), front = MathHelper.lerp(ease(late), -0.25f, 0.88f);
         for (int i = 0; i < 22; i++) {
-            float wild = MathHelper.sin(i * 12.9f), left = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8), wide = 0.05f + 0.028f * wild;
+            float wild = MathHelper.sin(i * 12.9f), left = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8), wide = 0.09f + 0.045f * wild;
             int glow = Forge.blend(was.edge(), now.edge(), late);
             // Кожен клапоть - вигнута стрічка: голова летить, хвіст повторює її шлях
             float[] last = null;
-            for (int j = 0; j <= 5; j++) {
-                float[] p = wisp(i, t - 0.045f * (5 - j), wild);
+            for (int j = 0; j <= 9; j++) {
+                float[] p = wisp(i, t - 0.028f * (9 - j), wild);
                 if (last != null) {
-                    float a = (j - 1) / 5f, b = j / 5f;
+                    float a = (j - 1) / 9f, b = j / 9f;
                     o.smoke(last, p, wide * MathHelper.sin(a * 2.6f), wide * MathHelper.sin(b * 2.6f), Forge.BLACK, 0.95f * left * a, 0.95f * left * b);
-                    if (j > 2) o.beam(last, p, 0.013f * b, glow, 0.95f * left * b);
+                    if (j > 6) o.beam(last, p, 0.014f, glow, 0.7f * left * (j - 6) / 3);
                 }
                 last = p;
             }

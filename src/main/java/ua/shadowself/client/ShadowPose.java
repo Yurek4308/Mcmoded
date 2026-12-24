@@ -700,6 +700,11 @@ public class ShadowPose {
             float turn = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -115 - 245 * Math.max(0, away) * (WeaponRenderer.rises(e.getId(), tickDelta) ? 1 : 0) : -150, lean = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -32 : -75;
             m = Rig.mul(Rig.move(0, -0.27f * Math.abs(away), 0.08f * Math.abs(away)), Rig.move(at[0], at[1], at[2]), Rig.rotX(turn * away), Rig.rotZ(lean * away), Rig.move(-at[0], -at[1], -at[2]), m);
         }
+        float[] go = act == null || act.cuts() || act.fists() ? null : carry(act, tick);
+        if (go != null) { // тіло котиться чи летить, а зброя тягнеться за ним
+            float[] at = Rig.point(Rig.mul(m, Rig.display(g)), g.grip(), 0);
+            m = Rig.mul(Rig.move(at[0] + go[0], at[1] + go[1], at[2] + go[2]), Rig.rotX(go[3]), Rig.rotZ(go[4]), Rig.move(-at[0], -at[1], -at[2]), m);
+        }
         // Для шульги руки малюються як для правої і віддзеркалюються цілком
         float[] item = Rig.mul(m, Rig.display(g), Steel.ITEM);
         float aid = aid(e, w, act, tick);
@@ -717,6 +722,18 @@ public class ShadowPose {
         if (!e.getOffHandStack().isEmpty()) return 0;
         float k = act == null ? 0 : act.viewWeight(tick), rest = w == ShadowWeapon.SPEAR ? 1 : 0;
         return act != null && act.cuts() ? MathHelper.lerp(k, rest, act.both ? 1 : 0) : rest;
+    }
+
+    /** Куди веде зброю перед очима рух тіла: зсув і нахили навколо кисті; null - цей рух її не чіпає. */
+    private static float[] carry(Moves act, float tick) {
+        String n = act.name();
+        float u = MathHelper.clamp(tick / act.ticks, 0, 1), w = act.viewWeight(tick), arc = MathHelper.sin(u * MathHelper.PI), whip = MathHelper.sin(u * MathHelper.TAU);
+        if (n.startsWith("ROLL_")) return new float[]{0.02f * arc, -0.2f * arc, 0.06f * arc, 52 * arc - 24 * whip, act == Moves.ROLL_LEFT ? 26 * arc : act == Moves.ROLL_RIGHT ? -26 * arc : 0};
+        if (n.startsWith("DASH")) return new float[]{0.05f * w, -0.07f * w, 0.12f * w, 40 * w, -16 * w};
+        if (act == Moves.SLIDE) return new float[]{0.08f * w, -0.05f * w, 0.08f * w, 16 * w, -48 * w};
+        if (act == Moves.KIP) return new float[]{0, -0.22f * arc, 0, 44 * arc - 20 * whip, 0};
+        if (act == Moves.WALL_JUMP) return new float[]{0, 0.05f * arc, 0, -30 * whip, 34 * arc};
+        return null;
     }
 
     /** Друга рука зайнята зброєю: звичайну тіньову лапу малювати не треба. */
