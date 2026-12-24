@@ -119,11 +119,11 @@ jobs:
                   base.paste(frames[i * (len(frames) - 1) // 5], (0, i * frames[0].size[1]))
               # Тінь займає мало місця в кадрі, тож без окремої смужки палітра забула б фіолетовий
               w, h = base.size
-              tints = Image.new('RGB', (w, h + h // 3))
+              tints = Image.new('RGB', (w, h + h // 2))
               tints.paste(base, (0, 0))
               for i in range(32):
                   t = i / 31
-                  for row, c in enumerate(((12 + 100 * t, 6 + 44 * t, 26 + 190 * t), (40 + 175 * t, 20 + 160 * t, 80 + 175 * t))):
+                  for row, c in enumerate(((12 + 100 * t, 6 + 44 * t, 26 + 190 * t), (40 + 175 * t, 20 + 160 * t, 80 + 175 * t), (60 + 190 * t, 12 + 50 * t, 8 + 40 * t))):
                       tints.paste(tuple(int(v) for v in c), (w * i // 32, h + row * h // 6, w * (i + 1) // 32, h + (row + 1) * h // 6))
               pal = tints.quantize(192)
               frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]

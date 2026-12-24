@@ -20,9 +20,9 @@ final class BladeTrail {
                 for (int i = 0; i < n; i++) {
                     // Де рука ще стояла, хвоста немає: інакше пасма звиваються в кільця
                     float moved = MathHelper.clamp(path[Math.min(n - 1, i + 1)].distance(path[Math.max(0, i - 1)]) * 1.6f / size - 0.3f, 0, 1);
-                    float f = Math.max(0, fresh[i]) * moved, w = strand * 2.09f + i * 0.28f - time * 0.5f, off = strand == 0 ? 0 : size * (0.75f + 0.5f * (1 - f));
+                    float f = Math.max(0, fresh[i]) * moved, w = strand * 2.09f + i * 0.28f - time * 0.5f, off = strand == 0 ? 0 : size * (0.75f + 0.5f * (1 - f)) * moved;
                     p[i] = new Vector3f(path[i]).add(MathHelper.cos(w) * off, MathHelper.sin(w) * off, MathHelper.sin(w * 0.7f) * off * 0.5f);
-                    r[i] = size * (strand == 0 ? 0.85f : 0.2f) * f * f * (i == n - 1 ? 0.6f : 1) + 0.002f;
+                    r[i] = size * (strand == 0 ? 0.85f : 0.2f) * f * f * (i == n - 1 ? 0.6f : 1) + 0.002f * moved;
                 }
                 q.tube(p, r, 7, 0.05f, 0.95f, 0.12f);
             }
