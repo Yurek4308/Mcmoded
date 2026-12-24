@@ -386,7 +386,7 @@
   "move.shadowself.slide.keys": "%2$s while sprinting",
   "move.shadowself.slide.tip": "Fits under a one-block gap. %3$s during the slide: a long leap",
   "move.shadowself.lie": "Lie down",
-  "move.shadowself.lie.keys": "double %2$s with a weapon, or %2$s + %1$s",
+  "move.shadowself.lie.keys": "%2$s twice, weapon in hand",
   "move.shadowself.lie.tip": "Crawl anywhere. %1$s or %3$s: spring to your feet and push everyone away",
   "move.shadowself.wall_run": "Wall run",
   "move.shadowself.wall_run.keys": "%3$s while sprinting along a wall",

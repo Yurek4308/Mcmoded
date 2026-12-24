@@ -475,7 +475,13 @@ public class Motion {
         scene("mv-roll", ShadowWeapon.DAGGER, 24, LANE, 0.5, 0, 70, 10, 4.6f, 0.9f);
         step("reel mv-roll").ticks(50).reel("mv-roll", 3).at(1, () -> hold("w")).at(2, roll).at(4, this::hold).at(17, () -> hold("d")).at(18, roll).at(20, this::hold).at(33, () -> hold("s")).at(34, roll).at(36, this::hold);
         cut("mv-roll");
-        scene("mv-air", ShadowWeapon.SCYTHE, 45, LANE, 0.5, 13, 80, 6, 6, 1);
+        scene("mv-dodge", ShadowWeapon.SWORD, 45, LANE, 0.5, -1.8, 75, 10, 4.4f, 0.9f);
+        step("reel mv-dodge").ticks(30).reel("mv-dodge", 3).at(1, () -> hold("w")).at(2, roll).at(4, this::hold).at(5, () -> remote(p -> {
+            p.timeUntilRegen = 0;
+            p.damage(p.getDamageSources().mobAttack(husk), 8);
+        }));
+        cut("mv-dodge");
+        scene("mv-air", ShadowWeapon.SCYTHE, 45, LANE, 0.5, 17, 80, 6, 6, 1);
         step("reel mv-air").ticks(50).reel("mv-air", 3).at(1, () -> hold("wj")).at(3, () -> hold("w")).at(6, roll).at(14, () -> remote(p -> data(p).energy = 100)).at(15, roll).at(24, () -> {
             hold();
             click(0);
@@ -517,7 +523,7 @@ public class Motion {
         for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.SWORD, ShadowWeapon.DAGGER, ShadowWeapon.SCYTHE, ShadowWeapon.SPEAR, ShadowWeapon.GAUNTLETS}) {
             String clip = "fp-marks-" + w.id;
             scene(clip, w, 10 + 18 * (w.ordinal() % 3), LANE, 0.5, 2.5);
-            for (int i = 0; i < 3; i++) step("reel " + clip + " " + i).ticks(w == ShadowWeapon.SCYTHE ? 24 : 15).reel(clip, 2).client(() -> {
+            for (int i = 0; i < 4; i++) step("reel " + clip + " " + i).ticks(w == ShadowWeapon.SCYTHE ? 24 : 15).reel(clip, 2).client(() -> {
                 aim();
                 click(0);
             });

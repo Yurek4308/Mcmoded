@@ -386,7 +386,7 @@
   "move.shadowself.slide.keys": "%2$s на бігу",
   "move.shadowself.slide.tip": "Проїдеш і під балкою в один блок. %3$s посеред підкату: довгий стрибок",
   "move.shadowself.lie": "Лягти",
-  "move.shadowself.lie.keys": "двічі %2$s зі зброєю, або %2$s + %1$s",
+  "move.shadowself.lie.keys": "%2$s двічі, зі зброєю в руці",
   "move.shadowself.lie.tip": "Повзи, куди треба. %1$s або %3$s: підскочити на ноги й відкинути тих, хто поруч",
   "move.shadowself.wall_run": "Біг стіною",
   "move.shadowself.wall_run.keys": "%3$s на бігу вздовж стіни",

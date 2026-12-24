@@ -330,10 +330,15 @@ public class ShadowScreen extends Screen {
             ctx.fill(x, y, x + wide, y + step - 1, hot ? 0xE02A1748 : 0xC80B0614);
             ctx.fill(x, y, x + 1, y + step - 1, i < rows ? 0xFF8F62DC : 0xFFFFC04A);
             Text name = Text.translatable("move.shadowself." + MOVES[i]);
-            // Коротке положення тіла - праворуч, довге - другим рядком
             Text how = Text.translatable("move.shadowself." + MOVES[i] + ".keys", keys);
             ctx.drawText(textRenderer, name, x + 6, y + step / 2 - 9, hot ? 0xFFFFFFFF : 0xFFE4D6FF, true);
-            ctx.drawText(textRenderer, how, x + 6, y + step / 2, 0xFF9C86C6, true);
+            // Довга назва клавіші не має вилазити на сусідній стовпчик
+            float fits = Math.min(1, (wide - 10f) / Math.max(1, textRenderer.getWidth(how)));
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(x + 6, y + step / 2f, 0);
+            ctx.getMatrices().scale(fits, fits, 1);
+            ctx.drawText(textRenderer, how, 0, 0, 0xFF9C86C6, true);
+            ctx.getMatrices().pop();
         }
         int y = height - 33, right = width / 2 + wide + 2;
         ctx.fill(left, y, right, height, 0xD80B0614);
