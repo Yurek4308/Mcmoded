@@ -190,7 +190,7 @@ public class SmokeRun extends Motion implements ClientModInitializer {
         if (rnd.nextInt(7) == 0 && mc.currentScreen == null) click(1);
         if (rnd.nextInt(25) == 0) mc.options.useKey.setPressed(rnd.nextBoolean());
         if (rnd.nextInt(18) == 0 && mc.currentScreen == null) flow();
-        if (rnd.nextInt(16) == 0 && mc.currentScreen == null) press(GLFW.GLFW_KEY_G);
+        if (rnd.nextInt(16) == 0 && mc.currentScreen == null) press(GLFW.GLFW_KEY_LEFT_ALT);
         if (rnd.nextInt(40) == 0) view(Perspective.values()[rnd.nextInt(3)]);
         if (rnd.nextInt(70) == 0) ShadowSelfClient.toggleControl(mc, mc.player);
         if (rnd.nextInt(60) == 0) {

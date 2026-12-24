@@ -66,7 +66,7 @@ public class ShadowScreen extends Screen {
         List<Entry> weapons = new ArrayList<>();
         for (ShadowWeapon w : ShadowWeapon.values()) {
             weapons.add(new Entry("item.shadowself.shadow_" + w.id, "tooltip.shadowself." + w.id,
-                    WeaponRenderer.icon(w, 0), "take_weapon", w.level, Net.WEAPON + w.ordinal(), 0, 8));
+                    WeaponRenderer.icon(w, 0), "weapon", w.level, Net.WEAPON + w.ordinal(), 0, 8));
         }
         ALL.add(weapons);
     }

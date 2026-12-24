@@ -341,11 +341,11 @@ public class Motion {
             case Agile.JUMP -> s.at(1, () -> hold("j")).at(3, this::hold);
             case Agile.FALL -> s.at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 8, p.getZ(), 0, 40)));
             case Agile.CROUCH -> s.at(1, () -> hold("c")).at(20, this::hold);
-            case Agile.PRONE -> s.at(1, () -> hold("c")).at(3, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold);
+            case Agile.PRONE -> s.at(1, () -> hold("c")).at(3, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(5, this::hold);
             case Agile.RUN -> s.at(1, () -> hold("wr")).at(24, this::hold);
-            case Agile.FROM_ROLL -> s.at(1, () -> hold("w")).at(2, () -> press(GLFW.GLFW_KEY_G)).at(12, this::hold);
+            case Agile.FROM_ROLL -> s.at(1, () -> hold("w")).at(2, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(12, this::hold);
             case Agile.FROM_SLIDE -> s.at(1, () -> hold("wr")).at(12, () -> hold("wrc")).at(34, this::hold);
-            case Agile.FROM_DASH -> s.at(1, () -> hold("wj")).at(3, () -> hold("w")).at(5, () -> press(GLFW.GLFW_KEY_G)).at(14, this::hold);
+            case Agile.FROM_DASH -> s.at(1, () -> hold("wj")).at(3, () -> hold("w")).at(5, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(14, this::hold);
             default -> {
             }
         }
@@ -366,7 +366,7 @@ public class Motion {
         for (int i = 0; i < 4; i++) {
             int k = i;
             ready("roll " + k, k == 0 ? null : ShadowWeapon.SWORD, 24, LANE, 0.5);
-            move("roll " + k, 20).at(1, () -> hold(ways[k])).at(2, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold).check(p -> {
+            move("roll " + k, 20).at(1, () -> hold(ways[k])).at(2, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(5, this::hold).check(p -> {
                 Vec3d d = p.getPos().subtract(place);
                 double far = k == 0 ? d.z : k == 1 ? -d.z : k == 2 ? d.x : -d.x;
                 return report("roll " + k, p, far > 2.8 && far < 6 && seen.contains(names[k]));
@@ -375,16 +375,16 @@ public class Motion {
         ready("double tap", ShadowWeapon.DAGGER, 24, LANE, 0.5);
         move("double tap", 20).at(1, () -> hold("a")).at(3, this::hold).at(4, () -> hold("a")).at(6, this::hold).check(p -> report("double tap", p, seen.contains("ROLL_LEFT")));
         ready("perfect dodge", ShadowWeapon.SWORD, 24, LANE, 0.5);
-        move("perfect dodge", 14).at(1, () -> remote(p -> foe(p, -2))).at(2, () -> press(GLFW.GLFW_KEY_G)).at(6, () -> remote(p -> {
+        move("perfect dodge", 14).at(1, () -> remote(p -> foe(p, -2))).at(2, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(6, () -> remote(p -> {
             data(p).energy = 40;
             p.timeUntilRegen = 0;
             p.damage(p.getDamageSources().mobAttack(husk), 8);
         })).check(p -> report("perfect dodge", p, p.getHealth() >= number && data(p).energy >= 50 && data(p).riposteUntil > p.getWorld().getTime())).photo();
         ready("air dashes", ShadowWeapon.SPEAR, 45, LANE, 0.5);
-        move("air dashes", 44).at(1, () -> hold("wj")).at(4, () -> hold("w")).at(6, () -> press(GLFW.GLFW_KEY_G)).at(14, () -> press(GLFW.GLFW_KEY_G)).at(22, () -> press(GLFW.GLFW_KEY_G)).at(30, this::hold)
+        move("air dashes", 44).at(1, () -> hold("wj")).at(4, () -> hold("w")).at(6, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(14, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(22, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(30, this::hold)
                 .check(p -> report("air dashes", p, p.getZ() - place.z > 12 && seen.contains("DASH")));
         ready("one dash at first", ShadowWeapon.SWORD, 5, LANE, 0.5);
-        move("one dash at first", 30).at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 9, p.getZ(), 0, 0))).at(5, () -> press(GLFW.GLFW_KEY_G)).at(13, () -> press(GLFW.GLFW_KEY_G))
+        move("one dash at first", 30).at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 9, p.getZ(), 0, 0))).at(5, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(13, () -> press(GLFW.GLFW_KEY_LEFT_ALT))
                 .check(p -> report("one dash at first", p, p.getZ() - place.z > 3 && p.getZ() - place.z < 11));
         ready("slide", ShadowWeapon.SWORD, 24, -75.5, 1.5);
         boolean[] low = {false};
@@ -403,10 +403,10 @@ public class Motion {
         move("slide and leap", 50).at(1, () -> hold("wr")).at(14, () -> hold("wrc")).at(21, () -> hold("wrcj")).at(23, this::hold)
                 .check(p -> report("slide and leap", p, top - place.y > 0.9 && p.getZ() - place.z > 10));
         ready("lie down", ShadowWeapon.SWORD, 24, LANE, 0.5);
-        move("lie down", 16).at(1, () -> hold("c")).at(3, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold)
+        move("lie down", 16).at(1, () -> hold("c")).at(3, this::hold).at(5, () -> hold("c")).at(7, this::hold)
                 .check(p -> report("lie down", p, data(p).has(ShadowData.PRONE) && p.getHeight() < 0.7)).clientCheck(() -> mc.player.getHeight() < 0.7).photo();
         move("crawl", 30).at(1, () -> hold("w")).at(28, this::hold).check(p -> report("crawl", p, p.getZ() - place.z > 0.8 && data(p).has(ShadowData.PRONE)));
-        move("spring up", 14).at(1, () -> press(GLFW.GLFW_KEY_G)).check(p -> report("spring up", p, !data(p).has(ShadowData.PRONE) && p.getHeight() > 1.7 && seen.contains("KIP") && top - place.y > 0.4));
+        move("spring up", 14).at(1, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).check(p -> report("spring up", p, !data(p).has(ShadowData.PRONE) && p.getHeight() > 1.7 && seen.contains("KIP") && top - place.y > 0.4));
         ready("wall jump", ShadowWeapon.SWORD, 24, WALL, 0.5);
         move("wall jump", 40).at(1, () -> hold("j")).at(4, this::hold).at(8, () -> hold("j")).at(10, this::hold).check(p -> report("wall jump", p, seen.contains("WALL_JUMP") && top - place.y > 1.9 && p.getX() < place.x - 0.8));
         ready("wall run", ShadowWeapon.SWORD, 24, WALL, 0.5);
@@ -417,7 +417,7 @@ public class Motion {
             seen.add(String.valueOf(ShadowPose.current(mc.player.getId())));
             if (!struck && mc.player.fallDistance > 4 && mc.player.getY() < GROUND + 3) {
                 struck = true;
-                press(GLFW.GLFW_KEY_G);
+                press(GLFW.GLFW_KEY_LEFT_ALT);
             }
         }).check(p -> report("tumble", p, struck && number - p.getHealth() < 3 && p.isOnGround() && seen.contains("ROLL_FORWARD")));
         for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.SWORD, ShadowWeapon.SPEAR, ShadowWeapon.SCYTHE, ShadowWeapon.GAUNTLETS, ShadowWeapon.DAGGER, ShadowWeapon.JAVELIN}) for (int f = 1; f <= 8; f++) {
@@ -465,7 +465,7 @@ public class Motion {
     }
 
     void films() {
-        Runnable roll = () -> press(GLFW.GLFW_KEY_G);
+        Runnable roll = () -> press(GLFW.GLFW_KEY_LEFT_ALT);
         step("films").ticks(20).server(p -> p.getServerWorld().setTimeOfDay(5000));
         scene("mv-run", ShadowWeapon.SWORD, 24, LANE, 0.5, 0, 80, 8, 4.4f, 1);
         step("reel mv-run").ticks(48).reel("mv-run", 3).at(1, () -> hold("wr")).at(20, () -> hold("wrj")).at(22, () -> hold("wr")).at(40, this::hold);

@@ -617,6 +617,10 @@ public class ShadowLogic {
             d.awakened |= 1 << 16 + type.ordinal();
             p.sendMessage(Text.translatable("msg.shadowself.hint", Text.translatable("item.shadowself.shadow_" + type.id), Text.translatable("special.shadowself." + type.id), Text.keybind("key.swapOffhand")).formatted(Formatting.LIGHT_PURPLE), false);
         }
+        if ((d.awakened & 1 << 23) == 0) { // і один раз про рухи
+            d.awakened |= 1 << 23;
+            p.sendMessage(Text.translatable("msg.shadowself.moves", Text.keybind("key.shadowself.dodge"), Text.keybind("key.shadowself.menu")).formatted(Formatting.LIGHT_PURPLE), false);
+        }
         sound(p, ModSounds.FLOW_IN, 1.35f);
         puff(p, 15);
     }

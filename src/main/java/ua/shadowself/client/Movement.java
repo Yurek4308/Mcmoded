@@ -26,7 +26,7 @@ public final class Movement {
     private static boolean jumpWas, sneakWas, lying;
     private static final int[] taps = new int[4];
     private static final boolean[] held = new boolean[4];
-    private static int clock;
+    private static int clock, crouched = -100;
     /** Поштовх швидкості: поле зору ледь ширшає. */
     private static float rush, lastRush;
 
@@ -81,6 +81,13 @@ public final class Movement {
             send(Agile.LIE);
             cool = 8;
         } else if (pressed || tap >= 0) dodge(p, tap);
+        if (sneak && !sneakWas) { // двічі присісти зі зброєю в руці - лягти
+            if (clock - crouched <= 7 && ground && !lying && cool == 0 && slide == 0 && roll == 0 && speed(p) < 0.12 && (flags & ShadowData.FORM) == 0 && p.getMainHandStack().getItem() instanceof ShadowWeaponItem) {
+                send(Agile.LIE);
+                cool = 8;
+            }
+            crouched = clock;
+        }
 
         // Підкат: присісти на бігу
         if (sneak && !sneakWas && ground && slide == 0 && roll == 0 && carried && p.isSprinting() && speed(p) > 0.16) {

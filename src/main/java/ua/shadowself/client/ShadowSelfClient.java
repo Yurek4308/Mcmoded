@@ -56,8 +56,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         SkillBar.init();
         menuKey = key("menu", GLFW.GLFW_KEY_Y);
         controlKey = key("control", GLFW.GLFW_KEY_U);
-        Movement.key = key("dodge", GLFW.GLFW_KEY_G);
-        ACTIONS.put(key("take_weapon", GLFW.GLFW_KEY_LEFT_ALT), Net.WEAPON_LAST);
+        Movement.key = key("dodge", GLFW.GLFW_KEY_LEFT_ALT);
+        ACTIONS.put(key("weapon", GLFW.GLFW_KEY_GRAVE_ACCENT), Net.WEAPON_LAST);
         ACTIONS.put(key("form", GLFW.GLFW_KEY_N), Net.FORM);
         ACTIONS.put(key("armor", GLFW.GLFW_KEY_J), Net.ARMOR);
         ACTIONS.put(key("wings", GLFW.GLFW_KEY_O), Net.WINGS);
