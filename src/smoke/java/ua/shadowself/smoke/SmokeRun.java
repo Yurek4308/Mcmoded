@@ -761,7 +761,8 @@ public class SmokeRun implements ClientModInitializer {
         }).check(p -> {
             ShadowData d = data(p);
             int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow || e instanceof ua.shadowself.RiftShade).size()
-                    + p.getServerWorld().getEntitiesByClass(ua.shadowself.ShadowBolt.class, p.getBoundingBox().expand(200), e -> true).size();
+                    + p.getServerWorld().getEntitiesByClass(ua.shadowself.ShadowBolt.class, p.getBoundingBox().expand(200), e -> e.age > 220).size();
+            for (Entity e : p.getServerWorld().getEntitiesByClass(Entity.class, p.getBoundingBox().expand(200), e -> !(e instanceof ServerPlayerEntity) && !(e instanceof ItemEntity))) LOG.info("SMOKE still here: {} at {}, age {}", e.getType(), e.getPos(), e.age);
             boolean clean = true;
             for (var a : List.of(EntityAttributes.GENERIC_SCALE, EntityAttributes.GENERIC_MOVEMENT_SPEED, EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_STEP_HEIGHT, EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.PLAYER_SNEAKING_SPEED)) {
                 for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself")) {

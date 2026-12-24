@@ -210,6 +210,8 @@ public class ShadowLogic {
             }
         }
 
+        // Зброю викинули чи сховали в скриню: тінь більше не тримає цієї форми
+        if (d.weapon >= 0 && p.age % 5 == 0 && !holds(p, d.weapon) && !p.currentScreenHandler.getCursorStack().isOf(ModItems.WEAPONS[d.weapon])) d.weapon = -1;
         attributes(p, d);
         Rifts.tick(p, d);
         if (p.age % 10 == 0) effects(p, d);
