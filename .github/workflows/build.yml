@@ -88,7 +88,7 @@ jobs:
           from PIL import Image
           for f in glob.glob('pictures/alone/[0-9]*.png'):
               name = os.path.basename(f)[4:-4]
-              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'meditation', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight', 'up-the-wall', 'along-the-ceiling', 'hangs-still', 'combo', 'high-armor', 'high-armor-back', 'dark-meditation', 'meditation-aside', 'menu-combos', 'own-claws', 'gauntlets-on', 'shadow-run-side', 'cloak-in-the-wind', 'wings-open', 'wings-beat', 'tp_fists-ready', 'tp-fists-ready', 'tp-winged-ready', 'tp-scythe-ready', 'tp-spear-ready', 'tp-form-ready', 'to-the-nether', 'army', 'everything-off'):
+              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight', 'up-the-wall', 'along-the-ceiling', 'hangs-still', 'combo', 'high-armor', 'high-armor-back', 'dark-meditation', 'meditation-aside', 'menu-combos', 'own-claws', 'gauntlets-on', 'cloak-in-the-wind', 'wings-open', 'wings-beat', 'tp-winged-ready', 'tp-form-ready', 'to-the-nether', 'army', 'everything-off'):
                   continue
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
           # Усі навички на одному аркуші
@@ -117,7 +117,15 @@ jobs:
               base = Image.new('RGB', (frames[0].size[0], frames[0].size[1] * 6))
               for i in range(6):
                   base.paste(frames[i * (len(frames) - 1) // 5], (0, i * frames[0].size[1]))
-              pal = base.quantize(96)
+              # Тінь займає мало місця в кадрі, тож без окремої смужки палітра забула б фіолетовий
+              w, h = base.size
+              tints = Image.new('RGB', (w, h + h // 3))
+              tints.paste(base, (0, 0))
+              for i in range(32):
+                  t = i / 31
+                  for row, c in enumerate(((12 + 100 * t, 6 + 44 * t, 26 + 190 * t), (40 + 175 * t, 20 + 160 * t, 80 + 175 * t))):
+                      tints.paste(tuple(int(v) for v in c), (w * i // 32, h + row * h // 6, w * (i + 1) // 32, h + (row + 1) * h // 6))
+              pal = tints.quantize(192)
               frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
               frames[0].save('docs/' + name + '.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
           gif('combat', ['tp_sword_', 'tp_scythe_', 'tp_fists_'], (.2, .1, .8, .84))
