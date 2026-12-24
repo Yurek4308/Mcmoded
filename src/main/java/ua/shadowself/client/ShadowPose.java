@@ -157,7 +157,7 @@ public class ShadowPose {
         else b[LAND] = b[LAND] * 0.74f;
         s.sink = air ? up : 0;
         b[CROUCH] = ease(b[CROUCH], p.isInSneakingPose() ? 1 : 0, 0.45f);
-        b[PRONE] = ease(b[PRONE], p.isInSwimmingPose() && !wet && !p.isFallFlying() ? 1 : 0, 0.4f);
+        b[PRONE] = ease(b[PRONE], p.isInSwimmingPose() && !wet && !p.isFallFlying() || ua.shadowself.Limbs.crawls(p) ? 1 : 0, 0.4f);
         float a = p.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
         double along = -(p.getX() - p.prevX) * MathHelper.sin(a) + (p.getZ() - p.prevZ) * MathHelper.cos(a);
         b[BACK] = ease(b[BACK], along < -0.04 ? 1 : 0, 0.3f);

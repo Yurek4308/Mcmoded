@@ -21,6 +21,9 @@ public final class Bones {
         float shadowself$joint();
 
         void shadowself$bend(float angle, float at);
+
+        /** Яка це частина тіла, див. Limbs. */
+        void shadowself$limb(int bit);
     }
 
     private Bones() {

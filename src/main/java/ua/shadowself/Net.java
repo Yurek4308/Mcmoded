@@ -128,6 +128,24 @@ public class Net {
         }
     }
 
+    /** Чого бракує мобові. lost - що відсікли щойно (0 - нічого, лише нагадування); how - зброя + 10 * покоління; by - хто. */
+    public record Limb(int entity, int mask, int lost, float yaw, int how, int by) implements CustomPayload {
+        public static final Id<Limb> ID = new Id<>(ShadowSelf.id("limb"));
+        public static final PacketCodec<RegistryByteBuf, Limb> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeVarInt(v.mask);
+            b.writeVarInt(v.lost);
+            b.writeFloat(v.yaw);
+            b.writeVarInt(v.how);
+            b.writeVarInt(v.by);
+        }, b -> new Limb(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Хтось застосував навичку: клієнт показує рух. */
     public record Cast(int entity, int skill) implements CustomPayload {
         public static final Id<Cast> ID = new Id<>(ShadowSelf.id("cast"));
@@ -254,6 +272,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Sync.ID, Sync.CODEC);
         PayloadTypeRegistry.playS2C().register(Marks.ID, Marks.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
+        PayloadTypeRegistry.playS2C().register(Limb.ID, Limb.CODEC);
         PayloadTypeRegistry.playS2C().register(Cooldown.ID, Cooldown.CODEC);
         PayloadTypeRegistry.playS2C().register(Cast.ID, Cast.CODEC);
         PayloadTypeRegistry.playS2C().register(ComboDone.ID, ComboDone.CODEC);

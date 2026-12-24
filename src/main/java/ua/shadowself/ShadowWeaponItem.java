@@ -143,6 +143,7 @@ public class ShadowWeaponItem extends Item {
         int code = 10 + d.hits % 4 + 10 * ShadowData.stage(d.level) + (heavy ? 100 : 0) + (Agile.trips(from) ? 200 : 0) + 1000 * from;
         ShadowLogic.fx(p, new Net.Fx(Net.FX_HIT, target.getId(), target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ(), p.getYaw(), code, p.getId()));
         if (target.getMaxHealth() >= 100) return; // велетнів ударом не зрушити
+        if (d.weapon >= 0) Limbs.strike(p, d, target, ShadowWeapon.values()[d.weapon], heavy, from, 1);
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, heavy ? 13 : 6, heavy ? 4 : 1, false, false, false));
         if (heavy) {
             target.takeKnockback(0.75, p.getX() - target.getX(), p.getZ() - target.getZ());
@@ -281,6 +282,7 @@ public class ShadowWeaponItem extends Item {
         tooltip.add(Text.translatable("stage.shadowself." + stage(stack)).formatted(stage(stack) == 1 ? Formatting.RED : stage(stack) == 2 ? Formatting.AQUA : Formatting.LIGHT_PURPLE)
                 .append(rank(stack) > 0 ? " " + "◆".repeat(rank(stack)) : ""));
         tooltip.add(Text.translatable("tooltip.shadowself." + weapon.id).formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("tooltip.shadowself.sever", Math.round(Limbs.chance(weapon, stage(stack), rank(stack)) * 100)).formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("special.shadowself." + weapon.id).formatted(Formatting.DARK_PURPLE));
     }
 }

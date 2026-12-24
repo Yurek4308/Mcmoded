@@ -123,6 +123,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Limb.ID, (m, ctx) -> Stumps.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             Net.CLIENT.clear();

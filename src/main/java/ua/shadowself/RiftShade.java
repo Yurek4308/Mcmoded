@@ -182,7 +182,7 @@ public class RiftShade extends HostileEntity {
             }
             return;
         }
-        Kind k = kind();
+        Kind k = fights();
         int warn = windup();
         double far = distanceTo(t);
         if (warn > 0) {
@@ -243,6 +243,12 @@ public class RiftShade extends HostileEntity {
         } else getNavigation().stop();
     }
 
+    /** Лучник без руки лука не натягне й кидається врукопаш. */
+    private Kind fights() {
+        Kind k = kind();
+        return k == Kind.ARCHER && (Limbs.mask(this) & Limbs.ARMS) != 0 ? Kind.STALKER : k;
+    }
+
     private boolean crowded(ServerWorld w) {
         int busy = 0;
         for (RiftShade s : w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(9), e -> e != this && e.kind() != Kind.ARCHER)) if (s.windup() > 0) busy++;
@@ -268,7 +274,7 @@ public class RiftShade extends HostileEntity {
     /** Рух удару починається трохи раніше за саму шкоду. */
     private void show() {
         if (leap) return;
-        Skill pose = switch (kind()) {
+        Skill pose = switch (fights()) {
             case STALKER -> trick % 2 == 0 ? Skill.BACKSTAB : Skill.ROT;
             case BRUTE -> Skill.SLAM;
             case GUARDIAN -> trick % 3 == 2 ? Skill.REAPER : Skill.HARVEST;
@@ -281,7 +287,7 @@ public class RiftShade extends HostileEntity {
     }
 
     private void strike(ServerWorld w, LivingEntity t) {
-        Kind k = kind();
+        Kind k = fights();
         rest = k.rest + random.nextInt(12);
         trick++;
         if (leap) {

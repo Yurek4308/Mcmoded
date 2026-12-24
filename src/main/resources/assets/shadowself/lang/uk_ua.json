@@ -423,5 +423,9 @@
   "move.shadowself.hit_slide.tip": "Підсікає всіх, повз кого їдеш",
   "move.shadowself.hit_dash": "З ривка",
   "move.shadowself.hit_dash.keys": "%4$s у ривку",
-  "move.shadowself.hit_dash.tip": "Найважчий із швидких ударів, відкидає"
+  "move.shadowself.hit_dash.tip": "Найважчий із швидких ударів, відкидає",
+  "subtitles.shadowself.sever": "Відсічено",
+  "tooltip.shadowself.sever": "Шанс відсікти кінцівку: %s%%",
+  "gamerule.shadowSevering": "Shadow Self: відсікання кінцівок",
+  "gamerule.shadowSevering.description": "Чи може зброя тіні відсікати мобам руки, ноги й голови"
 }

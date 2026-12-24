@@ -102,6 +102,12 @@ public class ShadowFx {
         kickY += down;
     }
 
+    /** Спалах там, де щойно відсікли кінцівку. */
+    static void flash(Vec3d at, float yaw, int weapon, int stage, int seed) {
+        seed = Math.floorMod(seed, 800);
+        add(new Net.Fx(Net.FX_FINISH, 0, at.x, at.y, at.z, yaw, weapon + 10 * stage + 100 * seed, 10));
+    }
+
     public static void puddle(Vec3d pos, float radius, int ticks) {
         add(new Net.Fx(Net.FX_PUDDLE, 0, pos.x, pos.y, pos.z, radius, 0, ticks));
     }
@@ -111,6 +117,7 @@ public class ShadowFx {
         shake = lastShake = 0;
         kickX = kickY = lastKickX = lastKickY = 0;
         Wounds.clear();
+        Stumps.clear();
         BLOCKS.clear();
     }
 
@@ -123,6 +130,7 @@ public class ShadowFx {
         kickX *= 0.55f;
         kickY *= 0.55f;
         Wounds.tick(world);
+        Stumps.tick(world);
         for (Entity e : world.getEntities()) {
             // Кожен удар зброєю з тіні лишає в повітрі мазок рідини
             if (e instanceof LivingEntity l && l.handSwinging && l.handSwingTicks == 0 && l.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
@@ -164,6 +172,7 @@ public class ShadowFx {
         float delta = ctx.tickCounter().getTickDelta(false);
         Vec3d cam = ctx.camera().getPos();
         Wounds.render(mc.world, m, buffers, cam, delta);
+        Stumps.render(mc.world, m, buffers, cam, delta);
         Ghosts.render(m, buffers, cam, delta);
         SpecialFx.souls(mc.world, m, buffers, cam, clock + delta, delta);
         for (Fx f : LIST) {

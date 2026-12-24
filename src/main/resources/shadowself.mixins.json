@@ -6,6 +6,7 @@
     "AbstractBlockStateMixin",
     "ItemEntityMixin",
     "LivingEntityMixin",
+    "MobEntityAccessor",
     "PlayerEntityMixin",
     "ServerPlayerEntityMixin",
     "ServerPlayNetworkHandlerMixin"
@@ -16,6 +17,7 @@
     "client.CameraMixin",
     "client.ClientPlayerEntityMixin",
     "client.HeldItemRendererMixin",
+    "client.IllagerEntityModelMixin",
     "client.LivingEntityRendererMixin",
     "client.PlayerEntityRendererMixin",
     "client.PlayerTravelMixin",

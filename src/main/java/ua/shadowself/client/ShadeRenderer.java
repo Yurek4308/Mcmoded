@@ -67,7 +67,7 @@ public class ShadeRenderer extends BipedEntityRenderer<RiftShade, PlayerEntityMo
             PlayerEntityModel<RiftShade> model = getContextModel();
             boolean far = e.squaredDistanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos()) > 22 * 22;
             model.render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
-            if (kind == RiftShade.Kind.BRUTE) ShadowGearFeature.gauntlets(model, e, matrices, buffers, light, tickDelta);
+            if (kind == RiftShade.Kind.BRUTE && (ua.shadowself.Limbs.mask(e) & ua.shadowself.Limbs.ARMS) == 0) ShadowGearFeature.gauntlets(model, e, matrices, buffers, light, tickDelta);
             float run = (float) Math.min(1, e.getVelocity().horizontalLength() * 4);
             Liquid.draw(matrices, buffers, light, age + e.getId() * 11, far ? 0 : 0.75f, TEAL, -1, q -> {
                 if (!far) ShadowGearFeature.flames(q, -0.42f, 0.12f + run * 0.5f);

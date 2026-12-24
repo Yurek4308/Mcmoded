@@ -423,5 +423,9 @@
   "move.shadowself.hit_slide.tip": "Trips everyone you slide past",
   "move.shadowself.hit_dash": "Dashing",
   "move.shadowself.hit_dash.keys": "%4$s during a dash",
-  "move.shadowself.hit_dash.tip": "The heaviest of the fast strikes, knocks back"
+  "move.shadowself.hit_dash.tip": "The heaviest of the fast strikes, knocks back",
+  "subtitles.shadowself.sever": "Severed",
+  "tooltip.shadowself.sever": "Chance to sever a limb: %s%%",
+  "gamerule.shadowSevering": "Shadow Self: severing",
+  "gamerule.shadowSevering.description": "Whether shadow weapons can cut off arms, legs and heads of mobs"
 }

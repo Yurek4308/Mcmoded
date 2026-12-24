@@ -1,6 +1,8 @@
 package ua.shadowself.mixin.client;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -14,6 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.client.Wounds;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import net.minecraft.client.render.entity.model.EntityModel;
+import ua.shadowself.client.Stumps;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowWeaponItem;
@@ -26,6 +31,29 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("HEAD"))
     private void shadowself$sway(LivingEntity e, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
         Wounds.sway(e, matrices, tickDelta);
+    }
+
+    @Inject(method = "setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("TAIL"))
+    private void shadowself$stagger(LivingEntity e, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
+        Stumps.stagger(e, matrices, tickDelta);
+    }
+
+    /** Поки малюється поранений, кожна частина моделі знає, чого йому бракує. */
+    @ModifyVariable(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"), argsOnly = true)
+    private VertexConsumerProvider shadowself$wounded(VertexConsumerProvider buffers, LivingEntity e) {
+        return Stumps.begin(e, buffers);
+    }
+
+    @Inject(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("RETURN"))
+    private void shadowself$done(LivingEntity e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+        Stumps.end();
+    }
+
+    @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V"))
+    private void shadowself$crawl(EntityModel<?> model, Entity e, float limb, float speed, float age, float headYaw, float headPitch, Operation<Void> original) {
+        original.call(model, e, limb, speed, age, headYaw, headPitch);
+        if (e instanceof LivingEntity l) Stumps.pose(model, l, limb, speed);
     }
 
     @WrapWithCondition(

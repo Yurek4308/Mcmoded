@@ -502,6 +502,8 @@ public class Skills {
         if (amount <= 0) return;
         e.timeUntilRegen = 0;
         e.damage(p.getDamageSources().playerAttack(p), amount * power(p));
+        // Навички зброї теж ріжуть, лише рідше
+        if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem w) Limbs.strike(p, ShadowData.get(p), e, w.weapon, false, Agile.NONE, 0.3f);
     }
 
     static void hold(ServerPlayerEntity p, LivingEntity e, int ticks) {

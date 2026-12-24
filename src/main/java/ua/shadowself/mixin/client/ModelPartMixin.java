@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.client.Bones;
+import ua.shadowself.client.Stumps;
 
 /** Рука й нога вміють згинатися посередині. Раніше за інші моди, що малюють частини по-своєму. */
 @Mixin(value = ModelPart.class, priority = 500)
@@ -32,6 +33,19 @@ public abstract class ModelPartMixin implements Bones.Limb {
     private float shadowself$angle, shadowself$at;
     @Unique
     private float[] shadowself$mesh;
+    @Unique
+    private int shadowself$limb;
+
+    /** Самі частини своїх назв не знають, знає лише той, до кого вони приєднані. */
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void shadowself$name(List<ModelPart.Cuboid> cuboids, Map<String, ModelPart> children, CallbackInfo ci) {
+        children.forEach((name, part) -> ((Bones.Limb) (Object) part).shadowself$limb(Stumps.limb(name)));
+    }
+
+    @Override
+    public void shadowself$limb(int bit) {
+        shadowself$limb = bit;
+    }
 
     @Override
     public float shadowself$bend() {
@@ -57,6 +71,14 @@ public abstract class ModelPartMixin implements Bones.Limb {
 
     @Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V", at = @At("HEAD"), cancellable = true)
     private void shadowself$fold(MatrixStack matrices, VertexConsumer out, int light, int overlay, int color, CallbackInfo ci) {
+        if ((shadowself$limb & Stumps.mask) != 0) { // цієї кінцівки вже немає
+            if (visible && !hidden) {
+                if (shadowself$mesh == null) shadowself$mesh = Bones.mesh(cuboids);
+                Stumps.cut((ModelPart) (Object) this, shadowself$limb, children.isEmpty(), shadowself$mesh, matrices, out, light, overlay, color);
+            }
+            ci.cancel();
+            return;
+        }
         if (shadowself$angle == 0 || !visible || hidden || cuboids.isEmpty() || !children.isEmpty()) return;
         if (shadowself$mesh == null) shadowself$mesh = Bones.mesh(cuboids);
         matrices.push();

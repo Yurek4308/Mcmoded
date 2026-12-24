@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.ShadowWeaponItem;
 import ua.shadowself.client.ShadowPose;
+import ua.shadowself.client.Stumps;
 import ua.shadowself.client.WeaponRenderer;
 
 /** Лезо повертається в кисті за ударом і лишає слід там, де справді пройшло. */
@@ -25,8 +26,12 @@ public abstract class HeldItemFeatureRendererMixin {
         return MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false);
     }
 
-    @Inject(method = "renderItem", at = @At("HEAD"))
+    @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
     private void shadowself$trail(LivingEntity e, ItemStack stack, ModelTransformationMode mode, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+        if (Stumps.armless(e, arm)) { // тримати нічим
+            ci.cancel();
+            return;
+        }
         if (stack.getItem() instanceof ShadowWeaponItem w && ShadowPose.tracks(e)) ShadowPose.trail(e, w.weapon, arm, matrices, buffers, light, shadowself$delta());
     }
 
