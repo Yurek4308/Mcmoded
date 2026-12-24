@@ -494,6 +494,14 @@ public final class Special {
         } else if (to == ShadowWeapon.SPEAR) {
             p.setVelocity(look.x * 0.95, Math.max(0.05, look.y * 0.4), look.z * 0.95);
             p.velocityModified = true;
+        } else if (to == ShadowWeapon.SWORD) { // стрибок рівно настільки, щоб меч дістав відкинутого ворога
+            LivingEntity near = ShadowLogic.lookTarget(p, p, 9);
+            double far = near == null ? 0 : near.distanceTo(p) - 2.4;
+            if (far > 0) {
+                double push = Math.min(0.95, 0.12 + far / 3.5);
+                p.setVelocity(flat.x * push, 0.24, flat.z * push);
+                p.velocityModified = true;
+            }
         }
         ShadowTasks.run(t -> {
             if (!p.isAlive() || p.getWorld() != w) return false;

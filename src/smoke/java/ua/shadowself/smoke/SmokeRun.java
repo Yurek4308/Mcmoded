@@ -221,8 +221,7 @@ public class SmokeRun extends Severing implements ClientModInitializer {
         mc.player.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
         mc.options.forwardKey.setPressed(to.length() > 2.6);
         if (to.length() < 3.4 && mc.player.getAttackCooldownProgress(0) >= 1) {
-            mc.interactionManager.attackEntity(mc.player, best);
-            mc.player.swingHand(Hand.MAIN_HAND);
+            click(0); // справжній клац: шкода прийде з лезом, як і в гравця
         }
     }
 
@@ -305,7 +304,7 @@ public class SmokeRun extends Severing implements ClientModInitializer {
         step("rmb sword riposte").ticks(12).film(1).server(p -> number = husk.getHealth()).client(() -> {
             mc.player.setPitch(8);
             LivingEntity t = (LivingEntity) mc.world.getEntityById(husk.getId());
-            mc.interactionManager.attackEntity(mc.player, t);
+            ua.shadowself.client.Blow.aim(t);
             mc.player.swingHand(Hand.MAIN_HAND);
         }).check(p -> {
             LOG.info("SMOKE riposte: husk {} -> {}", number, husk.getHealth());
@@ -436,7 +435,7 @@ public class SmokeRun extends Severing implements ClientModInitializer {
                 mc.player.setPitch(6);
             });
             step("morph " + w.id + " first").ticks(9).film(1).client(() -> {
-                mc.interactionManager.attackEntity(mc.player, mc.world.getEntityById(husk.getId()));
+                ua.shadowself.client.Blow.aim(mc.world.getEntityById(husk.getId())); // як справжній клік: влучання разом із лезом
                 mc.player.swingHand(Hand.MAIN_HAND);
             });
             step("morph " + w.id + " flow").ticks(17).film(1).server(p -> number = husk.getHealth()).client(SmokeRun::flow).check(p -> {
@@ -700,10 +699,10 @@ public class SmokeRun extends Severing implements ClientModInitializer {
             return;
         }
         if (!reel.isEmpty()) {
-            if (reel.equals("motion")) {
-                site();
-                films();
-            } else reels();
+            if (!reel.equals("motion")) reels();
+            site();
+            films();
+            if (!reel.equals("motion")) cuts();
             return;
         }
         if (Boolean.getBoolean("smoke.arsenal")) { // лише зброя й розломи

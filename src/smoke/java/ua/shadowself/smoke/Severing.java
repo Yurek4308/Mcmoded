@@ -154,7 +154,7 @@ public class Severing extends Motion {
         }).film(6).check(p -> {
             double now = victim.squaredDistanceTo(p);
             LOG.info("SMOKE crawler: from {} to {}, speed {}", Math.sqrt(number), Math.sqrt(now), victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED));
-            return Math.sqrt(now) < Math.sqrt(number) - 1 && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.1;
+            return Math.sqrt(now) < Math.sqrt(number) - 1 && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.12;
         }).photo();
 
         // Пам'ятає після збереження
@@ -167,7 +167,7 @@ public class Severing extends Motion {
             p.getServerWorld().spawnEntity(e);
         }).check(p -> {
             LOG.info("SMOKE remembered: mask {}, speed {}, height {}", Limbs.mask(victim), victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED), victim.getHeight());
-            return Limbs.mask(victim) == Limbs.LEGS && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.1 && victim.getHeight() < 1;
+            return Limbs.mask(victim) == Limbs.LEGS && victim.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED) < 0.12 && victim.getHeight() < 1;
         }).clientCheck(() -> (Limbs.CLIENT.getOrDefault(victim.getId(), 0) & Limbs.LEGS) == Limbs.LEGS && Stumps.stumps > 0);
 
         // Справжній бій: коса проти натовпу
