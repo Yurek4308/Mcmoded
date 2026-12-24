@@ -53,7 +53,7 @@ public class RebelShadow extends HostileEntity {
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return HostileEntity.createHostileAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 180)
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 320)
                 .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 8)
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.31)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 64)

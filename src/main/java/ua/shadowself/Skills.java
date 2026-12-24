@@ -650,6 +650,8 @@ public class Skills {
     // ---- Переміщення ----
 
     static boolean fits(ServerPlayerEntity p, Vec3d at) {
+        // Під бедроком теж порожньо, але це вже не світ
+        if (at.y < p.getWorld().getBottomY() + 1 || !p.getWorld().getWorldBorder().contains(at.x, at.z)) return false;
         double half = p.getWidth() / 2;
         return p.getWorld().isSpaceEmpty(p, new Box(at.x - half, at.y + 0.01, at.z - half, at.x + half, at.y + p.getHeight(), at.z + half));
     }

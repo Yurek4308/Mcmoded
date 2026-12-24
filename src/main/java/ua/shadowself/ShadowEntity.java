@@ -303,6 +303,7 @@ public class ShadowEntity extends MobEntity {
         if ((keys & 8) != 0) v = v.subtract(side);
         if ((keys & 16) != 0) v = v.add(0, 1, 0);
         if ((keys & 32) != 0) v = v.add(0, -1, 0);
+        if (v.y < 0 && getY() < getWorld().getBottomY() + 1 || v.y > 0 && getY() > getWorld().getTopY() + 8) v = v.multiply(1, 0, 1);
         // На межі дальності тінь тягне назад до власника
         Vec3d back = owner.getPos().subtract(getPos());
         if (back.length() > d.scoutRange()) {

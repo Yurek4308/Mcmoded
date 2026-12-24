@@ -204,7 +204,10 @@ public class SmokeRun implements ClientModInitializer {
 
     // ---- Хаос: усе підряд і одночасно ----
 
-    private final java.util.Random rnd = new java.util.Random(4308);
+    /** Щоразу інша послідовність; число в журналі дозволяє її повторити. */
+    private final long seed = Long.getLong("smoke.seed", System.currentTimeMillis());
+    private final java.util.Random rnd = new java.util.Random(seed);
+    private final java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
     private int chaosErrors, fallen;
     private float slowest, hurt;
     private long fightStart;
@@ -238,17 +241,31 @@ public class SmokeRun implements ClientModInitializer {
             for (Skill.Set set : Skill.Set.values()) if (set.available(d.flags, d.weapon, d.controlled != null)) sets.add(set);
             if (!sets.isEmpty()) {
                 Skill[] k = sets.get(rnd.nextInt(sets.size())).skills;
-                act(p, Net.SKILL + k[rnd.nextInt(k.length)].ordinal());
+                Skill one = k[rnd.nextInt(k.length)];
+                remember(one.name(), p);
+                act(p, Net.SKILL + one.ordinal());
             }
-        } else if (r < 7) act(p, rnd.nextInt(15));
+        } else if (r < 7) {
+            int a = rnd.nextInt(15);
+            remember("action " + a, p);
+            act(p, a);
+        }
         else if (r == 7 && rnd.nextInt(4) == 0) act(p, Net.WEAPON + rnd.nextInt(7));
         if (rnd.nextInt(260) == 0) p.teleport(p.getServerWorld(), rnd.nextInt(20) - 10, GROUND + rnd.nextInt(30), rnd.nextInt(20) - 10, 0, 0);
         if (!Double.isFinite(p.getX() + p.getY() + p.getZ())) throw new IllegalStateException("position is broken");
         if (p.getY() < GROUND - 6 || Math.abs(p.getX()) > 90 || Math.abs(p.getZ()) > 90) {
-            if (p.getY() < GROUND - 6) fallen++;
+            if (p.getY() < GROUND - 6) {
+                fallen++;
+                LOG.error("SMOKE fell out at {}: {}", p.getPos(), recent);
+            }
             home(p);
         }
         slowest = Math.max(slowest, p.getServer().getAverageTickTime());
+    }
+
+    private void remember(String what, ServerPlayerEntity p) {
+        recent.add(what + "@" + Math.round(p.getY()));
+        if (recent.size() > 25) recent.poll();
     }
 
     private void fumble() {
@@ -1032,7 +1049,8 @@ public class SmokeRun implements ClientModInitializer {
             return true;
         });
 
-        step("chaos").ticks(2400).server(p -> {
+        step("chaos").ticks(3000).server(p -> {
+            LOG.info("SMOKE chaos seed {}", seed);
             p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
             home(p);
         }).each(this::chaos, this::fumble);
