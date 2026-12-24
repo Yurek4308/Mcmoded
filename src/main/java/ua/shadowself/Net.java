@@ -176,6 +176,15 @@ public class Net {
             return new Fx(kind, 0, pos.x, pos.y, pos.z, a, b, ticks);
         }
 
+        /** Удари зброєю того ж кольору, що й сама зброя: b стає 1 - багрянець хижака, 3 - крига уламків. */
+        Fx tinted(int stage) {
+            int tint = stage == 1 ? 1 : stage == 2 ? 3 : 0;
+            if (tint == 0) return this;
+            if (kind == FX_WAVE && entity == 0) return new Fx(kind, -tint, x, y, z, a, b, ticks);
+            boolean fits = kind == FX_RING || kind == FX_SPIKES || kind == FX_BURST || kind == FX_SLASH || kind == FX_TRAIL;
+            return fits && b == 0 ? new Fx(kind, entity, x, y, z, a, tint, ticks) : this;
+        }
+
         /** Ефект, що рухається разом із сутністю. */
         public static Fx on(int kind, Entity e, float a, float b, int ticks) {
             return new Fx(kind, e.getId(), e.getX(), e.getY(), e.getZ(), a, b, ticks);

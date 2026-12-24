@@ -32,10 +32,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 public class RiftShade extends HostileEntity {
     /** Швидкий переслідувач, важкий громило, лучник і вартовий останньої хвилі. */
     public enum Kind {
-        STALKER(ShadowWeapon.DAGGER, 14, 0.5f, 3, 0.08f, 0.33, 0.95, 12, 3, 24),
-        BRUTE(ShadowWeapon.GAUNTLETS, 34, 1.3f, 6, 0.13f, 0.25, 1.35, 21, 5, 34),
-        ARCHER(ShadowWeapon.BOW, 12, 0.45f, 3, 0.08f, 0.29, 1.0, 26, 0, 30),
-        GUARDIAN(ShadowWeapon.SCYTHE, 90, 5f, 8, 0.15f, 0.29, 1.65, 18, 5, 26);
+        STALKER(ShadowWeapon.DAGGER, 13, 0.5f, 2.5f, 0.07f, 0.32, 0.95, 13, 3, 30),
+        BRUTE(ShadowWeapon.GAUNTLETS, 30, 1.3f, 4.5f, 0.12f, 0.25, 1.35, 22, 5, 42),
+        ARCHER(ShadowWeapon.BOW, 11, 0.45f, 2.5f, 0.07f, 0.29, 1.0, 28, 0, 40),
+        GUARDIAN(ShadowWeapon.SCYTHE, 65, 5.5f, 6, 0.15f, 0.29, 1.65, 19, 5, 32);
 
         public final ShadowWeapon weapon;
         private final float health, healthUp, damage, damageUp;
@@ -228,6 +228,10 @@ public class RiftShade extends HostileEntity {
             return;
         }
         if (far < reach && rest <= 0 && Math.abs(t.getY() - getY()) < 2.6) {
+            if (k != Kind.GUARDIAN && crowded(w)) { // водночас б'ють не більше двох: інші чекають своєї черги
+                rest = 6;
+                return;
+            }
             dataTracker.set(WINDUP, k.warn);
             ShadowLogic.sound(this, ModSounds.CHARGE, k == Kind.STALKER ? 1.7f : k == Kind.BRUTE ? 0.9f : 0.7f);
             return;
@@ -235,6 +239,12 @@ public class RiftShade extends HostileEntity {
         if (far > reach * 0.75) {
             if (age % 6 == 0) getNavigation().startMovingTo(t, 1.1);
         } else getNavigation().stop();
+    }
+
+    private boolean crowded(ServerWorld w) {
+        int busy = 0;
+        for (RiftShade s : w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(9), e -> e != this && e.kind() != Kind.ARCHER)) if (s.windup() > 0) busy++;
+        return busy >= 2;
     }
 
     private LivingEntity choose(ServerWorld w) {

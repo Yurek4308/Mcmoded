@@ -154,7 +154,6 @@ public class SkillBar {
     }
 
     /** Праворуч від навичок: особлива дія на праву кнопку й зброя, на яку можна перетекти. */
-    private static final int EXTRA = 45;
 
     private static void special(DrawContext ctx, Net.Sync s, int x, int y, float delta) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -188,9 +187,8 @@ public class SkillBar {
         ctx.fill(x1, y, x1 + 19, y + 19, 0xFF6B4A9C);
         ctx.fill(x1 + 1, y + 1, x1 + 18, y + 18, 0xF0140A22);
         RenderSystem.enableBlend();
-        ctx.setShaderColor(1, 1, 1, 0.85f);
-        ctx.drawTexture(WeaponRenderer.icon(ShadowWeapon.values()[s.other()], stage), x1 + 2, y + 2, 15, 15, 0, 0, 64, 64, 64, 64);
-        ctx.setShaderColor(1, 1, 1, 1);
+        ctx.fillGradient(x1 + 1, y + 1, x1 + 18, y + 18, 0xFF2A1A45, 0xFF150B26);
+        ctx.drawTexture(WeaponRenderer.icon(ShadowWeapon.values()[s.other()], stage), x1 + 1, y + 1, 17, 17, 0, 0, 64, 64, 64, 64);
         label(ctx, font, client.options.swapHandsKey.getBoundKeyLocalizedText().getString(), x1, y);
     }
 
@@ -202,9 +200,11 @@ public class SkillBar {
     static void render(DrawContext ctx, Net.Sync s, boolean controlling, float delta) {
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
         boolean armed = s.weapon() >= 0 && s.weapon() < ShadowWeapon.values().length && !controlling && MinecraftClient.getInstance().player.getMainHandStack().getItem() instanceof ShadowWeaponItem;
-        int w = ctx.getScaledWindowWidth(), wide = SLOTS * 20 + (armed ? EXTRA : 0), x0 = w / 2 + 98, y = ctx.getScaledWindowHeight() - 21;
-        if (x0 + wide > w - 2) { // вузьке вікно: піднімаємо панель над хотбаром
-            x0 = w - wide - 2;
+        int w = ctx.getScaledWindowWidth(), x0 = w / 2 + 98, y = ctx.getScaledWindowHeight() - 21;
+        // Широке вікно - усе в один рядок, вужче - права кнопка й сусідня зброя стають над навичками
+        boolean row = armed && x0 + SLOTS * 20 + 45 <= w - 2, above = armed && !row;
+        if (x0 + SLOTS * 20 > w - 2) { // зовсім вузьке: піднімаємо панель над хотбаром
+            x0 = w - SLOTS * 20 - 2;
             y -= 44;
         }
         boolean max = s.level() >= ShadowData.MAX_LEVEL;
@@ -249,14 +249,23 @@ public class SkillBar {
             ctx.drawText(font, key, x + 10 - font.getWidth(key) / 2, y - 9, open ? 0xFFD9C4FF : 0xFF6E6480, true);
             ctx.getMatrices().pop();
         }
-        if (armed) special(ctx, s, x0 + SLOTS * 20 + 4, y, delta);
+        if (armed) special(ctx, s, above ? x0 + SLOTS * 20 - 42 : x0 + SLOTS * 20 + 4, above ? y - 32 : y, delta);
         // Назва набору; якщо є інші - підказка, чим перемкнути
         Text name = Text.translatable("set.shadowself." + current.name().toLowerCase(java.util.Locale.ROOT));
         int color = flash > 0 ? 0xFFFFFFFF : 0xFFB58CF0;
-        ctx.drawText(font, name, x0, y - 20, color, true);
-        if (!controlling && available(s, false).size() > 1) {
-            Text next = Text.literal("[").append(nextKey.getBoundKeyLocalizedText()).append("]");
-            ctx.drawText(font, next, x0 + 99 - font.getWidth(next), y - 20, 0xFF8E7AB0, true);
+        boolean more = !controlling && available(s, false).size() > 1;
+        Text next = Text.literal("[").append(nextKey.getBoundKeyLocalizedText()).append("]");
+        if (above) { // місця лише до слотів угорі: довгу назву стискаємо
+            float k = Math.min(1, 54f / font.getWidth(name));
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(x0, y - 20 + 4 * (1 - k), 0);
+            ctx.getMatrices().scale(k, k, 1);
+            ctx.drawText(font, name, 0, 0, color, true);
+            ctx.getMatrices().pop();
+            if (more) ctx.drawText(font, next, x0, y - 31, 0xFF8E7AB0, true);
+            return;
         }
+        ctx.drawText(font, name, x0, y - 20, color, true);
+        if (more) ctx.drawText(font, next, x0 + 99 - font.getWidth(next), y - 20, 0xFF8E7AB0, true);
     }
 }

@@ -174,6 +174,7 @@ public class SmokeRun implements ClientModInitializer {
         step(name + " ready").ticks(28).server(p -> {
             home(p);
             data(p).weapon = w.ordinal();
+            data(p).level = w == ShadowWeapon.SWORD ? 24 : w == ShadowWeapon.SCYTHE ? 45 : w == ShadowWeapon.SPEAR ? 32 : 14; // усі три покоління на плівках
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
         }).client(() -> {
             view(from);
@@ -392,14 +393,10 @@ public class SmokeRun implements ClientModInitializer {
         }).ticks(30);
         for (ShadowWeapon w : ShadowWeapon.values()) for (int s = 0; s < 3; s++) {
             int stage = s;
-            step("look " + w.id + " " + s + " tp").ticks(18).server(p -> arm(p, w, 15 + 15 * stage)).client(() -> {
-                view(Perspective.THIRD_PERSON_FRONT);
-                mc.options.getFov().setValue(42);
-            }).clientCheck(() -> ShadowWeaponItem.stage(mc.player.getMainHandStack()) == stage).photo();
-            step("look " + w.id + " " + s + " fp").ticks(4).client(() -> {
+            step("look " + w.id + " " + s).ticks(16).server(p -> arm(p, w, 15 + 15 * stage)).client(() -> {
                 view(Perspective.FIRST_PERSON);
                 mc.options.getFov().setValue(70);
-            }).photo();
+            }).clientCheck(() -> ShadowWeaponItem.stage(mc.player.getMainHandStack()) == stage).photo();
         }
         // Лук натягують
         step("look bow 0 drawn").ticks(16).server(p -> arm(p, ShadowWeapon.BOW, 15)).client(() -> mc.options.useKey.setPressed(true)).photo();
@@ -465,8 +462,8 @@ public class SmokeRun implements ClientModInitializer {
         step("rmb spear ready").ticks(14).server(p -> {
             arm(p, ShadowWeapon.SPEAR, 24);
             dummy(p, 11, 90);
-        }).client(() -> view(Perspective.THIRD_PERSON_BACK));
-        step("rmb spear pull").ticks(30).film(3).client(() -> click(1)).check(p -> {
+        }).client(() -> view(Perspective.FIRST_PERSON));
+        step("rmb spear pull").ticks(30).film(2).client(() -> click(1)).check(p -> {
             LOG.info("SMOKE spear: distance {}, husk {} of 90", p.distanceTo(husk), husk.getHealth());
             return p.distanceTo(husk) < 5.5 && husk.getHealth() < 85;
         });
@@ -604,7 +601,7 @@ public class SmokeRun implements ClientModInitializer {
         }).client(() -> view(Perspective.FIRST_PERSON)).film(4).check(p -> data(p).rift != null && p.getOffHandStack().getCount() == 1).clientCheck(ua.shadowself.client.ShadowHud::hasRift).photo();
         step("rift wave").ticks(75).film(6).server(p -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 4000, 4, false, false))).check(p -> data(p).rift != null && data(p).rift.wave() == 1 && shades(p) >= 3).photo();
         step("rift fight").ticks(90).film(8).each(p -> p.setHealth(p.getMaxHealth()), this::fight).photo();
-        step("rift later waves").ticks(900).server(p -> home(p)).each(p -> {
+        step("rift later waves").ticks(900).client(this::release).server(p -> home(p)).each(p -> {
             for (LivingEntity e : crowd(p, 60)) if (e instanceof ua.shadowself.RiftShade s && s.age > 12 && s.kind() != ua.shadowself.RiftShade.Kind.GUARDIAN) s.damage(p.getDamageSources().playerAttack(p), 500);
         }, () -> {
         }).until(p -> crowd(p, 60).stream().anyMatch(e -> e instanceof ua.shadowself.RiftShade s && s.kind() == ua.shadowself.RiftShade.Kind.GUARDIAN)).check(p -> data(p).rift != null && data(p).rift.wave() == 4);
@@ -618,7 +615,8 @@ public class SmokeRun implements ClientModInitializer {
             return data(p).rifts == number + 1 && data(p).rift == null;
         }).photo();
         step("rift leaves cores").ticks(70).client(() -> view(Perspective.THIRD_PERSON_BACK)).server(p -> p.teleport(p.getServerWorld(), 0.5, GROUND, 8.5, 0, 0)).check(p -> {
-            int cores = p.getInventory().count(ModItems.CORE) + p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(30), e -> e.getStack().isOf(ModItems.CORE)).size();
+            int cores = p.getInventory().count(ModItems.CORE);
+            for (ItemEntity e : p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(30), e -> e.getStack().isOf(ModItems.CORE))) cores += e.getStack().getCount(); // однакові злипаються
             LOG.info("SMOKE rift: {} cores", cores);
             return cores >= 4 && p.getServerWorld().getEntitiesByClass(ua.shadowself.RiftEntity.class, p.getBoundingBox().expand(60), e -> true).isEmpty();
         }).clientCheck(() -> !ua.shadowself.client.ShadowHud.hasRift());
@@ -633,7 +631,10 @@ public class SmokeRun implements ClientModInitializer {
             LOG.info("SMOKE rift by night: {}", data(p).rift == null ? "none" : p.distanceTo(data(p).rift) + " blocks away");
             return data(p).rift != null && p.distanceTo(data(p).rift) > 15;
         });
-        step("rift compass").ticks(12).client(() -> view(Perspective.FIRST_PERSON)).photo();
+        step("rift compass").ticks(12).client(() -> {
+            release();
+            view(Perspective.FIRST_PERSON);
+        }).photo();
         step("rift heals at dawn").ticks(60).server(p -> p.getServerWorld().setTimeOfDay(23500)).check(p -> data(p).rift == null && data(p).riftDay >= 0);
         rift("duel rift level 8", 8, ShadowWeapon.SWORD);
         rift("duel rift level 30", 30, ShadowWeapon.SCYTHE);

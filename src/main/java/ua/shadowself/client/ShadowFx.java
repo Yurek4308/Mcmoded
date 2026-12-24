@@ -172,7 +172,7 @@ public class ShadowFx {
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
             if (d.kind() == Net.FX_DOME && e == mc.getCameraEntity() && mc.options.getPerspective().isFirstPerson()) continue;
-            int color = d.kind() == Net.FX_DOME || d.kind() == Net.FX_WAVE || d.kind() == Net.FX_BEAM ? Liquid.VIOLET : d.b() == 1 ? RebelRenderer.RED : d.b() == 2 ? ShadeRenderer.TEAL : Liquid.VIOLET;
+            int color = d.kind() == Net.FX_DOME || d.kind() == Net.FX_BEAM ? Liquid.VIOLET : tint(d.kind() == Net.FX_WAVE ? -d.entity() : d.b());
             int light = WorldRenderer.getLightmapCoordinates(mc.world, BlockPos.ofFloored(pos.x, pos.y + 0.5, pos.z));
             float time = clock + delta;
             m.push();
@@ -239,7 +239,7 @@ public class ShadowFx {
                 case Net.FX_WAVE -> {
                     float yaw = (float) Math.toRadians(d.a()), size = d.b(), go = age * (float) ua.shadowself.Skills.WAVE_SPEED;
                     float fade = Math.min(1, age / 2) * Math.min(1, left / 5), fx = -MathHelper.sin(yaw), fz = MathHelper.cos(yaw);
-                    Liquid.draw(m, buffers, light, time, 1.3f * fade, 1, q -> {
+                    Liquid.draw(m, buffers, light, time, 1.3f * fade, color, 1, q -> {
                         for (int k = -1; k <= 1; k += 2) {
                             int tilt = k;
                             q.sheet(4, 20, 3, 0.7f, 0.05f, (s, t, o) -> {
@@ -436,6 +436,10 @@ public class ShadowFx {
             }
             m.pop();
         }
+    }
+
+    private static int tint(float b) {
+        return b == 1 ? RebelRenderer.RED : b == 2 ? ShadeRenderer.TEAL : b == 3 ? WeaponRenderer.COLORS[2] : Liquid.VIOLET;
     }
 
     private static void stream(Liquid q, Vec3d from, float age) {

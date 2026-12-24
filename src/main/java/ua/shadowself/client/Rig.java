@@ -102,8 +102,8 @@ final class Rig {
     /** Лук від першого лиця, від осей камери до простору предмета: опущений у спокої, піднятий до ока, коли тягнуть. */
     static float[] bow(float pull, float breath, boolean left) {
         float t = Moves.ease(Math.min(1, pull * 2.2f)), shake = pull > 0.95f ? 0.0025f * (float) Math.sin(breath * 900) : 0;
-        float[] up = {-0.3f + 0.14f * t, 0.9f, -0.32f + 0.3f * t}, back = {0.62f - 0.3f * t, 0.3f - 0.22f * t, 0.72f + 0.25f * t};
-        float[] m = mul(move(0.5f - 0.17f * t, -0.34f + 0.22f * t + breath + shake, -0.86f + 0.06f * t), wide(Moves.align(new float[]{1, 0, 0}, new float[]{0, 1, 0}, up, back)), scale(0.8f), move(0, 0.275f, 0));
+        float[] up = {-0.3f - 0.06f * t, 0.9f, -0.32f + 0.32f * t}, back = {0.62f - 0.52f * t, 0.3f - 0.36f * t, 0.72f + 0.28f * t};
+        float[] m = mul(move(0.5f - 0.22f * t, -0.34f + 0.16f * t + breath + shake, -0.86f - 0.04f * t), wide(Moves.align(new float[]{1, 0, 0}, new float[]{0, 1, 0}, up, back)), scale(0.8f), move(0, 0.275f, 0));
         return left ? mirrored(m) : m;
     }
 

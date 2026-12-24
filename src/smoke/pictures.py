@@ -48,19 +48,28 @@ def gif(name, parts, crop):
     frames[0].save('docs/' + name + '.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
 gif('combat', ['tp_sword_', 'tp_scythe_', 'tp_fists_'], (.2, .1, .8, .84))
 gif('own-eyes', ['fp_sword_', 'fp_scythe_', 'fp_fists_'], (0, 0, 1, 1))
-# Зброя: рядок на вид, три покоління збоку і три з власних очей
+# Зброя: рядок на вид, стовпчик на покоління
 kinds = ['dagger', 'sword', 'gauntlets', 'spear', 'javelin', 'bow', 'scythe']
-sheet = Image.new('RGB', (6 * 262, 7 * 202), (14, 8, 24))
+fonts = [f for f in glob.glob('/usr/share/fonts/**/*.ttf', recursive=True) if 'DejaVuSans-Bold.' in f or 'LiberationSans-Bold.' in f]
+sheet, any_look = Image.new('RGB', (3 * 322, 30 + 7 * 202), (14, 8, 24)), False
+if fonts:
+    from PIL import ImageFont
+    for col, (text, tint) in enumerate((('Чорне вістря', (181, 138, 255)), ('Хижак, з 20 рівня', (255, 116, 128)), ('Уламки, з 40 рівня', (169, 222, 255)))):
+        ImageDraw.Draw(sheet).text((col * 322 + 161, 15), text, fill=tint, font=ImageFont.truetype(fonts[0], 17), anchor='mm')
 for row, kind in enumerate(kinds):
-    for col in range(6):
-        found = glob.glob(f'pictures/alone/*-look-{kind}-{col % 3}-{"tp" if col < 3 else "fp"}.png')
+    for col in range(3):
+        found = glob.glob(f'pictures/alone/*-look-{kind}-{col}.png')
         if not found:
             continue
+        any_look = True
         im = Image.open(found[0]).convert('RGB')
         w, h = im.size
-        im = im.crop((int(w * .3), int(h * .2), int(w * .7), int(h * .75))) if col < 3 else im.crop((int(w * .38), int(h * .3), w, h))
-        sheet.paste(im.resize((260, 200), Image.LANCZOS), (col * 262, row * 202))
-sheet.save('docs/looks.jpg', quality=88)
+        im = im.crop((int(w * (.1 if kind == 'gauntlets' else .36)), int(h * (.3 if kind == 'gauntlets' else .2)), int(w * (.9 if kind == 'gauntlets' else .92)), h))
+        im = im.resize((320, round(320 * im.size[1] / im.size[0])), Image.LANCZOS)
+        top = max(0, im.size[1] - 200)
+        sheet.paste(im.crop((0, top, 320, top + 200)), (col * 322, 30 + row * 202))
+if any_look:
+    sheet.save('docs/looks.jpg', quality=88)
 gif('specials', ['rmb_sword_', 'rmb_spear_pull', 'rmb_scythe_release', 'rmb_fists_', 'rmb_dagger_jump', 'rmb_javelin_'], (.12, .1, .88, .9))
 gif('morph', ['morph_scythe_', 'morph_sword_', 'morph_spear_', 'morph_gauntlets_'], (.2, .1, .8, .84))
 gif('rift', ['rift_opens', 'rift_wave', 'rift_fight', 'rift_guardian'], (0, 0, 1, 1))

@@ -139,7 +139,7 @@ public class ShadowWeaponItem extends Item {
         int code = 10 + d.hits % 4 + 10 * ShadowData.stage(d.level) + (heavy ? 100 : 0);
         ShadowLogic.fx(p, new Net.Fx(Net.FX_HIT, target.getId(), target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ(), p.getYaw(), code, p.getId()));
         if (target.getMaxHealth() >= 100) return; // велетнів ударом не зрушити
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, heavy ? 14 : 7, heavy ? 5 : 2, false, false, false));
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, heavy ? 13 : 6, heavy ? 4 : 1, false, false, false));
         if (heavy) {
             target.takeKnockback(0.75, p.getX() - target.getX(), p.getZ() - target.getZ());
             target.addVelocity(0, 0.12, 0);

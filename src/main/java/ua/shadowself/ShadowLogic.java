@@ -711,6 +711,7 @@ public class ShadowLogic {
 
     /** Показати ефект усім, хто бачить сутність. */
     public static void fx(Entity near, Net.Fx m) {
+        if (near instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof ShadowWeaponItem) m = m.tinted(ShadowData.stage(ShadowData.get(p).level));
         for (ServerPlayerEntity other : PlayerLookup.tracking(near)) if (other != near) ServerPlayNetworking.send(other, m);
         if (near instanceof ServerPlayerEntity p) ServerPlayNetworking.send(p, m);
     }
