@@ -15,7 +15,7 @@ import ua.shadowself.mixin.client.MinecraftClientInvoker;
  */
 public final class Blow {
     private static Entity target;
-    private static int due, since, wish;
+    private static int due, since, wish, idle;
     private static boolean flying, falls;
     private static ShadowWeapon with;
 
@@ -50,6 +50,7 @@ public final class Blow {
     /** У кого цілився гравець, коли клікнув. */
     public static void aim(Entity e) {
         target = e;
+        idle = 0;
     }
 
     /** Почався власний замах. */
@@ -71,10 +72,7 @@ public final class Blow {
                 flying = false;
                 target = null;
             } else if (falls ? p.isOnGround() && clock - since > 1 : clock >= due) land(mc, p);
-        } else if (target != null) { // замаху не вийшло, але клік був: б'ємо як звичайно
-            hit(mc, p);
-            target = null;
-        }
+        } else if (target != null && ++idle > 1) land(mc, p); // замах так і не почався, але клік був: б'ємо одразу
         if (wish > 0 && --wish >= 0 && wields(p) && !busy(p) && mc.currentScreen == null) {
             wish = 0;
             ((MinecraftClientInvoker) mc).shadowself$attack();
