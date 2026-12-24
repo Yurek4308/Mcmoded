@@ -61,10 +61,10 @@ public class ShadowData {
     public int xp;
     public float energy = 100;
     /** Рух (Agile): коли почався останній, доки не вразити, чи вже ухилився, доки гаситься падіння, коли змінилась поза. */
-    long movedAt = -100, dodgeUntil = -1, tumbleUntil = -1, poseAt, strikeAt = -100, plungedAt = -100;
-    boolean dodged, plunging;
+    public long movedAt = -100, dodgeUntil = -1, tumbleUntil = -1, poseAt, strikeAt = -100, plungedAt = -100;
+    public boolean dodged, plunging;
     double plungeY;
-    int strike;
+    public int strike;
     public float size = 1;
     public int lastWeapon;
     public boolean greeted;
