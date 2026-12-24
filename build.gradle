@@ -26,6 +26,7 @@ loom {
             runDir 'build/smoke'
             if (project.hasProperty('chaos')) property 'smoke.chaos', project.property('chaos')
             if (project.hasProperty('arsenal')) property 'smoke.arsenal', 'true'
+            if (project.hasProperty('reel')) property 'smoke.reel', 'true'
             if (project.hasProperty('seed')) property 'smoke.seed', project.property('seed')
         }
     }

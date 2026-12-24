@@ -104,7 +104,7 @@ final class BeastForge extends Forge {
 
     /** Пазур із суглобами: темний, лускатий, з гострим світлим кінчиком. */
     private void talon(float[][] path, float r, int joints) {
-        int n = joints == 0 ? 6 : 10;
+        int n = joints == 0 || !s.rich() ? 6 : 10;
         float[][] c = new float[n][];
         float[] w = new float[n];
         int[] color = new int[n];
@@ -178,7 +178,7 @@ final class BeastForge extends Forge {
     private void sinew(float from, float to, float r) {
         tube(new float[][]{{from + 0.03f, 0, 0}, {(from + to) / 2, 0, 0}, {to, 0, 0}}, new float[]{r * 0.72f, r * 0.95f, r * 0.9f}, 9, new int[]{BLACK, skin.dark(), BLACK}, 0, 0.8f, HIDE);
         for (int j = 0; j < 5; j++) {
-            int n = s.rich() ? 24 : 14;
+            int n = s.rich() ? 24 : 9;
             float[][] c = new float[n][];
             float[] w = new float[n];
             int[] color = new int[n];

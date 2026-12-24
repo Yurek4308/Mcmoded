@@ -138,6 +138,16 @@ public class SmokeRun implements ClientModInitializer {
             photo = true;
             return this;
         }
+
+        /** Плавна зйомка: perTick кадрів на кожен тік гри, незалежно від того, як повільно малює ця машина. */
+        String clip;
+        int perTick;
+
+        Step reel(String clip, int perTick) {
+            this.clip = clip;
+            this.perTick = perTick;
+            return this;
+        }
     }
 
     private final MinecraftClient mc = MinecraftClient.getInstance();
@@ -160,6 +170,7 @@ public class SmokeRun implements ClientModInitializer {
     public void onInitializeClient() {
         script();
         ClientTickEvents.END_CLIENT_TICK.register(c -> tick());
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(c -> frame());
         Thread watch = new Thread(this::watch, "smoke-watch");
         watch.setDaemon(true);
         watch.start();
@@ -803,6 +814,10 @@ public class SmokeRun implements ClientModInitializer {
             return;
         }
 
+        if (Boolean.getBoolean("smoke.reel")) {
+            reels();
+            return;
+        }
         if (Boolean.getBoolean("smoke.arsenal")) { // лише зброя й розломи
             arsenal();
             return;
@@ -1480,6 +1495,114 @@ public class SmokeRun implements ClientModInitializer {
             mc.player.requestRespawn();
             mc.setScreen(null);
         }).check(p -> p.isAlive() && data(p).level == 23 && !data(p).active() && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem));
+    }
+
+    // ---- Плавні плівки ----
+
+    private String rolling;
+    private double rollStart, shown = -1;
+    private int mark, lost;
+
+    /** На початку кадру в пам'яті ще лежить попередній, повний: його й зберігаємо, якщо настав його час. */
+    private void frame() {
+        if (index < 0 || index >= steps.size() || mc.player == null) return;
+        Step s = steps.get(index);
+        double t = mc.player.age + mc.getRenderTickCounter().getTickDelta(false);
+        if (s.clip == null || !s.clip.equals(rolling)) {
+            if (rolling != null) LOG.info("SMOKE reel {}: {} frames, {} lost", rolling, mark, lost);
+            rolling = s.clip;
+            rollStart = t;
+            shown = -1;
+            mark = lost = 0;
+            return;
+        }
+        int now = (int) Math.floor((shown - rollStart) * s.perTick);
+        if (shown >= 0 && now >= mark) {
+            lost += now - mark;
+            ScreenshotRecorder.saveScreenshot(mc.runDirectory, String.format("reel-%s-%d-%04d.png", rolling, s.perTick, now), mc.getFramebuffer(), x -> {
+            });
+            mark = now + 1;
+        }
+        shown = t;
+    }
+
+    private void take(String clip, ShadowWeapon w, int level, int ticks, Perspective from, int fov, float turn) {
+        step("reel " + clip + " ready").ticks(30).server(p -> {
+            home(p);
+            p.getServerWorld().setTimeOfDay(5000);
+            data(p).level = level;
+            data(p).energy = data(p).maxEnergy();
+            data(p).weapon = w.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+            if (from == Perspective.FIRST_PERSON) dummy(p);
+            else if (husk != null) husk.discard();
+        }).client(() -> {
+            view(from);
+            mc.options.hudHidden = from != Perspective.FIRST_PERSON;
+            mc.options.getFov().setValue(fov);
+            mc.options.getBobView().setValue(true);
+            mc.player.setPitch(from == Perspective.FIRST_PERSON ? 4 : 6);
+        });
+        step("reel " + clip + " slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4));
+        for (int i = 1; i <= 4; i++) step("reel " + clip + " " + i).ticks(ticks).reel(clip, 3).client(() -> mc.player.swingHand(Hand.MAIN_HAND)).each(p -> {
+        }, () -> {
+            if (turn != 0) mc.player.setYaw(mc.player.getYaw() + turn);
+        });
+        step("reel " + clip + " end").ticks(10).reel(clip, 3);
+        step("reel " + clip + " done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20));
+    }
+
+    private void dummy(ServerPlayerEntity p) {
+        enemy(p, 3.1);
+        husk.setAiDisabled(true);
+        husk.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(1000);
+        husk.setHealth(1000);
+    }
+
+    /** Лише плівки для опису: зброя кожного покоління в русі. */
+    private void reels() {
+        step("reels").ticks(40).server(p -> {
+            ready(p);
+            p.getServerWorld().setTimeOfDay(5000);
+            p.getServer().getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false, p.getServer());
+            p.getServer().getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false, p.getServer());
+        });
+        take("fp-sword", ShadowWeapon.SWORD, 12, 13, Perspective.FIRST_PERSON, 74, 0);
+        take("fp-dagger", ShadowWeapon.DAGGER, 25, 10, Perspective.FIRST_PERSON, 74, 0);
+        take("fp-scythe", ShadowWeapon.SCYTHE, 50, 17, Perspective.FIRST_PERSON, 78, 0);
+        take("fp-fists", ShadowWeapon.GAUNTLETS, 25, 10, Perspective.FIRST_PERSON, 74, 0);
+        take("tp-sword", ShadowWeapon.SWORD, 25, 13, Perspective.THIRD_PERSON_FRONT, 50, 0);
+        take("tp-scythe", ShadowWeapon.SCYTHE, 50, 17, Perspective.THIRD_PERSON_FRONT, 54, 0);
+        take("tp-spear", ShadowWeapon.SPEAR, 12, 13, Perspective.THIRD_PERSON_FRONT, 54, 0);
+        // Уламки в спокої: летять, міняються місцями, відстають від погляду
+        step("reel shards ready").ticks(30).server(p -> {
+            home(p);
+            if (husk != null) husk.discard();
+            data(p).level = 50;
+            data(p).weapon = ShadowWeapon.SWORD.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
+        }).client(() -> {
+            view(Perspective.FIRST_PERSON);
+            mc.options.hudHidden = false;
+            mc.options.getFov().setValue(60);
+        });
+        step("reel shards slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4));
+        step("reel shards").ticks(110).reel("shards", 2).each(p -> {
+        }, () -> {
+            int t = lastTick - startTick;
+            float speed = t > 60 && t < 68 ? 9 : t > 76 && t < 84 ? -9 : 0;
+            mc.player.setYaw(mc.player.getYaw() + speed);
+        });
+        step("reel shards done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20));
+        // Зброя перетікає з руки в руку: дістати кожну
+        step("reel draw ready").ticks(20).client(() -> mc.options.getFov().setValue(70));
+        step("reel draw slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4));
+        for (ShadowWeapon w : ShadowWeapon.values()) step("reel draw " + w.id).ticks(17).reel("draw", 2).server(p -> {
+            data(p).level = 10 + 20 * (w.ordinal() % 3);
+            data(p).weapon = w.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+        });
+        step("reel draw done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20));
     }
 
     /** Гра мовчить пів хвилини - зняти, що робить кожен потік, і закінчити. */

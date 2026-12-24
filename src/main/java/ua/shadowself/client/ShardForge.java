@@ -332,8 +332,11 @@ final class ShardForge extends Forge {
             float b = (i - 1.5f) * 0.055f, away = 0.025f + 0.045f * open, bob = 0.012f * sin(time * 0.09f + i * 1.7f);
             tube(new float[][]{{0.49f, b, 0.004f}, {0.53f, b * 1.05f, 0.016f}, {0.57f, b * 1.1f, 0.01f}}, new float[]{0.025f, 0.026f, 0.015f}, 7, new int[]{BLACK, skin.mid(), skin.dark()}, 0, 0.6f, CRYSTAL);
             float[] from = {0.585f + away, b * 1.25f, 0.014f + bob};
-            crystal(new float[]{from[0] + 0.07f, from[1] + b * 0.12f, from[2]}, new float[]{1, b * 1.6f, 0.05f}, 0.165f * s.grow(), 0.021f, i, 0.78f, 0.22f);
-            out.beam(new float[]{0.55f, b * 1.1f, 0.01f}, new float[]{from[0] + 0.22f * s.grow(), b * 1.5f, 0.018f + bob}, 0.045f, skin.glow(), 0.8f);
+            float[] claw = {from[0] + 0.07f, from[1] + b * 0.12f, from[2]}, tip = {claw[0] + 0.17f * s.grow(), claw[1] + b * 0.27f * s.grow(), claw[2] + 0.01f};
+            crystal(claw, new float[]{1, b * 1.6f, 0.05f}, 0.17f * s.grow(), 0.027f, i, 0.78f, 0.1f);
+            for (int k = -1; k <= 1; k += 2) out.beam(new float[]{claw[0] - 0.02f, claw[1] + 0.02f * k, claw[2] + 0.012f}, tip, 0.016f, skin.edge(), 0.75f);
+            out.beam(new float[]{0.55f, b * 1.1f, 0.01f}, claw, 0.04f, skin.glow(), 0.7f);
+            crystal(new float[]{claw[0] - 0.02f - 0.03f * open, claw[1] + 0.03f * sin(time * 0.08f + i * 2), claw[2] + 0.035f}, new float[]{1, 0.4f * sin(time * 0.05f + i), 0.4f}, 0.032f, 0.01f, i, time * 0.06f, 0.4f);
         }
         crystal(new float[]{0.47f, -0.155f - 0.03f * open, -0.02f}, new float[]{1, 0.12f, -0.1f}, 0.1f, 0.03f, 9, 0.5f, 0.12f);
         float[][] path = {{-0.05f, 0}, {0.15f, 0}, {0.35f, 0}, {0.6f, 0}};

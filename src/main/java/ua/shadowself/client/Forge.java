@@ -274,13 +274,14 @@ abstract class Forge {
      * Лезо, натягнуте на переріз: l і r - його лінії обабіч, thick - товщина на кожній станції, deep - наскільки там прорізано жолоб.
      */
     void loft(float[][] l, float[][] r, float[] thick, float[] deep, Cut[] cut, int material) {
-        int n = l.length, m = cut.length;
+        int n = l.length, m = cut.length, skip = s.rich || n < 8 ? 1 : 2; // здалеку вистачає кожної другої станції
         for (int z = -1; z <= 1; z += 2) for (int k = 0; k < m - 1; k++) {
             Cut p = cut[k], q = cut[k + 1];
             if (p.s == q.s && Math.abs(p.h - q.h) < 0.01f) continue; // лише зміна кольору на ребрі
-            for (int i = 0; i < n - 1; i++) {
-                float g0 = deep == null ? 0 : deep[i], g1 = deep == null ? 0 : deep[i + 1], t0 = tone(i, n), t1 = tone(i + 1, n);
-                float[] a = station(l[i], r[i], thick[i] * z, p, g0), b = station(l[i], r[i], thick[i] * z, q, g0), c = station(l[i + 1], r[i + 1], thick[i + 1] * z, q, g1), d = station(l[i + 1], r[i + 1], thick[i + 1] * z, p, g1);
+            for (int i = 0; i < n - 1; i += skip) {
+                int j = Math.min(n - 1, i + skip);
+                float g0 = deep == null ? 0 : deep[i], g1 = deep == null ? 0 : deep[j], t0 = tone(i, n), t1 = tone(j, n);
+                float[] a = station(l[i], r[i], thick[i] * z, p, g0), b = station(l[i], r[i], thick[i] * z, q, g0), c = station(l[j], r[j], thick[j] * z, q, g1), d = station(l[j], r[j], thick[j] * z, p, g1);
                 boolean groove = p.groove && q.groove;
                 float lit = groove ? Math.max(p.lit, q.lit) * (g0 + g1) / 2 : (p.lit + q.lit) / 2;
                 out.face(a, b, c, d, paint(p, g0, t0), paint(q, g0, t0), paint(q, g1, t1), paint(p, g1, t1), lit, (p.vein + q.vein) / 2, material, null);
@@ -464,8 +465,9 @@ abstract class Forge {
 
     void tube(float[][] c, float[] r, int sides, int[] color, float lit, float vein, int material) {
         int n = c.length;
+        if (!s.rich) sides = Math.max(4, sides * 2 / 3);
         float[][] last = null;
-        float along = 0, whole = 0;
+        float along = 0;
         float[] first = null;
         for (int i = 0; i < n; i++) {
             float[] d = sub(c[Math.min(n - 1, i + 1)], c[Math.max(0, i - 1)]);
