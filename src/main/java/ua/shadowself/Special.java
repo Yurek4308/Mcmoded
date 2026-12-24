@@ -485,6 +485,7 @@ public final class Special {
         ShadowLogic.sound(p, ModSounds.MORPH, 0.95f + p.getRandom().nextFloat() * 0.15f);
         // Удар приходить тоді, коли нова форма вже витекла в руку
         int delay = to == ShadowWeapon.SCYTHE || to == ShadowWeapon.SWORD ? 4 : to == ShadowWeapon.SPEAR || to == ShadowWeapon.GAUNTLETS ? 3 : 2;
+        LivingEntity prey = to == ShadowWeapon.SWORD ? ShadowLogic.lookTarget(p, p, 9) : null;
         if (to == ShadowWeapon.BOW) {
             p.setVelocity(-flat.x * 0.75, 0.42, -flat.z * 0.75);
             p.velocityModified = true;
@@ -495,8 +496,7 @@ public final class Special {
             p.setVelocity(look.x * 0.95, Math.max(0.05, look.y * 0.4), look.z * 0.95);
             p.velocityModified = true;
         } else if (to == ShadowWeapon.SWORD) { // стрибок рівно настільки, щоб меч дістав відкинутого ворога
-            LivingEntity near = ShadowLogic.lookTarget(p, p, 9);
-            double far = near == null ? 0 : near.distanceTo(p) - 2.4;
+            double far = prey == null ? 0 : prey.distanceTo(p) - 2.4;
             if (far > 0) {
                 double push = Math.min(0.95, 0.12 + far / 3.5);
                 p.setVelocity(flat.x * push, 0.24, flat.z * push);
@@ -521,6 +521,8 @@ public final class Special {
                 }
                 case SWORD -> { // стрибок і розруб, хвиля йде далі
                     hit = Skills.cone(p, 4.2, 0.2);
+                    // Сервер бачить стрибок із запізненням, тож ворог, до якого летимо, рахується трохи далі
+                    if (prey != null && prey.isAlive() && !hit.contains(prey) && prey.squaredDistanceTo(p) < 36) hit.add(prey);
                     Skills.wave(p, 1.4f, 9, damage * 0.6f);
                 }
                 case DAGGER -> { // за спину найближчому

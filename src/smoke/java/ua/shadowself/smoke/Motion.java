@@ -403,7 +403,12 @@ public class Motion {
                     clicks[1] = lastTick;
                     click(0);
                 }
-            }).check(p -> together(w.id, 4) && marks.size() >= 4);
+            }).check(p -> {
+                // Удар, що прийшов пізніше за замах, має бити на повну силу
+                double full = 4 * p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), lost = 1000 - husk.getHealth();
+                LOG.info("SMOKE strength {}: {} of {}", w.id, lost, full);
+                return together(w.id, 4) && marks.size() >= 4 && lost > full * 0.8;
+            });
         }
         ready("an early click waits", ShadowWeapon.SWORD, 24, LANE, 0.5);
         step("an early click waits").ticks(34).server(p -> {

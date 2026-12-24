@@ -440,7 +440,8 @@ public class SmokeRun extends Severing implements ClientModInitializer {
             });
             step("morph " + w.id + " flow").ticks(17).film(1).server(p -> number = husk.getHealth()).client(SmokeRun::flow).check(p -> {
                 LOG.info("SMOKE morph to {}: weapon {}, husk {} -> {}", w.id, data(p).weapon, number, husk.getHealth());
-                return data(p).weapon == w.ordinal() && husk.getHealth() < number && data(p).other == from.ordinal();
+                // Меч має дістати й самим розрубом, не лише хвилею за ним
+                return data(p).weapon == w.ordinal() && number - husk.getHealth() > (w == ShadowWeapon.SWORD ? 18 : 0) && data(p).other == from.ordinal();
             });
         }
 
