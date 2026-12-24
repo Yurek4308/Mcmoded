@@ -739,11 +739,13 @@ public class ShadowPose {
         // Для шульги руки малюються як для правої і віддзеркалюються цілком
         float[] item = Rig.mul(m, Rig.display(g), Steel.ITEM);
         float aid = aid(e, w, act, tick);
+        // У широкому помаху списом друга рука зʼїжджає до кінця держака, інакше передпліччя закрило б увесь екран
+        float second = act != null && act.cuts() && !act.thrusts() && g.second() > g.grip() ? MathHelper.lerp(Math.min(1, act.viewWeight(tick) * 1.6f), g.second(), g.grip() - 0.2f) : g.second();
         int stage = ShadowWeaponItem.stage(e.getMainHandStack());
         Forge.State calm = new Forge.State(time, Math.max(0.2f, formed), 0, 0, 0, 0, 0, 0, 0);
         matrices.push();
         if (arm == Arm.LEFT) multiply(matrices, new float[]{-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
-        Metal.draw(matrices, buffers, light, 1, skin.glow(), time, o -> Grip.hold(o, stage, calm, item, g.grip(), g.second(), aid, 1));
+        Metal.draw(matrices, buffers, light, 1, skin.glow(), time, o -> Grip.hold(o, stage, calm, item, g.grip(), second, aid, 1));
         matrices.pop();
         multiply(matrices, arm == Arm.LEFT ? Rig.mirrored(m) : m);
     }
