@@ -152,8 +152,8 @@ public final class Stumps {
     // ---- Звістка з сервера ----
 
     static void receive(MinecraftClient mc, Net.Limb m) {
-        int wait = m.lost() == 0 ? 0 : ShadowPose.untilContact(m.by());
-        if (wait > 0) ShadowFx.later(wait, () -> take(mc, m));
+        float delta = mc.getRenderTickCounter().getTickDelta(false), wait = m.lost() == 0 ? 0 : ShadowPose.untilContact(m.by(), delta);
+        if (wait > 0) ShadowFx.later(delta + wait, () -> take(mc, m));
         else take(mc, m);
     }
 

@@ -366,7 +366,7 @@ public class Motion {
 
     private void listen() {
         if (husk != null && mc.world.getEntityById(husk.getId()) instanceof LivingEntity t) {
-            if (t.hurtTime > lastHurt) hurts.add(ShadowPose.reached(mc.player.getId()));
+            if (t.hurtTime > lastHurt) hurts.add(ShadowPose.reached(mc.player.getId(), 0));
             lastHurt = t.hurtTime;
         }
         if (ShadowFx.marks != lastMarks) marks.add(ShadowFx.reached);
@@ -382,7 +382,7 @@ public class Motion {
 
     private boolean together(String name, int least) {
         LOG.info("SMOKE sync {}: red at {}, marks at {}", name, hurts, marks);
-        return hurts.size() >= least && hurts.stream().allMatch(v -> v >= -1.35f && v <= 2.8f) && marks.stream().allMatch(v -> v >= -0.6f && v <= 3);
+        return hurts.size() >= least && hurts.stream().allMatch(v -> v >= -1.35f && v <= 2.8f) && marks.stream().allMatch(v -> v >= -0.05f && v <= 2.5f);
     }
 
     private void sync() {

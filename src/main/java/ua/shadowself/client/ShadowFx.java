@@ -42,13 +42,22 @@ public class ShadowFx {
     private static int clock;
 
     /** Те, що має статися, коли лезо долетить. */
-    private record Late(int due, Runnable what) {
+    private record Late(float due, Runnable what) {
     }
 
     private static final List<Late> LATE = new ArrayList<>();
 
-    static void later(int ticks, Runnable what) {
+    /** ticks рахується від початку цього тіка. */
+    static void later(float ticks, Runnable what) {
         LATE.add(new Late(clock + ticks, what));
+    }
+
+    /** Кожен кадр: мітка лягає рівно тоді, коли лезо проходить крізь ворога, а не з наступним тіком. */
+    private static void arrive(float now) {
+        if (LATE.isEmpty()) return;
+        List<Late> ready = LATE.stream().filter(l -> l.due <= now).toList();
+        LATE.removeAll(ready);
+        ready.forEach(l -> l.what.run());
     }
 
     private static float shake, lastShake;
@@ -64,8 +73,8 @@ public class ShadowFx {
             if (m.ticks() <= 0) return;
         }
         if (m.kind() == Net.FX_HIT) {
-            int wait = ShadowPose.untilContact(m.ticks());
-            if (wait > 0) later(wait, () -> hit(mc, m)); // звістка випередила лезо
+            float delta = mc.getRenderTickCounter().getTickDelta(false), wait = ShadowPose.untilContact(m.ticks(), delta);
+            if (wait > 0) later(delta + wait, () -> hit(mc, m)); // звістка випередила лезо
             else hit(mc, m);
             return;
         }
@@ -86,7 +95,7 @@ public class ShadowFx {
 
     private static void hit(MinecraftClient mc, Net.Fx m) {
         marks++;
-        reached = ShadowPose.reached(m.ticks());
+        reached = ShadowPose.reached(m.ticks(), mc.getRenderTickCounter().getTickDelta(false));
         int whole = Math.round(m.b()), from = whole / 1000, code = whole % 1000, attacker = m.ticks();
         boolean heavy = code / 100 % 2 == 1, trip = code >= 200;
         int which = code % 10, stage = MathHelper.clamp(code % 100 / 10 - 1, 0, 3), seed = mc.world == null ? 0 : mc.world.random.nextInt(800), kind = Impact.CUT, tilt = from > 0 ? 3 + from : which & 3;
@@ -151,9 +160,7 @@ public class ShadowFx {
         lastKickY = kickY;
         kickX *= 0.55f;
         kickY *= 0.55f;
-        List<Late> ready = LATE.stream().filter(l -> l.due <= clock).toList();
-        LATE.removeAll(ready);
-        ready.forEach(l -> l.what.run());
+        arrive(clock);
         Wounds.tick(world);
         Stumps.tick(world);
         for (Entity e : world.getEntities()) {
@@ -196,6 +203,7 @@ public class ShadowFx {
         MinecraftClient mc = MinecraftClient.getInstance();
         float delta = ctx.tickCounter().getTickDelta(false);
         Vec3d cam = ctx.camera().getPos();
+        arrive(clock + delta);
         Wounds.render(mc.world, m, buffers, cam, delta);
         Stumps.render(mc.world, m, buffers, cam, delta);
         Ghosts.render(m, buffers, cam, delta);

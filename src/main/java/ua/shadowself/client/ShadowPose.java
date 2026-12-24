@@ -218,16 +218,16 @@ public class ShadowPose {
     }
 
     /** Скільки тіків лишилось, поки удар цієї істоти долетить; 0 - уже долетів або вона нічим не махає. */
-    static int untilContact(int entity) {
+    static float untilContact(int entity, float tickDelta) {
         State s = STATES.get(entity);
         if (s == null || s.act == null || s.act.contact <= 0 || s.act.name().startsWith("FALL_")) return 0;
-        return MathHelper.clamp(MathHelper.ceil(s.act.contact - 0.5f - (clock - s.start)), 0, 5);
+        return MathHelper.clamp(s.act.contact - now(s, tickDelta), 0, 5);
     }
 
-    /** На якій частці замаху зараз тіло: 1 - лезо саме торкається ворога; для перевірки в грі. */
-    public static float reached(int entity) {
+    /** Скільки тіків тому лезо торкнулося ворога, мінус - ще летить; для перевірки в грі. */
+    public static float reached(int entity, float tickDelta) {
         State s = STATES.get(entity);
-        return s == null || s.act == null || s.act.contact <= 0 ? -1 : clock - s.start - s.act.contact;
+        return s == null || s.act == null || s.act.contact <= 0 ? -1 : now(s, tickDelta) - s.act.contact;
     }
 
     static int clock() {
