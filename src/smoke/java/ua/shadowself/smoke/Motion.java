@@ -207,10 +207,15 @@ public class Motion {
         KeyBinding.onKeyPressed(InputUtil.fromKeyCode(key, 0));
     }
 
-    /** Утримувати рівно ці клавіші. */
-    void hold(KeyBinding... on) {
+    /** Утримувати рівно ці клавіші: w a s d, j - стрибок, c - присісти, r - біг. Самі клавіші з'являються пізніше за сценарій. */
+    void hold(String on) {
         var o = mc.options;
-        for (KeyBinding k : new KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey, o.useKey}) k.setPressed(List.of(on).contains(k));
+        KeyBinding[] all = {o.forwardKey, o.leftKey, o.backKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey, o.useKey};
+        for (int i = 0; i < all.length; i++) all[i].setPressed(on.indexOf("wasdjcru".charAt(i)) >= 0);
+    }
+
+    void hold() {
+        hold("");
     }
 
     private void remote(Consumer<ServerPlayerEntity> what) {
@@ -320,7 +325,6 @@ public class Motion {
 
     /** Довести тіло до потрібного положення й ударити; найраніше - на тіку early, коли ворог поруч. */
     private Step strike(String name, int from, int ticks) {
-        var o = mc.options;
         int early = new int[]{0, 4, 5, 6, 13, 10, 8, 14, 7}[from];
         Step s = step(name).ticks(ticks).server(p -> {
             foe(p, GAP[from]);
@@ -334,14 +338,14 @@ public class Motion {
             }
         });
         switch (from) {
-            case Agile.JUMP -> s.at(1, () -> hold(o.jumpKey)).at(3, this::hold);
+            case Agile.JUMP -> s.at(1, () -> hold("j")).at(3, this::hold);
             case Agile.FALL -> s.at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 8, p.getZ(), 0, 40)));
-            case Agile.CROUCH -> s.at(1, () -> hold(o.sneakKey)).at(20, this::hold);
-            case Agile.PRONE -> s.at(1, () -> hold(o.sneakKey)).at(3, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold);
-            case Agile.RUN -> s.at(1, () -> hold(o.forwardKey, o.sprintKey)).at(24, this::hold);
-            case Agile.FROM_ROLL -> s.at(1, () -> hold(o.forwardKey)).at(2, () -> press(GLFW.GLFW_KEY_G)).at(12, this::hold);
-            case Agile.FROM_SLIDE -> s.at(1, () -> hold(o.forwardKey, o.sprintKey)).at(12, () -> hold(o.forwardKey, o.sprintKey, o.sneakKey)).at(34, this::hold);
-            case Agile.FROM_DASH -> s.at(1, () -> hold(o.forwardKey, o.jumpKey)).at(3, () -> hold(o.forwardKey)).at(5, () -> press(GLFW.GLFW_KEY_G)).at(14, this::hold);
+            case Agile.CROUCH -> s.at(1, () -> hold("c")).at(20, this::hold);
+            case Agile.PRONE -> s.at(1, () -> hold("c")).at(3, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold);
+            case Agile.RUN -> s.at(1, () -> hold("wr")).at(24, this::hold);
+            case Agile.FROM_ROLL -> s.at(1, () -> hold("w")).at(2, () -> press(GLFW.GLFW_KEY_G)).at(12, this::hold);
+            case Agile.FROM_SLIDE -> s.at(1, () -> hold("wr")).at(12, () -> hold("wrc")).at(34, this::hold);
+            case Agile.FROM_DASH -> s.at(1, () -> hold("wj")).at(3, () -> hold("w")).at(5, () -> press(GLFW.GLFW_KEY_G)).at(14, this::hold);
             default -> {
             }
         }
@@ -349,7 +353,6 @@ public class Motion {
     }
 
     void motion() {
-        var o = mc.options;
         step("motion").ticks(5).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             p.getServerWorld().setTimeOfDay(5000);
@@ -358,7 +361,7 @@ public class Motion {
             mc.options.getFov().setValue(70);
             camera = null;
         });
-        KeyBinding[] ways = {o.forwardKey, o.backKey, o.leftKey, o.rightKey};
+        String[] ways = {"w", "s", "a", "d"};
         String[] names = {"ROLL_FORWARD", "ROLL_BACK", "ROLL_LEFT", "ROLL_RIGHT"};
         for (int i = 0; i < 4; i++) {
             int k = i;
@@ -370,7 +373,7 @@ public class Motion {
             });
         }
         ready("double tap", ShadowWeapon.DAGGER, 24, LANE, 0.5);
-        move("double tap", 20).at(1, () -> hold(o.leftKey)).at(3, this::hold).at(4, () -> hold(o.leftKey)).at(6, this::hold).check(p -> report("double tap", p, seen.contains("ROLL_LEFT")));
+        move("double tap", 20).at(1, () -> hold("a")).at(3, this::hold).at(4, () -> hold("a")).at(6, this::hold).check(p -> report("double tap", p, seen.contains("ROLL_LEFT")));
         ready("perfect dodge", ShadowWeapon.SWORD, 24, LANE, 0.5);
         move("perfect dodge", 14).at(1, () -> remote(p -> foe(p, -2))).at(2, () -> press(GLFW.GLFW_KEY_G)).at(6, () -> remote(p -> {
             data(p).energy = 40;
@@ -378,7 +381,7 @@ public class Motion {
             p.damage(p.getDamageSources().mobAttack(husk), 8);
         })).check(p -> report("perfect dodge", p, p.getHealth() >= number && data(p).energy >= 50 && data(p).riposteUntil > p.getWorld().getTime())).photo();
         ready("air dashes", ShadowWeapon.SPEAR, 45, LANE, 0.5);
-        move("air dashes", 44).at(1, () -> hold(o.forwardKey, o.jumpKey)).at(4, () -> hold(o.forwardKey)).at(6, () -> press(GLFW.GLFW_KEY_G)).at(14, () -> press(GLFW.GLFW_KEY_G)).at(22, () -> press(GLFW.GLFW_KEY_G)).at(30, this::hold)
+        move("air dashes", 44).at(1, () -> hold("wj")).at(4, () -> hold("w")).at(6, () -> press(GLFW.GLFW_KEY_G)).at(14, () -> press(GLFW.GLFW_KEY_G)).at(22, () -> press(GLFW.GLFW_KEY_G)).at(30, this::hold)
                 .check(p -> report("air dashes", p, p.getZ() - place.z > 12 && seen.contains("DASH")));
         ready("one dash at first", ShadowWeapon.SWORD, 5, LANE, 0.5);
         move("one dash at first", 30).at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 9, p.getZ(), 0, 0))).at(5, () -> press(GLFW.GLFW_KEY_G)).at(13, () -> press(GLFW.GLFW_KEY_G))
@@ -392,22 +395,22 @@ public class Motion {
             seen.add(String.valueOf(ShadowPose.current(mc.player.getId())));
             if (!low[0] && mc.player.getZ() > 8.4) {
                 low[0] = true;
-                hold(o.forwardKey, o.sprintKey, o.sneakKey);
+                hold("wrc");
             }
             if (mc.player.getZ() > 17) hold();
-        }).at(1, () -> hold(o.forwardKey, o.sprintKey)).check(p -> report("slide under the beam", p, p.getZ() > 15 && (flags & ShadowData.LOW) != 0 && tall < 1 && seen.contains("SLIDE") && p.getHeight() > 1.4)).photo();
+        }).at(1, () -> hold("wr")).check(p -> report("slide under the beam", p, p.getZ() > 15 && (flags & ShadowData.LOW) != 0 && tall < 1 && seen.contains("SLIDE") && p.getHeight() > 1.4)).photo();
         ready("slide and leap", ShadowWeapon.SWORD, 24, LANE, 0.5);
-        move("slide and leap", 50).at(1, () -> hold(o.forwardKey, o.sprintKey)).at(14, () -> hold(o.forwardKey, o.sprintKey, o.sneakKey)).at(21, () -> hold(o.forwardKey, o.sprintKey, o.sneakKey, o.jumpKey)).at(23, this::hold)
+        move("slide and leap", 50).at(1, () -> hold("wr")).at(14, () -> hold("wrc")).at(21, () -> hold("wrcj")).at(23, this::hold)
                 .check(p -> report("slide and leap", p, top - place.y > 0.9 && p.getZ() - place.z > 10));
         ready("lie down", ShadowWeapon.SWORD, 24, LANE, 0.5);
-        move("lie down", 16).at(1, () -> hold(o.sneakKey)).at(3, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold)
+        move("lie down", 16).at(1, () -> hold("c")).at(3, () -> press(GLFW.GLFW_KEY_G)).at(5, this::hold)
                 .check(p -> report("lie down", p, data(p).has(ShadowData.PRONE) && p.getHeight() < 0.7)).clientCheck(() -> mc.player.getHeight() < 0.7).photo();
-        move("crawl", 30).at(1, () -> hold(o.forwardKey)).at(28, this::hold).check(p -> report("crawl", p, p.getZ() - place.z > 0.8 && data(p).has(ShadowData.PRONE)));
+        move("crawl", 30).at(1, () -> hold("w")).at(28, this::hold).check(p -> report("crawl", p, p.getZ() - place.z > 0.8 && data(p).has(ShadowData.PRONE)));
         move("spring up", 14).at(1, () -> press(GLFW.GLFW_KEY_G)).check(p -> report("spring up", p, !data(p).has(ShadowData.PRONE) && p.getHeight() > 1.7 && seen.contains("KIP") && top - place.y > 0.4));
         ready("wall jump", ShadowWeapon.SWORD, 24, WALL, 0.5);
-        move("wall jump", 40).at(1, () -> hold(o.jumpKey)).at(4, this::hold).at(8, () -> hold(o.jumpKey)).at(10, this::hold).check(p -> report("wall jump", p, seen.contains("WALL_JUMP") && top - place.y > 1.9 && p.getX() < place.x - 0.8));
+        move("wall jump", 40).at(1, () -> hold("j")).at(4, this::hold).at(8, () -> hold("j")).at(10, this::hold).check(p -> report("wall jump", p, seen.contains("WALL_JUMP") && top - place.y > 1.9 && p.getX() < place.x - 0.8));
         ready("wall run", ShadowWeapon.SWORD, 24, WALL, 0.5);
-        move("wall run", 62).at(1, () -> hold(o.forwardKey, o.sprintKey)).at(12, () -> hold(o.forwardKey, o.sprintKey, o.jumpKey)).at(14, () -> hold(o.forwardKey, o.sprintKey)).at(50, this::hold)
+        move("wall run", 62).at(1, () -> hold("wr")).at(12, () -> hold("wrj")).at(14, () -> hold("wr")).at(50, this::hold)
                 .check(p -> report("wall run", p, (flags & ShadowData.WALL_LEFT) != 0 && p.getZ() - place.z > 12 && !data(p).has(ShadowData.WALL_LEFT)));
         ready("tumble", ShadowWeapon.SWORD, 24, LANE, 0.5);
         step("tumble").ticks(50).server(this::begin).at(1, () -> remote(p -> p.teleport(p.getServerWorld(), p.getX(), GROUND + 14, p.getZ(), 0, 0))).each(this::track, () -> {
@@ -462,17 +465,16 @@ public class Motion {
     }
 
     void films() {
-        var o = mc.options;
         Runnable roll = () -> press(GLFW.GLFW_KEY_G);
         step("films").ticks(20).server(p -> p.getServerWorld().setTimeOfDay(5000));
         scene("mv-run", ShadowWeapon.SWORD, 24, LANE, 0.5, 0, 80, 8, 4.4f, 1);
-        step("reel mv-run").ticks(48).reel("mv-run", 3).at(1, () -> hold(o.forwardKey, o.sprintKey)).at(20, () -> hold(o.forwardKey, o.sprintKey, o.jumpKey)).at(22, () -> hold(o.forwardKey, o.sprintKey)).at(40, this::hold);
+        step("reel mv-run").ticks(48).reel("mv-run", 3).at(1, () -> hold("wr")).at(20, () -> hold("wrj")).at(22, () -> hold("wr")).at(40, this::hold);
         cut("mv-run");
         scene("mv-roll", ShadowWeapon.DAGGER, 24, LANE, 0.5, 0, 70, 10, 4.6f, 0.9f);
-        step("reel mv-roll").ticks(50).reel("mv-roll", 3).at(1, () -> hold(o.forwardKey)).at(2, roll).at(4, this::hold).at(17, () -> hold(o.rightKey)).at(18, roll).at(20, this::hold).at(33, () -> hold(o.backKey)).at(34, roll).at(36, this::hold);
+        step("reel mv-roll").ticks(50).reel("mv-roll", 3).at(1, () -> hold("w")).at(2, roll).at(4, this::hold).at(17, () -> hold("d")).at(18, roll).at(20, this::hold).at(33, () -> hold("s")).at(34, roll).at(36, this::hold);
         cut("mv-roll");
         scene("mv-air", ShadowWeapon.SCYTHE, 45, LANE, 0.5, 13, 80, 6, 6, 1);
-        step("reel mv-air").ticks(50).reel("mv-air", 3).at(1, () -> hold(o.forwardKey, o.jumpKey)).at(3, () -> hold(o.forwardKey)).at(6, roll).at(14, () -> remote(p -> data(p).energy = 100)).at(15, roll).at(24, () -> {
+        step("reel mv-air").ticks(50).reel("mv-air", 3).at(1, () -> hold("wj")).at(3, () -> hold("w")).at(6, roll).at(14, () -> remote(p -> data(p).energy = 100)).at(15, roll).at(24, () -> {
             hold();
             click(0);
         });
@@ -480,15 +482,15 @@ public class Motion {
         scene("mv-slide", ShadowWeapon.SWORD, 45, -75.5, 1.5, 0, 80, 8, 5, 0.9f);
         step("reel mv-slide").ticks(62).reel("mv-slide", 2).each(p -> {
         }, () -> {
-            if (mc.player.getZ() > 8.4 && mc.player.getZ() < 14.2) hold(o.forwardKey, o.sprintKey, o.sneakKey);
+            if (mc.player.getZ() > 8.4 && mc.player.getZ() < 14.2) hold("wrc");
             else if (mc.player.getZ() > 17) hold();
-        }).at(1, () -> hold(o.forwardKey, o.sprintKey));
+        }).at(1, () -> hold("wr"));
         cut("mv-slide");
         scene("mv-wall", ShadowWeapon.SWORD, 24, WALL, 0.5, 0, -65, 6, 5, 1);
-        step("reel mv-wall").ticks(56).reel("mv-wall", 2).at(1, () -> hold(o.forwardKey, o.sprintKey)).at(12, () -> hold(o.forwardKey, o.sprintKey, o.jumpKey)).at(14, () -> hold(o.forwardKey, o.sprintKey)).at(32, () -> hold(o.forwardKey, o.sprintKey, o.jumpKey)).at(34, () -> hold(o.forwardKey));
+        step("reel mv-wall").ticks(56).reel("mv-wall", 2).at(1, () -> hold("wr")).at(12, () -> hold("wrj")).at(14, () -> hold("wr")).at(32, () -> hold("wrj")).at(34, () -> hold("w"));
         cut("mv-wall");
         scene("mv-lie", ShadowWeapon.SWORD, 24, LANE, 0.5, 4.2, 75, 14, 4.2f, 0.7f);
-        step("reel mv-lie").ticks(60).reel("mv-lie", 2).at(1, () -> hold(o.sneakKey)).at(3, roll).at(5, this::hold).at(10, () -> hold(o.forwardKey)).at(30, this::hold).at(32, this::aim).at(34, () -> click(0)).at(48, roll);
+        step("reel mv-lie").ticks(60).reel("mv-lie", 2).at(1, () -> hold("c")).at(3, roll).at(5, this::hold).at(10, () -> hold("w")).at(30, this::hold).at(32, this::aim).at(34, () -> click(0)).at(48, roll);
         cut("mv-lie");
         Object[][] shots = {{ShadowWeapon.SWORD, 24, 1}, {ShadowWeapon.SWORD, 24, 2}, {ShadowWeapon.DAGGER, 12, 3}, {ShadowWeapon.SWORD, 45, 5}, {ShadowWeapon.SCYTHE, 45, 1}, {ShadowWeapon.SCYTHE, 24, 7}, {ShadowWeapon.SPEAR, 24, 8}, {ShadowWeapon.SPEAR, 12, 3}, {ShadowWeapon.GAUNTLETS, 24, 6}, {ShadowWeapon.GAUNTLETS, 45, 2}, {ShadowWeapon.GAUNTLETS, 24, 1}, {ShadowWeapon.JAVELIN, 45, 5}};
         for (Object[] s : shots) {
@@ -507,7 +509,7 @@ public class Motion {
         draws("fp-draw", 3);
         cut("fp-draw");
         scene("fp-moves", ShadowWeapon.SWORD, 24, LANE, 0.5, 0);
-        step("reel fp-moves").ticks(70).reel("fp-moves", 2).at(1, () -> hold(o.forwardKey, o.sprintKey)).at(6, roll).at(22, () -> hold(o.forwardKey, o.sprintKey, o.sneakKey)).at(44, () -> hold(o.forwardKey, o.sprintKey)).at(48, () -> hold(o.forwardKey, o.sprintKey, o.jumpKey)).at(50, () -> hold(o.forwardKey, o.sprintKey)).at(53, () -> click(0)).at(64, this::hold);
+        step("reel fp-moves").ticks(70).reel("fp-moves", 2).at(1, () -> hold("wr")).at(6, roll).at(22, () -> hold("wrc")).at(44, () -> hold("wr")).at(48, () -> hold("wrj")).at(50, () -> hold("wr")).at(53, () -> click(0)).at(64, this::hold);
         cut("fp-moves");
         // Мітки: кожна зброя по-своєму
         for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.SWORD, ShadowWeapon.DAGGER, ShadowWeapon.SCYTHE, ShadowWeapon.SPEAR, ShadowWeapon.GAUNTLETS}) {
