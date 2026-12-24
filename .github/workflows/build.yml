@@ -47,8 +47,19 @@ jobs:
           mkdir -p build/other
           url=$(curl -fsSL -G 'https://api.modrinth.com/v2/project/sodium/version' --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.1"]' | python3 -c "import json,sys; print(next(f['url'] for v in json.load(sys.stdin) if v['version_type']=='release' for f in v['files'] if f['primary']))")
           echo "SMOKE with $url"
-          curl -fsSL -o build/other/sodium.jar "$url"
-          echo 'EXTRA=-PwithSodium -Pfabric.loom.ignoreDependencyLoomVersionValidation=true' >> "$GITHUB_ENV"
+          curl -fsSL -o build/other/fresh.jar "$url"
+          # Зібраний новішим Loom, ніж тут: у копії для перевірки міняємо лише напис про версію
+          python3 - <<'PY'
+          import re, zipfile
+          with zipfile.ZipFile('build/other/fresh.jar') as a, zipfile.ZipFile('build/other/sodium.jar', 'w', zipfile.ZIP_DEFLATED) as b:
+              for i in a.infolist():
+                  d = a.read(i)
+                  if i.filename == 'META-INF/MANIFEST.MF':
+                      d = re.sub(rb'Fabric-Loom-Version: [^\r\n]+', b'Fabric-Loom-Version: 1.11.8', d)
+                  b.writestr(i, d)
+          PY
+          rm build/other/fresh.jar
+          echo 'EXTRA=-PwithSodium' >> "$GITHUB_ENV"
       # Коміт зі словом [arsenal] перевіряє лише зброю й розломи та знімає їх, [motion] - лише рухи
       - name: Only a part
         if: ${{ contains(github.event.head_commit.message, '[arsenal]') || contains(github.event.head_commit.message, '[motion]') || contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[reel]') }}
