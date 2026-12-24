@@ -222,7 +222,7 @@ public class Severing extends Motion {
         });
         for (int i = 0; i < bits.length; i++) {
             int bit = bits[i];
-            s.at(when[i], () -> click(0)).at(when[i] + 2, () -> {
+            s.at(when[i], () -> click(0)).at(when[i] + 1 + w.contact(), () -> { // разом із лезом
                 remote(p -> {
                     if (bit == Limbs.HEAD) victim.setHealth(1);
                     Limbs.sever(p, victim, bit, w);
