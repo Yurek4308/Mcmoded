@@ -368,5 +368,6 @@
   "subtitles.shadowself.morph": "Weapon flows",
   "subtitles.shadowself.awaken": "Weapon awakens",
   "subtitles.shadowself.rift": "Rift hums",
-  "subtitles.shadowself.cut": "Blade cuts"
+  "subtitles.shadowself.cut": "Blade cuts",
+  "msg.shadowself.hint": "%s. Right click: %s. Press %s mid-fight to flow into another weapon"
 }

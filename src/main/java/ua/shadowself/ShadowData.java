@@ -70,7 +70,7 @@ public class ShadowData {
     public int charges;
     /** Відкриті комбо, по біту на кожне. */
     public int combos;
-    /** Ранги пробудження зброї, по два біти на кожен вид. */
+    /** Ранги пробудження зброї, по два біти на кожен вид; з 16-го біта - про яку вже підказано, на що вона здатна. */
     public int awakened;
     /** День останнього розлому й скільки їх уже закрито. */
     public long riftDay = -1;
@@ -227,6 +227,10 @@ public class ShadowData {
 
     public int rank(ShadowWeapon w) {
         return rank(awakened, w);
+    }
+
+    boolean hinted(ShadowWeapon w) {
+        return (awakened >> 16 + w.ordinal() & 1) != 0;
     }
 
     /** Скільки ядер треба на наступний ранг. */

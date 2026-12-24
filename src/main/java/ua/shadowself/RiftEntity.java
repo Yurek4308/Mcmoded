@@ -108,6 +108,10 @@ public class RiftEntity extends Entity {
         }
         ServerWorld w = (ServerWorld) getWorld();
         ShadowData d = ShadowData.get(p);
+        if (w.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) { // на мирній тіні зникають самі, це не перемога
+            lose(p, d, "rift_lost");
+            return;
+        }
         double away = p.squaredDistanceTo(this);
         if (age % 70 == 0) w.playSound(null, getX(), getY() + 1.5, getZ(), ModSounds.RIFT, net.minecraft.sound.SoundCategory.HOSTILE, 0.5f, 1.2f);
         if (wave() == 0) { // чекає

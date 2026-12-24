@@ -165,8 +165,7 @@ public final class Special {
             int i = t - 4;
             double a = Math.toRadians(p.getYaw()) + (i - (n - 1) / 2.0) * 0.7 + Math.PI / 2;
             ShadowBolt b = new ShadowBolt(p, w, damage, 0);
-            b.soul = true;
-            b.heal = 1.5f;
+            b.becomeSoul(1.5f);
             b.setPosition(p.getX() + Math.cos(a) * 1.1, p.getEyeY() + 0.6, p.getZ() + Math.sin(a) * 1.1);
             b.setVelocity(Math.cos(a) * 0.45, 0.5, Math.sin(a) * 0.45);
             targets.removeIf(e -> !e.isAlive());
@@ -210,7 +209,7 @@ public final class Special {
                 if (t != null) stun(p, t, 24);
             }
             p.fallDistance = 0;
-            Vec3d to = t != null ? t.getPos().add(0, t.getHeight() * 0.35, 0) : point, way = to.subtract(p.getPos().add(0, t != null ? 0.4 : 0.9, 0));
+            Vec3d to = t != null ? t.getPos().add(0, t.distanceTo(p) > 5 ? 0.5 : 0, 0) : point, way = to.subtract(p.getPos().add(0, t != null ? 0 : 0.9, 0));
             double far = way.length();
             boolean stopped = i > 7 && last[0] != null && last[0].squaredDistanceTo(p.getPos()) < 0.01;
             last[0] = p.getPos();
@@ -222,7 +221,7 @@ public final class Special {
             }
             ShadowLogic.fx(p, Net.Fx.on(Net.FX_TETHER, p, p.getId(), 0, 0)); // линва зникає
             if (t != null) {
-                p.setVelocity(way.multiply(0.05).add(0, 0.28, 0));
+                p.setVelocity(way.multiply(0.05).add(0, 0.1, 0));
                 if (far < 4.5) {
                     Skills.hit(p, t, 9 + d.level * 0.28f + d.rank(ShadowWeapon.SPEAR) * 2);
                     if (t.isAlive()) ShadowWeaponItem.weigh(p, d, t, true);

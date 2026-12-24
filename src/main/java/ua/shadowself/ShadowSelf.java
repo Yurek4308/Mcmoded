@@ -50,6 +50,7 @@ public class ShadowSelf implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) ->
                 dispatcher.register(CommandManager.literal("shadow")
                         .requires(s -> s.hasPermissionLevel(2))
+                        .then(CommandManager.literal("rift").executes(c -> Rifts.call(c.getSource().getPlayerOrThrow()) ? 1 : 0))
                         .then(CommandManager.literal("level")
                                 .then(CommandManager.argument("level", IntegerArgumentType.integer(1, ShadowData.MAX_LEVEL))
                                         .executes(c -> {

@@ -87,6 +87,7 @@ public class RiftShade extends HostileEntity {
     static RiftShade step(RiftEntity rift, ServerWorld w, Kind kind, int level) {
         Vec3d out = Vec3d.fromPolar(0, rift.getYaw() + (w.random.nextFloat() - 0.5f) * 90);
         RiftShade s = create(w, kind, level, rift.getPos().add(out.multiply(0.7)).add(0, 0.2, 0));
+        if (!w.isSpaceEmpty(s, s.getBoundingBox())) s.refreshPositionAndAngles(rift.getX(), rift.getY() + 0.1, rift.getZ(), 0, 0);
         s.setYaw(rift.getYaw());
         w.spawnEntity(s);
         s.setVelocity(out.multiply(0.55).add(0, 0.28, 0));

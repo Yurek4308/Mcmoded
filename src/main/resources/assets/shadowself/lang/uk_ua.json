@@ -368,5 +368,6 @@
   "subtitles.shadowself.morph": "Зброя перетікає",
   "subtitles.shadowself.awaken": "Зброя прокидається",
   "subtitles.shadowself.rift": "Гуде розлом",
-  "subtitles.shadowself.cut": "Лезо розтинає"
+  "subtitles.shadowself.cut": "Лезо розтинає",
+  "msg.shadowself.hint": "%s. Права кнопка: %s. Клавіша %s посеред бою перетікає в іншу зброю"
 }

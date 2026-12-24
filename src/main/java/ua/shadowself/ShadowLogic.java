@@ -572,13 +572,19 @@ public class ShadowLogic {
         boolean had = d.weapon == index && holds(p, index);
         int before = d.weapon;
         boolean fighting = before >= 0 && before != index && p.getMainHandStack().getItem() instanceof ShadowWeaponItem;
+        if (!had) { // замкнене чи задороге не має забирати те, що вже в руці
+            if (locked(p, d, type.level)) return;
+            if (!d.canSpend(8)) {
+                say(p, "no_energy");
+                return;
+            }
+        }
         removeWeapons(p);
         d.weapon = -1;
         if (had) {
             say(p, "weapon_off");
             return;
         }
-        if (locked(p, d, type.level)) return;
         ItemStack held = p.getMainHandStack();
         if (!held.isEmpty()) {
             int free = p.getInventory().getEmptySlot();
@@ -595,6 +601,10 @@ public class ShadowLogic {
         d.weapon = d.lastWeapon = index;
         p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(type, d));
         if (fighting) Special.morph(p, d, type);
+        if (!d.hinted(type)) { // уперше взяв цю зброю: коротко, на що вона здатна
+            d.awakened |= 1 << 16 + type.ordinal();
+            p.sendMessage(Text.translatable("msg.shadowself.hint", Text.translatable("item.shadowself.shadow_" + type.id), Text.translatable("special.shadowself." + type.id), Text.keybind("key.swapOffhand")).formatted(Formatting.LIGHT_PURPLE), false);
+        }
         sound(p, ModSounds.FLOW_IN, 1.35f);
         puff(p, 15);
     }

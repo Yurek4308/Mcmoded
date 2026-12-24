@@ -39,7 +39,7 @@ public class ShadowBolt extends ThrownItemEntity {
     public boolean fire, thunder;
     public LivingEntity homing;
     /** Душа з коси: летить крізь стіни до своєї цілі й лікує господаря. */
-    public boolean soul;
+    private boolean soul;
     public float heal;
     /** Скількох ворогів стріла пройде наскрізь. */
     public int pierce;
@@ -85,6 +85,13 @@ public class ShadowBolt extends ThrownItemEntity {
         return (dataTracker.get(KIND) & STUCK) != 0;
     }
 
+    /** Ця тінь уже не стріла, а душа. */
+    void becomeSoul(float heal) {
+        soul = true;
+        this.heal = heal;
+        kind(SOUL);
+    }
+
     public void setHeavy(boolean heavy) {
         if (heavy) kind(HEAVY);
     }
@@ -112,7 +119,6 @@ public class ShadowBolt extends ThrownItemEntity {
             return;
         }
         if (!getWorld().isClient) {
-            if (soul && !isSoul()) kind(SOUL);
             if (pierce > 0) through = true;
             if (through) sweep();
             if (isRemoved()) return;

@@ -64,10 +64,11 @@ for row, kind in enumerate(kinds):
         any_look = True
         im = Image.open(found[0]).convert('RGB')
         w, h = im.size
-        im = im.crop((int(w * (.1 if kind == 'gauntlets' else .36)), int(h * (.3 if kind == 'gauntlets' else .2)), int(w * (.9 if kind == 'gauntlets' else .92)), h))
-        im = im.resize((320, round(320 * im.size[1] / im.size[0])), Image.LANCZOS)
-        top = max(0, im.size[1] - 200)
-        sheet.paste(im.crop((0, top, 320, top + 200)), (col * 322, 30 + row * 202))
+        im = im.crop((int(w * (.12 if kind == 'gauntlets' else .36)), int(h * .2), int(w * (.88 if kind == 'gauntlets' else .92)), h))
+        k = max(320 / im.size[0], 200 / im.size[1])
+        im = im.resize((round(im.size[0] * k), round(im.size[1] * k)), Image.LANCZOS)
+        left, top = (im.size[0] - 320) // 2, im.size[1] - 200
+        sheet.paste(im.crop((left, top, left + 320, top + 200)), (col * 322, 30 + row * 202))
 if any_look:
     sheet.save('docs/looks.jpg', quality=88)
 gif('specials', ['rmb_sword_', 'rmb_spear_pull', 'rmb_scythe_release', 'rmb_fists_', 'rmb_dagger_jump', 'rmb_javelin_'], (.12, .1, .88, .9))

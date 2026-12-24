@@ -75,9 +75,11 @@ public class ShadowFx {
         float delta = mc.getRenderTickCounter().getTickDelta(false);
         Entity by = mc.world.getEntityById(attacker);
         ShadowWeapon w = by instanceof LivingEntity l && l.getMainHandStack().getItem() instanceof ShadowWeaponItem i ? i.weapon : null;
-        if (w != null) ShadowPose.freeze(attacker, (w == ShadowWeapon.SCYTHE ? 2 : 1) + (heavy ? 2 : 0), delta);
+        if (w != null) ShadowPose.freeze(attacker, (w == ShadowWeapon.SCYTHE ? 2 : 1) + (heavy ? 1 : 0), delta);
         if (mc.world.getEntityById(m.entity()) instanceof LivingEntity target && target != mc.player) Wounds.hit(target, m.a(), which, stage, heavy);
         if (LIST.size() < 160) LIST.add(new Fx(new Net.Fx(Net.FX_HIT, m.entity(), m.x(), m.y(), m.z(), m.a(), code, heavy ? 10 : 7)));
+        if (struck == clock) return; // широкий удар дістає багатьох, але поштовх і звук один
+        struck = clock;
         if (mc.player != null && attacker == mc.player.getId()) {
             // Камеру штовхає туди, куди йде лезо
             float[] sides = {-1, 1, -0.2f, 1.1f};
@@ -87,6 +89,7 @@ public class ShadowFx {
         else mc.world.playSound(m.x(), m.y(), m.z(), ModSounds.CUT, SoundCategory.PLAYERS, 0.4f, 1.15f + mc.world.random.nextFloat() * 0.25f, false);
     }
 
+    private static int struck = -1;
     private static float kickX, kickY, lastKickX, lastKickY;
 
     /** Короткий поштовх камери: вбік і вниз, у градусах. */

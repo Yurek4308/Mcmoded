@@ -561,12 +561,13 @@ public enum Moves {
         if (this == PARRY) return new float[]{0.36f, -0.27f + 0.02f * (float) Math.exp(-tick), -0.72f, -0.9f, 0.4f, -0.14f, 0.4f, 0.9f, 0.1f};
         float[] k = sample(tick);
         boolean spins = keys[keys.length - 1][ROOT] != 0, down = tilt > 1;
-        float plane = down ? 1.12f : tilt * 1.25f;
+        boolean reap = edge == Edge.LEADS && !down && !spins;
+        float plane = down ? 1.12f : reap ? tilt + 0.62f : tilt * 1.25f; // коса перед очима йде навскоси: так видно весь серп, а не ребро
         // Оберт око бачить по-справжньому: лезо пролітає перед ним, зникає за спиною і повертається
         float arm = spins ? k[ARM] - k[ROOT] : k[ARM] * (down ? 0.62f : 0.46f), blade = spins ? k[BLADE] - k[ROOT] : k[BLADE] * (down ? 0.7f : 0.62f);
         float[] h = direction(arm, k[LIFT] * 0.4f, plane, 0), b = direction(blade, k[BLADE_LIFT] + (down ? 0 : 12), plane, 0), e = cross(normal(plane, 0), b);
         float mid = (cutFrom + cutTo) / 2, sign = edge == Edge.LEADS ? -Math.signum(sample(mid + 0.3f)[BLADE] - sample(mid - 0.3f)[BLADE]) : 1;
-        float far = both && !down && !spins ? 0.46f + 0.36f * k[STEP] / 14 : 0.6f, sx = down ? 0.16f : both ? 0.06f : 0.1f, sy = down ? -0.5f : spins ? -0.3f : -0.4f, sz = spins ? -0.05f : -0.24f;
+        float far = both && !down && !spins ? 0.46f + 0.36f * k[STEP] / 14 : 0.6f, sx = down ? 0.16f : both ? 0.06f : 0.1f, sy = down ? -0.5f : spins ? -0.3f : reap ? -0.26f : -0.4f, sz = spins ? -0.05f : -0.24f;
         return new float[]{sx - h[0] * far, sy - h[1] * far * 0.75f, sz + h[2] * far, -b[0], -b[1], b[2], -e[0] * sign, -e[1] * sign, e[2] * sign};
     }
 
