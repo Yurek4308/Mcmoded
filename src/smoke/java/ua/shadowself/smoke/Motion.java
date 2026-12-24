@@ -405,7 +405,7 @@ public class Motion {
                 }
             }).check(p -> {
                 // Удар, що прийшов пізніше за замах, має бити на повну силу
-                double full = 4 * p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), lost = 1000 - husk.getHealth();
+                double full = 4 * p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), lost = husk.getMaxHealth() - husk.getHealth();
                 LOG.info("SMOKE strength {}: {} of {}", w.id, lost, full);
                 return together(w.id, 4) && marks.size() >= 4 && lost > full * 0.8;
             });

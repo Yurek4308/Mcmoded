@@ -252,6 +252,16 @@ public class SmokeRun extends Severing implements ClientModInitializer {
 
     // ---- Зброя, що росте, особливі дії, перетікання, розломи ----
 
+    private final StringBuilder blows = new StringBuilder();
+    private float was;
+
+    /** Кожне поранення манекена: тік, скільки здоров'я зникло й де він був. */
+    private void blow(ServerPlayerEntity p) {
+        if (husk == null || husk.getHealth() == was) return;
+        blows.append(String.format(java.util.Locale.ROOT, " %d: -%.2f at %.1f, %d hits;", p.age, was - husk.getHealth(), husk.distanceTo(p), data(p).hits));
+        was = husk.getHealth();
+    }
+
     private static void flow() {
         net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.fromKeyCode(GLFW.GLFW_KEY_F, 0));
     }
@@ -437,8 +447,17 @@ public class SmokeRun extends Severing implements ClientModInitializer {
             step("morph " + w.id + " first").ticks(9).film(1).client(() -> {
                 ua.shadowself.client.Blow.aim(mc.world.getEntityById(husk.getId())); // як справжній клік: влучання разом із лезом
                 mc.player.swingHand(Hand.MAIN_HAND);
+            }).server(p -> {
+                blows.setLength(0);
+                was = husk.getHealth();
+            }).each(this::blow, () -> {
             });
-            step("morph " + w.id + " flow").ticks(17).film(1).server(p -> number = husk.getHealth()).client(SmokeRun::flow).check(p -> {
+            step("morph " + w.id + " flow").ticks(17).film(1).server(p -> {
+                number = husk.getHealth();
+                blows.append(" F");
+            }).client(SmokeRun::flow).each(this::blow, () -> {
+            }).check(p -> {
+                LOG.info("SMOKE blows {}:{}", w.id, blows);
                 LOG.info("SMOKE morph to {}: weapon {}, husk {} -> {}", w.id, data(p).weapon, number, husk.getHealth());
                 // Меч має дістати й самим розрубом, не лише хвилею за ним
                 return data(p).weapon == w.ordinal() && number - husk.getHealth() > (w == ShadowWeapon.SWORD ? 18 : 0) && data(p).other == from.ordinal();
