@@ -36,6 +36,7 @@ import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.WorldPresets;
 import net.minecraft.world.level.LevelInfo;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.entity.LivingEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.shadowself.Combo;
@@ -111,6 +112,23 @@ public class SmokeRun implements ClientModInitializer {
             return this;
         }
 
+        /** Щотіку на сервері; виняток тут - це провал кроку. */
+        Consumer<ServerPlayerEntity> each;
+        Runnable clientEach;
+        /** Закінчити раніше, щойно справджується. */
+        Predicate<ServerPlayerEntity> until;
+
+        Step each(Consumer<ServerPlayerEntity> server, Runnable client) {
+            each = server;
+            clientEach = client;
+            return this;
+        }
+
+        Step until(Predicate<ServerPlayerEntity> u) {
+            until = u;
+            return this;
+        }
+
         Step film(int every) {
             film = every;
             return this;
@@ -182,6 +200,124 @@ public class SmokeRun implements ClientModInitializer {
     private static void ready(ServerPlayerEntity p) {
         java.util.Arrays.fill(data(p).readyAt, 0);
         data(p).energy = data(p).maxEnergy();
+    }
+
+    // ---- Хаос: усе підряд і одночасно ----
+
+    private final java.util.Random rnd = new java.util.Random(4308);
+    private int chaosErrors, fallen;
+    private float slowest, hurt;
+    private long fightStart;
+
+    private static final List<EntityType<? extends net.minecraft.entity.mob.MobEntity>> CROWD = List.of(EntityType.HUSK, EntityType.SKELETON, EntityType.CREEPER, EntityType.SPIDER,
+            EntityType.ENDERMAN, EntityType.WITCH, EntityType.PHANTOM, EntityType.SLIME, EntityType.WITHER_SKELETON, EntityType.PILLAGER);
+
+    private static List<LivingEntity> crowd(ServerPlayerEntity p, double r) {
+        return p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(r), e -> e instanceof net.minecraft.entity.mob.Monster && e.isAlive());
+    }
+
+    private void chaos(ServerPlayerEntity p) {
+        ShadowData d = data(p);
+        if (p.age % 160 == 0) {
+            d.level = new int[]{1, 8, 24, 26, 40, 50}[rnd.nextInt(6)];
+            d.tamed = d.level > 25;
+            d.energy = d.maxEnergy() * rnd.nextFloat();
+        }
+        p.setHealth(p.getMaxHealth());
+        p.getHungerManager().setFoodLevel(20);
+        if (rnd.nextInt(6) == 0) java.util.Arrays.fill(d.readyAt, 0);
+        if (rnd.nextInt(3) == 0) d.energy = Math.min(d.maxEnergy(), d.energy + 40);
+        if (rnd.nextInt(12) == 0 && crowd(p, 40).size() < 10) {
+            var mob = CROWD.get(rnd.nextInt(CROWD.size())).create(p.getServerWorld());
+            mob.refreshPositionAndAngles(p.getX() + rnd.nextInt(17) - 8, GROUND + 1, p.getZ() + rnd.nextInt(17) - 8, 0, 0);
+            p.getServerWorld().spawnEntity(mob);
+        }
+        int r = rnd.nextInt(10);
+        if (r < 5) {
+            List<Skill.Set> sets = new ArrayList<>();
+            for (Skill.Set set : Skill.Set.values()) if (set.available(d.flags, d.weapon, d.controlled != null)) sets.add(set);
+            if (!sets.isEmpty()) {
+                Skill[] k = sets.get(rnd.nextInt(sets.size())).skills;
+                act(p, Net.SKILL + k[rnd.nextInt(k.length)].ordinal());
+            }
+        } else if (r < 7) act(p, rnd.nextInt(15));
+        else if (r == 7 && rnd.nextInt(4) == 0) act(p, Net.WEAPON + rnd.nextInt(7));
+        if (rnd.nextInt(260) == 0) p.teleport(p.getServerWorld(), rnd.nextInt(20) - 10, GROUND + rnd.nextInt(30), rnd.nextInt(20) - 10, 0, 0);
+        if (!Double.isFinite(p.getX() + p.getY() + p.getZ())) throw new IllegalStateException("position is broken");
+        if (p.getY() < GROUND - 6 || Math.abs(p.getX()) > 90 || Math.abs(p.getZ()) > 90) {
+            if (p.getY() < GROUND - 6) fallen++;
+            home(p);
+        }
+        slowest = Math.max(slowest, p.getServer().getAverageTickTime());
+    }
+
+    private void fumble() {
+        var o = mc.options;
+        for (var key : new net.minecraft.client.option.KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey}) if (rnd.nextInt(14) == 0) key.setPressed(rnd.nextBoolean());
+        if (rnd.nextInt(8) == 0) {
+            mc.player.setYaw(rnd.nextInt(360));
+            mc.player.setPitch(rnd.nextInt(180) - 90);
+        }
+        if (rnd.nextInt(5) == 0 && mc.currentScreen == null) {
+            if (mc.targetedEntity != null) mc.interactionManager.attackEntity(mc.player, mc.targetedEntity);
+            mc.player.swingHand(Hand.MAIN_HAND);
+        }
+        if (rnd.nextInt(30) == 0) mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+        if (rnd.nextInt(40) == 0) view(Perspective.values()[rnd.nextInt(3)]);
+        if (rnd.nextInt(70) == 0) ShadowSelfClient.toggleControl(mc, mc.player);
+        if (rnd.nextInt(60) == 0) mc.setScreen(mc.currentScreen == null ? new ShadowScreen() : null);
+        if (rnd.nextInt(50) == 0) mc.player.getInventory().selectedSlot = rnd.nextInt(9);
+    }
+
+    private void release() {
+        var o = mc.options;
+        for (var key : new net.minecraft.client.option.KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey}) key.setPressed(false);
+        mc.setScreen(null);
+        if (mc.getCameraEntity() != mc.player) ShadowSelfClient.toggleControl(mc, mc.player);
+        mc.player.getInventory().selectedSlot = 0;
+    }
+
+    /** Простий боєць: йде до найближчого ворога й б'є, щойно зброя готова. Так видно, чи чесний бій. */
+    private void fight() {
+        LivingEntity best = null;
+        for (var e : mc.world.getEntities()) if (e instanceof LivingEntity l && e instanceof net.minecraft.entity.mob.Monster && l.isAlive() && (best == null || l.distanceTo(mc.player) < best.distanceTo(mc.player))) best = l;
+        if (best == null) {
+            mc.options.forwardKey.setPressed(false);
+            return;
+        }
+        Vec3d to = best.getPos().add(0, best.getHeight() * 0.6, 0).subtract(mc.player.getEyePos());
+        mc.player.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+        mc.player.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
+        mc.options.forwardKey.setPressed(to.length() > 2.6);
+        if (to.length() < 3.4 && mc.player.getAttackCooldownProgress(0) >= 1) {
+            mc.interactionManager.attackEntity(mc.player, best);
+            mc.player.swingHand(Hand.MAIN_HAND);
+        }
+    }
+
+    private void duel(String name, int level, ShadowWeapon w, int husks, int limit) {
+        step(name).ticks(limit).server(p -> {
+            crowd(p, 90).forEach(net.minecraft.entity.Entity::discard);
+            home(p);
+            data(p).level = level;
+            data(p).tamed = level > 25;
+            data(p).weapon = w.ordinal();
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+            hurt = 0;
+            fightStart = p.getWorld().getTime();
+            for (int i = 0; i < husks; i++) {
+                HuskEntity h = EntityType.HUSK.create(p.getServerWorld());
+                h.refreshPositionAndAngles(0.5 + (i - husks / 2) * 1.6, GROUND, 9, 180, 0);
+                p.getServerWorld().spawnEntity(h);
+            }
+            if (husks == 0) act(p, Net.REBEL);
+        }).client(() -> view(Perspective.FIRST_PERSON)).each(p -> {
+            hurt += p.getMaxHealth() - p.getHealth();
+            p.setHealth(p.getMaxHealth());
+        }, this::fight).until(p -> p.getWorld().getTime() > fightStart + 20 && crowd(p, 80).isEmpty()).check(p -> {
+            LOG.info("SMOKE duel {}: {} s, lost {} hp, enemies left {}", name, (p.getWorld().getTime() - fightStart) / 20f, hurt, crowd(p, 80).size());
+            return crowd(p, 80).isEmpty();
+        });
     }
 
     private boolean worked;
@@ -846,6 +982,94 @@ public class SmokeRun implements ClientModInitializer {
         step("menu combos").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_5, 0, 0)).photo();
         step("menu closes").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
 
+        // Чи чесний бій: простий боєць без жодної навички
+        duel("duel dagger level 1", 1, ShadowWeapon.DAGGER, 2, 700);
+        duel("duel sword level 5", 5, ShadowWeapon.SWORD, 4, 700);
+        duel("duel scythe level 22", 22, ShadowWeapon.SCYTHE, 6, 700);
+        duel("duel rebel level 25", 25, ShadowWeapon.SWORD, 0, 2400);
+
+        // Інший вимір і назад: форми, зброя й панель на місці
+        step("to the nether").ticks(60).server(p -> {
+            home(p);
+            data(p).level = 40;
+            data(p).tamed = true;
+            data(p).energy = data(p).maxEnergy();
+            data(p).flags = 0;
+            data(p).weapon = -1;
+            p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            act(p, Net.WINGS);
+            act(p, Net.ARMOR);
+            act(p, Net.WEAPON + ShadowWeapon.SPEAR.ordinal());
+            var nether = p.getServer().getWorld(net.minecraft.world.World.NETHER);
+            BlockPos floor = new BlockPos(0, 60, 0);
+            for (BlockPos b : BlockPos.iterate(floor.add(-4, 0, -4), floor.add(4, 5, 4))) nether.setBlockState(b, (b.getY() == 60 ? Blocks.STONE : Blocks.AIR).getDefaultState());
+            p.teleport(nether, 0.5, 61, 0.5, 0, 0);
+        }).client(() -> view(Perspective.THIRD_PERSON_BACK)).check(p -> p.getWorld().getRegistryKey() == net.minecraft.world.World.NETHER && data(p).has(ShadowData.WINGS) && data(p).has(ShadowData.ARMOR)
+                && p.getMainHandStack().getItem() instanceof ShadowWeaponItem).clientCheck(() -> (Net.flags(mc.player) & ShadowData.WINGS) != 0 && mc.getCameraEntity() == mc.player).photo();
+        step("skills in the nether").ticks(10).server(p -> {
+            ready(p);
+            worked = Skills.use(p, Skill.LUNGE);
+        }).check(p -> worked);
+        step("back from the nether").ticks(60).server(p -> p.teleport(p.getServer().getOverworld(), 0.5, GROUND, 0.5, 0, 0)).check(p -> data(p).has(ShadowData.ARMOR) && p.getMainHandStack().getItem() instanceof ShadowWeaponItem);
+
+        // Сорок тіней поруч: чи не гальмує
+        step("army").ticks(60).server(p -> {
+            data(p).flags = 0;
+            data(p).level = 50;
+            for (int i = 0; i < 8; i++) {
+                ready(p);
+                Skills.use(p, Skill.GUARD);
+            }
+        }).check(p -> {
+            LOG.info("SMOKE army: {} shadows, server tick {} ms", data(p).shadows.size(), p.getServer().getAverageTickTime());
+            return data(p).shadows.size() >= 40;
+        }).clientCheck(() -> {
+            LOG.info("SMOKE army fps {}", mc.getCurrentFps());
+            return true;
+        }).photo();
+        step("army leaves").ticks(80).server(p -> act(p, Net.RECALL)).check(p -> data(p).shadows.isEmpty()).clientCheck(() -> {
+            LOG.info("SMOKE empty fps {}", mc.getCurrentFps());
+            return true;
+        });
+
+        step("chaos").ticks(2400).server(p -> {
+            p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
+            home(p);
+        }).each(this::chaos, this::fumble);
+        step("chaos with the rebel").ticks(700).server(p -> {
+            data(p).level = 25;
+            data(p).tamed = false;
+            data(p).flags = 0;
+            home(p);
+            act(p, Net.REBEL);
+        }).each(this::chaos, this::fumble);
+        step("calm down").ticks(20).server(p -> {
+            crowd(p, 120).forEach(net.minecraft.entity.Entity::discard);
+            home(p);
+        }).client(this::release);
+        step("everything off").ticks(120).server(p -> {
+            ShadowData d = data(p);
+            d.level = 50;
+            for (int a : new int[]{Net.FORM, Net.ARMOR, Net.WINGS, Net.SHIELD, Net.MEDITATE}) {
+                int flag = a == Net.FORM ? ShadowData.FORM : a == Net.ARMOR ? ShadowData.ARMOR : a == Net.WINGS ? ShadowData.WINGS : a == Net.SHIELD ? ShadowData.SHIELD : ShadowData.MEDITATE;
+                if (d.has(flag)) act(p, a);
+            }
+            if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
+            act(p, Net.RECALL);
+        }).check(p -> {
+            ShadowData d = data(p);
+            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow).size();
+            boolean clean = true;
+            for (var a : List.of(EntityAttributes.GENERIC_SCALE, EntityAttributes.GENERIC_MOVEMENT_SPEED, EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_STEP_HEIGHT, EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.PLAYER_SNEAKING_SPEED)) {
+                for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself")) {
+                    clean = false;
+                    LOG.error("SMOKE left over: {}", m);
+                }
+            }
+            LOG.info("SMOKE after chaos: flags {}, weapon {}, shadows {}, entities {}, fell out {} times, slowest tick {} ms, in a wall {}", d.flags, d.weapon, d.shadows.size(), left, fallen, slowest, p.isInsideWall());
+            return !d.active() && d.weapon < 0 && d.shadows.isEmpty() && left == 0 && clean && !p.isInsideWall() && fallen == 0;
+        }).clientCheck(() -> mc.getCameraEntity() == mc.player && mc.player.getHeight() > 1.7f).photo();
+
         // Прогрес не губиться після смерті
         step("death").ticks(30).server(p -> {
             data(p).level = 23;
@@ -883,7 +1107,17 @@ public class SmokeRun implements ClientModInitializer {
             ScreenshotRecorder.saveScreenshot(mc.runDirectory, String.format("film-%03d-%s-%02d.png", index, s.name.replace(' ', '_'), (lastTick - startTick) / s.film), mc.getFramebuffer(), t -> {
             });
         }
-        if (lastTick - startTick < s.ticks) return;
+        if (s.each != null) {
+            try {
+                server.submit(() -> s.each.accept(player(server))).join();
+                s.clientEach.run();
+            } catch (Exception e) {
+                if (chaosErrors++ < 5) LOG.error("SMOKE FAIL: exception in {}", s.name, e);
+                failures++;
+            }
+        }
+        boolean early = s.until != null && server.submit(() -> s.until.test(player(server))).join();
+        if (!early && lastTick - startTick < s.ticks) return;
         boolean ok;
         try {
             ok = server.submit(() -> s.check.test(player(server))).join() && s.clientCheck.getAsBoolean();
