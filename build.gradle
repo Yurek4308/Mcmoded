@@ -40,6 +40,9 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     // Лише для перевірки, що мод уживається з Living Seasons
+    if (project.hasProperty('withSodium')) {
+        modRuntimeOnly files('build/other/sodium.jar')
+    }
     if (project.hasProperty('withSeasons')) {
         modRuntimeOnly files('build/other/living-seasons.jar')
     }

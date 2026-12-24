@@ -79,6 +79,16 @@ public abstract class ModelPartMixin implements Bones.Limb {
             ci.cancel();
             return;
         }
+        if (Stumps.mask != 0 && visible && !children.isEmpty()) {
+            // Поранений малюється по-ванільному, частина за частиною: Sodium обходить дерево моделі сам і кукс не помітив би
+            matrices.push();
+            ((ModelPart) (Object) this).rotate(matrices);
+            if (!hidden) for (ModelPart.Cuboid c : cuboids) c.renderCuboid(matrices.peek(), out, light, overlay, color);
+            for (ModelPart child : children.values()) child.render(matrices, out, light, overlay, color);
+            matrices.pop();
+            ci.cancel();
+            return;
+        }
         if (shadowself$angle == 0 || !visible || hidden || cuboids.isEmpty() || !children.isEmpty()) return;
         if (shadowself$mesh == null) shadowself$mesh = Bones.mesh(cuboids);
         matrices.push();
