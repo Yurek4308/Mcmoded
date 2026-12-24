@@ -483,6 +483,9 @@ public final class Special {
         if (to == ShadowWeapon.BOW) {
             p.setVelocity(-flat.x * 0.75, 0.42, -flat.z * 0.75);
             p.velocityModified = true;
+        } else if (to == ShadowWeapon.GAUNTLETS) {
+            p.setVelocity(flat.x * 0.7, 0.25, flat.z * 0.7);
+            p.velocityModified = true;
         } else if (to == ShadowWeapon.SPEAR) {
             p.setVelocity(look.x * 0.95, Math.max(0.05, look.y * 0.4), look.z * 0.95);
             p.velocityModified = true;
@@ -519,7 +522,7 @@ public final class Special {
                     }
                 }
                 case SPEAR -> hit = Skills.cone(p, 6.5, 0.8);
-                case GAUNTLETS -> Skills.slam(p, 4.2, damage * 0.9f);
+                case GAUNTLETS -> Skills.slam(p, 4.8, damage * 0.9f);
                 case JAVELIN -> {
                     ShadowBolt b = new ShadowBolt(p, w, damage + 3, 20);
                     b.setItem(ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, d));
@@ -527,7 +530,14 @@ public final class Special {
                     w.spawnEntity(b);
                 }
                 case BOW -> {
-                    for (int i = -1; i <= 1; i++) Skills.bolt(p, 5 + k * 0.2f, p.getPitch(), p.getYaw() + i * 5, 3, 0.2f);
+                    // Тіло ще летить назад, а стріли мають іти туди, куди дивишся
+                    LivingEntity near = ShadowLogic.lookTarget(p, p, 24);
+                    Vec3d dir = near == null ? p.getRotationVector() : near.getPos().add(0, near.getHeight() * 0.6, 0).subtract(p.getEyePos()).normalize();
+                    for (int i = -1; i <= 1; i++) {
+                        ShadowBolt b = new ShadowBolt(p, w, 5 + k * 0.2f, 0);
+                        b.setVelocity(dir.rotateY((float) Math.toRadians(i * 4)).multiply(3));
+                        w.spawnEntity(b);
+                    }
                     ShadowLogic.sound(p, SoundEvents.ENTITY_ARROW_SHOOT, 0.9f);
                 }
             }

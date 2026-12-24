@@ -367,7 +367,7 @@ public class SmokeRun implements ClientModInitializer {
         d.level = level;
         d.tamed = true;
         d.flags = 0;
-        d.weapon = w.ordinal();
+        d.weapon = d.lastWeapon = w.ordinal();
         d.pressedAt = d.morphAt = d.markUntil = d.riposteUntil = -1000;
         d.energy = d.maxEnergy();
         p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(w, ShadowData.stage(level), d.rank(w)));
@@ -563,10 +563,13 @@ public class SmokeRun implements ClientModInitializer {
         }
 
         // Ядра пробуджують зброю
-        step("a core awakens").ticks(16).server(p -> {
+        step("before awakening").ticks(6).server(p -> {
             crowd(p, 60).forEach(Entity::discard);
-            arm(p, ShadowWeapon.SWORD, 24);
+            p.getInventory().clear();
             data(p).awakened = 0;
+            arm(p, ShadowWeapon.SWORD, 24);
+        });
+        step("a core awakens").ticks(16).server(p -> {
             number = p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
             p.getInventory().setStack(5, new ItemStack(ModItems.CORE, 2));
             act(p, Net.AWAKEN + ShadowWeapon.SWORD.ordinal());
@@ -636,14 +639,19 @@ public class SmokeRun implements ClientModInitializer {
         rift("duel rift level 30", 30, ShadowWeapon.SCYTHE);
         step("arsenal closed").server(p -> {
             crowd(p, 90).forEach(Entity::discard);
+            if (data(p).rift != null) data(p).rift.vanish();
+            crowd(p, 90).forEach(Entity::discard);
             p.getInventory().clear();
             p.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+            data(p).flags = 0;
             data(p).weapon = -1;
             data(p).awakened = 0;
             p.getServerWorld().setTimeOfDay(13200);
             home(p);
         }).client(() -> mc.player.setPitch(0));
     }
+
+    private int wave;
 
     private static int shades(ServerPlayerEntity p) {
         return p.getServerWorld().getEntitiesByClass(ua.shadowself.RiftShade.class, p.getBoundingBox().expand(60), e -> true).size();
@@ -659,10 +667,16 @@ public class SmokeRun implements ClientModInitializer {
             hurt = 0;
             fightStart = p.getWorld().getTime();
             number = data(p).rifts;
+            if (level >= 25) act(p, Net.ARMOR);
+            wave = 0;
             ua.shadowself.Rifts.call(p);
         }).client(() -> view(Perspective.FIRST_PERSON)).each(p -> {
             hurt += p.getMaxHealth() - p.getHealth();
             p.setHealth(p.getMaxHealth());
+            if (data(p).rift != null && data(p).rift.wave() != wave) {
+                wave = data(p).rift.wave();
+                LOG.info("SMOKE rift: level {} wave {} after {} s, lost {} hp", level, wave, (p.getWorld().getTime() - fightStart) / 20f, hurt);
+            }
         }, this::fight).until(p -> data(p).rifts > number).check(p -> {
             LOG.info("SMOKE duel {}: {} s, lost {} hp, waves done {}", name, (p.getWorld().getTime() - fightStart) / 20f, hurt, data(p).rifts > number);
             return data(p).rifts > number;
@@ -784,6 +798,11 @@ public class SmokeRun implements ClientModInitializer {
         int rounds = Integer.getInteger("smoke.chaos", 0);
         if (rounds > 0) { // лише хаос: швидка перевірка на витривалість
             for (int i = 1; i <= rounds; i++) chaosRound(i);
+            return;
+        }
+
+        if (Boolean.getBoolean("smoke.arsenal")) { // лише зброя й розломи
+            arsenal();
             return;
         }
 

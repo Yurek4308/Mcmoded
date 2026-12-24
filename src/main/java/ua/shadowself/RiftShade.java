@@ -195,9 +195,10 @@ public class RiftShade extends HostileEntity {
         double reach = (k == Kind.STALKER ? 2.5 : k == Kind.BRUTE ? 3.1 : 4.3) + t.getWidth() * 0.5;
         if (k == Kind.ARCHER) {
             boolean sees = canSee(t);
-            if (far < 6.5 && rest > 0) {
+            // Відходить недовго: хто наздогнав, той має право вдарити
+            if (far < 6 && rest > 0 && age % 140 < 45) {
                 Vec3d back = getPos().add(getPos().subtract(t.getPos()).multiply(1, 0, 1).normalize().multiply(6));
-                if (age % 6 == 0) getNavigation().startMovingTo(back.x, back.y, back.z, 1.15);
+                if (age % 6 == 0) getNavigation().startMovingTo(back.x, back.y, back.z, 0.95);
             } else if (far > 17 || !sees) {
                 if (age % 8 == 0) getNavigation().startMovingTo(t, 1.05);
             } else {
