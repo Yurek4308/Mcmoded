@@ -253,7 +253,7 @@ public class ShadowEntity extends MobEntity {
                 attackCooldown = 20;
                 swingHand(net.minecraft.util.Hand.MAIN_HAND);
                 LivingEntity prey = enemy;
-                int contact = getMainHandStack().getItem() instanceof ShadowWeaponItem w ? w.weapon.contact() : 2;
+                int contact = getMainHandStack().getItem() instanceof ShadowWeaponItem held ? held.weapon.contact() : 2;
                 ShadowTasks.run(t -> { // шкода разом із лезом, а не разом із замахом
                     if (isRemoved() || !prey.isAlive() || owner.isRemoved()) return false;
                     if (t < contact) return true;

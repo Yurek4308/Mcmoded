@@ -53,12 +53,12 @@ public final class Blow {
     }
 
     /** Почався власний замах. */
-    static void begin(ClientPlayerEntity p, Moves act, int start) {
+    static void begin(ClientPlayerEntity p, Moves act, float start) {
         if (act.contact <= 0 || !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem w)) return;
         flying = true;
         falls = act.name().startsWith("FALL_");
-        since = start;
-        due = start + (int) act.contact;
+        since = (int) start;
+        due = (int) (start + act.contact);
         with = w.weapon;
     }
 
