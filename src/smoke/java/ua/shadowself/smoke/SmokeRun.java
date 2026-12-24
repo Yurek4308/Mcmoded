@@ -254,6 +254,13 @@ public class SmokeRun implements ClientModInitializer {
             act(p, a);
         }
         else if (r == 7 && rnd.nextInt(4) == 0) act(p, Net.WEAPON + rnd.nextInt(7));
+        if (rnd.nextInt(30) == 0) p.getItemCooldownManager().remove(p.getMainHandStack().getItem());
+        if (rnd.nextInt(500) == 0) act(p, Net.AWAKEN + rnd.nextInt(7));
+        if (rnd.nextInt(400) == 0) {
+            remember("rift", p);
+            ua.shadowself.Rifts.call(p);
+        }
+        if (rnd.nextInt(700) == 0 && d.rift != null) d.rift.vanish();
         if (rnd.nextInt(260) == 0) p.teleport(p.getServerWorld(), rnd.nextInt(20) - 10, GROUND + rnd.nextInt(30), rnd.nextInt(20) - 10, 0, 0);
         if (!Double.isFinite(p.getX() + p.getY() + p.getZ())) throw new IllegalStateException("position is broken");
         if (p.getY() < GROUND - 6 || Math.abs(p.getX()) > 90 || Math.abs(p.getZ()) > 90) {
@@ -281,7 +288,9 @@ public class SmokeRun implements ClientModInitializer {
         if (rnd.nextInt(5) == 0 && mc.currentScreen == null) {
             click(0); // справжній клац, а не виклик методу: так само тисне гравець
         }
-        if (rnd.nextInt(30) == 0 && mc.currentScreen == null) click(1);
+        if (rnd.nextInt(7) == 0 && mc.currentScreen == null) click(1);
+        if (rnd.nextInt(25) == 0) mc.options.useKey.setPressed(rnd.nextBoolean());
+        if (rnd.nextInt(18) == 0 && mc.currentScreen == null) flow();
         if (rnd.nextInt(40) == 0) view(Perspective.values()[rnd.nextInt(3)]);
         if (rnd.nextInt(70) == 0) ShadowSelfClient.toggleControl(mc, mc.player);
         if (rnd.nextInt(60) == 0) {
@@ -297,7 +306,7 @@ public class SmokeRun implements ClientModInitializer {
 
     private void release() {
         var o = mc.options;
-        for (var key : new net.minecraft.client.option.KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey}) key.setPressed(false);
+        for (var key : new net.minecraft.client.option.KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey, o.useKey}) key.setPressed(false);
         mc.setScreen(null);
         if (mc.getCameraEntity() != mc.player) ShadowSelfClient.toggleControl(mc, mc.player);
         mc.player.getInventory().selectedSlot = 0;
@@ -343,6 +352,320 @@ public class SmokeRun implements ClientModInitializer {
         }, this::fight).until(p -> p.getWorld().getTime() > fightStart + 20 && crowd(p, 80).isEmpty()).check(p -> {
             LOG.info("SMOKE duel {}: {} s, lost {} hp, enemies left {}", name, (p.getWorld().getTime() - fightStart) / 20f, hurt, crowd(p, 80).size());
             return crowd(p, 80).isEmpty();
+        });
+    }
+
+    // ---- Зброя, що росте, особливі дії, перетікання, розломи ----
+
+    private static void flow() {
+        net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.fromKeyCode(GLFW.GLFW_KEY_F, 0));
+    }
+
+    /** Зброя w на рівні level, без перезарядок. */
+    private void arm(ServerPlayerEntity p, ShadowWeapon w, int level) {
+        ShadowData d = data(p);
+        d.level = level;
+        d.tamed = true;
+        d.flags = 0;
+        d.weapon = w.ordinal();
+        d.pressedAt = d.morphAt = d.markUntil = d.riposteUntil = -1000;
+        d.energy = d.maxEnergy();
+        p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(w, ShadowData.stage(level), d.rank(w)));
+        for (ShadowWeapon any : ShadowWeapon.values()) p.getItemCooldownManager().remove(ModItems.WEAPONS[any.ordinal()]);
+        p.clearStatusEffects();
+        home(p);
+    }
+
+    private void dummy(ServerPlayerEntity p, double z, double health) {
+        enemy(p, z);
+        husk.setAiDisabled(false);
+        husk.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(health);
+        husk.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0);
+        husk.setHealth((float) health);
+    }
+
+    private void arsenal() {
+        step("arsenal").server(p -> {
+            crowd(p, 90).forEach(Entity::discard);
+            p.getServerWorld().setTimeOfDay(5000);
+            act(p, Net.RECALL);
+        }).ticks(30);
+        for (ShadowWeapon w : ShadowWeapon.values()) for (int s = 0; s < 3; s++) {
+            int stage = s;
+            step("look " + w.id + " " + s + " tp").ticks(18).server(p -> arm(p, w, 15 + 15 * stage)).client(() -> {
+                view(Perspective.THIRD_PERSON_FRONT);
+                mc.options.getFov().setValue(42);
+            }).clientCheck(() -> ShadowWeaponItem.stage(mc.player.getMainHandStack()) == stage).photo();
+            step("look " + w.id + " " + s + " fp").ticks(4).client(() -> {
+                view(Perspective.FIRST_PERSON);
+                mc.options.getFov().setValue(70);
+            }).photo();
+        }
+        // Лук натягують
+        step("look bow 0 drawn").ticks(16).server(p -> arm(p, ShadowWeapon.BOW, 15)).client(() -> mc.options.useKey.setPressed(true)).photo();
+        step("bow rests").ticks(6).client(() -> mc.options.useKey.setPressed(false));
+
+        // Меч відбиває удар
+        step("rmb sword ready").ticks(14).server(p -> {
+            arm(p, ShadowWeapon.SWORD, 24);
+            dummy(p, 2.6, 80);
+            husk.setAiDisabled(true);
+        }).client(() -> view(Perspective.FIRST_PERSON));
+        step("rmb sword parry").ticks(5).film(1).client(() -> click(1)).check(p -> data(p).parryUntil > p.getWorld().getTime());
+        step("rmb sword caught").ticks(6).film(1).server(p -> {
+            number = p.getHealth();
+            p.timeUntilRegen = 0;
+            p.damage(p.getDamageSources().mobAttack(husk), 9);
+        }).check(p -> {
+            LOG.info("SMOKE parry: health {} -> {}, riposte {}", number, p.getHealth(), data(p).riposteUntil - p.getWorld().getTime());
+            return p.getHealth() >= number && data(p).riposteUntil > p.getWorld().getTime() && husk.hasStatusEffect(ModEffects.BOUND);
+        }).photo();
+        step("rmb sword riposte").ticks(12).film(1).server(p -> number = husk.getHealth()).client(() -> {
+            mc.player.setPitch(8);
+            LivingEntity t = (LivingEntity) mc.world.getEntityById(husk.getId());
+            mc.interactionManager.attackEntity(mc.player, t);
+            mc.player.swingHand(Hand.MAIN_HAND);
+        }).check(p -> {
+            LOG.info("SMOKE riposte: husk {} -> {}", number, husk.getHealth());
+            return husk.getHealth() < number - 12 && data(p).riposteUntil < 0;
+        }).clientCheck(() -> ua.shadowself.client.Wounds.count() > 0).photo();
+        step("parry an arrow ready").ticks(26).server(p -> {
+            arm(p, ShadowWeapon.SWORD, 24);
+            dummy(p, 9, 60);
+            husk.setAiDisabled(true);
+        });
+        step("parry an arrow").ticks(34).server(p -> {
+            number = p.getHealth();
+            var arrow = new net.minecraft.entity.projectile.ArrowEntity(p.getServerWorld(), husk, new ItemStack(Items.ARROW), null);
+            arrow.setPosition(0.5, GROUND + 1.5, 7);
+            arrow.setVelocity(0, 0.05, -1.4);
+            p.getServerWorld().spawnEntity(arrow);
+        }).client(() -> click(1)).check(p -> {
+            LOG.info("SMOKE arrow back: health {} -> {}, archer {} of 60", number, p.getHealth(), husk.getHealth());
+            return p.getHealth() >= number && husk.getHealth() < 60;
+        });
+
+        // Коса збирає душі й випускає їх
+        step("rmb scythe takes a soul").ticks(12).server(p -> {
+            arm(p, ShadowWeapon.SCYTHE, 24);
+            data(p).souls = 0;
+            enemy(p, 3);
+            husk.damage(p.getDamageSources().playerAttack(p), 1000);
+        }).check(p -> data(p).souls == 1);
+        step("rmb scythe souls").ticks(20).server(p -> {
+            data(p).souls = 5;
+            dummy(p, 7, 90);
+        }).client(() -> view(Perspective.THIRD_PERSON_BACK)).clientCheck(() -> Net.CLIENT.get(mc.player.getId()).souls() == 5).photo();
+        step("rmb scythe release").ticks(44).film(4).client(() -> click(1)).check(p -> {
+            LOG.info("SMOKE souls: husk {} of 90, souls left {}", husk.getHealth(), data(p).souls);
+            return data(p).souls == 0 && husk.getHealth() < 60;
+        });
+
+        // Спис підтягує до ворога і до стіни
+        step("rmb spear ready").ticks(14).server(p -> {
+            arm(p, ShadowWeapon.SPEAR, 24);
+            dummy(p, 11, 90);
+        }).client(() -> view(Perspective.THIRD_PERSON_BACK));
+        step("rmb spear pull").ticks(30).film(3).client(() -> click(1)).check(p -> {
+            LOG.info("SMOKE spear: distance {}, husk {} of 90", p.distanceTo(husk), husk.getHealth());
+            return p.distanceTo(husk) < 5.5 && husk.getHealth() < 85;
+        });
+        step("rmb spear wall ready").ticks(14).server(p -> {
+            husk.discard();
+            arm(p, ShadowWeapon.SPEAR, 24);
+        }).client(() -> mc.player.setPitch(-18));
+        step("rmb spear wall").ticks(24).client(() -> click(1)).check(p -> {
+            LOG.info("SMOKE spear to the wall: at {}", p.getPos());
+            return p.getZ() > 8;
+        });
+
+        // Кинджал: мітка і стрибок
+        step("rmb dagger ready").ticks(14).server(p -> {
+            arm(p, ShadowWeapon.DAGGER, 24);
+            dummy(p, 9, 90);
+        }).client(() -> mc.player.setPitch(0));
+        step("rmb dagger mark").ticks(14).client(() -> click(1)).check(p -> data(p).marked == husk).clientCheck(() -> Net.CLIENT.get(mc.player.getId()).marked()).photo();
+        step("rmb dagger jump").ticks(12).film(1).client(() -> click(1)).check(p -> {
+            LOG.info("SMOKE dagger: at {}, husk {} of 90", p.getPos(), husk.getHealth());
+            return p.getZ() > 9.3 && husk.getHealth() < 80 && data(p).markUntil < 0;
+        });
+
+        // Рукавиці накопичують удар
+        step("rmb fists ready").ticks(14).server(p -> {
+            arm(p, ShadowWeapon.GAUNTLETS, 24);
+            dummy(p, 3, 90);
+        }).client(() -> view(Perspective.FIRST_PERSON));
+        step("rmb fists charge").ticks(30).film(3).client(() -> mc.options.useKey.setPressed(true)).clientCheck(() -> mc.player.isUsingItem()).photo();
+        step("rmb fists punch").ticks(12).film(1).client(() -> mc.options.useKey.setPressed(false)).check(p -> {
+            LOG.info("SMOKE punch: husk {} of 90, thrown to {}", husk.getHealth(), husk.getZ());
+            return husk.getHealth() < 70 && husk.getZ() > 5;
+        });
+
+        // Метальне копйо: застрягло - перенеслись
+        step("rmb javelin ready").ticks(14).server(p -> {
+            husk.discard();
+            arm(p, ShadowWeapon.JAVELIN, 24);
+        }).client(() -> {
+            view(Perspective.THIRD_PERSON_BACK);
+            mc.player.setPitch(-10);
+        });
+        step("rmb javelin throw").ticks(16).film(2).client(() -> click(1)).check(p -> data(p).stuck != null && data(p).stuck.isStuck()).clientCheck(() -> Net.CLIENT.get(mc.player.getId()).stuck()).photo();
+        step("rmb javelin blink").ticks(14).film(2).client(() -> click(1)).check(p -> {
+            LOG.info("SMOKE javelin: at {}", p.getPos());
+            return p.getZ() > 9 && data(p).stuck == null && !p.isInsideWall();
+        });
+        step("rmb javelin into a foe").ticks(16).server(p -> {
+            arm(p, ShadowWeapon.JAVELIN, 24);
+            dummy(p, 8, 90);
+        }).client(() -> mc.player.setPitch(0));
+        step("rmb javelin holds").ticks(12).client(() -> click(1)).check(p -> data(p).stuck != null && data(p).stuck.isStuck() && data(p).stuck.distanceTo(husk) < 2 && husk.getHealth() < 85);
+
+        // Лук пробиває всіх у ряд
+        step("rmb bow ready").ticks(14).server(p -> {
+            husk.discard();
+            arm(p, ShadowWeapon.BOW, 24);
+            for (int i = 0; i < 3; i++) {
+                dummy(p, 5 + i * 2, 60);
+                husk = null;
+            }
+        }).client(() -> {
+            view(Perspective.FIRST_PERSON);
+            mc.player.setPitch(4);
+        });
+        step("rmb bow draw").ticks(44).film(4).client(() -> mc.options.useKey.setPressed(true)).photo();
+        step("rmb bow pierce").ticks(8).film(1).client(() -> mc.options.useKey.setPressed(false)).check(p -> {
+            int hit = 0;
+            for (LivingEntity e : crowd(p, 30)) if (e.getHealth() < 60) hit++;
+            LOG.info("SMOKE bow: pierced {} of 3", hit);
+            return hit == 3;
+        });
+
+        // Перетікання посеред серії
+        for (ShadowWeapon w : ShadowWeapon.values()) {
+            ShadowWeapon from = w == ShadowWeapon.SWORD ? ShadowWeapon.SPEAR : ShadowWeapon.SWORD;
+            step("morph " + w.id + " ready").ticks(18).server(p -> {
+                crowd(p, 60).forEach(Entity::discard);
+                arm(p, from, 24 + 20 * (w.ordinal() % 2));
+                data(p).other = w.ordinal();
+                dummy(p, 3.4, 90);
+            }).client(() -> {
+                view(Perspective.THIRD_PERSON_BACK);
+                mc.player.setPitch(6);
+            });
+            step("morph " + w.id + " first").ticks(9).film(1).client(() -> {
+                mc.interactionManager.attackEntity(mc.player, mc.world.getEntityById(husk.getId()));
+                mc.player.swingHand(Hand.MAIN_HAND);
+            });
+            step("morph " + w.id + " flow").ticks(17).film(1).server(p -> number = husk.getHealth()).client(SmokeRun::flow).check(p -> {
+                LOG.info("SMOKE morph to {}: weapon {}, husk {} -> {}", w.id, data(p).weapon, number, husk.getHealth());
+                return data(p).weapon == w.ordinal() && husk.getHealth() < number && data(p).other == from.ordinal();
+            });
+        }
+
+        // Ядра пробуджують зброю
+        step("a core awakens").ticks(16).server(p -> {
+            crowd(p, 60).forEach(Entity::discard);
+            arm(p, ShadowWeapon.SWORD, 24);
+            data(p).awakened = 0;
+            number = p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+            p.getInventory().setStack(5, new ItemStack(ModItems.CORE, 2));
+            act(p, Net.AWAKEN + ShadowWeapon.SWORD.ordinal());
+            act(p, Net.AWAKEN + ShadowWeapon.SWORD.ordinal()); // на другий ранг одного ядра замало
+        }).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> {
+            LOG.info("SMOKE awake: rank {}, cores left {}, damage {} -> {}", data(p).rank(ShadowWeapon.SWORD), p.getInventory().count(ModItems.CORE), number, p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
+            return data(p).rank(ShadowWeapon.SWORD) == 1 && p.getInventory().count(ModItems.CORE) == 1 && p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) > number + 0.5;
+        }).photo();
+        step("awake to the brink").ticks(30).server(p -> {
+            p.getInventory().setStack(5, new ItemStack(ModItems.CORE, 9));
+            act(p, Net.AWAKEN + ShadowWeapon.SWORD.ordinal());
+            act(p, Net.AWAKEN + ShadowWeapon.SWORD.ordinal());
+        }).check(p -> data(p).rank(ShadowWeapon.SWORD) == 3 && p.getInventory().count(ModItems.CORE) == 0).clientCheck(() -> ShadowWeaponItem.rank(mc.player.getMainHandStack()) == 3).photo();
+        step("menu awakened").ticks(16).client(() -> {
+            mc.setScreen(new ShadowScreen());
+            mc.currentScreen.keyPressed(GLFW.GLFW_KEY_3, 0, 0);
+            for (int i = 0; i < 2; i++) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+        }).photo();
+        step("awakening survives saving").client(() -> mc.setScreen(null)).server(p -> {
+            NbtCompound saved = p.writeNbt(new NbtCompound());
+            data(p).awakened = 0;
+            p.readNbt(saved);
+        }).check(p -> data(p).rank(ShadowWeapon.SWORD) == 3);
+
+        // Розлом: ключ, хвилі, ядра
+        step("rift opens").ticks(28).server(p -> {
+            data(p).awakened = 0;
+            arm(p, ShadowWeapon.SWORD, 34);
+            p.getServerWorld().setTimeOfDay(14500);
+            p.setStackInHand(Hand.OFF_HAND, new ItemStack(ModItems.RIFT_KEY, 2));
+            p.getOffHandStack().use(p.getWorld(), p, Hand.OFF_HAND);
+        }).client(() -> view(Perspective.FIRST_PERSON)).film(4).check(p -> data(p).rift != null && p.getOffHandStack().getCount() == 1).clientCheck(ua.shadowself.client.ShadowHud::hasRift).photo();
+        step("rift wave").ticks(75).film(6).server(p -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 4000, 4, false, false))).check(p -> data(p).rift != null && data(p).rift.wave() == 1 && shades(p) >= 3).photo();
+        step("rift fight").ticks(90).film(8).each(p -> p.setHealth(p.getMaxHealth()), this::fight).photo();
+        step("rift later waves").ticks(900).server(p -> home(p)).each(p -> {
+            for (LivingEntity e : crowd(p, 60)) if (e instanceof ua.shadowself.RiftShade s && s.age > 12 && s.kind() != ua.shadowself.RiftShade.Kind.GUARDIAN) s.damage(p.getDamageSources().playerAttack(p), 500);
+        }, () -> {
+        }).until(p -> crowd(p, 60).stream().anyMatch(e -> e instanceof ua.shadowself.RiftShade s && s.kind() == ua.shadowself.RiftShade.Kind.GUARDIAN)).check(p -> data(p).rift != null && data(p).rift.wave() == 4);
+        step("rift guardian").ticks(60).film(5).server(p -> home(p)).photo();
+        step("rift closes").ticks(200).server(p -> {
+            home(p);
+            number = data(p).rifts;
+            crowd(p, 60).forEach(e -> e.damage(p.getDamageSources().playerAttack(p), 9000));
+        }).until(p -> data(p).rifts > number).check(p -> {
+            LOG.info("SMOKE rift: closed {}, level {}", data(p).rifts, data(p).level);
+            return data(p).rifts == number + 1 && data(p).rift == null;
+        }).photo();
+        step("rift leaves cores").ticks(70).client(() -> view(Perspective.THIRD_PERSON_BACK)).server(p -> p.teleport(p.getServerWorld(), 0.5, GROUND, 8.5, 0, 0)).check(p -> {
+            int cores = p.getInventory().count(ModItems.CORE) + p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(30), e -> e.getStack().isOf(ModItems.CORE)).size();
+            LOG.info("SMOKE rift: {} cores", cores);
+            return cores >= 4 && p.getServerWorld().getEntitiesByClass(ua.shadowself.RiftEntity.class, p.getBoundingBox().expand(60), e -> true).isEmpty();
+        }).clientCheck(() -> !ua.shadowself.client.ShadowHud.hasRift());
+        // Уночі розлом відкривається сам, а вдосвіта затягується
+        step("rift by night").ticks(9000).server(p -> {
+            p.getServer().getTickManager().setTickRate(200);
+            p.getInventory().clear();
+            arm(p, ShadowWeapon.SWORD, 12);
+            data(p).riftDay = -1;
+        }).until(p -> data(p).rift != null).check(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            LOG.info("SMOKE rift by night: {}", data(p).rift == null ? "none" : p.distanceTo(data(p).rift) + " blocks away");
+            return data(p).rift != null && p.distanceTo(data(p).rift) > 15;
+        });
+        step("rift compass").ticks(12).client(() -> view(Perspective.FIRST_PERSON)).photo();
+        step("rift heals at dawn").ticks(60).server(p -> p.getServerWorld().setTimeOfDay(23500)).check(p -> data(p).rift == null && data(p).riftDay >= 0);
+        rift("duel rift level 8", 8, ShadowWeapon.SWORD);
+        rift("duel rift level 30", 30, ShadowWeapon.SCYTHE);
+        step("arsenal closed").server(p -> {
+            crowd(p, 90).forEach(Entity::discard);
+            p.getInventory().clear();
+            p.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+            data(p).weapon = -1;
+            data(p).awakened = 0;
+            p.getServerWorld().setTimeOfDay(13200);
+            home(p);
+        }).client(() -> mc.player.setPitch(0));
+    }
+
+    private static int shades(ServerPlayerEntity p) {
+        return p.getServerWorld().getEntitiesByClass(ua.shadowself.RiftShade.class, p.getBoundingBox().expand(60), e -> true).size();
+    }
+
+    /** Простий боєць проти цілого розлому: скільки це триває і чого коштує. */
+    private void rift(String name, int level, ShadowWeapon w) {
+        step(name).ticks(4200).server(p -> {
+            crowd(p, 90).forEach(Entity::discard);
+            p.getServerWorld().setTimeOfDay(14500);
+            arm(p, w, level);
+            data(p).riftDay = -1;
+            hurt = 0;
+            fightStart = p.getWorld().getTime();
+            number = data(p).rifts;
+            ua.shadowself.Rifts.call(p);
+        }).client(() -> view(Perspective.FIRST_PERSON)).each(p -> {
+            hurt += p.getMaxHealth() - p.getHealth();
+            p.setHealth(p.getMaxHealth());
+        }, this::fight).until(p -> data(p).rifts > number).check(p -> {
+            LOG.info("SMOKE duel {}: {} s, lost {} hp, waves done {}", name, (p.getWorld().getTime() - fightStart) / 20f, hurt, data(p).rifts > number);
+            return data(p).rifts > number;
         });
     }
 
@@ -407,6 +730,7 @@ public class SmokeRun implements ClientModInitializer {
         }).each(this::chaos, this::fumble);
         step("calm down " + n).ticks(20).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
+            if (data(p).rift != null) data(p).rift.vanish();
             crowd(p, 120).forEach(net.minecraft.entity.Entity::discard);
             home(p);
         }).client(this::release);
@@ -421,7 +745,8 @@ public class SmokeRun implements ClientModInitializer {
             act(p, Net.RECALL);
         }).check(p -> {
             ShadowData d = data(p);
-            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow).size();
+            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow || e instanceof ua.shadowself.RiftShade).size()
+                    + p.getServerWorld().getEntitiesByClass(ua.shadowself.ShadowBolt.class, p.getBoundingBox().expand(200), e -> true).size();
             boolean clean = true;
             for (var a : List.of(EntityAttributes.GENERIC_SCALE, EntityAttributes.GENERIC_MOVEMENT_SPEED, EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_STEP_HEIGHT, EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.PLAYER_SNEAKING_SPEED)) {
                 for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself")) {
@@ -1069,6 +1394,8 @@ public class SmokeRun implements ClientModInitializer {
         }).photo();
         step("menu combos").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_5, 0, 0)).photo();
         step("menu closes").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
+
+        arsenal();
 
         // Чи чесний бій: простий боєць без жодної навички
         duel("duel dagger level 1", 1, ShadowWeapon.DAGGER, 2, 700);

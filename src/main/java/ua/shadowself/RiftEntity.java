@@ -203,7 +203,7 @@ public class RiftEntity extends Entity {
     }
 
     /** Зникнути одразу: гравець вийшов або вже в іншому світі. */
-    void vanish() {
+    public void vanish() {
         for (RiftShade s : shades) s.discard();
         shades.clear();
         bar.clearPlayers();

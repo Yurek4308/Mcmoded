@@ -56,7 +56,7 @@ public final class Rifts {
     }
 
     /** Осколок розлому відкриває його просто зараз. */
-    static boolean call(ServerPlayerEntity p) {
+    public static boolean call(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
         if (d.level < ShadowData.LV_RIFT) {
             ShadowLogic.say(p, "locked", ShadowData.LV_RIFT);

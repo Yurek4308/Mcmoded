@@ -88,7 +88,7 @@ jobs:
           from PIL import Image
           for f in glob.glob('pictures/alone/[0-9]*.png'):
               name = os.path.basename(f)[4:-4]
-              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight', 'up-the-wall', 'along-the-ceiling', 'hangs-still', 'combo', 'high-armor', 'high-armor-back', 'dark-meditation', 'meditation-aside', 'menu-combos', 'own-claws', 'gauntlets-on', 'cloak-in-the-wind', 'wings-open', 'wings-beat', 'tp-winged-ready', 'tp-form-ready', 'to-the-nether', 'army', 'everything-off'):
+              if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight', 'up-the-wall', 'along-the-ceiling', 'hangs-still', 'combo', 'high-armor', 'high-armor-back', 'dark-meditation', 'meditation-aside', 'menu-combos', 'own-claws', 'gauntlets-on', 'cloak-in-the-wind', 'wings-open', 'wings-beat', 'tp-winged-ready', 'tp-form-ready', 'to-the-nether', 'army', 'everything-off', 'rmb-sword-caught', 'rmb-sword-riposte', 'rmb-scythe-souls', 'rmb-dagger-mark', 'rmb-fists-charge', 'rmb-javelin-throw', 'rmb-bow-draw', 'look-bow-0-drawn', 'a-core-awakens', 'awake-to-the-brink', 'menu-awakened', 'rift-opens', 'rift-wave', 'rift-fight', 'rift-guardian', 'rift-closes', 'rift-compass'):
                   continue
               Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
           # Усі навички на одному аркуші
@@ -130,14 +130,27 @@ jobs:
               frames[0].save('docs/' + name + '.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
           gif('combat', ['tp_sword_', 'tp_scythe_', 'tp_fists_'], (.2, .1, .8, .84))
           gif('own-eyes', ['fp_sword_', 'fp_scythe_', 'fp_fists_'], (0, 0, 1, 1))
-          for part in ('fp', 'tp', 'etc') if os.environ.get('FILM') == 'true' else ():
-              mine = {n: f for n, f in clips.items() if (n.split('-')[1][:3] == part + '_') or part == 'etc' and n.split('-')[1][:3] not in ('fp_', 'tp_')}
+          # Зброя: рядок на вид, три покоління збоку і три з власних очей
+          kinds = ['dagger', 'sword', 'gauntlets', 'spear', 'javelin', 'bow', 'scythe']
+          sheet = Image.new('RGB', (6 * 262, 7 * 202), (14, 8, 24))
+          for row, kind in enumerate(kinds):
+              for col in range(6):
+                  im = Image.open(glob.glob(f'pictures/alone/*-look-{kind}-{col % 3}-{"tp" if col < 3 else "fp"}.png')[0]).convert('RGB')
+                  w, h = im.size
+                  im = im.crop((int(w * .3), int(h * .2), int(w * .7), int(h * .75))) if col < 3 else im.crop((int(w * .38), int(h * .3), w, h))
+                  sheet.paste(im.resize((260, 200), Image.LANCZOS), (col * 262, row * 202))
+          sheet.save('docs/looks.jpg', quality=88)
+          gif('specials', ['rmb_sword_', 'rmb_spear_pull', 'rmb_scythe_release', 'rmb_fists_', 'rmb_dagger_jump', 'rmb_javelin_'], (.12, .1, .88, .9))
+          gif('morph', ['morph_scythe_', 'morph_sword_', 'morph_spear_', 'morph_gauntlets_'], (.2, .1, .8, .84))
+          gif('rift', ['rift_opens', 'rift_wave', 'rift_fight', 'rift_guardian'], (0, 0, 1, 1))
+          for part in ('fp', 'tp', 'rmb', 'morph', 'rift', 'etc') if os.environ.get('FILM') == 'true' else ():
+              mine = {n: f for n, f in clips.items() if n.split('-')[1].startswith(part + '_') or part == 'etc' and n.split('-')[1].split('_')[0] not in ('fp', 'tp', 'rmb', 'morph', 'rift')}
               reel = Image.new('RGB', (12 * 250, max(1, len(mine)) * 190), (14, 8, 24))
               for row, (name, files) in enumerate(mine.items()):
                   for col, f in enumerate(files[:12]):
                       im = Image.open(f).convert('RGB')
                       w, h = im.size
-                      if part != 'fp' and 'dark' not in name and 'side' not in name:
+                      if part not in ('fp', 'rmb', 'rift') and 'dark' not in name and 'side' not in name:
                           im = im.crop((int(w * .24), int(h * .16), int(w * .76), int(h * .86)))
                       im = im.resize((248, 172), Image.LANCZOS)
                       reel.paste(im, (col * 250, row * 190))
