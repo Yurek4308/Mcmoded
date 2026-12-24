@@ -669,7 +669,7 @@ public enum Moves {
         // Парирування: лезо лягає впоперек, просто перед очима
         if (this == PARRY) return new float[]{0.36f, -0.27f + 0.02f * (float) Math.exp(-tick), -0.72f, -0.9f, 0.4f, -0.14f, 0.4f, 0.9f, 0.1f};
         float[] k = sample(tick);
-        boolean spins = keys[keys.length - 1][ROOT] != 0, down = tilt > 1;
+        boolean down = tilt > 1, spins = !down && keys[keys.length - 1][ROOT] != 0;
         boolean reap = edge == Edge.LEADS && !down && !spins;
         float plane = down ? 1.12f : reap ? tilt + 0.62f : tilt * 1.25f; // коса перед очима йде навскоси: так видно весь серп, а не ребро
         // Оберт око бачить по-справжньому: лезо пролітає перед ним, зникає за спиною і повертається
@@ -680,7 +680,7 @@ public enum Moves {
         }
         float[] h = direction(arm, k[LIFT] * 0.4f, plane, 0), b = direction(blade, k[BLADE_LIFT] + (down ? 0 : 12), plane, 0), e = cross(normal(plane, 0), b);
         float mid = (cutFrom + cutTo) / 2, sign = edge == Edge.LEADS ? -Math.signum(sample(mid + 0.3f)[BLADE] - sample(mid - 0.3f)[BLADE]) : 1;
-        float far = both && !down && !spins ? 0.46f + 0.36f * k[STEP] / 14 : 0.6f, sx = down ? 0.16f : both ? 0.06f : 0.1f, sy = down ? -0.5f : spins ? -0.3f : reap ? -0.26f : -0.4f, sz = spins ? -0.05f : -0.24f;
+        float far = both && !down && !spins ? 0.46f + 0.36f * k[STEP] / 14 : 0.6f, sx = down ? 0.16f : both ? 0.06f : 0.1f, sy = down ? -0.5f : spins ? -0.3f : reap ? -0.26f : -0.4f, sz = spins ? -0.05f : down && both ? -0.56f : -0.24f;
         float x = sx - h[0] * far, y = sy - h[1] * far * 0.75f, up = -b[1];
         if (!spins && !down) { // удар проходить крізь кадр, а не під ним
             y = soften(y, -0.4f, 0.02f, 0.13f);

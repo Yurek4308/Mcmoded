@@ -21,7 +21,7 @@
     "client.PlayerTravelMixin",
     "client.HeldItemFeatureRendererMixin",
     "client.MinecraftClientMixin",
-    "client.ModelPartMixin",
+    "client.LeaningMixin", "client.ModelPartMixin",
     "client.PlayerEntityModelMixin"
   ],
   "injectors": {

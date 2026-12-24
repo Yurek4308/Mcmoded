@@ -415,6 +415,8 @@ public class ShadowPose {
         float[] v = new float[BODY];
         for (int i = 0; i < BODY; i++) v[i] = MathHelper.lerp(tickDelta, s.lastBody[i], s.body[i]);
         if (v[OWN] < 0.01f) return;
+        float tick = now(s, tickDelta);
+        if (s.act != null && s.act.whole() && tick < s.act.ticks) v[CROUCH] *= 1 - s.act.weight(tick); // такі рухи самі знають, як низько сісти
         Gait.Body b = new Gait.Body();
         b.age = age;
         b.phase = e.limbAnimator.getPos(tickDelta) * 0.6662f;
@@ -527,7 +529,7 @@ public class ShadowPose {
         if (act != null && tick < act.ticks && !act.tumbles()) { // випад опускає стегна, а коліна тримають стопи на землі
             float[] k = act.sample(tick), body = Rig.body(act, tick, act.whole() ? 1 : s.legs);
             float weight = act.weight(tick), legs = (act.whole() ? 1 : s.legs) * weight * (1 - MathHelper.clamp(k[Moves.HOP] * 1.5f, 0, 1));
-            Moves.plant(pose, 24 + Math.min(0, body[2]), k[Moves.SINK] * weight * Math.max(0.35f, act.whole() ? 1 : s.legs), legs);
+            Moves.plant(pose, 24 + Math.min(0, body[2]), Rig.sink(k, body[2]) * weight * Math.max(0.35f, act.whole() ? 1 : s.legs), legs);
         }
         Moves.clearOfWings(pose, Moves.RIGHT_ARM, s.wings);
         Moves.clearOfWings(pose, Moves.LEFT_ARM, s.wings);
@@ -557,11 +559,24 @@ public class ShadowPose {
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(24 * wall));
             matrices.translate(0.1f * wall, 0, 0);
         }
-        float tick = now(s, tickDelta);
-        if (s.act == null || tick >= s.act.ticks || e.hasVehicle()) return;
+        float tick = now(s, tickDelta), lie = MathHelper.lerp(tickDelta, s.lastBody[PRONE], s.body[PRONE]) * own(e.getId(), tickDelta);
+        boolean acts = s.act != null && tick < s.act.ticks && !e.hasVehicle();
+        if (lie > 0.01f && !(acts && s.act == Moves.KIP)) { // лягає вперед, а стопи лишаються на землі
+            float a = lie * MathHelper.HALF_PI;
+            matrices.translate(0, (0.9f * MathHelper.cos(a) + 0.23f * MathHelper.sin(a), 0.1f * lie);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotation(-a));
+            matrices.translate(0, -0.9f, 0);
+        }
+        if (!acts) return;
         float[] m = Rig.bodyMatrix(body(s, tick));
         matrices.multiplyPositionMatrix(joml(e.getMainArm() == Arm.LEFT ? Rig.mirrored(m) : m));
         matrices.peek().getNormalMatrix().mul(new Matrix3f(joml(e.getMainArm() == Arm.LEFT ? Rig.mirrored(m) : m)));
+    }
+
+    /** Наскільки тіло веде мод, а не гра: 0 у воді, верхи, на драбині. */
+    public static float own(int entity, float tickDelta) {
+        State s = STATES.get(entity);
+        return s == null ? 0 : MathHelper.lerp(tickDelta, s.lastBody[OWN], s.body[OWN]);
     }
 
     public static boolean tracks(LivingEntity e) {
@@ -682,7 +697,7 @@ public class ShadowPose {
             float[] at = Rig.point(Rig.mul(m, Rig.display(g)), g.grip(), 0);
             // Меч і кинджал роблять повний оберт у пальцях, держак описує дугу над головою
             float turn = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -115 - 245 * Math.max(0, away) * (WeaponRenderer.rises(e.getId(), tickDelta) ? 1 : 0) : -150, lean = w == ShadowWeapon.SWORD || w == ShadowWeapon.DAGGER ? -32 : -75;
-            m = Rig.mul(Rig.move(0, -0.42f * Math.abs(away), 0.08f * Math.abs(away)), Rig.move(at[0], at[1], at[2]), Rig.rotX(turn * away), Rig.rotZ(lean * away), Rig.move(-at[0], -at[1], -at[2]), m);
+            m = Rig.mul(Rig.move(0, -0.27f * Math.abs(away), 0.08f * Math.abs(away)), Rig.move(at[0], at[1], at[2]), Rig.rotX(turn * away), Rig.rotZ(lean * away), Rig.move(-at[0], -at[1], -at[2]), m);
         }
         // Для шульги руки малюються як для правої і віддзеркалюються цілком
         float[] item = Rig.mul(m, Rig.display(g), Steel.ITEM);

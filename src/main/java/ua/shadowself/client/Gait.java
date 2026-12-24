@@ -23,7 +23,6 @@ final class Gait {
     }
 
     static void apply(float[] p, Body b) {
-        float ground = 24;
         if (b.crouch > 0.01f) { // гра вже зігнула модель по-своєму: випрямляємо, а тоді сідаємо як слід
             float k = b.crouch;
             pivot(p, Moves.HEAD, k, 0, 0, 0);
@@ -32,7 +31,6 @@ final class Gait {
             pivot(p, Moves.LEFT_ARM, k, 5, 2, 0);
             pivot(p, Moves.RIGHT_LEG, k * b.legs, -1.9f, 12, 0);
             pivot(p, Moves.LEFT_LEG, k * b.legs, 1.9f, 12, 0);
-            ground -= 2 * k;
         }
         float[] base = p.clone();
         float a = Math.min(1, b.speed), run = b.run, still = 1 - Math.min(1, a * 1.5f), c = cos(b.phase), s = sin(b.phase), free = 1 - b.air, breath = sin(b.age * 0.09f), dir = 1 - 2 * b.back;
@@ -71,7 +69,7 @@ final class Gait {
             int k = i == 0 ? Moves.BEND_RIGHT : Moves.BEND_LEFT;
             p[k] += (-bend - p[k]) * b.arms;
         }
-        Moves.plant(p, ground, sink * b.legs, b.legs * free * Math.max(b.land, 1 - Math.min(1, a * 2)));
+        Moves.plant(p, 24, sink * b.legs, b.legs * free * Math.max(b.land, 1 - Math.min(1, a * 2)));
         if (b.prone > 0.01f) crawl(p, b, c, s, a);
     }
 
@@ -79,7 +77,7 @@ final class Gait {
     private static void crawl(float[] p, Body b, float c, float s, float a) {
         float k = b.prone;
         Moves.torso(p, p.clone(), k, 0, 0.16f * a * c, 0.1f * a * s);
-        p[Moves.HEAD + 3] += (-0.75f - p[Moves.HEAD + 3]) * k * 0.7f;
+        p[Moves.HEAD + 3] += (-0.95f - p[Moves.HEAD + 3] * -0.3f - p[Moves.HEAD + 3]) * k;
         for (int i = 0; i < 2; i++) {
             float side = i == 0 ? 1 : -1, cc = c * side;
             Moves.angle(p, ARMS[i], k * b.arms, -2.3f + 0.42f * a * cc, 0, side * (0.55f + 0.12f * a * cc));

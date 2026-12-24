@@ -37,13 +37,13 @@ final class Ghosts {
     static void render(MatrixStack m, VertexConsumerProvider buffers, Vec3d cam, float delta) {
         for (Ghost g : LIST) {
             float t = (clock - g.born + delta) / LASTS, left = 1 - t;
-            if (left <= 0 || t < 0.06f) continue;
+            if (left <= 0 || t < 0.06f || g.at.add(0, 1, 0).squaredDistanceTo(cam) < 3.2) continue; // з власних очей свій відбиток лише заважав би
             m.push();
             m.translate(g.at.x - cam.x, g.at.y - cam.y, g.at.z - cam.z);
             ShadowPose.multiply(m, g.model);
-            int body = Forge.blend(Forge.BLACK, g.skin.glow(), 0.16f + 0.25f * t);
+            int body = Forge.blend(Forge.BLACK, g.skin.glow(), 0.05f + 0.16f * t); // темна туш, що до кінця ледь тепліє
             float alpha = g.dark * left * left, swell = 0.35f + 0.9f * t;
-            Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> figure(o, g.pose, body, alpha, swell, g.skin.glow(), 0.5f * left * left * g.dark));
+            Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> figure(o, g.pose, body, alpha, swell, g.skin.glow(), 0.3f * Math.max(0, 1 - t * 2.2f) * g.dark));
             m.pop();
         }
     }
@@ -70,6 +70,6 @@ final class Ghosts {
         float[][] v = new float[8][];
         for (int i = 0; i < 8; i++) v[i] = Rig.at(m, (x - s + (i & 1) * (w + 2 * s)) / 16, (y - s + (i >> 1 & 1) * (h + 2 * s)) / 16, (z - s + (i >> 2 & 1) * (d + 2 * s)) / 16);
         for (int[] q : SIDES) o.ink(v[q[0]], v[q[1]], v[q[2]], v[q[3]], 0.04f, 0.08f, 0.3f, 0.5f, color, alpha * 0.55f, alpha * 0.55f);
-        if (light > 0.02f) o.beam(Forge.lerp(v[0], v[5], 0.5f), Forge.lerp(v[2], v[7], 0.5f), (w + d) / 22, glow, light * 0.5f);
+        if (light > 0.02f) o.beam(Forge.lerp(v[0], v[5], 0.5f), Forge.lerp(v[2], v[7], 0.5f), 0.035f, glow, light);
     }
 }

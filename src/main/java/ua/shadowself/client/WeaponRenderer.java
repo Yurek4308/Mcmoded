@@ -114,20 +114,34 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         if (p == MinecraftClient.getInstance().player) ShadowFx.kick(w.ordinal() % 2 == 0 ? 1.4f : -1.4f, -0.8f);
     }
 
+    /** Де клапоть i у мить t: зривається з леза, облітає руку й сідає на нову форму. */
+    private static float[] wisp(int i, float t, float wild) {
+        t = MathHelper.clamp(t, 0, 1);
+        float s = i / 21f, fly = MathHelper.sin(Math.min(1, t * 1.05f) * MathHelper.PI), late = MathHelper.clamp((t - 0.35f) / 0.65f, 0, 1), spin = i * 2.4f + t * (8 + 2.5f * wild), far = (0.045f + (0.3f + 0.15f * wild) * fly) * (1 - 0.6f * late * late);
+        return new float[]{MathHelper.lerp(s, -0.4f, 0.82f) + 0.14f * wild * fly, MathHelper.cos(spin) * far, MathHelper.sin(spin) * far};
+    }
+
     /**
      * Перетікання: стара форма вибухає клаптями туші й іскрами, вони обвивають руку вихором, а тоді злітаються в нову.
      * Осі - кузні, t - від 0 до 1.
      */
     private static void shed(Forge.Out o, float t, float time, Forge.Skin was, Forge.Skin now) {
-        float fly = MathHelper.sin(Math.min(1, t * 1.05f) * MathHelper.PI), late = MathHelper.clamp((t - 0.35f) / 0.65f, 0, 1), front = MathHelper.lerp(ease(late), -0.25f, 0.88f);
-        for (int i = 0; i < 26; i++) {
-            float s = i / 25f, wild = MathHelper.sin(i * 12.9f), spin = i * 2.4f + t * (7 + 2 * wild), far = (0.05f + (0.34f + 0.16f * wild) * fly) * (1 - 0.6f * late * late), along = MathHelper.lerp(t < 0.4f ? s : MathHelper.lerp(ease(late), s, s * 0.9f), -0.45f, 0.85f);
-            float[] p = {along + 0.1f * wild * fly, MathHelper.cos(spin) * far, MathHelper.sin(spin) * far}, tail = {along - 0.04f, MathHelper.cos(spin - 0.55f) * far * 1.12f, MathHelper.sin(spin - 0.55f) * far * 1.12f};
+        float late = MathHelper.clamp((t - 0.35f) / 0.65f, 0, 1), front = MathHelper.lerp(ease(late), -0.25f, 0.88f);
+        for (int i = 0; i < 22; i++) {
+            float wild = MathHelper.sin(i * 12.9f), left = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8), wide = 0.05f + 0.028f * wild;
             int glow = Forge.blend(was.edge(), now.edge(), late);
-            float left = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8);
-            o.smoke(tail, p, 0.02f, 0.085f + 0.04f * wild, Forge.BLACK, 0.2f * left, 0.95f * left);
-            if (i % 2 == 0) o.beam(tail, p, 0.022f, glow, 0.9f * left);
-            if (i % 5 == 0) o.spot(p, 0.09f, glow, left);
+            // Кожен клапоть - вигнута стрічка: голова летить, хвіст повторює її шлях
+            float[] last = null;
+            for (int j = 0; j <= 5; j++) {
+                float[] p = wisp(i, t - 0.045f * (5 - j), wild);
+                if (last != null) {
+                    float a = (j - 1) / 5f, b = j / 5f;
+                    o.smoke(last, p, wide * MathHelper.sin(a * 2.6f), wide * MathHelper.sin(b * 2.6f), Forge.BLACK, 0.95f * left * a, 0.95f * left * b);
+                    if (j > 2) o.beam(last, p, 0.013f * b, glow, 0.95f * left * b);
+                }
+                last = p;
+            }
+            if (i % 4 == 0) o.spot(last, 0.07f, glow, left);
         }
         // Вістря, що росте: розжарена межа між порожнечею й новою зброєю
         if (late > 0 && late < 1) {

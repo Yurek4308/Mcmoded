@@ -128,10 +128,15 @@ final class Rig {
         float w = act.weight(tick) * legs;
         float r = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_R]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w)), l = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_L]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w));
         // Таз іде за плечима: корпус повертається весь, а не лише в поясі
-        return new float[]{k[Moves.ROOT] + k[Moves.YAW] * 0.32f * w, k[Moves.STEP] * w, k[Moves.HOP] * w - (act.tumbles() ? 0 : Math.max(0, 12 - Math.max(r, l) - 0.4f)), k[Moves.TUMBLE], act.tumbles() ? k[Moves.SINK] * act.weight(tick) : 0};
+        return new float[]{k[Moves.ROOT] + k[Moves.YAW] * 0.32f * w, k[Moves.STEP] * w, k[Moves.HOP] * w - (act.tumbles() ? 0 : Math.max(0, 12 - Math.max(r, l) - 0.4f)), k[Moves.TUMBLE], act.tumbles() ? k[Moves.SINK] : 0};
     }
 
     /** Коли тіло перевертається, воно робить це довкола своєї середини, а та на цей час опускається до землі. */
+    /** На скільки опустити таз: разом із випадом стегна не лягають нижче за товщину ноги. */
+    static float sink(float[] k, float drop) {
+        return Math.max(0, Math.min(k[Moves.SINK], 7.2f + Math.min(0, drop)));
+    }
+
     static float[] bodyMatrix(float[] b) {
         float[] m = mul(move(0, b[2] / 16, 0), rotY(b[0]), move(0, 0, -b[1] / 16));
         return b.length < 4 || b[3] == 0 && b[4] == 0 ? m : mul(m, move(0, 0.8f - b[4] / 16, 0), rotX(-b[3]), move(0, -0.8f, 0));

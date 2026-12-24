@@ -525,7 +525,7 @@ public class Motion {
 
     private void draws(String clip, int per) {
         for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.SCYTHE, ShadowWeapon.DAGGER, ShadowWeapon.SPEAR, ShadowWeapon.GAUNTLETS, ShadowWeapon.BOW, ShadowWeapon.SWORD}) step("reel " + clip + " " + w.id).ticks(19).reel(clip, per).server(p -> {
-            data(p).level = 10 + 20 * (w.ordinal() % 3);
+            data(p).level = w == ShadowWeapon.DAGGER || w == ShadowWeapon.BOW ? 12 : w == ShadowWeapon.SCYTHE || w == ShadowWeapon.GAUNTLETS ? 45 : 24;
             data(p).weapon = w.ordinal();
             p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(w, ShadowData.stage(data(p).level), 0));
         });
