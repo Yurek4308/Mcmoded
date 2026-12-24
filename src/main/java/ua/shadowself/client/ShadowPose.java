@@ -563,7 +563,7 @@ public class ShadowPose {
         boolean acts = s.act != null && tick < s.act.ticks && !e.hasVehicle();
         if (lie > 0.01f && !(acts && s.act == Moves.KIP)) { // лягає вперед, а стопи лишаються на землі
             float a = lie * MathHelper.HALF_PI;
-            matrices.translate(0, (0.9f * MathHelper.cos(a) + 0.23f * MathHelper.sin(a), 0.1f * lie);
+            matrices.translate(0, 0.9f * MathHelper.cos(a) + 0.23f * MathHelper.sin(a), 0.1f * lie);
             matrices.multiply(RotationAxis.POSITIVE_X.rotation(-a));
             matrices.translate(0, -0.9f, 0);
         }
