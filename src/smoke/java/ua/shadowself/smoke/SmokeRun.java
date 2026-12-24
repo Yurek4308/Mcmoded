@@ -500,12 +500,12 @@ public class SmokeRun implements ClientModInitializer {
         step("rmb dagger ready").ticks(14).server(p -> {
             arm(p, ShadowWeapon.DAGGER, 24);
             dummy(p, 9, 90);
+            husk.setAiDisabled(true); // інакше озирається, і спина опиняється з іншого боку
         }).client(() -> mc.player.setPitch(0));
         step("rmb dagger mark").ticks(14).client(() -> click(1)).check(p -> data(p).marked == husk).clientCheck(() -> Net.CLIENT.get(mc.player.getId()).marked()).photo();
         step("rmb dagger jump").ticks(12).film(1).client(() -> click(1)).check(p -> {
-            LOG.info("SMOKE dagger: at {}, husk {} of 90", p.getPos(), husk.getHealth());
-            // Зомбі сам крутить головою, тож за спиною може бути з будь-якого боку
-            return p.squaredDistanceTo(husk) < 7 && husk.getHealth() < 80 && data(p).markUntil < 0;
+            LOG.info("SMOKE dagger: at {}, husk {} of 90 at {}, mark {}", p.getPos(), husk.getHealth(), husk.getPos(), data(p).markUntil);
+            return p.getZ() > 9.3 && husk.getHealth() < 80 && data(p).markUntil < 0;
         });
 
         // Рукавиці накопичують удар
