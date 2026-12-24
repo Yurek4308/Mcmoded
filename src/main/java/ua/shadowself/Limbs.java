@@ -63,6 +63,8 @@ public final class Limbs {
 
     private static AttachmentType<Integer> type;
     public static GameRules.Key<GameRules.BooleanRule> rule;
+    /** Наскільки часто проти звичайного: 100 - як задумано, 0 - ніколи. */
+    public static GameRules.Key<GameRules.IntRule> percent;
 
     /** Скільки всього відсічено від запуску: для перевірки в грі. */
     public static int cuts;
@@ -73,6 +75,7 @@ public final class Limbs {
     static void init() {
         type = AttachmentRegistry.create(ShadowSelf.id("limbs"), b -> b.persistent(Codec.INT));
         rule = GameRuleRegistry.register("shadowSevering", GameRules.Category.MOBS, GameRuleFactory.createBooleanRule(true));
+        percent = GameRuleRegistry.register("shadowSeveringPercent", GameRules.Category.MOBS, GameRuleFactory.createIntRule(100, 0, 1000));
         EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
             int mask = mask(entity);
             if (mask != 0) ServerPlayNetworking.send(watcher, new Net.Limb(entity.getId(), mask, 0, 0, 0, 0));
@@ -114,30 +117,31 @@ public final class Limbs {
 
     // ---- Шанс ----
 
-    /** Шанс із одного звичайного влучання по напівживому ворогу. */
+    /** Шанс із одного звичайного влучання по тяжко пораненому ворогу. */
     public static float chance(ShadowWeapon w, int stage, int rank) {
-        return (float) w.sever * (1 + 0.3f * stage + 0.12f * rank);
+        return (float) w.sever * (1 + 0.2f * stage + 0.08f * rank);
     }
 
     /**
-     * Удар влучив: може, щось і відпаде. part - яка частка шансу цього удару: навички ріжуть рідше за саму зброю.
-     * Поранений утрачає кінцівки легше, а смертельний удар відсікає найохочіше.
+     * Удар влучив: зрідка щось і відпаде. part - яка частка шансу цього удару: навички ріжуть рідше за саму зброю.
+     * Ворог, у якого лишилося понад половину здоров'я, цілий завжди. Далі шанс росте, а найбільший він у смертельного удару.
      */
     public static void strike(ServerPlayerEntity p, ShadowData d, LivingEntity t, ShadowWeapon w, boolean heavy, int from, float part) {
         if (!(t instanceof MobEntity m) || m.getMaxHealth() >= 100 || !p.getWorld().getGameRules().getBoolean(rule)) return;
         int can = parts(m) & ~mask(m);
         long now = p.getWorld().getTime();
         boolean dead = !m.isAlive();
-        if (can == 0 || !dead && now - CUT_AT.getOrDefault(m, -100L) < 10) return;
-        float health = dead ? 0 : m.getHealth() / m.getMaxHealth(), c = chance(w, ShadowData.stage(d.level), d.rank(w)) * part * (1.35f - 0.85f * health) * (heavy ? 2 : 1) * (dead ? 2.2f : 1) * Math.min(1, 40 / m.getMaxHealth());
-        if (from != Agile.NONE) c *= Agile.trips(from) ? 1.5f : 1.3f;
+        if (can == 0 || !dead && now - CUT_AT.getOrDefault(m, -100L) < 40) return;
+        float health = dead ? 0 : m.getHealth() / m.getMaxHealth();
+        if (health > 0.5f) return;
+        float often = p.getWorld().getGameRules().getInt(percent) / 100f;
+        float c = chance(w, ShadowData.stage(d.level), d.rank(w)) * part * (1 - health) * (heavy ? 1.5f : 1) * (dead ? 1.5f : 1) * Math.min(1, 40 / m.getMaxHealth());
+        if (from != Agile.NONE) c *= 1.2f;
         Random r = p.getRandom();
-        if (r.nextFloat() >= Math.min(0.75f, c)) return;
-        int bit = pick(m, can, w, from, dead || health < 0.22f, r);
+        if (r.nextFloat() >= Math.min(0.25f, c) * often) return;
+        int bit = pick(m, can, w, from, dead, r);
         if (bit == 0) return;
         sever(p, m, bit, w);
-        // Важкий смертельний помах косою чи мечем може знести й друге
-        if (dead && heavy && r.nextFloat() < 0.45f && (bit = pick(m, parts(m) & ~mask(m), w, from, true, r)) != 0) sever(p, m, bit, w);
     }
 
     /** Коса любить ноги й голови, рукавиці виривають руки, удар по ногах - це удар по ногах. */
@@ -178,13 +182,11 @@ public final class Limbs {
         cuts++;
         Net.Limb packet = new Net.Limb(m.getId(), mask, bit, p.getYaw(), w.ordinal() + 10 * ShadowData.stage(d.level), p.getId());
         for (ServerPlayerEntity near : PlayerLookup.tracking(m)) ServerPlayNetworking.send(near, packet);
-        d.energy = Math.min(d.maxEnergy(), d.energy + 4);
         boolean alive = m.isAlive();
         if (bit != HEAD) {
             if (upright(m) && (bit & ARMS) != 0) disarm(m, bit, alive);
             if (alive) weaken(m, mask);
             m.calculateDimensions();
-            if (alive) hurt(p, m, Math.min(6, m.getMaxHealth() * 0.12f));
             return;
         }
         if (alive) hurt(p, m, m.getHealth() * 20 + 100);
@@ -235,8 +237,8 @@ public final class Limbs {
     private static void weaken(MobEntity m, int mask) {
         int arms = Integer.bitCount(mask & ARMS), legs = Integer.bitCount(mask & LEGS);
         if (upright(m)) {
-            put(m, EntityAttributes.GENERIC_MOVEMENT_SPEED, SLOWER, legs == 0 ? 0 : legs == 1 ? -0.4 : -0.6);
-            put(m, EntityAttributes.GENERIC_ATTACK_DAMAGE, WEAKER, arms == 0 ? 0 : arms == 1 ? -0.35 : -0.75);
+            put(m, EntityAttributes.GENERIC_MOVEMENT_SPEED, SLOWER, legs == 0 ? 0 : legs == 1 ? -0.3 : -0.55);
+            put(m, EntityAttributes.GENERIC_ATTACK_DAMAGE, WEAKER, arms == 0 ? 0 : arms == 1 ? -0.25 : -0.6);
         } else put(m, EntityAttributes.GENERIC_MOVEMENT_SPEED, SLOWER, -(m instanceof SpiderEntity ? 0.11 : 0.22) * Integer.bitCount(mask & ~HEAD));
     }
 

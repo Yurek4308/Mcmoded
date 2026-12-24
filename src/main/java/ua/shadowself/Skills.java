@@ -222,8 +222,11 @@ public class Skills {
             case CLAW -> {
                 LivingEntity t = ShadowLogic.lookTarget(p, d.controlled, 6);
                 Vec3d at = t != null ? t.getPos().add(0, t.getHeight() * 0.55, 0) : d.controlled.getEyePos().add(look.multiply(2));
-                ShadowLogic.fx(d.controlled, Net.Fx.at(Net.FX_CLAWS, at, p.getYaw(), 1.5f, 9));
-                if (t != null) hit(p, t, 6 + k * 0.28f);
+                ShadowEntity own = d.controlled;
+                after(p, 2, () -> {
+                    ShadowLogic.fx(own, Net.Fx.at(Net.FX_CLAWS, at, p.getYaw(), 1.5f, 9));
+                    if (t != null && t.isAlive()) hit(p, t, 6 + k * 0.28f);
+                });
             }
             case SWAP -> {
                 ShadowEntity shadow = d.controlled;
@@ -255,13 +258,17 @@ public class Skills {
                 }
                 ShadowLogic.puddle(p, 0.9f, 24);
                 behind(p, t, true);
-                hit(p, t, 5 + k * 0.2f);
+                after(p, 2, () -> {
+                    if (t.isAlive()) hit(p, t, 5 + k * 0.2f);
+                });
                 ShadowLogic.puddle(p, 0.9f, 24);
             }
             case KNIVES -> {
-                for (int i = 0; i < 7; i++) bolt(p, 4 + k * 0.13f, p.getPitch(), p.getYaw() + (i - 3) * 7, 2.3f, 0.5f);
+                after(p, 2, () -> {
+                    for (int i = 0; i < 7; i++) bolt(p, 4 + k * 0.13f, p.getPitch(), p.getYaw() + (i - 3) * 7, 2.3f, 0.5f);
+                });
             }
-            case ROT -> {
+            case ROT -> after(p, 2, () -> {
                 for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 5.5)) {
                     hit(p, e, 3 + k * 0.1f);
                     e.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 140, 1), p);
@@ -269,7 +276,7 @@ public class Skills {
                 }
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), 5.5f, 0, 16));
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, p.getPos(), 4.5f, 0, 60));
-            }
+            });
             case DANCE -> {
                 List<LivingEntity> targets = ShadowLogic.enemies(p, p.getPos(), 12);
                 if (targets.isEmpty()) {
@@ -305,22 +312,22 @@ public class Skills {
                 charge(p, 8, 2.2, 7 + k * 0.2f, 0.4, false);
                 ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1, 0, 11));
             }
-            case BLADE_WAVE -> wave(p, 1.7f, 16, 8 + k * 0.3f);
-            case WHIRL -> {
+            case BLADE_WAVE -> after(p, 3, () -> wave(p, 1.7f, 16, 8 + k * 0.3f));
+            case WHIRL -> after(p, 3, () -> {
                 ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw()), 0, 9));
                 for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 4.2)) {
                     hit(p, e, 8 + k * 0.28f);
                     e.takeKnockback(0.7, p.getX() - e.getX(), p.getZ() - e.getZ());
                 }
-            }
-            case SKY_CLEAVE -> {
+            });
+            case SKY_CLEAVE -> after(p, 3, () -> {
                 wave(p, 3.2f, 18, 12 + k * 0.4f);
                 spikeLine(p, 15, 1.7, 10 + k * 0.35f, 0.7);
                 ShadowLogic.sound(p, ModSounds.BURST, 0.6f);
-            }
+            });
 
             // ---- Рукавиці ----
-            case SLAM -> slam(p, 4.8, 6 + k * 0.22f);
+            case SLAM -> after(p, 3, () -> slam(p, 4.8, 6 + k * 0.22f));
             case GRAB -> {
                 LivingEntity t = ShadowLogic.lookTarget(p, p, 16);
                 if (t == null) {
@@ -379,7 +386,7 @@ public class Skills {
                 charge(p, 8, 2.4, 7 + k * 0.22f, 0.3, false);
                 ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 0.8f, 0, 11));
             }
-            case UPPERCUT -> {
+            case UPPERCUT -> after(p, 2, () -> {
                 for (LivingEntity e : cone(p, 6, 0.3)) {
                     hit(p, e, 7 + k * 0.2f);
                     e.setVelocity(0, 1.05, 0);
@@ -387,7 +394,7 @@ public class Skills {
                 }
                 Vec3d at = p.getPos().add(flat.multiply(2.5));
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, ground(w, at), 1.6f, 0, 18));
-            }
+            });
             case SPEAR_FOREST -> {
                 Vec3d c = lookPoint(p, 18);
                 spikes(p, c, 4.8, 9 + k * 0.3f, 0.35);
@@ -402,9 +409,11 @@ public class Skills {
             }
 
             // ---- Метальне копйо ----
-            case THROW -> javelin(p, d, p.getYaw());
+            case THROW -> after(p, 2, () -> javelin(p, d, p.getYaw()));
             case TRIPLE -> {
-                for (int i = -1; i <= 1; i++) javelin(p, d, p.getYaw() + i * 7);
+                after(p, 2, () -> {
+                    for (int i = -1; i <= 1; i++) javelin(p, d, p.getYaw() + i * 7);
+                });
             }
             case RAIN -> {
                 Vec3d c = lookPoint(p, 26);
@@ -457,11 +466,11 @@ public class Skills {
             }
 
             // ---- Коса ----
-            case REAP -> {
+            case REAP -> after(p, 4, () -> {
                 ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw()), 0, 11));
                 for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 5)) hit(p, e, 9 + k * 0.2f);
-            }
-            case HARVEST -> {
+            });
+            case HARVEST -> after(p, 4, () -> {
                 float healed = 0;
                 for (LivingEntity e : cone(p, 7, 0.25)) {
                     hit(p, e, 8 + k * 0.25f);
@@ -469,7 +478,7 @@ public class Skills {
                 }
                 p.heal(healed);
                 ShadowLogic.fx(p, new Net.Fx(Net.FX_WAVE, 0, p.getX(), p.getY() + 1, p.getZ(), p.getYaw(), 2.6f, 7));
-            }
+            });
             case SOUL_PULL -> {
                 for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 11)) {
                     Vec3d pull = p.getPos().subtract(e.getPos());
@@ -479,7 +488,7 @@ public class Skills {
                     ShadowLogic.fx(e, new Net.Fx(Net.FX_BIND, e.getId(), p.getX(), p.getY() + 1, p.getZ(), 0, 0, 20));
                 }
             }
-            case REAPER -> {
+            case REAPER -> after(p, 4, () -> {
                 float healed = 0;
                 for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 7.5)) {
                     boolean weak = e.getHealth() < e.getMaxHealth() * 0.35f && e.getMaxHealth() < 100;
@@ -490,7 +499,7 @@ public class Skills {
                 burst(p, p.getPos(), 7.5, 0);
                 for (int i = 0; i < 2; i++) ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw() + i * 180), 0, 14));
                 ShadowLogic.sound(p, ModSounds.BURST, 0.5f);
-            }
+            });
         }
         ShadowLogic.sound(p, ModSounds.WHOOSH, 0.8f + p.getRandom().nextFloat() * 0.3f);
         return true;
@@ -550,6 +559,17 @@ public class Skills {
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, c.add(0, 0.9, 0), (float) radius, 0, 14));
         p.getServerWorld().spawnParticles(ModParticles.DROP, c.x, c.y + 1, c.z, 30, 0.6, 0.6, 0.6, 0.35);
         ShadowLogic.sound(p, ModSounds.BURST, 0.8f + p.getRandom().nextFloat() * 0.25f);
+    }
+
+    /** Навичка б'є тоді, коли до ворога долітає лезо чи кулак, а не коли рука лише замахнулась. */
+    static void after(ServerPlayerEntity p, int ticks, Runnable what) {
+        ServerWorld w = p.getServerWorld();
+        ShadowTasks.run(t -> {
+            if (!p.isAlive() || p.getWorld() != w) return false;
+            if (t < ticks) return true;
+            what.run();
+            return false;
+        });
     }
 
     static void slam(ServerPlayerEntity p, double radius, float damage) {

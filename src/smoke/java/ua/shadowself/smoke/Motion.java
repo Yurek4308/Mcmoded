@@ -24,8 +24,11 @@ import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowLogic;
 import ua.shadowself.ShadowWeapon;
+import ua.shadowself.Skill;
+import ua.shadowself.Skills;
 import ua.shadowself.ShadowWeaponItem;
 import ua.shadowself.client.Moves;
+import ua.shadowself.client.ShadowFx;
 import ua.shadowself.client.ShadowPose;
 
 import java.util.ArrayList;
@@ -331,7 +334,8 @@ public class Motion {
         Step s = step(name).ticks(ticks).server(p -> {
             foe(p, GAP[from]);
             begin(p);
-        }).each(this::track, () -> {
+        }).client(this::deaf).each(this::track, () -> {
+            listen();
             seen.add(String.valueOf(ShadowPose.current(mc.player.getId())));
             aim();
             if (!struck && lastTick - startTick >= early && (from == Agile.FALL || away() < 2.9)) {
@@ -352,6 +356,75 @@ public class Motion {
             }
         }
         return s;
+    }
+
+    // ---- Удар і мітка разом із лезом ----
+
+    /** Де було лезо відносно ворога, коли той почервонів і коли лягла мітка: 0 - саме торкалось, мінус - ще летіло. */
+    private final List<Float> hurts = new ArrayList<>(), marks = new ArrayList<>();
+    private int lastHurt, lastMarks;
+
+    private void listen() {
+        if (husk != null && mc.world.getEntityById(husk.getId()) instanceof LivingEntity t) {
+            if (t.hurtTime > lastHurt) hurts.add(ShadowPose.reached(mc.player.getId()));
+            lastHurt = t.hurtTime;
+        }
+        if (ShadowFx.marks != lastMarks) marks.add(ShadowFx.reached);
+        lastMarks = ShadowFx.marks;
+    }
+
+    private void deaf() {
+        hurts.clear();
+        marks.clear();
+        lastHurt = 0;
+        lastMarks = ShadowFx.marks;
+    }
+
+    private boolean together(String name, int least) {
+        LOG.info("SMOKE sync {}: red at {}, marks at {}", name, hurts, marks);
+        return hurts.size() >= least && hurts.stream().allMatch(v -> v >= -1.35f && v <= 2.8f) && marks.stream().allMatch(v -> v >= -0.6f && v <= 3);
+    }
+
+    private void sync() {
+        int[] clicks = {0};
+        for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.DAGGER, ShadowWeapon.SWORD, ShadowWeapon.GAUNTLETS, ShadowWeapon.SPEAR, ShadowWeapon.JAVELIN, ShadowWeapon.SCYTHE}) {
+            ready("sync " + w.id, w, 24, LANE, 0.5);
+            step("sync " + w.id).ticks(90).server(p -> {
+                foe(p, 2.1);
+                begin(p);
+            }).client(() -> {
+                clicks[0] = 0;
+                deaf();
+            }).each(this::track, () -> {
+                listen();
+                aim();
+                if (away() < 4 && clicks[0] < 4 && lastTick - startTick > 3 && mc.player.getAttackCooldownProgress(0) >= 1 && ShadowPose.current(mc.player.getId()) == null) {
+                    clicks[0]++;
+                    click(0);
+                }
+            }).check(p -> together(w.id, 4) && marks.size() >= 4);
+        }
+        ready("an early click waits", ShadowWeapon.SWORD, 24, LANE, 0.5);
+        step("an early click waits").ticks(34).server(p -> {
+            foe(p, 2.1);
+            begin(p);
+        }).client(this::deaf).each(this::track, () -> {
+            listen();
+            aim();
+        }).at(3, () -> click(0)).at(5, () -> click(0)).at(11, () -> click(0)).check(p -> together("early click", 2) && hurts.size() == 2);
+        Object[][] skills = {{ShadowWeapon.DAGGER, Skill.BACKSTAB}, {ShadowWeapon.DAGGER, Skill.ROT}, {ShadowWeapon.SWORD, Skill.WHIRL}, {ShadowWeapon.GAUNTLETS, Skill.SLAM}, {ShadowWeapon.SPEAR, Skill.UPPERCUT}, {ShadowWeapon.SCYTHE, Skill.HARVEST}, {ShadowWeapon.SCYTHE, Skill.REAP}, {ShadowWeapon.SCYTHE, Skill.REAPER}};
+        for (Object[] k : skills) {
+            ShadowWeapon w = (ShadowWeapon) k[0];
+            Skill skill = (Skill) k[1];
+            ready("sync " + skill.id(), w, 50, LANE, 0.5);
+            step("sync " + skill.id()).ticks(22).server(p -> {
+                foe(p, 2.3);
+                begin(p);
+            }).client(this::deaf).each(this::track, () -> {
+                listen();
+                if (lastTick - startTick < 6) aim();
+            }).at(6, () -> remote(p -> Skills.use(p, skill))).check(p -> together(skill.id(), 1));
+        }
     }
 
     void motion() {
@@ -429,9 +502,10 @@ public class Motion {
             strike(name, f, f == Agile.FROM_SLIDE ? 44 : 32).check(p -> {
                 float lost = 600 - husk.getHealth();
                 LOG.info("SMOKE strike {}: from {}, damage {}, plunging {}, prone {}", name, data(p).strike, lost, data(p).plunging, data(p).has(ShadowData.PRONE));
-                return report(name, p, struck && data(p).strikeAt >= began && data(p).strike == from && lost > 1 && !data(p).plunging && p.getHealth() >= number && seen.contains(FROM[from] + "_" + family(w)));
+                return report(name, p, (from == Agile.FALL ? together(name, 1) || !hurts.isEmpty() : together(name, 1)) && struck && data(p).strikeAt >= began && data(p).strike == from && lost > 1 && !data(p).plunging && p.getHealth() >= number && seen.contains(FROM[from] + "_" + family(w)));
             });
         }
+        sync();
         step("motion over").ticks(10).server(p -> {
             if (husk != null) husk.discard();
             husk = null;

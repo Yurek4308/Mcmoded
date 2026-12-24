@@ -343,7 +343,7 @@ public final class Movement {
         }
     }
 
-    private static void send(int what) {
+    static void send(int what) {
         ShadowSelfClient.send(Net.MOVE + what);
     }
 

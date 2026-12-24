@@ -397,8 +397,9 @@ public enum Moves {
     /** Частини скелета в масиві пози: по шість чисел - опорна точка й кути. */
     static final int HEAD = 0, BODY = 6, RIGHT_ARM = 12, LEFT_ARM = 18, RIGHT_LEG = 24, LEFT_LEG = 30, BEND_RIGHT = 36, BEND_LEFT = 37, KNEE_RIGHT = 38, KNEE_LEFT = 39, SIZE = 40;
 
-    final float ticks;
-    final float tilt, cutFrom, cutTo;
+    final float tilt;
+    /** Скільки триває рух, коли лезо в русі, і мить, коли воно торкається ворога; -1 - це не удар. */
+    float ticks, cutFrom, cutTo, contact;
     final boolean both;
     final Edge edge;
     private final float[][] keys, slopes;
@@ -423,6 +424,50 @@ public enum Moves {
         for (float[] row : rows) tumbles |= row[TUMBLE] != 0;
         keys = rows.toArray(new float[0][]);
         slopes = slopes(keys);
+        contact = front();
+        float want = wanted();
+        if (contact <= 0 || want <= 0) return;
+        // Замах стискається чи розтягується так, щоб лезо торкалось ворога в домовлену мить, а решта руху йде своєю швидкістю
+        float was = contact;
+        for (float[] row : keys) row[0] = retime(row[0], was, want);
+        this.ticks = retime(ticks, was, want);
+        this.cutFrom = retime(cutFrom, was, want);
+        this.cutTo = retime(cutTo, was, want);
+        contact = want;
+        System.arraycopy(slopes(keys), 0, slopes, 0, slopes.length);
+    }
+
+    private static float retime(float t, float was, float want) {
+        return t <= was ? t * want / was : t - was + want;
+    }
+
+    /** Коли удар має влучати; ті самі числа, що й у ShadowWeapon.contact, плюс частка тіка на дорогу до сервера. */
+    private float wanted() {
+        String n = name();
+        if (n.startsWith("FALL_") || n.startsWith("PUNCH")) return 0;
+        if (n.startsWith("SCYTHE_") || n.equals("MORPH_SCYTHE") || n.equals("MORPH_SWORD")) return 4.3f;
+        if (n.startsWith("SWORD_") || n.startsWith("SPEAR_") || n.equals("SLAM") || n.equals("MORPH_SPEAR")) return 3.3f;
+        if (!fists() && (n.startsWith("JUMP_") || n.startsWith("CROUCH_") || n.startsWith("RUN_"))) return 3.3f;
+        return 2.3f;
+    }
+
+    /** Мить, коли лезо вперше проходить перед тілом, а для уколів і кулаків - коли рука вже дотягнулась. */
+    private float front() {
+        if (cutTo > 50 || cutFrom > 8.5f || name().startsWith("DRAW_") || name().equals("PARRIED")) return -1;
+        float far = 0, reach = -1, from = cutFrom * 0.7f;
+        for (float t = 0; t < cutTo + 1; t += 0.05f) far = Math.max(far, sample(t)[STEP]);
+        for (float t = from; far > 2 && reach < 0 && t < cutTo + 1; t += 0.05f) if (sample(t)[STEP] > 0.72f * far) reach = t;
+        if (reach > 0 && (edge == Edge.FREE || thrusts())) return reach;
+        for (float t = from + 0.05f; t <= cutTo + 0.8f; t += 0.05f) {
+            float a = angle(t - 0.05f), b = angle(t);
+            for (int turn = -720; turn <= 720; turn += 360) if (a != b && (a - turn) * (b - turn) <= 0) return t;
+        }
+        return reach > 0 ? reach : (cutFrom + cutTo) / 2;
+    }
+
+    private float angle(float t) {
+        float[] k = sample(t);
+        return tilt > 1.4f ? k[ARM] - 15 : k[ARM] - k[ROOT];
     }
 
     /** Де згин не записаний, тіло здогадується само: у замаху лікоть зігнутий, в ударі рука розпрямляється, а випад опускає стегна. */
@@ -462,7 +507,10 @@ public enum Moves {
 
     /** Укол: слід тягнеться лінією, а не дугою. */
     boolean thrusts() {
-        return this == DAGGER_3 || this == SPEAR_1 || this == SPEAR_2 || this == MORPH_SPEAR;
+        return switch (name()) {
+            case "DAGGER_3", "SPEAR_1", "SPEAR_2", "MORPH_SPEAR" -> true;
+            default -> false;
+        };
     }
 
     /** Куди від першого лиця дивиться рука в жесті, в осях камери. */

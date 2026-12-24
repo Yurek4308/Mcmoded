@@ -252,7 +252,14 @@ public class ShadowEntity extends MobEntity {
             if (attackCooldown == 0 && squaredDistanceTo(enemy) < 3.5) {
                 attackCooldown = 20;
                 swingHand(net.minecraft.util.Hand.MAIN_HAND);
-                enemy.damage(owner.getDamageSources().playerAttack(owner), 2 + d.level * 0.2f);
+                LivingEntity prey = enemy;
+                int contact = getMainHandStack().getItem() instanceof ShadowWeaponItem w ? w.weapon.contact() : 2;
+                ShadowTasks.run(t -> { // шкода разом із лезом, а не разом із замахом
+                    if (isRemoved() || !prey.isAlive() || owner.isRemoved()) return false;
+                    if (t < contact) return true;
+                    if (squaredDistanceTo(prey) < 9) prey.damage(owner.getDamageSources().playerAttack(owner), 2 + d.level * 0.2f);
+                    return false;
+                });
             }
             return;
         }

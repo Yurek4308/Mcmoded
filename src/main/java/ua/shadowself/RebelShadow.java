@@ -147,7 +147,8 @@ public class RebelShadow extends HostileEntity {
         }
         if (windup > 0) {
             getNavigation().stop();
-            if (--windup == 0) perform(w, p, pending);
+            if (--windup == 2 && pending == 2) pose(Skill.THROW); // рука кидає саме тоді, коли вилітають списи
+            if (windup == 0) perform(w, p, pending);
             return;
         }
         if (--timer > 0 || age < 30) return;
@@ -157,13 +158,17 @@ public class RebelShadow extends HostileEntity {
         Skill pose = switch (pending) {
             case 0 -> Skill.STEP;
             case 1 -> Skill.DASH;
-            case 2 -> Skill.THROW;
+            case 2 -> Skill.HARDEN;
             case 3 -> Skill.GUARD;
             default -> Skill.METEOR;
         };
+        pose(pose);
+        ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
+    }
+
+    private void pose(Skill pose) {
         Net.Cast cast = new Net.Cast(getId(), pose.ordinal());
         for (ServerPlayerEntity other : PlayerLookup.tracking(this)) ServerPlayNetworking.send(other, cast);
-        ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
     }
 
     private void perform(ServerWorld w, ServerPlayerEntity p, int which) {

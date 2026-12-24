@@ -180,6 +180,12 @@ public class ShadowPose {
     }
 
     /** Рухи, що тривають, доки триває сам стан: підкат на землі, замах у падінні. */
+    /** До землі менше двох тіків: пора опускати зброю, щоб лезо й ноги торкнулись її разом. */
+    private static boolean lands(LivingEntity p) {
+        double fall = Math.min(p.getVelocity().y, p.getY() - p.prevY);
+        return fall < -0.1 && !p.getWorld().isSpaceEmpty(p, p.getBoundingBox().offset(0, fall * 1.7, 0));
+    }
+
     private static void holds(State s, LivingEntity p, int flags) {
         float t = clock - s.start;
         if ((flags & ShadowData.LOW) != 0) {
@@ -189,7 +195,7 @@ public class ShadowPose {
                 if (on) s.start = clock - 5;
             } else if (s.act == Moves.SLIDE && t > 5) s.start = clock - 5;
         }
-        if (s.act != null && s.act.name().startsWith("FALL_") && t > 3 && !p.isOnGround() && !p.isTouchingWater() && !p.isClimbing() && t < 60) s.start = clock - 3.4f;
+        if (s.act != null && s.act.name().startsWith("FALL_") && t > 3 && !p.isOnGround() && !p.isTouchingWater() && !p.isClimbing() && t < 60 && !lands(p)) s.start = clock - 3.4f;
     }
 
     public static void play(int entity, Moves act) {
@@ -203,6 +209,29 @@ public class ShadowPose {
         } else s.old = null;
         s.act = act;
         s.start = s.lastAct = clock;
+    }
+
+    /** Чи лезо ще летить: поки так, новий удар не починається. */
+    static boolean cutting(int entity) {
+        State s = STATES.get(entity);
+        return s != null && s.act != null && s.act.cutTo < 9 && clock - s.start < s.act.cutTo - 0.5f && clock - s.lastSwing < 9;
+    }
+
+    /** Скільки тіків лишилось, поки удар цієї істоти долетить; 0 - уже долетів або вона нічим не махає. */
+    static int untilContact(int entity) {
+        State s = STATES.get(entity);
+        if (s == null || s.act == null || s.act.contact <= 0 || s.act.name().startsWith("FALL_")) return 0;
+        return MathHelper.clamp(MathHelper.ceil(s.act.contact - 0.5f - (clock - s.start)), 0, 5);
+    }
+
+    /** На якій частці замаху зараз тіло: 1 - лезо саме торкається ворога; для перевірки в грі. */
+    public static float reached(int entity) {
+        State s = STATES.get(entity);
+        return s == null || s.act == null || s.act.contact <= 0 ? -1 : clock - s.start - s.act.contact;
+    }
+
+    static int clock() {
+        return clock;
     }
 
     /** Наступний удар серії; повертає його номер або -1, якщо попередній ще летить. */
@@ -222,6 +251,7 @@ public class ShadowPose {
             case BOW -> Moves.SWIPE;
             case SWORD -> pick(i, Moves.SWORD_1, Moves.SWORD_2, Moves.SWORD_3, Moves.SWORD_4);
         });
+        if (e instanceof net.minecraft.client.network.ClientPlayerEntity p) Blow.begin(p, s.act, s.start);
         return i;
     }
 
@@ -237,6 +267,7 @@ public class ShadowPose {
         s.lastSwing = s.struck = clock;
         play(e.getId(), Moves.valueOf(FROM[from - 1] + (w == ShadowWeapon.SCYTHE ? "_SCYTHE" : w == ShadowWeapon.SPEAR || w == ShadowWeapon.JAVELIN ? "_POLE" : w == ShadowWeapon.GAUNTLETS ? "_FIST" : "_ONE")));
         e.getWorld().playSound(e.getX(), e.getY() + 1, e.getZ(), ua.shadowself.ModSounds.SWING, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, from == 2 ? 0.7f : 0.95f, false);
+        if (e instanceof net.minecraft.client.network.ClientPlayerEntity p) Blow.begin(p, s.act, s.start);
         return true;
     }
 

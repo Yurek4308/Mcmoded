@@ -99,7 +99,9 @@ public class ShadowData {
     public int hits;
     public long lastHitAt = -1000;
     /** Дуга удару: коли був останній замах і кого вже дістав прямий удар. */
-    public long arcAt = -1000, directAt = -1000;
+    public long arcAt = -1000, directAt = -1000, swungAt = -1000;
+    /** Останній удар із руху вже долетів. */
+    public boolean landed = true;
     public LivingEntity direct;
     /** Права кнопка: коли тиснули востаннє, до якого часу діє парирування й відповідь після нього. */
     public long pressedAt = -1000, parryUntil = -1000, riposteUntil = -1000;

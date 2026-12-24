@@ -40,6 +40,17 @@ public class ShadowFx {
     /** Останній заблокований удар кожного гравця: {час, напрям}. */
     private static final Map<Integer, float[]> BLOCKS = new HashMap<>();
     private static int clock;
+
+    /** Те, що має статися, коли лезо долетить. */
+    private record Late(int due, Runnable what) {
+    }
+
+    private static final List<Late> LATE = new ArrayList<>();
+
+    static void later(int ticks, Runnable what) {
+        LATE.add(new Late(clock + ticks, what));
+    }
+
     private static float shake, lastShake;
 
     public static void add(Net.Fx m) {
@@ -53,7 +64,9 @@ public class ShadowFx {
             if (m.ticks() <= 0) return;
         }
         if (m.kind() == Net.FX_HIT) {
-            hit(mc, m);
+            int wait = ShadowPose.untilContact(m.ticks());
+            if (wait > 0) later(wait, () -> hit(mc, m)); // звістка випередила лезо
+            else hit(mc, m);
             return;
         }
         if (m.kind() == Net.FX_BIND) LIST.removeIf(f -> f.data.kind() == Net.FX_BIND && f.data.entity() == m.entity());
@@ -67,7 +80,13 @@ public class ShadowFx {
     }
 
     /** Лезо зустріло тіло: удар завмирає, ворог хитається, на ньому лишається розріз. */
+    /** Скільки міток лягло і де в цю мить було лезо: для перевірки в грі. */
+    public static int marks;
+    public static float reached;
+
     private static void hit(MinecraftClient mc, Net.Fx m) {
+        marks++;
+        reached = ShadowPose.reached(m.ticks());
         int whole = Math.round(m.b()), from = whole / 1000, code = whole % 1000, attacker = m.ticks();
         boolean heavy = code / 100 % 2 == 1, trip = code >= 200;
         int which = code % 10, stage = MathHelper.clamp(code % 100 / 10 - 1, 0, 3), seed = mc.world == null ? 0 : mc.world.random.nextInt(800), kind = Impact.CUT, tilt = from > 0 ? 3 + from : which & 3;
@@ -118,6 +137,7 @@ public class ShadowFx {
         LIST.clear();
         shake = lastShake = 0;
         kickX = kickY = lastKickX = lastKickY = 0;
+        LATE.clear();
         Wounds.clear();
         Stumps.clear();
         BLOCKS.clear();
@@ -131,6 +151,9 @@ public class ShadowFx {
         lastKickY = kickY;
         kickX *= 0.55f;
         kickY *= 0.55f;
+        List<Late> ready = LATE.stream().filter(l -> l.due <= clock).toList();
+        LATE.removeAll(ready);
+        ready.forEach(l -> l.what.run());
         Wounds.tick(world);
         Stumps.tick(world);
         for (Entity e : world.getEntities()) {

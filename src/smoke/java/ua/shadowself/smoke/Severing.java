@@ -65,24 +65,32 @@ public class Severing extends Motion {
             mc.options.getFov().setValue(70);
         });
         // Шанс: справжній кидок, багато разів, по напівживому ворогу
-        step("limb chances").ticks(5).server(p -> {
+        step("limb chances").ticks(8).server(p -> {
             StringBuilder s = new StringBuilder();
             boolean ok = true;
             float last = 0;
             for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.DAGGER, ShadowWeapon.SWORD, ShadowWeapon.SCYTHE}) {
-                int hits = 0, n = 600;
+                int hits = 0, n = 4000;
                 for (int i = 0; i < n; i++) {
                     MobEntity m = EntityType.HUSK.create(p.getServerWorld());
                     m.setPosition(p.getX(), GROUND - 3, p.getZ() + 4);
-                    m.setHealth(10);
+                    m.setHealth(2);
                     Limbs.strike(p, data(p), m, w, false, Agile.NONE, 1);
                     if (Limbs.mask(m) != 0) hits++;
                 }
-                float real = hits / (float) n, want = Limbs.chance(w, 1, data(p).rank(w)) * (1.35f - 0.425f);
-                s.append(String.format(java.util.Locale.ROOT, "%s %.3f of %.3f; ", w.id, real, want));
-                ok &= Math.abs(real - want) < 0.07f && real > last;
+                float real = hits / (float) n, want = Limbs.chance(w, 1, data(p).rank(w)) * 0.9f;
+                s.append(String.format(java.util.Locale.ROOT, "%s %.4f of %.4f; ", w.id, real, want));
+                ok &= Math.abs(real - want) < 0.012f && real > last;
                 last = real;
             }
+            int whole = 0;
+            for (int i = 0; i < 1000; i++) { // хто ще міцно стоїть, той нічого не втрачає
+                MobEntity m = EntityType.HUSK.create(p.getServerWorld());
+                m.setHealth(12);
+                Limbs.strike(p, data(p), m, ShadowWeapon.SCYTHE, true, Agile.JUMP, 1);
+                whole += Limbs.mask(m);
+            }
+            ok &= whole == 0;
             LOG.info("SMOKE limb chances: {}", s);
             number = ok ? 1 : 0;
         }).check(p -> number == 1);
@@ -163,11 +171,13 @@ public class Severing extends Motion {
         }).clientCheck(() -> (Limbs.CLIENT.getOrDefault(victim.getId(), 0) & Limbs.LEGS) == Limbs.LEGS && Stumps.stumps > 0);
 
         // Справжній бій: коса проти натовпу
+        for (int percent : new int[]{100, 1000}) {
         step("limbs in a real fight ready").ticks(26).server(p -> {
             arm(p, ShadowWeapon.SCYTHE, 45);
             p.teleport(p.getServerWorld(), LANE, GROUND, 0.5, 0, 10);
             victim.discard();
             before = Limbs.cuts;
+            p.getServerWorld().getGameRules().get(Limbs.percent).set(percent, p.getServer());
             for (int i = 0; i < 10; i++) {
                 MobEntity m = EntityType.HUSK.create(p.getServerWorld());
                 m.refreshPositionAndAngles(LANE + (i % 5 - 2) * 1.1, GROUND, 7 + i / 5 * 1.5, 180, 0);
@@ -184,9 +194,11 @@ public class Severing extends Motion {
             mc.player.setPitch(MathHelper.clamp((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())), -80, 80));
             if (to.length() < 3.6 && mc.player.getAttackCooldownProgress(0) >= 1) click(0);
         }).until(p -> p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(30), Entity::isAlive).isEmpty()).film(5).check(p -> {
-            LOG.info("SMOKE real fight: {} limbs off ten husks", Limbs.cuts - before);
-            return Limbs.cuts - before >= 3;
+            LOG.info("SMOKE real fight at {}%: {} limbs off ten husks", percent, Limbs.cuts - before);
+            p.getServerWorld().getGameRules().get(Limbs.percent).set(100, p.getServer());
+            return percent == 100 ? Limbs.cuts - before <= 5 : Limbs.cuts - before >= 3;
         }).photo();
+        }
         step("limbs over").ticks(150).server(p -> {
             p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(60), e -> true).forEach(Entity::discard);
             home(p);

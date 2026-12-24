@@ -152,6 +152,12 @@ public final class Stumps {
     // ---- Звістка з сервера ----
 
     static void receive(MinecraftClient mc, Net.Limb m) {
+        int wait = m.lost() == 0 ? 0 : ShadowPose.untilContact(m.by());
+        if (wait > 0) ShadowFx.later(wait, () -> take(mc, m));
+        else take(mc, m);
+    }
+
+    private static void take(MinecraftClient mc, Net.Limb m) {
         Limbs.CLIENT.put(m.entity(), m.mask());
         Body b = BODIES.computeIfAbsent(m.entity(), k -> new Body());
         for (int i = 0; i < 9; i++) if ((m.mask() & ~b.mask & 1 << i) != 0) b.born[i] = m.lost() == 0 ? clock - 1000 : clock;

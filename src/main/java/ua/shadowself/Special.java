@@ -302,9 +302,12 @@ public final class Special {
         ShadowLogic.puddle(p, 0.9f, 24);
         ShadowLogic.sound(p, ModSounds.STEP, 1.2f);
         if (t != null && t.squaredDistanceTo(p) < 16) {
-            Skills.hit(p, t, 9 + d.level * 0.3f + d.rank(ShadowWeapon.DAGGER) * 3);
-            p.getServerWorld().spawnParticles(ParticleTypes.CRIT, t.getX(), t.getBodyY(0.6), t.getZ(), 16, 0.3, 0.3, 0.3, 0.3);
-            if (t.isAlive()) ShadowWeaponItem.weigh(p, d, t, true);
+            Skills.after(p, 2, () -> {
+                if (!t.isAlive()) return;
+                Skills.hit(p, t, 9 + d.level * 0.3f + d.rank(ShadowWeapon.DAGGER) * 3);
+                p.getServerWorld().spawnParticles(ParticleTypes.CRIT, t.getX(), t.getBodyY(0.6), t.getZ(), 16, 0.3, 0.3, 0.3, 0.3);
+                if (t.isAlive()) ShadowWeaponItem.weigh(p, d, t, true);
+            });
         }
         // Пробуджена мітка витримує два стрибки
         if (d.rank(ShadowWeapon.DAGGER) >= 2 && !d.markReused) {
@@ -452,14 +455,17 @@ public final class Special {
             return;
         }
         if (!pay(p, d, 6)) return;
-        ShadowBolt b = new ShadowBolt(p, w, 9 + d.level * 0.28f + rank * 2, d.level >= 25 ? 30 : 0);
-        b.setItem(ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, d));
-        b.anchor = true;
-        b.setVelocity(p, p.getPitch(), p.getYaw(), 0, 2.9f, 0);
-        w.spawnEntity(b);
-        d.stuck = b;
         ShadowLogic.act(p, Act.THROW);
-        ShadowLogic.sound(p, SoundEvents.ITEM_TRIDENT_THROW.value(), 0.7f);
+        rest(p, d, ShadowWeapon.JAVELIN, 6);
+        Skills.after(p, 2, () -> { // копйо летить, коли рука вже розігналась
+            ShadowBolt b = new ShadowBolt(p, w, 9 + d.level * 0.28f + rank * 2, d.level >= 25 ? 30 : 0);
+            b.setItem(ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, d));
+            b.anchor = true;
+            b.setVelocity(p, p.getPitch(), p.getYaw(), 0, 2.9f, 0);
+            w.spawnEntity(b);
+            d.stuck = b;
+            ShadowLogic.sound(p, SoundEvents.ITEM_TRIDENT_THROW.value(), 0.7f);
+        });
     }
 
     // ---- Перетікання посеред серії ----
@@ -478,7 +484,7 @@ public final class Special {
         ShadowLogic.fx(p, Net.Fx.on(Net.FX_MORPH, p, ShadowData.stage(d.level), to.ordinal(), 12));
         ShadowLogic.sound(p, ModSounds.MORPH, 0.95f + p.getRandom().nextFloat() * 0.15f);
         // Удар приходить тоді, коли нова форма вже витекла в руку
-        int delay = to == ShadowWeapon.SCYTHE || to == ShadowWeapon.SWORD ? 4 : to == ShadowWeapon.BOW ? 2 : 3;
+        int delay = to == ShadowWeapon.SCYTHE || to == ShadowWeapon.SWORD ? 4 : to == ShadowWeapon.SPEAR || to == ShadowWeapon.GAUNTLETS ? 3 : 2;
         if (to == ShadowWeapon.BOW) {
             p.setVelocity(-flat.x * 0.75, 0.42, -flat.z * 0.75);
             p.velocityModified = true;

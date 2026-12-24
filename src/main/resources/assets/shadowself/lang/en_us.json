@@ -425,7 +425,9 @@
   "move.shadowself.hit_dash.keys": "%4$s during a dash",
   "move.shadowself.hit_dash.tip": "The heaviest of the fast strikes, knocks back",
   "subtitles.shadowself.sever": "Severed",
-  "tooltip.shadowself.sever": "Chance to sever a limb: %s%%",
+  "tooltip.shadowself.sever": "Chance to sever a limb of the wounded: %s%%",
   "gamerule.shadowSevering": "Shadow Self: severing",
-  "gamerule.shadowSevering.description": "Whether shadow weapons can cut off arms, legs and heads of mobs"
+  "gamerule.shadowSevering.description": "Whether shadow weapons can cut off arms, legs and heads of mobs",
+  "gamerule.shadowSeveringPercent": "Shadow Self: severing rate, %",
+  "gamerule.shadowSeveringPercent.description": "100 is the default, 200 is twice as often, 0 is never"
 }

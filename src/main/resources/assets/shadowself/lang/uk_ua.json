@@ -425,7 +425,9 @@
   "move.shadowself.hit_dash.keys": "%4$s у ривку",
   "move.shadowself.hit_dash.tip": "Найважчий із швидких ударів, відкидає",
   "subtitles.shadowself.sever": "Відсічено",
-  "tooltip.shadowself.sever": "Шанс відсікти кінцівку: %s%%",
+  "tooltip.shadowself.sever": "Шанс відсікти кінцівку пораненому: %s%%",
   "gamerule.shadowSevering": "Shadow Self: відсікання кінцівок",
-  "gamerule.shadowSevering.description": "Чи може зброя тіні відсікати мобам руки, ноги й голови"
+  "gamerule.shadowSevering.description": "Чи може зброя тіні відсікати мобам руки, ноги й голови",
+  "gamerule.shadowSeveringPercent": "Shadow Self: частота відсікання, %",
+  "gamerule.shadowSeveringPercent.description": "100 - як задумано, 200 - удвічі частіше, 0 - ніколи"
 }

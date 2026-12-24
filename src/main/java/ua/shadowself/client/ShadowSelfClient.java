@@ -179,6 +179,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Ghosts.tick();
         ShadowPose.tick(client.world);
         ShadowFx.tick(client.world);
+        Blow.tick(client, ShadowPose.clock());
         ShadowAnim.tick();
         ShadowPuddle.tick(client.world);
         ShadowCamera.tick(client);

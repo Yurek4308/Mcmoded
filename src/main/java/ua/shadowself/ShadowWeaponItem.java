@@ -154,20 +154,23 @@ public class ShadowWeaponItem extends Item {
 
     /**
      * Замах ранить усіх, кого дістає лезо, а не лише того, хто під прицілом.
-     * Шкода приходить тоді, коли лезо справді пролітає перед гравцем.
+     * Тут лише початок: шкода прийде, коли клієнт скаже, що лезо долетіло, див. {@link #contact}.
      */
     public static void swung(ServerPlayerEntity p) {
         if (!(p.getMainHandStack().getItem() instanceof ShadowWeaponItem item) || item.weapon == ShadowWeapon.BOW || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
         long now = p.getWorld().getTime();
         if (now - d.arcAt < 20 / item.weapon.speed * 0.8 && now >= d.arcAt) return;
-        d.arcAt = now;
-        LivingEntity direct = now - d.directAt <= 1 ? d.direct : null;
-        ShadowTasks.run(t -> {
-            if (t < 2) return true;
-            if (p.isAlive() && p.getMainHandStack().getItem() == item) item.arc(p, d, direct);
-            return false;
-        });
+        d.arcAt = d.swungAt = now;
+    }
+
+    /** Лезо пролітає перед гравцем: пряме влучання вже пораховано, черга решти. */
+    static void contact(ServerPlayerEntity p, ShadowData d) {
+        long now = p.getWorld().getTime();
+        if (now - d.swungAt > 130 || now < d.swungAt || !p.isAlive() || p.isSpectator()) return;
+        d.swungAt = -1000;
+        if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem item && item.weapon != ShadowWeapon.BOW) item.arc(p, d, now - d.directAt <= 1 ? d.direct : null);
+        d.landed = true;
     }
 
     private void arc(ServerPlayerEntity p, ShadowData d, LivingEntity direct) {
@@ -282,7 +285,7 @@ public class ShadowWeaponItem extends Item {
         tooltip.add(Text.translatable("stage.shadowself." + stage(stack)).formatted(stage(stack) == 1 ? Formatting.RED : stage(stack) == 2 ? Formatting.AQUA : Formatting.LIGHT_PURPLE)
                 .append(rank(stack) > 0 ? " " + "◆".repeat(rank(stack)) : ""));
         tooltip.add(Text.translatable("tooltip.shadowself." + weapon.id).formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.shadowself.sever", Math.round(Limbs.chance(weapon, stage(stack), rank(stack)) * 100)).formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("tooltip.shadowself.sever", Math.round(Limbs.chance(weapon, stage(stack), rank(stack)) * 1000) / 10f).formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("special.shadowself." + weapon.id).formatted(Formatting.DARK_PURPLE));
     }
 }

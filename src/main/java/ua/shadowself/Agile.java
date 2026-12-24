@@ -18,7 +18,7 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class Agile {
     /** Дії в пакеті: Net.MOVE + одне з цих чисел. Перші вісім - перекат і ривок: вперед, назад, ліворуч, праворуч. */
-    public static final int ROLL = 0, DASH = 4, SLIDE = 8, STAND = 9, LIE = 10, KIP = 11, WALL_JUMP = 12, WALL_LEFT = 13, WALL_RIGHT = 14, WALL_END = 15, TUMBLE = 16;
+    public static final int ROLL = 0, DASH = 4, SLIDE = 8, STAND = 9, LIE = 10, KIP = 11, WALL_JUMP = 12, WALL_LEFT = 13, WALL_RIGHT = 14, WALL_END = 15, TUMBLE = 16, CONTACT = 17;
     /** Звідки б'ють: Net.STRIKE + одне з цих чисел. */
     public static final int NONE = 0, JUMP = 1, FALL = 2, CROUCH = 3, PRONE = 4, RUN = 5, FROM_ROLL = 6, FROM_SLIDE = 7, FROM_DASH = 8;
 
@@ -38,6 +38,10 @@ public final class Agile {
     }
 
     static void move(ServerPlayerEntity p, ShadowData d, int what) {
+        if (what == CONTACT) {
+            ShadowWeaponItem.contact(p, d);
+            return;
+        }
         long now = p.getWorld().getTime();
         if (p.hasVehicle() || d.has(ShadowData.PUDDLE)) return;
         switch (what) {
@@ -133,6 +137,7 @@ public final class Agile {
         long now = p.getWorld().getTime();
         d.strike = from;
         d.strikeAt = now;
+        d.landed = false;
         if (from == FALL && !p.isOnGround()) {
             d.plunging = true;
             d.plungeY = p.getY() + Math.min(p.fallDistance, 24);
@@ -142,8 +147,10 @@ public final class Agile {
 
     /** Звідки б'ють цієї миті. */
     static int from(ServerPlayerEntity p, ShadowData d) {
-        long since = p.getWorld().getTime() - d.strikeAt;
-        return since >= 0 && since <= 5 ? d.strike : NONE;
+        if (d.landed) return NONE; // цей замах уже влучив
+        long now = p.getWorld().getTime(), since = now - d.strikeAt;
+        if (d.strike == FALL && (d.plunging || now >= d.plungedAt && now - d.plungedAt <= 6)) return FALL;
+        return since >= 0 && since <= 9 ? d.strike : NONE;
     }
 
     /** Наскільки сильніший удар, ніж той самий стоячи. */

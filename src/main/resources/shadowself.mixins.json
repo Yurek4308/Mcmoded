@@ -22,6 +22,7 @@
     "client.PlayerEntityRendererMixin",
     "client.PlayerTravelMixin",
     "client.HeldItemFeatureRendererMixin",
+    "client.MinecraftClientInvoker",
     "client.MinecraftClientMixin",
     "client.LeaningMixin", "client.ModelPartMixin",
     "client.PlayerEntityModelMixin"

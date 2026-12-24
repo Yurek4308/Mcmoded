@@ -32,10 +32,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 public class RiftShade extends HostileEntity {
     /** Швидкий переслідувач, важкий громило, лучник і вартовий останньої хвилі. */
     public enum Kind {
-        STALKER(ShadowWeapon.DAGGER, 13, 0.5f, 2.5f, 0.07f, 0.32, 0.95, 13, 3, 30),
-        BRUTE(ShadowWeapon.GAUNTLETS, 30, 1.3f, 4.5f, 0.12f, 0.25, 1.35, 22, 5, 42),
+        STALKER(ShadowWeapon.DAGGER, 13, 0.5f, 2.5f, 0.07f, 0.32, 0.95, 13, 2, 30),
+        BRUTE(ShadowWeapon.GAUNTLETS, 30, 1.3f, 4.5f, 0.12f, 0.25, 1.35, 22, 3, 42),
         ARCHER(ShadowWeapon.BOW, 11, 0.45f, 2.5f, 0.07f, 0.29, 1.0, 28, 0, 40),
-        GUARDIAN(ShadowWeapon.SCYTHE, 65, 5.5f, 6, 0.15f, 0.29, 1.65, 19, 5, 32);
+        GUARDIAN(ShadowWeapon.SCYTHE, 65, 5.5f, 6, 0.15f, 0.29, 1.65, 19, 4, 32);
 
         public final ShadowWeapon weapon;
         private final float health, healthUp, damage, damageUp;
