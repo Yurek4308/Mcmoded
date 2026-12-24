@@ -655,8 +655,7 @@ public class ShadowPose {
     public static void firstPerson(ClientPlayerEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
         State s = state(e.getId());
         Rig.Gear g = Rig.gear(w);
-        Moves act = current(e.getId());
-        if (act != null && act.draws()) act = null; // від першого лиця нова зброя виринає по-своєму
+        Moves any = current(e.getId()), act = any != null && any.draws() ? null : any; // від першого лиця нова зброя виринає по-своєму
         float tick = now(s, tickDelta), time = e.age + tickDelta, breath = MathHelper.sin(time * 0.08f) * 0.008f, side = arm == Arm.LEFT ? -1 : 1;
         Forge.Skin skin = skin(e);
         multiply(matrices, ShadowFeel.matrix(e, side, tickDelta));
