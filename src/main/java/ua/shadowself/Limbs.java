@@ -41,6 +41,7 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.GameRules;
 import ua.shadowself.mixin.MobEntityAccessor;
@@ -192,8 +193,11 @@ public final class Limbs {
     }
 
     private static void hurt(ServerPlayerEntity p, MobEntity m, float amount) {
+        // Відсікання саме не штовхає: поштовх уже дав удар
+        Vec3d was = m.getVelocity();
         m.timeUntilRegen = 0;
         m.damage(p.getDamageSources().playerAttack(p), amount);
+        m.setVelocity(was);
     }
 
     private static Item skull(MobEntity m) {

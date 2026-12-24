@@ -34,7 +34,7 @@ public class Severing extends Motion {
         victim.setBodyYaw(180);
         victim.setPersistent();
         victim.setAiDisabled(still);
-        if (type == EntityType.SKELETON) victim.equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        if (type == EntityType.SKELETON || type == EntityType.WITHER_SKELETON) victim.equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
         if (type == EntityType.PILLAGER) victim.equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
         if (type == EntityType.ZOMBIE) {
             victim.equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
@@ -198,6 +198,7 @@ public class Severing extends Motion {
     private void film(String clip, ShadowWeapon w, int level, EntityType<? extends MobEntity> type, double gap, boolean still, int ticks, int[] bits, int[] when, float... cam) {
         scene(clip, w, level, LANE, 0.5, 0, cam);
         step("reel " + clip + " enters").ticks(3).server(p -> {
+            p.getServerWorld().getEntitiesByClass(Entity.class, p.getBoundingBox().expand(40), e -> e instanceof net.minecraft.entity.ItemEntity || e instanceof net.minecraft.entity.ExperienceOrbEntity).forEach(Entity::discard);
             victim(p, type, gap, still);
             victim.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
             victim.setHealth(90);
@@ -224,9 +225,9 @@ public class Severing extends Motion {
         film("lb-sword", ShadowWeapon.SWORD, 24, EntityType.ZOMBIE, 2.2, true, 62, new int[]{1, 2, 16}, new int[]{2, 17, 32}, 75, 9, 4.2f, 0.95f, 1.4f);
         film("lb-scythe", ShadowWeapon.SCYTHE, 45, EntityType.HUSK, 2.5, true, 62, new int[]{8, 16}, new int[]{2, 24}, 75, 9, 4.4f, 0.95f, 1.5f);
         film("lb-fists", ShadowWeapon.GAUNTLETS, 24, EntityType.PIGLIN_BRUTE, 1.9, true, 44, new int[]{1, 2}, new int[]{2, 16}, 75, 9, 4.2f, 0.95f, 1.2f);
-        film("lb-skeleton", ShadowWeapon.DAGGER, 12, EntityType.SKELETON, 1.9, true, 44, new int[]{2, 4}, new int[]{2, 15}, 75, 9, 4.2f, 0.95f, 1.2f);
+        film("lb-skeleton", ShadowWeapon.DAGGER, 12, EntityType.WITHER_SKELETON, 1.9, true, 44, new int[]{2, 4}, new int[]{2, 15}, 75, 9, 4.2f, 0.95f, 1.2f);
         film("lb-spider", ShadowWeapon.SCYTHE, 24, EntityType.SPIDER, 2.8, true, 62, new int[]{2, 128, 1}, new int[]{2, 20, 38}, 60, 16, 4.6f, 0.7f, 1.8f);
-        film("lb-crawl", ShadowWeapon.SWORD, 45, EntityType.HUSK, 5.5, false, 70, new int[]{4, 8}, new int[]{1, 2}, 75, 9, 5, 0.8f, 2.4f);
+        film("lb-crawl", ShadowWeapon.SWORD, 45, EntityType.HUSK, 4.6, false, 110, new int[]{4, 8}, new int[]{1, 14}, 60, 12, 4.4f, 0.6f, 3.4f);
         film("fp-limbs", ShadowWeapon.SCYTHE, 45, EntityType.ZOMBIE, 2.6, true, 70, new int[]{2, 4, 16}, new int[]{2, 22, 42});
         film("fp-limbs-sword", ShadowWeapon.SWORD, 12, EntityType.PILLAGER, 2.5, true, 56, new int[]{1, 2, 16}, new int[]{2, 16, 30});
     }

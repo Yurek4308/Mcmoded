@@ -102,10 +102,12 @@ public class ShadowFx {
         kickY += down;
     }
 
+    private static final int SMALL = 9;
+
     /** Спалах там, де щойно відсікли кінцівку. */
     static void flash(Vec3d at, float yaw, int weapon, int stage, int seed) {
         seed = Math.floorMod(seed, 800);
-        add(new Net.Fx(Net.FX_FINISH, 0, at.x, at.y, at.z, yaw, weapon + 10 * stage + 100 * seed, 10));
+        add(new Net.Fx(Net.FX_FINISH, 0, at.x, at.y, at.z, yaw, weapon + 10 * stage + 100 * seed, SMALL));
     }
 
     public static void puddle(Vec3d pos, float radius, int ticks) {
@@ -412,6 +414,7 @@ public class ShadowFx {
                 case Net.FX_FINISH -> {
                     int v = Math.round(d.b());
                     m.multiply(net.minecraft.util.math.RotationAxis.NEGATIVE_Y.rotationDegrees(d.a() + 180));
+                    if (d.ticks() == SMALL) m.scale(0.5f, 0.5f, 0.5f);
                     Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> Impact.finish(o, v % 10, v % 100 / 10, v / 100, Math.min(1, age / d.ticks())));
                 }
                 case Net.FX_DODGE -> { // ухилився в останню мить: повітря стискається там, де щойно стояло тіло
