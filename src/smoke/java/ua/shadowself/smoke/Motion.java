@@ -218,14 +218,14 @@ public class Motion {
         hold("");
     }
 
-    private void remote(Consumer<ServerPlayerEntity> what) {
+    void remote(Consumer<ServerPlayerEntity> what) {
         mc.getServer().execute(() -> what.accept(mc.getServer().getPlayerManager().getPlayerList().get(0)));
     }
 
     // ---- Рухи ----
 
-    private static final double LANE = -60.5, WALL = -50.36;
-    private final Set<String> seen = new HashSet<>();
+    static final double LANE = -60.5, WALL = -50.36;
+    final Set<String> seen = new HashSet<>();
     private double top, tall;
     private int flags;
     private long began;
@@ -242,7 +242,7 @@ public class Motion {
     }
 
     /** Стати на місце зі свіжою зброєю; null - без тіні взагалі. */
-    private Step ready(String name, ShadowWeapon w, int level, double x, double z) {
+    Step ready(String name, ShadowWeapon w, int level, double x, double z) {
         return step(name + " ready").ticks(w == null ? 10 : 26).server(p -> {
             if (husk != null) husk.discard();
             husk = null;
@@ -275,7 +275,7 @@ public class Motion {
         return step(name).ticks(ticks).server(this::begin).each(this::track, () -> seen.add(String.valueOf(ShadowPose.current(mc.player.getId()))));
     }
 
-    private void begin(ServerPlayerEntity p) {
+    void begin(ServerPlayerEntity p) {
         place = p.getPos();
         top = p.getY();
         tall = 9;
@@ -286,7 +286,7 @@ public class Motion {
         struck = false;
     }
 
-    private void track(ServerPlayerEntity p) {
+    void track(ServerPlayerEntity p) {
         top = Math.max(top, p.getY());
         tall = Math.min(tall, p.getHeight());
         flags |= data(p).flags;
@@ -298,11 +298,11 @@ public class Motion {
         return ok;
     }
 
-    private static double r(double v) {
+    static double r(double v) {
         return Math.round(v * 100) / 100.0;
     }
 
-    private void aim() {
+    void aim() {
         if (husk == null || !(mc.world.getEntityById(husk.getId()) instanceof LivingEntity t)) return;
         Vec3d to = t.getPos().add(0, t.getHeight() * 0.55, 0).subtract(mc.player.getEyePos());
         mc.player.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
@@ -445,7 +445,7 @@ public class Motion {
     // ---- Плівки рухів ----
 
     /** Підготувати кадр: зброя, місце, камера збоку; далі гра йде вп'ятеро повільніше. */
-    private void scene(String clip, ShadowWeapon w, int level, double x, double z, double foe, float... cam) {
+    void scene(String clip, ShadowWeapon w, int level, double x, double z, double foe, float... cam) {
         ready("reel " + clip, w, level, x, z);
         step("reel " + clip + " slow").ticks(3).server(p -> {
             p.getServer().getTickManager().setTickRate(4);
@@ -459,7 +459,7 @@ public class Motion {
         });
     }
 
-    private void cut(String clip) {
+    void cut(String clip) {
         step("reel " + clip + " done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20)).client(() -> {
             hold();
             camera = null;

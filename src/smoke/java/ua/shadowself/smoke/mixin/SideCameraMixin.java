@@ -24,7 +24,7 @@ public abstract class SideCameraMixin {
     private void smoke$aside(BlockView area, Entity focused, boolean thirdPerson, boolean inverse, float tickDelta, CallbackInfo ci) {
         float[] c = Motion.camera;
         if (c == null || !thirdPerson) return;
-        Vec3d at = focused.getLerpedPos(tickDelta).add(0, c[3], 0), back = Vec3d.fromPolar(c[1], c[0]).multiply(-c[2]);
+        Vec3d at = focused.getLerpedPos(tickDelta).add(0, c[3], c.length > 4 ? c[4] : 0), back = Vec3d.fromPolar(c[1], c[0]).multiply(-c[2]);
         setRotation(c[0], c[1]);
         setPos(at.x + back.x, at.y + back.y, at.z + back.z);
     }

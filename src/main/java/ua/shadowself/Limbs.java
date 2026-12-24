@@ -63,6 +63,9 @@ public final class Limbs {
     private static AttachmentType<Integer> type;
     public static GameRules.Key<GameRules.BooleanRule> rule;
 
+    /** Скільки всього відсічено від запуску: для перевірки в грі. */
+    public static int cuts;
+
     private Limbs() {
     }
 
@@ -117,7 +120,7 @@ public final class Limbs {
      * Удар влучив: може, щось і відпаде. part - яка частка шансу цього удару: навички ріжуть рідше за саму зброю.
      * Поранений утрачає кінцівки легше, а смертельний удар відсікає найохочіше.
      */
-    static void strike(ServerPlayerEntity p, ShadowData d, LivingEntity t, ShadowWeapon w, boolean heavy, int from, float part) {
+    public static void strike(ServerPlayerEntity p, ShadowData d, LivingEntity t, ShadowWeapon w, boolean heavy, int from, float part) {
         if (!(t instanceof MobEntity m) || m.getMaxHealth() >= 100 || !p.getWorld().getGameRules().getBoolean(rule)) return;
         int can = parts(m) & ~mask(m);
         long now = p.getWorld().getTime();
@@ -169,6 +172,7 @@ public final class Limbs {
         int mask = mask(m) | bit;
         m.setAttached(type, mask);
         CUT_AT.put(m, p.getWorld().getTime());
+        cuts++;
         Net.Limb packet = new Net.Limb(m.getId(), mask, bit, p.getYaw(), w.ordinal() + 10 * ShadowData.stage(d.level), p.getId());
         for (ServerPlayerEntity near : PlayerLookup.tracking(m)) ServerPlayNetworking.send(near, packet);
         d.energy = Math.min(d.maxEnergy(), d.energy + 4);
