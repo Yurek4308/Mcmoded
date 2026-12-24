@@ -1542,7 +1542,7 @@ public class SmokeRun implements ClientModInitializer {
             data(p).level = level;
             data(p).energy = data(p).maxEnergy();
             data(p).weapon = w.ordinal();
-            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+            p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(w, ShadowData.stage(data(p).level), 0));
             if (from == Perspective.FIRST_PERSON) dummy(p);
             else if (husk != null) husk.discard();
         }).client(() -> {
@@ -1589,7 +1589,7 @@ public class SmokeRun implements ClientModInitializer {
             if (husk != null) husk.discard();
             data(p).level = 50;
             data(p).weapon = ShadowWeapon.SWORD.ordinal();
-            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SWORD.ordinal()]));
+            p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(ShadowWeapon.SWORD, 2, 0));
         }).client(() -> {
             view(Perspective.FIRST_PERSON);
             mc.options.hudHidden = false;
@@ -1609,7 +1609,7 @@ public class SmokeRun implements ClientModInitializer {
         for (ShadowWeapon w : ShadowWeapon.values()) step("reel draw " + w.id).ticks(17).reel("draw", 2).server(p -> {
             data(p).level = 10 + 20 * (w.ordinal() % 3);
             data(p).weapon = w.ordinal();
-            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[w.ordinal()]));
+            p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(w, ShadowData.stage(data(p).level), 0));
         });
         step("reel draw done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20));
     }
