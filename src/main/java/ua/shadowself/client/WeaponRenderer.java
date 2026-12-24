@@ -223,8 +223,15 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         boolean shared = e != mc.player && Metal.distant(matrices);
         Form f = e == null ? null : FORMS.get(e.getId());
         if (f != null && f.old != null && t < 0.5f && f.old != ShadowWeapon.GAUNTLETS) {
-            Forge.State was = state(e, stack, f.old, delta, 1 - ease(t * 2), matrices);
-            Metal.weapon(f.old, f.oldStage, was, false, matrices, buffers, light);
+            boolean first = e == mc.player && mc.options.getPerspective().isFirstPerson() && mc.currentScreen == null, other = (f.old == ShadowWeapon.BOW) != (w == ShadowWeapon.BOW);
+            // Лук тримають зовсім інакше, тож стара форма тане там, де її тримали, а не там, де з'явиться нова
+            boolean place = first && e.getMainArm() == Arm.RIGHT && (other || ShadowPose.current(e.getId()) == null);
+            if (place || !first || !other) {
+                matrices.push();
+                if (place) ShadowPose.multiply(matrices, Rig.mul(Rig.invert(ready(w)), ready(f.old)));
+                Metal.weapon(f.old, f.oldStage, state(e, stack, f.old, delta, 1 - ease(t * 2), matrices), false, matrices, buffers, light);
+                matrices.pop();
+            }
         }
         if (t < 1 && t > -0.3f) { // згусток рідини, з якого витікає нова форма
             float k = MathHelper.sin(MathHelper.clamp((t + 0.3f) / 1.3f, 0, 1) * MathHelper.PI), time = delta + (mc.world == null ? 0 : mc.world.getTime() % 1000);
@@ -237,6 +244,12 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
             });
         }
         if (grow > 0.01f) Metal.weapon(w, ShadowWeaponItem.stage(stack), state(e, stack, w, delta, grow, matrices), shared, matrices, buffers, light);
+    }
+
+    /** Від осей кузні до осей камери, коли зброю просто тримають перед собою. */
+    private static float[] ready(ShadowWeapon w) {
+        Rig.Gear g = Rig.gear(w);
+        return w == ShadowWeapon.BOW ? Rig.bow(0, 0, false) : Rig.mul(Rig.view(null, 0, null, 0, g, 0), Rig.display(g), Steel.ITEM);
     }
 
     /** Колір сліду й бризок відповідає поколінню зброї. */
