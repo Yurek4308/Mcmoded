@@ -6,6 +6,12 @@ for f in glob.glob('pictures/alone/[0-9]*.png'):
     if name not in ('guards', 'menu-shadow', 'menu-body', 'menu-weapon', 'flap', 'wings', 'shield-blocks', 'armor-and-shield', 'bind', 'swims-fast', 'swim', 'scout-marks-ore-and-chest', 'form', 'puddle', 'pocket', 'sword-on-the-bar', 'the-shadow-rebels', 'rebel-second-phase', 'rebel-third-phase', 'golden-eyes', 'menu-skills', 'jaws', 'dash-trail', 'swing-sword', 'swing-scythe', 'swing-spear', 'swing-gauntlets', 'claws', 'spears-in-flight', 'up-the-wall', 'along-the-ceiling', 'hangs-still', 'combo', 'high-armor', 'high-armor-back', 'dark-meditation', 'meditation-aside', 'menu-combos', 'own-claws', 'gauntlets-on', 'cloak-in-the-wind', 'wings-open', 'wings-beat', 'tp-winged-ready', 'tp-form-ready', 'to-the-nether', 'army', 'everything-off', 'rmb-sword-caught', 'rmb-sword-riposte', 'rmb-scythe-souls', 'rmb-dagger-mark', 'rmb-fists-charge', 'rmb-javelin-throw', 'rmb-bow-draw', 'look-bow-0-drawn', 'a-core-awakens', 'awake-to-the-brink', 'menu-awakened', 'rift-opens', 'rift-wave', 'rift-fight', 'rift-guardian', 'rift-closes', 'rift-compass'):
         continue
     Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save(f'docs/{name}.jpg', quality=86)
+bags = sorted(glob.glob('pictures/alone/*-bag-[0-2].png'))
+if bags and os.environ.get('FILM') == 'true':
+    row = Image.new('RGB', (len(bags) * 854, 480))
+    for i, f in enumerate(bags):
+        row.paste(Image.open(f).convert('RGB'), (i * 854, 0))
+    row.save('docs/film-bags.jpg', quality=90)
 # Усі навички на одному аркуші
 from PIL import ImageDraw
 shots = sorted(glob.glob('pictures/alone/*-skill-*.png'))

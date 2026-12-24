@@ -29,7 +29,7 @@ final class ShardForge extends Forge {
         float wave = ((t - along * 26) % 86 + 86) % 86 / 38;
         if (wave < 1) {
             float k = sin(wave * PI), e = ease(wave);
-            dc += 0.12f * k * (w1 > 0 ? 1 : -1) * (0.6f + 0.4f * loose);
+            dc += 0.1f * k * (w1 > 0 ? 1 : -1) * (0.6f + 0.4f * loose);
             db += 0.085f * k * w2;
             da += 0.06f * k * (0.3f + along);
             roll += 360 * e * (w3 > 0 ? 1 : -1);

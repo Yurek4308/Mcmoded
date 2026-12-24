@@ -212,6 +212,10 @@ public class SmokeRun implements ClientModInitializer {
         p.getServerWorld().spawnEntity(husk);
     }
 
+    private static ShadowWeapon s0(int stage) {
+        return stage == 0 ? ShadowWeapon.SWORD : stage == 1 ? ShadowWeapon.SCYTHE : ShadowWeapon.SPEAR;
+    }
+
     private static void ready(ServerPlayerEntity p) {
         java.util.Arrays.fill(data(p).readyAt, 0);
         data(p).energy = data(p).maxEnergy();
@@ -402,6 +406,11 @@ public class SmokeRun implements ClientModInitializer {
             p.getServerWorld().setTimeOfDay(5000);
             act(p, Net.RECALL);
         }).ticks(30);
+        for (int s = 0; s < 3; s++) {
+            int stage = s;
+            step("bag " + s).ticks(12).server(p -> arm(p, s0(stage), 15 + 15 * stage)).client(() -> mc.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(mc.player))).photo();
+        }
+        step("bag closed").ticks(3).client(() -> mc.setScreen(null));
         for (ShadowWeapon w : ShadowWeapon.values()) for (int s = 0; s < 3; s++) {
             int stage = s;
             step("look " + w.id + " " + s).ticks(16).server(p -> arm(p, w, 15 + 15 * stage)).client(() -> {

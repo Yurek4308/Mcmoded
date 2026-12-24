@@ -398,7 +398,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             (side == 0 ? model.rightArm : model.leftArm).rotate(matrices);
             ShadowPose.multiply(matrices, Steel.arm(side == 0));
             Forge.State s = WeaponRenderer.state(e, stack, ShadowWeapon.GAUNTLETS, tickDelta, grow, matrices);
-            Metal.gauntlet(ShadowWeaponItem.stage(stack), s, false, true, matrices, buffers, light);
+            Metal.gauntlet(ShadowWeaponItem.stage(stack), s, false, Metal.distant(matrices), matrices, buffers, light);
             matrices.pop();
         }
     }

@@ -140,6 +140,14 @@ final class Metal {
         SHARED.clear();
     }
 
+    /** Форму поруч виливають щокадру, далекій вистачає одного разу на тік. */
+    static boolean distant(MatrixStack matrices) {
+        return far(matrices) > 7;
+    }
+
+    /** В інвентарі немає камери: усе малюється пласко, з осями екрана, де y дивиться вниз. */
+    private static boolean flat;
+
     /** Як далеко від ока початок матриці. */
     static float far(MatrixStack matrices) {
         Matrix4f m = matrices.peek().getPositionMatrix();
@@ -201,7 +209,8 @@ final class Metal {
 
     private static void draw(Mold m, MatrixStack matrices, VertexConsumerProvider buffers, int light, float glow, float time) {
         Matrix4f at = matrices.peek().getPositionMatrix();
-        float far = far(matrices);
+        flat = scale(at) > 6;
+        float far = flat ? 1 : far(matrices);
         if (m.faceCount > 0) {
             for (int k = 0; k < 3; k++) if ((m.materials >> k & 1) != 0) body(m, k, at, buffers.getBuffer(BODY[k]), light, far);
             if (m.veins && far < NEAR && glow > 0) veins(m, at, buffers.getBuffer(VEINS), time);
@@ -240,7 +249,7 @@ final class Metal {
             if ((int) v[i + 25] != material) continue;
             place(at, v, i);
             // Нормаль завжди до ока: з обох боків грань освітлена однаково
-            if (nx * A[0] + ny * A[1] + nz * A[2] > 0) {
+            if (flat ? nz < 0 : nx * A[0] + ny * A[1] + nz * A[2] > 0) {
                 nx = -nx;
                 ny = -ny;
                 nz = -nz;
@@ -252,7 +261,8 @@ final class Metal {
                 float[] p = P[k];
                 int color = first;
                 if (k == 0 || far < NEAR || v[i + 20 + k] != v[i + 20]) {
-                    Steel.shade(nx, ny, nz, p[0], p[1], p[2], (int) v[i + 20 + k], lit, GLOSS[material], COLOR);
+                    if (flat) Steel.shade(nx, -ny, nz, 0, 0, -1, (int) v[i + 20 + k], lit, GLOSS[material], COLOR);
+                    else Steel.shade(nx, ny, nz, p[0], p[1], p[2], (int) v[i + 20 + k], lit, GLOSS[material], COLOR);
                     float gain = plain ? 1.1f : 1.25f;
                     color = 0xFF000000 | mul(255, COLOR[0] * gain) << 16 | mul(255, COLOR[1] * gain) << 8 | mul(255, COLOR[2] * gain);
                     if (k == 0) first = color;
@@ -273,7 +283,7 @@ final class Metal {
             float vein = v[i + 25] - (int) v[i + 25];
             if (vein <= 0.01f) continue;
             place(at, v, i);
-            boolean front = nx * A[0] + ny * A[1] + nz * A[2] < 0;
+            boolean front = flat ? nz < 0 : nx * A[0] + ny * A[1] + nz * A[2] < 0;
             for (int j = 0; j < 4; j++) {
                 int k = front ? j : 3 - j;
                 float u = v[i + 12 + k * 2], power = vein * (0.45f + 0.35f * (float) Math.sin(time * 0.07f - u * 9));
@@ -342,6 +352,11 @@ final class Metal {
         ex /= far;
         ey /= far;
         ez /= far;
+        if (flat) {
+            ex = ey = 0;
+            ez = 1;
+            far = 1000;
+        }
         float lift = Math.min(0.035f * scale, far * 0.2f), lx = ex * lift, ly = ey * lift, lz = ez * lift;
         A[0] += lx;
         A[1] += ly;
@@ -371,6 +386,7 @@ final class Metal {
         sz = dx * ey - dy * ex;
         float l = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
         if (l < 1e-7f) return false;
+        if (flat) l = -l;
         sx *= size / l;
         sy *= size / l;
         sz *= size / l;

@@ -220,7 +220,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
     private static void draw(LivingEntity e, ItemStack stack, ShadowWeapon w, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         MinecraftClient mc = MinecraftClient.getInstance();
         float delta = mc.getRenderTickCounter().getTickDelta(false), t = e == null ? 1 : raw(e.getId(), delta), grow = ease(t);
-        boolean mine = e == mc.player && mc.options.getPerspective().isFirstPerson();
+        boolean shared = e != mc.player && Metal.distant(matrices);
         Form f = e == null ? null : FORMS.get(e.getId());
         if (f != null && f.old != null && t < 0.5f && f.old != ShadowWeapon.GAUNTLETS) {
             Forge.State was = state(e, stack, f.old, delta, 1 - ease(t * 2), matrices);
@@ -236,7 +236,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
                 }
             });
         }
-        if (grow > 0.01f) Metal.weapon(w, ShadowWeaponItem.stage(stack), state(e, stack, w, delta, grow, matrices), !mine, matrices, buffers, light);
+        if (grow > 0.01f) Metal.weapon(w, ShadowWeaponItem.stage(stack), state(e, stack, w, delta, grow, matrices), shared, matrices, buffers, light);
     }
 
     /** Колір сліду й бризок відповідає поколінню зброї. */

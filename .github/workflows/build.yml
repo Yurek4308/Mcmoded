@@ -59,6 +59,7 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          rm -rf build/smoke/saves build/smoke/screenshots
           mkdir -p build/smoke
           printf 'onboardAccessibility:false\nrenderDistance:5\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:60\nenableVsync:false\nlang:uk_ua\n' > build/smoke/options.txt
           export ALSOFT_DRIVERS=null
