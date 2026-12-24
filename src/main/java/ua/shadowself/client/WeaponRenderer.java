@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -136,7 +137,8 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         float time = mc.world == null ? 0 : mc.world.getTime() % 100000 + tickDelta;
         int rank = ShadowWeaponItem.rank(stack);
         float wink = time % 97, lids = wink < 6 ? 1 - Math.abs(wink - 3) / 3 : 0, a = 0.7f * MathHelper.sin(time * 0.031f), b = 0.9f * MathHelper.sin(time * 0.019f + 1);
-        if (e == null) return new Forge.State(time, grow, 0, 0, 0, a, b, lids, rank);
+        boolean mine = e == mc.player && mc.options.getPerspective().isFirstPerson(), rich = mine || Metal.far(matrices) < Metal.RICH;
+        if (e == null) return new Forge.State(time, grow, 0, 0, 0, a, b, lids, rank, rich, null);
         float pull = 0, charge = 0, spread = ShadowPose.spread(e.getId(), tickDelta);
         if (e.isUsingItem() && e.getActiveItem() == stack) {
             float used = e.getItemUseTime() + tickDelta;
@@ -154,7 +156,31 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
             b = Math.max(-1, Math.min(1, 1.6f * to.dot(new Vector3f(m.m10(), m.m11(), m.m12()).normalize())));
             lids = Math.max(lids, 0.22f); // здобич поруч: око примружене
         }
-        return new Forge.State(time, grow, spread, pull, charge, a, b, lids, rank);
+        return new Forge.State(time, grow, spread, pull, charge, a, b, lids, rank, rich, rich && ShadowWeaponItem.stage(stack) == 2 ? drift(e, w, tickDelta, mine, matrices) : null);
+    }
+
+    /** Уламки не прибиті до руки: у замаху летять слідом, на бігу й за поглядом відстають. */
+    private static Forge.Drift drift(LivingEntity e, ShadowWeapon w, float tickDelta, boolean mine, MatrixStack matrices) {
+        Forge.Drift swing = ShadowPose.drift(e, w, tickDelta, mine);
+        Matrix4f at = new Matrix4f(matrices.peek().getPositionMatrix()), back = new Matrix4f(at).invert();
+        if (!back.isFinite()) return swing;
+        double vx = e.getX() - e.prevX, vy = e.getY() - e.prevY, vz = e.getZ() - e.prevZ;
+        if (!mine && swing == null && vx * vx + vy * vy + vz * vz < 1e-5) return null;
+        float[][] world = new float[9][];
+        return lag -> {
+            float f = MathHelper.clamp(lag * 2, 0, world.length - 1.001f);
+            int i = (int) f;
+            for (int j = i; j <= i + 1; j++) if (world[j] == null) {
+                float t = j * 0.5f, k = 0.5f * t;
+                Matrix4f m = mine ? ShadowFeel.behind((ClientPlayerEntity) e, t, tickDelta)
+                        : new Matrix4f().translation((float) MathHelper.clamp(-vx * k, -0.5, 0.5), (float) MathHelper.clamp(-vy * k, -0.5, 0.5), (float) MathHelper.clamp(-vz * k, -0.5, 0.5));
+                m = new Matrix4f(back).mul(m).mul(at);
+                world[j] = new float[]{m.m00(), m.m10(), m.m20(), m.m30(), m.m01(), m.m11(), m.m21(), m.m31(), m.m02(), m.m12(), m.m22(), m.m32(), 0, 0, 0, 1};
+            }
+            float[] r = new float[16];
+            for (int k = 0; k < 16; k++) r[k] = world[i][k] + (world[i + 1][k] - world[i][k]) * (f - i);
+            return swing == null ? r : Rig.mul(r, swing.back(lag));
+        };
     }
 
     @Override
@@ -210,11 +236,20 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
     public static void bow(LivingEntity e, ItemStack stack, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
         float pull = e.isUsingItem() && e.getActiveItem() == stack ? Math.min(1, (e.getItemUseTime() + tickDelta) / 13) : 0, breath = MathHelper.sin((e.age + tickDelta) * 0.08f) * 0.008f;
         matrices.push();
+        if (e instanceof ClientPlayerEntity p) ShadowPose.multiply(matrices, ShadowFeel.matrix(p, arm == Arm.LEFT ? -1 : 1, tickDelta));
+        float away = 1 - formed(e.getId(), tickDelta);
+        if (away > 0.001f) ShadowPose.multiply(matrices, Rig.mul(Rig.move(0, -0.5f * away, 0), Rig.rotX(-60 * away)));
         Moves act = ShadowPose.current(e.getId());
         if (act != null) {
             float k = act.weight(ShadowPose.time(e.getId(), tickDelta)), side = arm == Arm.LEFT ? -1 : 1;
             ShadowPose.multiply(matrices, Rig.mul(Rig.move(-0.3f * k * side, 0.08f * k, -0.1f * k), Rig.rotY(38 * k * side), Rig.rotX(-12 * k)));
         }
+        Forge.Skin skin = Forge.skin(ShadowWeaponItem.stage(stack));
+        float time = e.age + tickDelta, tug = e.getOffHandStack().isEmpty() ? pull : 0;
+        matrices.push();
+        if (arm == Arm.LEFT) ShadowPose.multiply(matrices, new float[]{-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
+        Metal.draw(matrices, buffers, light, 1, skin.glow(), time, o -> Grip.bow(o, ShadowWeaponItem.stage(stack), new Forge.State(time, 1, 0, 0, 0, 0, 0, 0, 0), Rig.bow(pull, breath, false), tug, 1));
+        matrices.pop();
         ShadowPose.multiply(matrices, Rig.bow(pull, breath, arm == Arm.LEFT));
         draw(e, stack, ShadowWeapon.BOW, matrices, buffers, light);
         matrices.pop();

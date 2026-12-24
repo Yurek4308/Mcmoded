@@ -26,6 +26,52 @@ final class Rig {
         };
     }
 
+    // ---- Стійки ----
+
+    /**
+     * Як тримають зброю між ударами: arm і off - кути рук (off - null, якщо рука вільна), blade і edge - куди дивляться лезо й край
+     * у просторі моделі (x ліворуч, y вниз, z назад).
+     */
+    record Stance(float[] arm, float[] off, float[] blade, float[] edge) {
+    }
+
+    /** {спокій, напоготові, біг}; null - зброю несуть звичайно. */
+    static Stance[] stances(ShadowWeapon w) {
+        return switch (w) {
+            case SWORD -> SWORD;
+            case DAGGER -> DAGGER;
+            case SCYTHE -> SCYTHE;
+            case SPEAR -> SPEAR;
+            case JAVELIN -> JAVELIN;
+            default -> null;
+        };
+    }
+
+    private static Stance stance(float pitch, float yaw, float roll, float[] off, float bx, float by, float bz, float ex, float ey, float ez) {
+        return new Stance(new float[]{pitch, yaw, roll}, off, new float[]{bx, by, bz}, new float[]{ex, ey, ez});
+    }
+
+    private static final Stance[]
+            // Вістря до землі, готове злетіти; у бою - перед собою; на бігу лезо тягнеться позаду
+            SWORD = {stance(-0.2f, 0, 0.16f, null, -0.22f, 0.5f, -0.84f, 0.05f, 0.86f, 0.5f),
+            stance(-1.0f, -0.42f, 0, new float[]{-0.55f, 0.25f, -0.2f}, 0.3f, -0.78f, -0.55f, -0.1f, -0.55f, 0.8f),
+            stance(0.62f, 0.1f, 0.22f, null, -0.3f, 0.3f, 0.9f, 0, 0.95f, -0.3f)},
+            DAGGER = {stance(-0.28f, 0, 0.1f, null, 0.18f, 0.12f, -0.97f, 0, 0.99f, 0.12f),
+            stance(-1.25f, -0.62f, 0, new float[]{-1.05f, 0.5f, 0}, 0.72f, -0.36f, -0.6f, 0.1f, 0.85f, -0.45f),
+            stance(0.7f, 0, 0.3f, new float[]{0.75f, 0, -0.3f}, -0.2f, 0.1f, 0.97f, 0, 0.99f, -0.1f)},
+            // Коса лежить на плечі, вигином за спину
+            SCYTHE = {stance(-0.92f, -0.34f, 0, null, -0.16f, -0.72f, 0.68f, 0.05f, 0.7f, 0.72f),
+            stance(-0.72f, -0.3f, 0.05f, null, -0.42f, -0.8f, -0.42f, 0.5f, 0.2f, -0.84f),
+            stance(0.55f, 0.1f, 0.34f, null, -0.32f, -0.12f, 0.94f, -0.1f, 0.98f, 0.1f)},
+            // Спис стоїть сторчма, мов у вартового
+            SPEAR = {stance(-0.42f, 0, 0.2f, null, 0.02f, -0.995f, -0.08f, 0, -0.08f, 0.995f),
+            stance(-0.62f, -0.3f, 0.05f, null, 0.16f, -0.24f, -0.96f, 0, -0.97f, 0.24f),
+            stance(-0.1f, 0, 0.16f, null, 0.02f, -0.16f, -0.98f, 0, -0.98f, 0.16f)},
+            // Метальний спис несуть за середину, а в бою заносять над плечем
+            JAVELIN = {stance(-0.12f, 0, 0.14f, null, -0.02f, -0.12f, -0.99f, 0, -0.99f, 0.12f),
+            stance(-2.5f, 0.1f, 0.12f, new float[]{-1.1f, 0.25f, 0}, 0.1f, 0.1f, -0.99f, 0, -0.99f, -0.1f),
+            stance(-0.1f, 0, 0.14f, null, -0.02f, -0.2f, -0.98f, 0, -0.98f, 0.2f)};
+
     // ---- Третя особа ----
 
     /** Кисть правої руки до повороту. */
@@ -33,15 +79,20 @@ final class Rig {
         return mul(part(pose, Moves.RIGHT_ARM), rotX(-90), rotY(180), move(1 / 16f, 0.125f, -0.625f));
     }
 
-    /** Поворот кисті, що кладе лезо в площину удару; null - зброя лежить як звичайно. */
-    static float[] wrist(float[] hand, Moves act, float tick, float weight, float aim, Gear g) {
-        if (act == null || act.edge == Moves.Edge.FREE || weight <= 0.001f) return null;
+    /**
+     * Поворот кисті, що кладе лезо в площину удару або стійки; null - зброя лежить як звичайно.
+     * stance - {лезо, край, вага} стійки або null.
+     */
+    static float[] wrist(float[] hand, Moves act, float tick, float weight, float aim, Gear g, float[] stance) {
+        boolean acts = act != null && act.edge != Moves.Edge.FREE && weight > 0.001f, rests = stance != null && stance[6] > 0.001f;
+        if (!acts && !rests) return null;
         float[] edge = g.hook ? new float[]{0, -EDGE[1], -EDGE[2]} : EDGE, rest = new float[6], b = new float[3], e = new float[3];
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
             rest[i] += hand[i * 4 + j] * BLADE[j];
             rest[i + 3] += hand[i * 4 + j] * edge[j];
         }
-        float[] want = act.blade(tick, weight, aim, rest);
+        if (rests) for (int i = 0; i < 6; i++) rest[i] += (stance[i] - rest[i]) * stance[6];
+        float[] want = acts ? act.blade(tick, weight, aim, rest) : rest;
         for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
             b[j] += hand[i * 4 + j] * want[i];
             e[j] += hand[i * 4 + j] * want[i + 3];
@@ -50,8 +101,8 @@ final class Rig {
     }
 
     /** Предмет цілком: від простору моделі до простору предмета. */
-    static float[] held(float[] pose, Moves act, float tick, float weight, float aim, Gear g) {
-        float[] hand = hand(pose), wrist = wrist(hand, act, tick, weight, aim, g);
+    static float[] held(float[] pose, Moves act, float tick, float weight, float aim, Gear g, float[] stance) {
+        float[] hand = hand(pose), wrist = wrist(hand, act, tick, weight, aim, g, stance);
         if (wrist != null) hand = mul(hand, wrist);
         return mul(hand, move(0, g.lift / 16, 0.5f / 16), rotY(-90), rotZ(55), scale(g.scale), move(-0.5f, -0.5f, -0.5f));
     }
@@ -83,13 +134,32 @@ final class Rig {
 
     /** Матриця від осей камери до простору, у якому гра сама малює предмет. old - попередній удар, з якого рух перетікає. */
     static float[] view(Moves act, float tick, Moves old, float oldTick, Gear g, float breath) {
+        return view(act, tick, old, oldTick, g, breath, 0);
+    }
+
+    /** twirl - на скільки градусів зброя зараз прокручена в пальцях. */
+    static float[] view(Moves act, float tick, Moves old, float oldTick, Gear g, float breath, float twirl) {
         float[] k = g.ready.clone();
         k[1] += breath;
         if (old != null && tick < 1.4f) blend(k, old, oldTick);
         if (act != null) blend(k, act, tick);
+        if (twirl != 0) { // довкола осі, поперечної до леза й краю
+            float[] n = Forge.cross(new float[]{k[3], k[4], k[5]}, new float[]{k[6], k[7], k[8]});
+            Forge.norm(n);
+            turn(k, 3, n, twirl);
+            turn(k, 6, n, twirl);
+        }
         float[] edge = g.hook ? new float[]{0, -VIEW_EDGE[1], -VIEW_EDGE[2]} : VIEW_EDGE;
         float[] grip = point(display(g), g.grip, 0);
         return mul(move(k[0], k[1], k[2]), wide(Moves.align(VIEW_BLADE, edge, new float[]{k[3], k[4], k[5]}, new float[]{k[6], k[7], k[8]})), move(-grip[0], -grip[1], -grip[2]));
+    }
+
+    /** Обертає трійку чисел, що починається з i, довкола осі n. */
+    static void turn(float[] k, int i, float[] n, float degrees) {
+        float c = cos(degrees), s = sin(degrees), x = k[i], y = k[i + 1], z = k[i + 2], d = (n[0] * x + n[1] * y + n[2] * z) * (1 - c);
+        k[i] = x * c + (n[1] * z - n[2] * y) * s + n[0] * d;
+        k[i + 1] = y * c + (n[2] * x - n[0] * z) * s + n[1] * d;
+        k[i + 2] = z * c + (n[0] * y - n[1] * x) * s + n[2] * d;
     }
 
     private static void blend(float[] k, Moves act, float tick) {

@@ -60,11 +60,13 @@ public class ShadowArms {
         // Руки трохи відстають від погляду
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((p.getPitch(tickDelta) - MathHelper.lerp(tickDelta, p.lastRenderPitch, p.renderPitch)) * 0.1f));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((p.getYaw(tickDelta) - MathHelper.lerp(tickDelta, p.lastRenderYaw, p.renderYaw)) * 0.1f));
+        if (fists) ShadowPose.multiply(matrices, ShadowFeel.matrix(p, main, tickDelta));
         if (fists) fists(tickDelta, matrices, buffers, p, light, act, tick, old, oldTick, main, dark, time);
         else Liquid.draw(matrices, buffers, Math.max(light, 0x600060), time, 1.0f, 1, q -> {
             for (int side = -1; side <= 1; side += 2) {
                 boolean strong = side == main;
-                if (strong && armed) continue;
+                // Рука, що тримає зброю, малюється разом із нею
+                if (armed && (strong || ShadowPose.busy(p, tickDelta))) continue;
                 float breath = 0.012f * MathHelper.sin(q.time * 0.08f + side);
                 Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(new Vector3f(side * 0.58f, -0.44f + breath, -1.06f), dark);
                 float spread = 0.75f, show = dark, calm = 1;
@@ -90,14 +92,15 @@ public class ShadowArms {
             if (act != Moves.SLAM && strong == (act == Moves.FIST_2)) continue;
             float from = Math.max(act.cutFrom, tick - 2.4f), to = Math.min(tick, act.cutTo);
             if (to - from < 0.05f) continue;
-            Vector3f[] path = new Vector3f[16];
+            float[][] path = new float[16][];
             float[] fresh = new float[16];
             for (int i = 0; i < 16; i++) {
                 float k = MathHelper.lerp(i / 15f, from, to);
-                path[i] = hand(act, k, strong, main, side);
+                Vector3f at = hand(act, k, strong, main, side);
+                path[i] = new float[]{at.x, at.y, at.z};
                 fresh[i] = 1 - (tick - k) / 2.4f;
             }
-            BladeTrail.comet(matrices, buffers, light, time, WeaponRenderer.color(p.getMainHandStack()), 1, path, fresh, act == Moves.PUNCH ? 0.16f : 0.11f);
+            Metal.draw(matrices, buffers, light, 1, o -> BladeTrail.comet(o, time, Forge.skin(ShadowWeaponItem.stage(p.getMainHandStack())), 1, path, fresh, act == Moves.PUNCH ? 0.16f : 0.11f));
         }
         matrices.pop();
         return dark > 0.5f || free && !armed;
@@ -145,7 +148,7 @@ public class ShadowArms {
 
     /** Накопичує лише той кулак, що битиме. */
     private static Forge.State resting(Forge.State s) {
-        return new Forge.State(s.time(), s.grow(), s.spread(), 0, 0, s.gazeA(), s.gazeB(), s.lids(), s.rank());
+        return new Forge.State(s.time(), s.grow(), s.spread(), 0, 0, s.gazeA(), s.gazeB(), s.lids(), s.rank(), s.rich(), s.drift());
     }
 
     /** Рука від плеча до розчепірених пальців. spread: 1 - розкрита долоня, 0 - кулак. */

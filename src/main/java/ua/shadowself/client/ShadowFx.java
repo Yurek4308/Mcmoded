@@ -209,16 +209,16 @@ public class ShadowFx {
                     float k = Math.min(1, age / (d.ticks() * 0.7f)), head = k * k * (3 - 2 * k) * MathHelper.TAU * 1.12f, rest = Math.max(0, age - d.ticks() * 0.7f) / (d.ticks() * 0.3f + 0.01f);
                     float y = e.getHeight() * 0.5f, reach = 3.1f + 0.25f * k;
                     int n = 40;
-                    Vector3f[] in = new Vector3f[n], out = new Vector3f[n];
+                    float[][] in = new float[n][], out = new float[n][];
                     float[] fresh = new float[n];
                     for (int i = 0; i < n; i++) {
                         float back = (1 - i / (n - 1f)) * Math.min(head, 3.6f), w = d.a() + head - back, c = MathHelper.cos(w), z = MathHelper.sin(w);
                         float tilt = 0.32f * MathHelper.sin(w - d.a()), wide = 0.95f;
-                        out[i] = new Vector3f(c * reach, y + tilt * 1.2f, z * reach);
-                        in[i] = new Vector3f(c * (reach - wide), y + tilt * 0.8f + 0.12f, z * (reach - wide));
+                        out[i] = new float[]{c * reach, y + tilt * 1.2f, z * reach};
+                        in[i] = new float[]{c * (reach - wide), y + tilt * 0.8f + 0.12f, z * (reach - wide)};
                         fresh[i] = (1 - back / 3.6f) * (1 - rest);
                     }
-                    if (head > 0.1f) BladeTrail.draw(m, buffers, light, time, color, 1, in, out, fresh, false, true);
+                    if (head > 0.1f) Metal.draw(m, buffers, light, 1, o -> BladeTrail.draw(o, time, skin(color), 1, in, out, fresh, false, true));
                 }
                 case Net.FX_SPIKES -> Liquid.draw(m, buffers, light, time, 0.8f, color, 1, q -> {
                     int n = 6 + (int) (d.a() * d.a() * 1.6f);
@@ -443,6 +443,11 @@ public class ShadowFx {
 
     private static int tint(float b) {
         return b == 1 ? RebelRenderer.RED : b == 2 ? ShadeRenderer.TEAL : b == 3 ? WeaponRenderer.COLORS[2] : Liquid.VIOLET;
+    }
+
+    /** Покоління, до якого належить колір. */
+    private static Forge.Skin skin(int color) {
+        return Forge.skin(color == RebelRenderer.RED ? 1 : color == WeaponRenderer.COLORS[2] ? 2 : color == ShadeRenderer.TEAL ? 3 : 0);
     }
 
     private static void stream(Liquid q, Vec3d from, float age) {

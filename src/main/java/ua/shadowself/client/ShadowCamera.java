@@ -53,6 +53,11 @@ public class ShadowCamera {
         return hit.getType() == HitResult.Type.MISS ? o : hit.getPos().subtract(from).multiply(0.8);
     }
 
+    /** Погляд веде за ударом: {поворот, нахил, крен} або null. */
+    public static float[] strike(float tickDelta) {
+        return ShadowFeel.strike(MinecraftClient.getInstance().player, tickDelta);
+    }
+
     public static float pitch(float tickDelta) {
         return MathHelper.lerp(tickDelta, lastPitch, pitch);
     }

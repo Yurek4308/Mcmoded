@@ -113,6 +113,7 @@ public class RebelShadow extends HostileEntity {
     @Override
     protected void mobTick() {
         super.mobTick();
+        setAttacking(getTarget() != null);
         if (!(getWorld() instanceof ServerWorld w)) return;
         ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
         if (p == null || !p.isAlive() || p.getWorld() != w || squaredDistanceTo(p) > 72 * 72 || isClone() && --life <= 0) {

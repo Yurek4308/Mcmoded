@@ -565,10 +565,26 @@ public enum Moves {
         float plane = down ? 1.12f : reap ? tilt + 0.62f : tilt * 1.25f; // коса перед очима йде навскоси: так видно весь серп, а не ребро
         // Оберт око бачить по-справжньому: лезо пролітає перед ним, зникає за спиною і повертається
         float arm = spins ? k[ARM] - k[ROOT] : k[ARM] * (down ? 0.62f : 0.46f), blade = spins ? k[BLADE] - k[ROOT] : k[BLADE] * (down ? 0.7f : 0.62f);
+        if (down) { // занесена зброя стоїть над головою, а не ховається за нею
+            arm = soften(arm, -60, 48, 12);
+            blade = soften(blade, -60, 78, 22);
+        }
         float[] h = direction(arm, k[LIFT] * 0.4f, plane, 0), b = direction(blade, k[BLADE_LIFT] + (down ? 0 : 12), plane, 0), e = cross(normal(plane, 0), b);
         float mid = (cutFrom + cutTo) / 2, sign = edge == Edge.LEADS ? -Math.signum(sample(mid + 0.3f)[BLADE] - sample(mid - 0.3f)[BLADE]) : 1;
         float far = both && !down && !spins ? 0.46f + 0.36f * k[STEP] / 14 : 0.6f, sx = down ? 0.16f : both ? 0.06f : 0.1f, sy = down ? -0.5f : spins ? -0.3f : reap ? -0.26f : -0.4f, sz = spins ? -0.05f : -0.24f;
-        return new float[]{sx - h[0] * far, sy - h[1] * far * 0.75f, sz + h[2] * far, -b[0], -b[1], b[2], -e[0] * sign, -e[1] * sign, e[2] * sign};
+        float x = sx - h[0] * far, y = sy - h[1] * far * 0.75f, up = -b[1];
+        if (!spins && !down) { // удар проходить крізь кадр, а не під ним
+            y = soften(y, -0.4f, 0.02f, 0.13f);
+            x = soften(x, -0.34f, 0.5f, 0.2f);
+            up = soften(up, thrusts() ? -0.05f : -0.02f, 0.95f, 0.3f);
+        } else if (down) y = soften(y, -0.44f, 0.2f, 0.14f);
+        return new float[]{x, y, sz + h[2] * far, -b[0], up, b[2], -e[0] * sign, -e[1] * sign, e[2] * sign};
+    }
+
+    /** У межах від lo до hi без змін, а далі м'яко гальмує, не заходячи за край більше ніж на give. */
+    static float soften(float v, float lo, float hi, float give) {
+        if (v < lo) return lo - give * (1 - (float) Math.exp((v - lo) / give));
+        return v > hi ? hi + give * (1 - (float) Math.exp((hi - v) / give)) : v;
     }
 
     /** Дзеркало для шульги: сторони міняються місцями. */

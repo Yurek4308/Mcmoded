@@ -10,25 +10,27 @@ final class Steel {
     private Steel() {
     }
 
-    /** Колір грані (0..1): n - нормаль, at - точка відносно ока. Темний метал, холодний обідок, короткий відблиск. */
-    static float[] shade(float[] n, float[] at, int color, float lit) {
-        float[] eye = {-at[0], -at[1], -at[2]};
-        Forge.norm(eye);
-        float f = n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2];
-        if (f < 0) {
-            n[0] = -n[0];
-            n[1] = -n[1];
-            n[2] = -n[2];
-            f = -f;
-        }
-        float rim = (float) Math.pow(1 - Math.min(1, f), 3), hx = eye[0] + LIGHT[0], hy = eye[1] + LIGHT[1], hz = eye[2] + LIGHT[2], hl = (float) Math.sqrt(hx * hx + hy * hy + hz * hz);
-        float shine = (float) Math.pow(Math.max(0, (n[0] * hx + n[1] * hy + n[2] * hz) / hl), 26) * 0.55f * (1 - lit);
-        float up = 0.75f + 0.55f * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]), k = up + (1 - up) * lit;
-        float[] c = {(color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f};
-        c[0] = Math.min(1, c[0] * k + 0.8f * shine + 0.16f * rim * (1 - lit));
-        c[1] = Math.min(1, c[1] * k + 0.75f * shine + 0.1f * rim * (1 - lit));
-        c[2] = Math.min(1, c[2] * k + shine + 0.3f * rim * (1 - lit));
-        return c;
+    /**
+     * Колір точки (0..1): n - нормаль, x, y, z - точка відносно ока. Вороний метал: гострий відблиск, відбите небо й холодний обідок.
+     * gloss - наскільки поверхня полірована.
+     */
+    static void shade(float n0, float n1, float n2, float x, float y, float z, int color, float lit, float gloss, float[] to) {
+        float l = (float) Math.sqrt(x * x + y * y + z * z) + 1e-6f, ex = -x / l, ey = -y / l, ez = -z / l;
+        float f = n0 * ex + n1 * ey + n2 * ez, side = f < 0 ? -1 : 1, nx = n0 * side, ny = n1 * side, nz = n2 * side;
+        f = Math.min(1, f * side);
+        float rim = 1 - f;
+        rim = rim * rim * rim;
+        float hx = ex + LIGHT[0], hy = ey + LIGHT[1], hz = ez + LIGHT[2], hl = (float) Math.sqrt(hx * hx + hy * hy + hz * hz) + 1e-6f, h = Math.max(0, (nx * hx + ny * hy + nz * hz) / hl);
+        float h2 = h * h, h4 = h2 * h2, h8 = h4 * h4, h16 = h8 * h8, dark = 1 - lit;
+        float shine = (0.75f * h16 * h16 * h8 + 0.14f * h4) * gloss * dark;
+        // Відбите небо: рівна холодна смуга над обрієм і темрява під ним
+        float ry = 2 * f * ny - ey, sky = Math.max(0, Math.min(1, ry * 2.2f + 0.35f));
+        sky = sky * sky * (3 - 2 * sky) * (0.1f + 0.5f * rim) * gloss * dark;
+        float lamp = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]), k = 0.62f + 0.75f * lamp;
+        k += (1 - k) * lit;
+        to[0] = Math.min(1, (color >> 16 & 255) / 255f * k + 0.82f * shine + 0.5f * sky + 0.12f * rim * dark);
+        to[1] = Math.min(1, (color >> 8 & 255) / 255f * k + 0.8f * shine + 0.55f * sky + 0.08f * rim * dark);
+        to[2] = Math.min(1, (color & 255) / 255f * k + shine + 0.78f * sky + 0.22f * rim * dark);
     }
 
     /** Згасання сяйва від середини до краю. */

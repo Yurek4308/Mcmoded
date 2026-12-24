@@ -135,6 +135,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             PuddleCrawl.reset();
             ShadowPuddle.clear();
             ShadowCamera.clear();
+            ShadowFeel.clear();
             controlled = null;
             waitForShadow = 0;
         }));
@@ -176,6 +177,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ShadowAnim.tick();
         ShadowPuddle.tick(client.world);
         ShadowCamera.tick(client);
+        ShadowFeel.tick(client);
         WeaponRenderer.tick(client.world);
         ShadowHud.tick(client);
 

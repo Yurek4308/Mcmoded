@@ -47,6 +47,12 @@ public abstract class CameraMixin {
             // Дзеркальна камера дивиться назустріч, але вгору й вниз - так само
             pitch = MathHelper.clamp(pitch + ShadowCamera.pitch(tickDelta), -89, 89);
             roll = ShadowCamera.roll(tickDelta) * (inverse ? -1 : 1);
+            float[] strike = thirdPerson ? null : ShadowCamera.strike(tickDelta);
+            if (strike != null) {
+                yaw += strike[0];
+                pitch = MathHelper.clamp(pitch + strike[1], -89, 89);
+                roll += strike[2];
+            }
         }
         if (yaw != getYaw() || pitch != getPitch()) setRotation(yaw, pitch);
         if (Math.abs(roll) > 0.05f) getRotation().rotateZ((float) Math.toRadians(roll));

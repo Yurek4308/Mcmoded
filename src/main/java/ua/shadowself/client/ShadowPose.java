@@ -1,19 +1,20 @@
 package ua.shadowself.client;
 
 import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import ua.shadowself.Act;
 import ua.shadowself.RebelShadow;
 import ua.shadowself.RiftShade;
@@ -39,9 +40,13 @@ public class ShadowPose {
         /** Завмирання в мить влучання: скільки тіків ще стояти й на якій частці тіка застигли. */
         int freeze;
         float held;
-        float run, lastRun, fly, lastFly, stance, lastStance, guard, lastGuard;
+        float run, lastRun, fly, lastFly, guard, lastGuard;
+        /** Зброю тримають у стійці, а не як звичайний предмет; haste - на бігу. */
+        float calm, lastCalm, haste, lastHaste;
         // Кадр, що малюється зараз: поза до удару, погляд, крила
         float[] base;
+        /** {лезо, край, вага} стійки. */
+        final float[] stance = new float[7];
         float aim, wings, size = 1, legs = 1;
         boolean left;
     }
@@ -93,15 +98,18 @@ public class ShadowPose {
             }
             if (s.act != null && clock - s.start >= s.act.ticks) s.act = null;
         }
-        for (AbstractClientPlayerEntity p : world.getPlayers()) {
+        for (Entity entity : world.getEntities()) {
+            if (!(entity instanceof LivingEntity p) || !tracks(p)) continue;
+            ShadowWeapon w = weapon(p);
+            boolean player = p instanceof PlayerEntity;
+            if (!player && w == null && !STATES.containsKey(p.getId())) continue;
             State s = state(p.getId());
-            int flags = ua.shadowself.Net.flags(p);
+            int flags = p instanceof PlayerEntity h ? ua.shadowself.Net.flags(h) : 0;
             double dx = p.getX() - p.prevX, dz = p.getZ() - p.prevZ;
             float speed = (float) Math.sqrt(dx * dx + dz * dz);
             boolean form = (flags & ShadowData.FORM) != 0, wings = (flags & ShadowData.WINGS) != 0, water = p.isTouchingWater();
-            boolean air = wings && !p.isOnGround() && !water && !p.getAbilities().flying && !p.hasVehicle();
-            ShadowWeapon w = weapon(p);
-            if (w == ShadowWeapon.GAUNTLETS && p.isUsingItem()) { // удар накопичується, поки тримають кнопку
+            boolean air = wings && !p.isOnGround() && !water && !((PlayerEntity) p).getAbilities().flying && !p.hasVehicle();
+            if (player && w == ShadowWeapon.GAUNTLETS && p.isUsingItem()) { // удар накопичується, поки тримають кнопку
                 if (s.act != Moves.CHARGE) play(p.getId(), Moves.CHARGE);
                 else if (clock - s.start > 5) s.start = clock - 5;
             }
@@ -109,16 +117,16 @@ public class ShadowPose {
             s.run = MathHelper.lerp(0.25f, s.run, form && speed > 0.2f && !p.isClimbing() && !p.hasVehicle() ? 1 : 0);
             s.lastFly = s.fly;
             s.fly = MathHelper.lerp(0.16f, s.fly, air ? Math.min(1, 0.25f + speed * 1.4f) : 0);
-            s.lastStance = s.stance;
-            s.stance = MathHelper.lerp(0.2f, s.stance, w != null && long_(w) && !p.isUsingItem() && !water ? 1 : 0);
+            boolean free = !p.isUsingItem() && !p.isSwimming() && !p.isFallFlying() && !p.isSleeping() && !p.isClimbing() && (flags & ShadowData.MEDITATE) == 0;
+            s.lastCalm = s.calm;
+            s.calm = MathHelper.lerp(0.24f, s.calm, w != null && Rig.stances(w) != null && free ? 1 : 0);
+            s.lastHaste = s.haste;
+            s.haste = MathHelper.lerp(0.2f, s.haste, (p.isSprinting() || form) && speed > 0.17f && !p.hasVehicle() && !water ? 1 : 0);
             s.lastGuard = s.guard;
-            boolean ready = w != null && w != ShadowWeapon.BOW && clock - s.lastSwing < 70 && speed < 0.06f && p.isOnGround() && !p.isSneaking() && !p.hasVehicle() && (flags & ShadowData.MEDITATE) == 0;
+            boolean fights = clock - s.lastSwing < 70 || p instanceof MobEntity m && m.isAttacking();
+            boolean ready = w != null && w != ShadowWeapon.BOW && fights && free && !p.hasVehicle();
             s.guard = MathHelper.lerp(0.22f, s.guard, ready ? 1 : 0);
         }
-    }
-
-    private static boolean long_(ShadowWeapon w) {
-        return w == ShadowWeapon.SCYTHE || w == ShadowWeapon.SPEAR || w == ShadowWeapon.JAVELIN;
     }
 
     public static void play(int entity, Moves act) {
@@ -297,36 +305,58 @@ public class ShadowPose {
 
     /** Постава між ударами. */
     private static void locomotion(State s, float[] p, LivingEntity e, float age, float tickDelta) {
-        float stance = MathHelper.lerp(tickDelta, s.lastStance, s.stance), run = MathHelper.lerp(tickDelta, s.lastRun, s.run);
-        float fly = MathHelper.lerp(tickDelta, s.lastFly, s.fly), guard = MathHelper.lerp(tickDelta, s.lastGuard, s.guard);
+        float run = MathHelper.lerp(tickDelta, s.lastRun, s.run), fly = MathHelper.lerp(tickDelta, s.lastFly, s.fly);
+        float guard = MathHelper.lerp(tickDelta, s.lastGuard, s.guard), calm = MathHelper.lerp(tickDelta, s.lastCalm, s.calm) * (1 - fly), haste = MathHelper.lerp(tickDelta, s.lastHaste, s.haste);
         float breath = MathHelper.sin(age * 0.09f) * 0.03f;
         ShadowWeapon w = weapon(e);
+        Rig.Stance[] stances = w == null ? null : Rig.stances(w);
+        if (stances == null) calm = 0;
         if (run > 0.01f) { // біг тінню: корпус уперед, руки назад
             float shake = MathHelper.sin(age * 0.9f) * 0.06f, armed = w == null ? 1 : 0.45f;
             Moves.angle(p, Moves.RIGHT_ARM, run * armed, 1.15f + shake, 0.18f, 0.14f);
             Moves.angle(p, Moves.LEFT_ARM, run, 1.15f - shake, -0.18f, -0.14f);
         }
-        if (guard > 0.01f) { // щойно билися: ноги ширше, корпус боком, зброя напоготові
-            float[] base = p.clone();
-            boolean fists = w == ShadowWeapon.GAUNTLETS;
-            Moves.torso(p, base, guard, 0.14f + breath * 0.5f, fists ? 0.2f : 0.32f, 0);
-            Moves.angle(p, Moves.RIGHT_LEG, guard, 0.3f, 0.1f, 0.1f);
-            Moves.angle(p, Moves.LEFT_LEG, guard, -0.32f, -0.05f, -0.09f);
-            if (fists) {
-                Moves.angle(p, Moves.RIGHT_ARM, guard, -1.35f + breath, -0.35f, 0);
-                Moves.angle(p, Moves.LEFT_ARM, guard, -1.6f - breath, 0.1f, 0);
-            } else if (stance < 0.5f) {
-                Moves.angle(p, Moves.RIGHT_ARM, guard, -0.5f + breath, 0.25f, 0);
-                Moves.angle(p, Moves.LEFT_ARM, guard, -0.42f - breath, 0.1f, -0.14f);
+        boolean fists = w == ShadowWeapon.GAUNTLETS;
+        float fight = guard * (1 - 0.85f * haste) * (1 - fly);
+        if (fight > 0.01f) { // щойно билися: ноги ширше, корпус боком, зброя напоготові
+            float still = fight * s.legs, bob = MathHelper.sin(age * 0.22f);
+            Moves.torso(p, p.clone(), fight * (0.45f + 0.55f * s.legs), 0.14f + breath * 0.5f, fists ? 0.2f : 0.32f, 0);
+            Moves.angle(p, Moves.RIGHT_LEG, still, 0.3f + 0.02f * bob, 0.1f, 0.1f);
+            Moves.angle(p, Moves.LEFT_LEG, still, -0.32f + 0.02f * bob, -0.05f, -0.09f);
+            if (fists) { // боксер: кулаки по черзі ледь ходять угору й униз
+                Moves.angle(p, Moves.RIGHT_ARM, fight, -1.35f + 0.09f * bob, -0.35f, 0);
+                Moves.angle(p, Moves.LEFT_ARM, fight, -1.6f - 0.09f * bob, 0.1f, 0);
             }
+        } else if (fists && haste < 0.99f) {
+            float k = 0.6f * (1 - haste) * (1 - fly);
+            Moves.angle(p, Moves.RIGHT_ARM, k, -0.3f + breath, -0.05f, 0.18f);
+            Moves.angle(p, Moves.LEFT_ARM, k, -0.3f - breath, 0.05f, -0.18f);
         }
-        if (stance > 0.01f && run < 0.5f) { // довгу зброю тримають двома руками
-            float hold = stance * (1 - run);
-            Moves.angle(p, Moves.RIGHT_ARM, hold, -0.62f + breath, -0.3f + p[Moves.BODY + 4], 0.05f);
-            if (w != null && long_(w)) {
+        s.stance[6] = calm;
+        if (calm > 0.01f) {
+            // Рука й далі гойдається в такт крокам, лише слабше
+            float swing = (p[Moves.RIGHT_ARM + 3] + 0.314f) * 0.4f * (1 - fight), wave = 0.035f * MathHelper.sin(age * 0.075f + 1);
+            Rig.Stance idle = stances[0], ready = stances[1], rush = stances[2];
+            float[] arm = new float[3];
+            for (int i = 0; i < 3; i++) arm[i] = MathHelper.lerp(haste, MathHelper.lerp(guard, idle.arm()[i], ready.arm()[i]), rush.arm()[i]);
+            Moves.angle(p, Moves.RIGHT_ARM, calm, arm[0] + breath + swing, arm[1] + p[Moves.BODY + 4] * 0.6f, arm[2]);
+            if (ready.off() != null) Moves.angle(p, Moves.LEFT_ARM, calm * fight, ready.off()[0] - breath, ready.off()[1], ready.off()[2]);
+            if (rush.off() != null) Moves.angle(p, Moves.LEFT_ARM, calm * haste, rush.off()[0], rush.off()[1], rush.off()[2]);
+            for (int i = 0; i < 3; i++) {
+                s.stance[i] = MathHelper.lerp(haste, MathHelper.lerp(guard, idle.blade()[i], ready.blade()[i]), rush.blade()[i]);
+                s.stance[i + 3] = MathHelper.lerp(haste, MathHelper.lerp(guard, idle.edge()[i], ready.edge()[i]), rush.edge()[i]);
+            }
+            s.stance[1] += wave + swing * 0.25f;
+            float twirl = twirl(e, w, tickDelta) * (1 - guard) * (1 - haste);
+            if (twirl > 0) { // з нудьги прокручує зброю в пальцях
+                float[] n = {1, 0, 0};
+                Rig.turn(s.stance, 0, n, twirl);
+                Rig.turn(s.stance, 3, n, twirl);
+            }
+            if (w == ShadowWeapon.SCYTHE || w == ShadowWeapon.SPEAR) { // у бою довгу зброю тримають обома руками
                 Rig.Gear g = Rig.gear(w);
-                float[] at = Rig.point(Rig.held(p, null, 0, 0, 0, g), w == ShadowWeapon.SCYTHE ? 0 : g.second(), 0);
-                Moves.reach(p, Moves.LEFT_ARM, hold, new float[]{at[0] * 16, at[1] * 16, at[2] * 16});
+                float[] at = Rig.point(Rig.held(p, null, 0, 0, 0, g, s.stance), w == ShadowWeapon.SCYTHE ? 0 : g.second(), 0);
+                Moves.reach(p, Moves.LEFT_ARM, calm * fight, new float[]{at[0] * 16, at[1] * 16, at[2] * 16});
             }
         }
         if (fly > 0.01f) {
@@ -339,6 +369,13 @@ public class ShadowPose {
         }
     }
 
+    /** Час від часу меч чи кинджал обертається довкола пальців: кут від 0 до 360. */
+    private static float twirl(LivingEntity e, ShadowWeapon w, float tickDelta) {
+        if (w != ShadowWeapon.DAGGER && w != ShadowWeapon.SWORD || e.isUsingItem()) return 0;
+        float t = (e.age + e.getId() * 37 % 200 + tickDelta) % (w == ShadowWeapon.DAGGER ? 150 : 230);
+        return t < 15 ? 360 * Moves.ease(t / 15) : 0;
+    }
+
     /** Поза в мить tick поточного руху, для правші. */
     private static float[] solve(State s, ShadowWeapon w, float tick) {
         float[] pose = s.base.clone();
@@ -349,7 +386,7 @@ public class ShadowPose {
             act.apply(pose, s.base, tick, weight, s.legs, act.cuts() ? s.aim : s.aim * 0.5f);
             if (act.both && w != null && w != ShadowWeapon.BOW) {
                 Rig.Gear g = Rig.gear(w);
-                float[] at = Rig.point(Rig.held(pose, act, tick, weight, s.aim, g), g.second(), 0);
+                float[] at = Rig.point(Rig.held(pose, act, tick, weight, s.aim, g, s.stance), g.second(), 0);
                 Moves.reach(pose, Moves.LEFT_ARM, weight, new float[]{at[0] * 16, at[1] * 16, at[2] * 16});
             }
         }
@@ -399,27 +436,27 @@ public class ShadowPose {
 
     // ---- Зброя в руці ----
 
-    /** Слід того ж кольору, що й край леза. */
-    private static int color(LivingEntity e) {
-        return e instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.color(e.getMainHandStack());
+    /** Обідок сліду того ж кольору, що й край леза. */
+    private static Forge.Skin skin(LivingEntity e) {
+        return e instanceof RebelShadow ? Forge.skin(1) : Forge.skin(ShadowWeaponItem.stage(e.getMainHandStack()));
     }
 
     /** Кисть повертає лезо в площину удару. Матриця вже в кисті. */
     public static void wrist(LivingEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, float tickDelta) {
         State s = STATES.get(e.getId());
-        if (s == null || s.act == null || s.base == null || arm != e.getMainArm() || w == ShadowWeapon.BOW || w == ShadowWeapon.GAUNTLETS) return;
+        if (s == null || s.base == null || arm != e.getMainArm() || w == ShadowWeapon.BOW || w == ShadowWeapon.GAUNTLETS) return;
         float tick = now(s, tickDelta);
-        if (tick >= s.act.ticks) return;
-        float[] m = Rig.wrist(Rig.hand(solve(s, w, tick)), s.act, tick, s.act.weight(tick), s.aim, Rig.gear(w));
-        wrists++;
+        boolean acts = s.act != null && tick < s.act.ticks;
+        float[] m = Rig.wrist(Rig.hand(solve(s, w, tick)), acts ? s.act : null, tick, acts ? s.act.weight(tick) : 0, s.aim, Rig.gear(w), s.stance);
+        if (acts) wrists++;
         if (m != null) multiply(matrices, s.left ? Rig.mirrored(m) : m);
     }
 
     /** Скільки разів спрацював кожен гачок: перевірка в грі дивиться, що всі вони на місці. */
     public static int wrists, trails, views;
 
-    private static final int STEPS = 24;
-    private static final float LASTS = 2.7f;
+    private static final int STEPS = 30;
+    private static final float LASTS = BladeTrail.LASTS;
 
     /** Слід за вістрям: справжній шлях леза за останні миті, а не намальована окремо дуга. Матриця - простір моделі. */
     public static void trail(LivingEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
@@ -434,19 +471,19 @@ public class ShadowPose {
         if (to - from < 0.05f || now >= s.act.ticks) return;
         Rig.Gear g = Rig.gear(w);
         float[] here = body(s, now);
-        Vector3f[] in = new Vector3f[STEPS], out = new Vector3f[STEPS];
+        float[][] in = new float[STEPS][], out = new float[STEPS][];
         float[] fresh = new float[STEPS];
         for (int i = 0; i < STEPS; i++) {
             float t = MathHelper.lerp(i / (STEPS - 1f), from, to);
-            float[] m = Rig.mul(Rig.between(here, body(s, t), s.size), Rig.held(solve(s, w, t), s.act, t, s.act.weight(t), s.aim, g));
+            float[] m = Rig.mul(Rig.between(here, body(s, t), s.size), Rig.held(solve(s, w, t), s.act, t, s.act.weight(t), s.aim, g, s.stance));
             float[][] b = Rig.blade(m, g);
             float side = s.left ? -1 : 1;
-            in[i] = new Vector3f(b[0][0] * side, b[0][1], b[0][2]);
-            out[i] = new Vector3f(b[1][0] * side, b[1][1], b[1][2]);
+            in[i] = new float[]{b[0][0] * side, b[0][1], b[0][2]};
+            out[i] = new float[]{b[1][0] * side, b[1][1], b[1][2]};
             fresh[i] = 1 - (now - t) / LASTS;
         }
         trails++;
-        BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, color(e), -1, in, out, fresh, s.act.thrusts(), s.chain % 4 == 3);
+        Metal.draw(matrices, buffers, light, 1, o -> BladeTrail.draw(o, e.age + tickDelta, skin(e), -1, in, out, fresh, s.act.thrusts(), s.chain % 4 == 3));
     }
 
     /** Хвіст за кожним кулаком, що б'є. */
@@ -458,41 +495,100 @@ public class ShadowPose {
         float[] here = body(s, now), fresh = new float[STEPS];
         for (int hand = 0; hand < 2; hand++) {
             if (!both && hand == 0 != right) continue;
-            Vector3f[] path = new Vector3f[STEPS];
+            float[][] path = new float[STEPS][];
             for (int i = 0; i < STEPS; i++) {
                 float t = MathHelper.lerp(i / (STEPS - 1f), from, to);
                 float[] m = Rig.mul(Rig.between(here, body(s, t), s.size), Rig.part(solve(s, ShadowWeapon.GAUNTLETS, t), hand == 0 ? Moves.RIGHT_ARM : Moves.LEFT_ARM));
                 float[] at = Rig.at(m, hand == 0 ? -0.0625f : 0.0625f, 0.55f, 0);
-                path[i] = new Vector3f(s.left ? -at[0] : at[0], at[1], at[2]);
+                path[i] = new float[]{s.left ? -at[0] : at[0], at[1], at[2]};
                 fresh[i] = 1 - (now - t) / LASTS;
             }
-            BladeTrail.comet(matrices, buffers, light, e.age + tickDelta, color(e), -1, path, fresh, 0.2f);
+            Metal.draw(matrices, buffers, light, 1, o -> BladeTrail.comet(o, e.age + tickDelta, skin(e), -1, path, fresh, 0.2f));
         }
     }
 
-    /** Від першого лиця: зброя й слід за нею. Матриця - осі камери. */
-    public static void firstPerson(LivingEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
+    /** Від першого лиця: зброя, руки, що її тримають, і слід за нею. Матриця - осі камери. */
+    public static void firstPerson(ClientPlayerEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
         State s = state(e.getId());
         Rig.Gear g = Rig.gear(w);
         Moves act = current(e.getId());
-        float tick = now(s, tickDelta), breath = MathHelper.sin((e.age + tickDelta) * 0.08f) * 0.008f, side = arm == Arm.LEFT ? -1 : 1;
+        float tick = now(s, tickDelta), time = e.age + tickDelta, breath = MathHelper.sin(time * 0.08f) * 0.008f, side = arm == Arm.LEFT ? -1 : 1;
+        Forge.Skin skin = skin(e);
+        multiply(matrices, ShadowFeel.matrix(e, side, tickDelta));
         if (act != null && act.cuts()) {
             float from = Math.max(act.cutFrom, tick - LASTS), to = Math.min(tick, act.cutTo + 0.4f);
             if (to - from > 0.05f) {
-                Vector3f[] in = new Vector3f[STEPS], out = new Vector3f[STEPS];
+                float[][] in = new float[STEPS][], out = new float[STEPS][];
                 float[] fresh = new float[STEPS], display = Rig.display(g);
                 for (int i = 0; i < STEPS; i++) {
                     float t = MathHelper.lerp(i / (STEPS - 1f), from, to);
                     float[][] b = Rig.blade(Rig.mul(Rig.view(act, t, s.old, s.oldTick, g, breath), display), g);
-                    in[i] = new Vector3f(b[0][0] * side, b[0][1], b[0][2]);
-                    out[i] = new Vector3f(b[1][0] * side, b[1][1], b[1][2]);
+                    // Око майже в площині удару, тому мазок трохи розвернутий до нього
+                    in[i] = new float[]{b[0][0] * side, b[0][1] - 0.1f, b[0][2]};
+                    out[i] = new float[]{b[1][0] * side, b[1][1] + 0.03f, b[1][2]};
                     fresh[i] = 1 - (tick - t) / LASTS;
                 }
-                BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, color(e), 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3);
+                Metal.draw(matrices, buffers, light, 1, o -> BladeTrail.draw(o, time, skin, 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3));
             }
         }
         views++;
-        float[] m = Rig.view(act, tick, act == null ? null : s.old, s.oldTick, g, breath);
+        float formed = WeaponRenderer.formed(e.getId(), tickDelta), away = 1 - formed;
+        float[] m = Rig.view(act, tick, act == null ? null : s.old, s.oldTick, g, breath, act == null ? twirl(e, w, tickDelta) : 0);
+        if (away > 0.001f) { // щойно взята зброя виринає знизу й провертається в руці
+            float[] at = Rig.point(Rig.mul(m, Rig.display(g)), g.grip(), 0);
+            float bounce = away * away * (1 + 1.6f * formed);
+            m = Rig.mul(Rig.move(0, -0.45f * bounce, 0.1f * bounce), Rig.move(at[0], at[1], at[2]), Rig.rotX(-125 * bounce), Rig.rotZ(-35 * bounce), Rig.move(-at[0], -at[1], -at[2]), m);
+        }
+        // Для шульги руки малюються як для правої і віддзеркалюються цілком
+        float[] item = Rig.mul(m, Rig.display(g), Steel.ITEM);
+        float aid = aid(e, w, act, tick);
+        int stage = ShadowWeaponItem.stage(e.getMainHandStack());
+        Forge.State calm = new Forge.State(time, Math.max(0.2f, formed), 0, 0, 0, 0, 0, 0, 0);
+        matrices.push();
+        if (arm == Arm.LEFT) multiply(matrices, new float[]{-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1});
+        Metal.draw(matrices, buffers, light, 1, skin.glow(), time, o -> Grip.hold(o, stage, calm, item, g.grip(), g.second(), aid, 1));
+        matrices.pop();
         multiply(matrices, arm == Arm.LEFT ? Rig.mirrored(m) : m);
+    }
+
+    /** Наскільки друга рука лежить на держаку. */
+    private static float aid(LivingEntity e, ShadowWeapon w, Moves act, float tick) {
+        if (!e.getOffHandStack().isEmpty()) return 0;
+        float k = act == null ? 0 : act.viewWeight(tick), rest = w == ShadowWeapon.SPEAR ? 1 : 0;
+        return act != null && act.cuts() ? MathHelper.lerp(k, rest, act.both ? 1 : 0) : rest;
+    }
+
+    /** Друга рука зайнята зброєю: звичайну тіньову лапу малювати не треба. */
+    static boolean busy(LivingEntity e, float tickDelta) {
+        ShadowWeapon w = weapon(e);
+        return w != null && (w == ShadowWeapon.BOW || aid(e, w, current(e.getId()), time(e.getId(), tickDelta)) > 0.02f);
+    }
+
+    // ---- Пам'ять уламків ----
+
+    /**
+     * Де була зброя lag тіків тому, в осях кузні теперішньої; null - вона не рухалась сама.
+     * Шлях рахується раз на кадр через пів тіка, а поміж цими точками - пряма.
+     */
+    static Forge.Drift drift(LivingEntity e, ShadowWeapon w, float tickDelta, boolean first) {
+        State s = STATES.get(e.getId());
+        Moves act = current(e.getId());
+        if (s == null || act == null || !act.cuts() || w == ShadowWeapon.BOW || w == ShadowWeapon.GAUNTLETS || e.getMainArm() == Arm.LEFT || !first && s.base == null) return null;
+        float now = now(s, tickDelta);
+        Rig.Gear g = Rig.gear(w);
+        float[] display = Rig.mul(Rig.display(g), Steel.ITEM), here = first ? null : body(s, now);
+        float[] back = Rig.invert(first ? Rig.mul(Rig.view(act, now, s.old, s.oldTick, g, 0), display) : Rig.mul(Rig.held(solve(s, w, now), act, now, act.weight(now), s.aim, g, s.stance), Steel.ITEM));
+        float[][] path = new float[10][];
+        return lag -> {
+            float f = MathHelper.clamp(lag * 2, 0, path.length - 1.001f);
+            int i = (int) f;
+            for (int j = i; j <= i + 1; j++) if (path[j] == null) {
+                float t = Math.max(0, now - j * 0.5f);
+                path[j] = Rig.mul(back, first ? Rig.mul(Rig.view(act, t, s.old, s.oldTick, g, 0), display) : Rig.mul(Rig.between(here, body(s, t), s.size), Rig.held(solve(s, w, t), act, t, act.weight(t), s.aim, g, s.stance), Steel.ITEM));
+            }
+            float[] m = new float[16];
+            for (int k = 0; k < 16; k++) m[k] = path[i][k] + (path[i + 1][k] - path[i][k]) * (f - i);
+            return m;
+        };
     }
 }

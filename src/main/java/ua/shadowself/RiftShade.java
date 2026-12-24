@@ -153,6 +153,7 @@ public class RiftShade extends HostileEntity {
     @Override
     protected void mobTick() {
         super.mobTick();
+        setAttacking(getTarget() != null);
         if (!(getWorld() instanceof ServerWorld w)) return;
         LivingEntity t = choose(w);
         setTarget(t);
