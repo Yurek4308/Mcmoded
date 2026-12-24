@@ -48,7 +48,7 @@ jobs:
           url=$(curl -fsSL -G 'https://api.modrinth.com/v2/project/sodium/version' --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.1"]' | python3 -c "import json,sys; print(next(f['url'] for v in json.load(sys.stdin) if v['version_type']=='release' for f in v['files'] if f['primary']))")
           echo "SMOKE with $url"
           curl -fsSL -o build/other/sodium.jar "$url"
-          echo 'EXTRA=-PwithSodium -Ploom.ignoreDependencyLoomVersionValidation=true' >> "$GITHUB_ENV"
+          echo 'EXTRA=-PwithSodium -Pfabric.loom.ignoreDependencyLoomVersionValidation=true' >> "$GITHUB_ENV"
       # Коміт зі словом [arsenal] перевіряє лише зброю й розломи та знімає їх, [motion] - лише рухи
       - name: Only a part
         if: ${{ contains(github.event.head_commit.message, '[arsenal]') || contains(github.event.head_commit.message, '[motion]') || contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[reel]') }}
