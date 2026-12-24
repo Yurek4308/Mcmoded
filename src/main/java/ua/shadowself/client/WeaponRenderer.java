@@ -87,7 +87,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
                 }
             }
             f.last = f.grown;
-            f.grown = Math.min(1, f.grown + 0.13f);
+            f.grown = Math.min(1, f.grown + 0.115f);
             int stage = ShadowWeaponItem.stage(stack);
             if (now != f.now || now != null && stage != f.stage) {
                 f.old = f.now;
@@ -129,6 +129,20 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
     /** Наскільки зброя вже витекла в руку. */
     static float formed(int entity, float tickDelta) {
         return ease(raw(entity, tickDelta));
+    }
+
+    /**
+     * Наскільки зброя зараз опущена від першого лиця: спершу донизу йде стара форма (плюс), а тоді з іншого боку
+     * виринає нова (мінус), трохи перелітає своє місце й стає на нього.
+     */
+    static float away(int entity, float tickDelta) {
+        Form f = FORMS.get(entity);
+        float t = MathHelper.clamp(raw(entity, tickDelta), 0, 1);
+        if (f == null || t >= 1) return 0;
+        boolean had = f.old != null;
+        if (had && t < 0.4f) return 0.75f * ease(t / 0.4f);
+        float k = had ? (t - 0.4f) / 0.6f : t, u = 1 - k;
+        return (had ? 0.75f : 1) * (u * u * u - 0.55f * u * u * k * 1.5f);
     }
 
     /** Стан зброї в руці e. Матриця - осі кузні: з них видно, куди повернути око. */
@@ -237,8 +251,8 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         float pull = e.isUsingItem() && e.getActiveItem() == stack ? Math.min(1, (e.getItemUseTime() + tickDelta) / 13) : 0, breath = MathHelper.sin((e.age + tickDelta) * 0.08f) * 0.008f;
         matrices.push();
         if (e instanceof ClientPlayerEntity p) ShadowPose.multiply(matrices, ShadowFeel.matrix(p, arm == Arm.LEFT ? -1 : 1, tickDelta));
-        float away = 1 - formed(e.getId(), tickDelta);
-        if (away > 0.001f) ShadowPose.multiply(matrices, Rig.mul(Rig.move(0, -0.5f * away, 0), Rig.rotX(-60 * away)));
+        float away = away(e.getId(), tickDelta) * (pull > 0 ? 0 : 1);
+        if (Math.abs(away) > 0.001f) ShadowPose.multiply(matrices, Rig.mul(Rig.move(0, -0.5f * Math.abs(away), 0), Rig.rotX(-60 * away)));
         Moves act = ShadowPose.current(e.getId());
         if (act != null) {
             float k = act.weight(ShadowPose.time(e.getId(), tickDelta)), side = arm == Arm.LEFT ? -1 : 1;

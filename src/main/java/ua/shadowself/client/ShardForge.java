@@ -23,14 +23,14 @@ final class ShardForge extends Forge {
     private float[] flight(int seed, float[] home, float along, float loose, float lag) {
         float t = time, w1 = wild(seed), w2 = wild(seed + 71), w3 = wild(seed + 143);
         // Спокій: повільне ширяння й погойдування
-        float da = loose * 0.013f * sin(t * 0.047f + seed), db = loose * 0.013f * sin(t * 0.061f + seed * 2.1f), dc = loose * 0.018f * sin(t * 0.053f + seed * 3.3f);
-        float roll = loose * 16 * sin(t * 0.041f + seed * 1.7f), yaw = loose * 5 * sin(t * 0.033f + seed), pitch = loose * 9 * sin(t * 0.037f + seed * 2.3f);
+        float da = loose * 0.019f * sin(t * 0.055f + seed), db = loose * 0.02f * sin(t * 0.071f + seed * 2.1f), dc = loose * 0.028f * sin(t * 0.053f + seed * 3.3f);
+        float roll = loose * 26 * sin(t * 0.049f + seed * 1.7f), yaw = loose * 8 * sin(t * 0.039f + seed), pitch = loose * 13 * sin(t * 0.037f + seed * 2.3f);
         // Хвиля: раз на кілька секунд лезо розсипається від руків'я до вістря, перевертається і збирається знову
-        float wave = ((t - along * 30) % 118 + 118) % 118 / 40;
+        float wave = ((t - along * 26) % 86 + 86) % 86 / 38;
         if (wave < 1) {
             float k = sin(wave * PI), e = ease(wave);
-            dc += 0.085f * k * (w1 > 0 ? 1 : -1) * (0.6f + 0.4f * loose);
-            db += 0.05f * k * w2;
+            dc += 0.12f * k * (w1 > 0 ? 1 : -1) * (0.6f + 0.4f * loose);
+            db += 0.085f * k * w2;
             da += 0.06f * k * (0.3f + along);
             roll += 360 * e * (w3 > 0 ? 1 : -1);
         }
@@ -52,6 +52,15 @@ final class ShardForge extends Forge {
         return past == null ? m : Rig.mul(past, m);
     }
 
+    /** Відставання точки на осі: чим далі від руки, тим більше; нитка й уламки на ній відстають однаково. */
+    private float far(float[] at) {
+        float a = Math.abs(at[0] - hold);
+        return a < 0.12f ? 0 : (a - 0.12f) * 0.5f;
+    }
+
+    /** Де рука тримає зброю. */
+    private float hold = -0.3f;
+
     /** Великий уламок: огранений кристал зі скошеними краями й світлом усередині. */
     private void shard(float[][] outline, float thick, int seed, float along, float loose) {
         int n = outline.length;
@@ -61,7 +70,7 @@ final class ShardForge extends Forge {
             cb += o[1] / n;
         }
         float[] home = {ca, cb};
-        moved(flight(seed, home, along, loose, loose * (0.25f + 1.5f * along)), () -> {
+        moved(flight(seed, home, along, loose, far(home) + loose * (0.1f + 1.05f * along)), () -> {
             float[][] in = new float[n][];
             float tilt = 0.18f * wild(seed + 5);
             for (int i = 0; i < n; i++) in[i] = new float[]{home[0] + (outline[i][0] - home[0]) * 0.62f, home[1] + (outline[i][1] - home[1]) * 0.55f};
@@ -117,7 +126,7 @@ final class ShardForge extends Forge {
         for (int i = 0; i <= n; i++) {
             float t = i / (float) n, jump = (int) (time * 0.5f) * 1.7f + i * 2.3f, amp = 0.0065f * (1 + 2 * s.spread()) * sin(t * PI);
             float[] c = spline(path, Math.min(0.9999f, t * Math.max(0.05f, Math.min(1, s.grow() * 1.3f)))), v = {c[0], c[1] + amp * sin(jump * 3.1f), amp * cos(jump * 2.3f)};
-            float[] past = s.drift() == null ? null : s.drift().back(t * 1.5f);
+            float[] past = s.drift() == null ? null : s.drift().back(far(c));
             if (past != null) v = Rig.at(past, v[0], v[1], v[2]);
             if (last != null) {
                 float run = Math.max(0, sin(time * 0.16f - t * 6));
@@ -156,7 +165,7 @@ final class ShardForge extends Forge {
             boolean grip = i >= hold0 && i <= hold1;
             int seed = 200 + i;
             float turn = grip ? 0 : 360 * ease(((time * 0.011f + i * 0.19f) % 1) * 3 - 1), bob = grip ? 0 : 0.006f * sin(time * 0.06f + i * 1.9f);
-            moved(Rig.mul(flight(seed, new float[]{mid, 0}, along, grip ? 0.12f : 0.4f, grip ? 0 : 0.3f), Rig.move(0, bob, 0), Rig.rotX(turn)), () -> {
+            moved(Rig.mul(flight(seed, new float[]{mid, 0}, along, grip ? 0.12f : 0.4f, grip ? 0 : far(new float[]{mid, 0})), Rig.move(0, bob, 0), Rig.rotX(turn)), () -> {
                 int n = 5;
                 float[][] c = {{a + 0.006f, 0, 0}, {a + len * 0.16f, 0, 0}, {a + len * 0.5f, 0, 0}, {a + len * 0.86f, 0, 0}, {a + len - 0.006f, 0, 0}};
                 tube(c, new float[]{r * 0.35f, r * 1.12f, r * 0.92f, r * 1.16f, r * 0.35f}, 6, new int[]{skin.edge(), skin.mid(), blend(skin.dark(), skin.mid(), 0.5f), skin.lite(), skin.edge()}, 0.06f, 0.6f, CRYSTAL);
@@ -288,7 +297,7 @@ final class ShardForge extends Forge {
 
     @Override
     void bow() {
-        root = 0;
+        root = hold = 0;
         int n = 9;
         for (int k = -1; k <= 1; k += 2) {
             float[][] back = new float[n][], belly = new float[n][], path = new float[6][];

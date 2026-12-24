@@ -9,6 +9,9 @@ for (name, per), files in clips.items():
     frames, times = [], []
     for i, (n, f) in enumerate(files):
         im = Image.open(f).convert('RGB')
+        if name.startswith('tp'):  # гравець далеко: лишаємо середину
+            w, h = im.size
+            im = im.crop((int(w * .16), int(h * .2), int(w * .84), int(h * .88)))
         frames.append(im.resize((640, round(640 * im.size[1] / im.size[0])), Image.LANCZOS))
         after = files[i + 1][0] if i + 1 < len(files) else n + 1
         # Загублений кадр не пришвидшує плівку: попередній просто висить довше

@@ -372,7 +372,7 @@ public class ShadowPose {
     /** Час від часу меч чи кинджал обертається довкола пальців: кут від 0 до 360. */
     private static float twirl(LivingEntity e, ShadowWeapon w, float tickDelta) {
         if (w != ShadowWeapon.DAGGER && w != ShadowWeapon.SWORD || e.isUsingItem()) return 0;
-        float t = (e.age + e.getId() * 37 % 200 + tickDelta) % (w == ShadowWeapon.DAGGER ? 150 : 230);
+        float t = (e.age + e.getId() * 37 % 200 + tickDelta) % (w == ShadowWeapon.DAGGER ? 380 : 540);
         return t < 15 ? 360 * Moves.ease(t / 15) : 0;
     }
 
@@ -455,7 +455,7 @@ public class ShadowPose {
     /** Скільки разів спрацював кожен гачок: перевірка в грі дивиться, що всі вони на місці. */
     public static int wrists, trails, views;
 
-    private static final int STEPS = 30;
+    private static final int STEPS = 42;
     private static final float LASTS = BladeTrail.LASTS;
 
     /** Слід за вістрям: справжній шлях леза за останні миті, а не намальована окремо дуга. Матриця - простір моделі. */
@@ -516,7 +516,7 @@ public class ShadowPose {
         Forge.Skin skin = skin(e);
         multiply(matrices, ShadowFeel.matrix(e, side, tickDelta));
         if (act != null && act.cuts()) {
-            float from = Math.max(act.cutFrom, tick - LASTS), to = Math.min(tick, act.cutTo + 0.4f);
+            float last = LASTS * 0.8f, from = Math.max(act.cutFrom, tick - last), to = Math.min(tick, act.cutTo + 0.4f); // перед очима слід тане швидше, щоб не затуляти ворога
             if (to - from > 0.05f) {
                 float[][] in = new float[STEPS][], out = new float[STEPS][];
                 float[] fresh = new float[STEPS], display = Rig.display(g);
@@ -526,18 +526,17 @@ public class ShadowPose {
                     // Око майже в площині удару, тому мазок трохи розвернутий до нього
                     in[i] = new float[]{b[0][0] * side, b[0][1] - 0.1f, b[0][2]};
                     out[i] = new float[]{b[1][0] * side, b[1][1] + 0.03f, b[1][2]};
-                    fresh[i] = 1 - (tick - t) / LASTS;
+                    fresh[i] = 1 - (tick - t) / last;
                 }
                 Metal.draw(matrices, buffers, light, 1, o -> BladeTrail.draw(o, time, skin, 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3));
             }
         }
         views++;
-        float formed = WeaponRenderer.formed(e.getId(), tickDelta), away = 1 - formed;
+        float formed = WeaponRenderer.formed(e.getId(), tickDelta), away = WeaponRenderer.away(e.getId(), tickDelta) * (act == null ? 1 : 1 - act.viewWeight(tick));
         float[] m = Rig.view(act, tick, act == null ? null : s.old, s.oldTick, g, breath, act == null ? twirl(e, w, tickDelta) : 0);
-        if (away > 0.001f) { // щойно взята зброя виринає знизу й провертається в руці
+        if (Math.abs(away) > 0.001f) { // стара форма йде донизу, нова виринає й провертається в руці
             float[] at = Rig.point(Rig.mul(m, Rig.display(g)), g.grip(), 0);
-            float bounce = away * away * (1 + 1.6f * formed);
-            m = Rig.mul(Rig.move(0, -0.45f * bounce, 0.1f * bounce), Rig.move(at[0], at[1], at[2]), Rig.rotX(-125 * bounce), Rig.rotZ(-35 * bounce), Rig.move(-at[0], -at[1], -at[2]), m);
+            m = Rig.mul(Rig.move(0, -0.42f * Math.abs(away), 0.08f * Math.abs(away)), Rig.move(at[0], at[1], at[2]), Rig.rotX(-115 * away), Rig.rotZ(-32 * away), Rig.move(-at[0], -at[1], -at[2]), m);
         }
         // Для шульги руки малюються як для правої і віддзеркалюються цілком
         float[] item = Rig.mul(m, Rig.display(g), Steel.ITEM);
