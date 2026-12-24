@@ -15,6 +15,8 @@ final class Gait {
         float crouch, land, prone, wall;
         /** arms і legs - наскільки руки й ноги вільні від справ самої гри. */
         float arms = 1, legs = 1, age;
+        /** Гра вже поклала модель у свій присід. */
+        boolean bent;
     }
 
     private static final int[] ARMS = {Moves.RIGHT_ARM, Moves.LEFT_ARM}, LEGS = {Moves.RIGHT_LEG, Moves.LEFT_LEG};
@@ -23,8 +25,8 @@ final class Gait {
     }
 
     static void apply(float[] p, Body b) {
-        if (b.crouch > 0.01f) { // гра вже зігнула модель по-своєму: випрямляємо, а тоді сідаємо як слід
-            float k = b.crouch;
+        if (b.bent) { // гра вже зігнула модель по-своєму: випрямляємо, а тоді сідаємо як слід
+            float k = 1;
             pivot(p, Moves.HEAD, k, 0, 0, 0);
             pivot(p, Moves.BODY, k, 0, 0, 0);
             pivot(p, Moves.RIGHT_ARM, k, -5, 2, 0);

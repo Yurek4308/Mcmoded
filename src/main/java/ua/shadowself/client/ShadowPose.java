@@ -427,6 +427,7 @@ public class ShadowPose {
         b.rise = v[RISE];
         b.fall = v[FALL];
         b.crouch = v[CROUCH];
+        b.bent = m.sneaking;
         b.land = v[LAND];
         b.prone = v[PRONE];
         // Руки, зайняті луком, щитом чи копанням, лишаються ванільними

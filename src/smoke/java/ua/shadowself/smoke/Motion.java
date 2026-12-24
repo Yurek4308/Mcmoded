@@ -246,6 +246,8 @@ public class Motion {
         return step(name + " ready").ticks(w == null ? 10 : 26).server(p -> {
             if (husk != null) husk.discard();
             husk = null;
+            // Заблукалий слимак не має втручатись у вимір
+            p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, p.getBoundingBox().expand(80), e -> true).forEach(net.minecraft.entity.Entity::discard);
             act(p, Net.MOVE + Agile.STAND);
             arm(p, w == null ? ShadowWeapon.SWORD : w, level);
             if (w == null) {
