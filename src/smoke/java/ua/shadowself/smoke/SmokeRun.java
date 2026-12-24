@@ -1044,11 +1044,11 @@ public class SmokeRun implements ClientModInitializer {
         }).client(() -> view(Perspective.FIRST_PERSON)).check(p -> data(p).fighting()).photo();
         step("rebel second phase").ticks(100).server(p -> {
             home(p);
-            data(p).boss.setHealth(100);
+            data(p).boss.setHealth(data(p).boss.getMaxHealth() * 0.55f);
         }).check(p -> data(p).fighting() && data(p).boss.phase() == 2).photo();
         step("rebel third phase").ticks(40).server(p -> {
             home(p);
-            data(p).boss.setHealth(45);
+            data(p).boss.setHealth(data(p).boss.getMaxHealth() * 0.25f);
             data(p).boss.refreshPositionAndAngles(0.5, GROUND, 6.5, 180, 0);
         }).check(p -> data(p).fighting() && data(p).boss.phase() == 3).photo();
         step("rebel fights on").ticks(120).server(p -> home(p)).check(p -> data(p).fighting());
