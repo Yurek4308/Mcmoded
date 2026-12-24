@@ -406,7 +406,7 @@ public class ShadowFx {
                     Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> Impact.finish(o, v % 10, v % 100 / 10, v / 100, Math.min(1, age / d.ticks())));
                 }
                 case Net.FX_DODGE -> { // ухилився в останню мить: повітря стискається там, де щойно стояло тіло
-                    float k = Math.min(1, age / d.ticks()), out = 1 - (1 - k) * (1 - k), fade = 1 - k * k;
+                    float k = Math.min(1, age / d.ticks()), out = 1 - (1 - k) * (1 - k), fade = (1 - k * k) * Math.min(1, k * 7);
                     Forge.Skin skin = Forge.skin(Math.round(d.b()));
                     Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
                         for (int ring = 0; ring < 2; ring++) {

@@ -23,8 +23,8 @@
 | ![Розріз](docs/rmb-sword-riposte.jpg) | ![Книга](docs/menu-skills.jpg) |
 | **Крила** | **Авто-щит ловить удар** |
 | ![Крила](docs/flap.jpg) | ![Щит](docs/shield-blocks.jpg) |
-| **Калюжа повзе стіною** | **Меню-колесо** |
-| ![Калюжа](docs/up-the-wall.jpg) | ![Меню](docs/menu-body.jpg) |
+| **Вкладка «Рух»** | **Меню-колесо** |
+| ![Рух](docs/menu-moves.jpg) | ![Меню](docs/menu-body.jpg) |
 | **Броня вищого ступеня** | **Комбо** |
 | ![Броня](docs/high-armor.jpg) | ![Комбо](docs/combo.jpg) |
 | **Поглинання** | **Кігті тіні** |
