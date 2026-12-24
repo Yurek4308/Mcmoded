@@ -38,7 +38,9 @@ public class ShadowScreen extends Screen {
     }
 
     private static final int CONTROL = -100;
-    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "combos"};
+    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos"};
+    /** Ліворуч рухи, праворуч удари з цих положень. */
+    private static final String[] MOVES = {"roll", "dash", "slide", "lie", "wall_run", "wall_jump", "tumble", "dodge", "hit_jump", "hit_fall", "hit_crouch", "hit_prone", "hit_run", "hit_roll", "hit_slide", "hit_dash"};
     private static final List<List<Entry>> ALL = new ArrayList<>();
     /** Меню памʼятає останню вкладку. */
     private static int tab;
@@ -149,6 +151,7 @@ public class ShadowScreen extends Screen {
         if (tab >= 3) {
             tabs(ctx, mouseX, mouseY);
             if (tab == 3) book(ctx, mouseX, mouseY);
+            else if (tab == 4) moves(ctx, mouseX, mouseY);
             else combos(ctx, mouseX, mouseY);
             return;
         }
@@ -232,10 +235,10 @@ public class ShadowScreen extends Screen {
 
     private void tabs(DrawContext ctx, int mouseX, int mouseY) {
         for (int i = 0; i < TABS.length; i++) {
-            int x = tabX(i);
-            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < 34;
-            ctx.fill(x - 34, 3, x + 34, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
-            ctx.fill(x - 34, 18, x + 34, 19, on ? 0xFFB98CFF : 0xFF3A2358);
+            int x = tabX(i), half = (int) (tabStep() / 2) - 1;
+            boolean on = i == tab, over = mouseY >= 3 && mouseY < 19 && Math.abs(mouseX - x) < half;
+            ctx.fill(x - half, 3, x + half, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
+            ctx.fill(x - half, 18, x + half, 19, on ? 0xFFB98CFF : 0xFF3A2358);
             ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 7, on ? 0xFFFFFF : 0xA596BC);
         }
     }
@@ -313,6 +316,30 @@ public class ShadowScreen extends Screen {
         String id = book.name().toLowerCase(java.util.Locale.ROOT);
         ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("set.shadowself." + id), (left + right) / 2, y + 6, 0xF0E4FF);
         ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.how." + (book.weapon() ? "weapon" : id)), (left + right) / 2, y + 19, 0xA58ED0);
+    }
+
+    private void moves(DrawContext ctx, int mouseX, int mouseY) {
+        int rows = MOVES.length / 2, wide = Math.min(204, width / 2 - 6), left = width / 2 - wide - 2, step = MathHelper.clamp((height - 74) / rows, 18, 25);
+        Object[] keys = {Text.keybind("key.shadowself.dodge"), Text.keybind("key.sneak"), Text.keybind("key.jump"), Text.keybind("key.attack")};
+        int over = -1;
+        for (int side = 0; side < 2; side++) ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.moves." + (side == 0 ? "body" : "hits")), left + side * (wide + 4) + wide / 2, 25, 0xB98CFF);
+        for (int i = 0; i < MOVES.length; i++) {
+            int x = left + i / rows * (wide + 4), y = 37 + i % rows * step;
+            boolean hot = mouseX >= x && mouseX < x + wide && mouseY >= y && mouseY < y + step;
+            if (hot) over = i;
+            ctx.fill(x, y, x + wide, y + step - 1, hot ? 0xE02A1748 : 0xC80B0614);
+            ctx.fill(x, y, x + 1, y + step - 1, i < rows ? 0xFF8F62DC : 0xFFFFC04A);
+            Text name = Text.translatable("move.shadowself." + MOVES[i]);
+            // Коротке положення тіла - праворуч, довге - другим рядком
+            Text how = Text.translatable("move.shadowself." + MOVES[i] + ".keys", keys);
+            ctx.drawText(textRenderer, name, x + 6, y + step / 2 - 9, hot ? 0xFFFFFFFF : 0xFFE4D6FF, true);
+            ctx.drawText(textRenderer, how, x + 6, y + step / 2, 0xFF9C86C6, true);
+        }
+        int y = height - 33, right = width / 2 + wide + 2;
+        ctx.fill(left, y, right, height, 0xD80B0614);
+        ctx.fill(left, y, right, y + 1, 0xFF4A3170);
+        List<net.minecraft.text.OrderedText> lines = textRenderer.wrapLines(Text.translatable(over < 0 ? "menu.shadowself.moves.how" : "move.shadowself." + MOVES[over] + ".tip", keys), right - left - 12);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) ctx.drawCenteredTextWithShadow(textRenderer, lines.get(i), width / 2, y + (lines.size() == 1 ? 12 : 6 + i * 13), over < 0 ? 0xA58ED0 : 0xF0E4FF);
     }
 
     /** Список звʼязок: відкриті з назвами, решта - загадками з підказкою першої навички. */
@@ -395,7 +422,11 @@ public class ShadowScreen extends Screen {
     }
 
     private int tabX(int i) {
-        return width / 2 + (i - 2) * 71;
+        return Math.round(width / 2f + (i - (TABS.length - 1) / 2f) * tabStep());
+    }
+
+    private float tabStep() {
+        return Math.min(71, (width - 4f) / TABS.length);
     }
 
     private void ring(Matrix4f m, float from, float to, float r0, float r1, int low, int high) {
@@ -438,7 +469,7 @@ public class ShadowScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (my >= 3 && my < 19) {
             for (int i = 0; i < TABS.length; i++) {
-                if (Math.abs(mx - tabX(i)) < 34) {
+                if (Math.abs(mx - tabX(i)) < tabStep() / 2 - 1) {
                     tab(i);
                     return true;
                 }
@@ -452,7 +483,7 @@ public class ShadowScreen extends Screen {
             }
             return true;
         }
-        if (tab == 4) return true;
+        if (tab >= 4) return true;
         int h = hovered(mx, my);
         if (h < 0) return super.mouseClicked(mx, my, button);
         ShadowWeapon arm = weapon(entries().get(h));
@@ -484,7 +515,7 @@ public class ShadowScreen extends Screen {
         }
         int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
-            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6 -> tab(key - GLFW.GLFW_KEY_1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = n == 0 ? -1 : Math.floorMod(selected + 1, n);
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = n == 0 ? -1 : Math.floorMod(Math.max(selected, 0) - 1, n);

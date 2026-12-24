@@ -1310,7 +1310,8 @@ public class SmokeRun extends Motion implements ClientModInitializer {
             mc.currentScreen.keyPressed(GLFW.GLFW_KEY_4, 0, 0);
             for (int i = 0; i < 6; i++) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
         }).photo();
-        step("menu combos").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_5, 0, 0)).photo();
+        step("menu moves").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_5, 0, 0)).photo();
+        step("menu combos").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_6, 0, 0)).photo();
         step("menu closes").client(() -> mc.setScreen(null)).server(p -> act(p, Net.RECALL));
 
         arsenal();
