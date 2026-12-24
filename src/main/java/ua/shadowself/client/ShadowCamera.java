@@ -18,6 +18,7 @@ public class ShadowCamera {
     static void clear() {
         offset = lastOffset = Vec3d.ZERO;
         pitch = lastPitch = roll = lastRoll = 0;
+        spin = 0;
     }
 
     static void tick(MinecraftClient mc) {
@@ -40,7 +41,8 @@ public class ShadowCamera {
         }
         offset = offset.lerp(want, 0.28);
         pitch = MathHelper.lerp(0.28f, pitch, wantPitch);
-        roll = MathHelper.lerp(0.22f, roll, wantRoll);
+        roll = MathHelper.lerp(0.22f, roll, wantRoll + (mc.options.getPerspective().isFirstPerson() ? Movement.tilt() * mc.options.getDistortionEffectScale().getValue().floatValue() : 0));
+        if (spin > 0) spin--;
         if (offset.lengthSquared() < 1e-5) offset = Vec3d.ZERO;
     }
 
@@ -51,6 +53,24 @@ public class ShadowCamera {
         MinecraftClient mc = MinecraftClient.getInstance();
         HitResult hit = mc.world.raycast(new RaycastContext(from, from.add(o), RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, mc.player));
         return hit.getType() == HitResult.Type.MISS ? o : hit.getPos().subtract(from).multiply(0.8);
+    }
+
+    private static int spin, spinTicks = 1, spinSide;
+
+    /** Перекат очима гравця: погляд пірнає до землі й хилиться туди, куди котиться тіло. */
+    static void roll(int side, int ticks) {
+        spin = spinTicks = ticks;
+        spinSide = side;
+    }
+
+    /** {нахил уперед, крен, на скільки блоків нижче} або null. */
+    public static float[] dive(float tickDelta) {
+        if (spin <= 0) return null;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float t = MathHelper.clamp(1 - (spin - tickDelta) / spinTicks, 0, 1), k = MathHelper.sin(t * MathHelper.PI), whole = mc.options.getDistortionEffectScale().getValue().floatValue();
+        float ease = t * t * (3 - 2 * t);
+        // Повний оберт уперед чи назад робить лише той, хто не вимкнув ефекти спотворення
+        return new float[]{(spinSide == 0 ? 26 : spinSide == 1 ? -18 : 9) * k * whole, (spinSide == 2 ? -34 : spinSide == 3 ? 34 : 0) * k * whole + (spinSide < 2 ? 5 * MathHelper.sin(ease * MathHelper.TAU) * whole : 0), 0.72f * k};
     }
 
     /** Погляд веде за ударом: {поворот, нахил, крен} або null. */

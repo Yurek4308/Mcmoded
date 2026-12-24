@@ -25,6 +25,7 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import ua.shadowself.ModItems;
+import ua.shadowself.ModParticles;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowSelf;
 import ua.shadowself.ShadowWeapon;
@@ -87,7 +88,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
                 }
             }
             f.last = f.grown;
-            f.grown = Math.min(1, f.grown + 0.115f);
+            f.grown = Math.min(1, f.grown + 0.1f);
             int stage = ShadowWeaponItem.stage(stack);
             if (now != f.now || now != null && stage != f.stage) {
                 f.old = f.now;
@@ -95,8 +96,58 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
                 f.now = now;
                 f.stage = stage;
                 f.grown = f.last = 0;
+                if (now != null && e instanceof PlayerEntity p && !p.isInvisible() && !p.isSpectator()) flourish(p, now);
             }
             if (now != null && (world.getTime() + e.getId()) % 5 == 0) f.prey = prey(world, l);
+        }
+    }
+
+    /** Нову зброю тіло витягує з калюжі власної тіні. */
+    private static void flourish(PlayerEntity p, ShadowWeapon w) {
+        ShadowPose.draw(p, w);
+        ShadowFx.puddle(p.getPos(), 1.15f, 20);
+        ClientWorld world = (ClientWorld) p.getWorld();
+        for (int i = 0; i < 16; i++) {
+            float a = i * 0.3927f + world.random.nextFloat() * 0.3f, k = 0.1f + 0.08f * world.random.nextFloat();
+            world.addParticle(ModParticles.DROP, p.getX() + MathHelper.cos(a) * 0.45, p.getY() + 0.1, p.getZ() + MathHelper.sin(a) * 0.45, MathHelper.cos(a) * k, 0.18 + 0.14 * world.random.nextFloat(), MathHelper.sin(a) * k);
+        }
+        if (p == MinecraftClient.getInstance().player) ShadowFx.kick(w.ordinal() % 2 == 0 ? 1.4f : -1.4f, -0.8f);
+    }
+
+    /**
+     * Перетікання: стара форма вибухає клаптями туші й іскрами, вони обвивають руку вихором, а тоді злітаються в нову.
+     * Осі - кузні, t - від 0 до 1.
+     */
+    private static void shed(Forge.Out o, float t, float time, Forge.Skin was, Forge.Skin now) {
+        float fly = MathHelper.sin(Math.min(1, t * 1.05f) * MathHelper.PI), late = MathHelper.clamp((t - 0.35f) / 0.65f, 0, 1), front = MathHelper.lerp(ease(late), -0.25f, 0.88f);
+        for (int i = 0; i < 26; i++) {
+            float s = i / 25f, wild = MathHelper.sin(i * 12.9f), spin = i * 2.4f + t * (7 + 2 * wild), far = (0.05f + (0.34f + 0.16f * wild) * fly) * (1 - 0.6f * late * late), along = MathHelper.lerp(t < 0.4f ? s : MathHelper.lerp(ease(late), s, s * 0.9f), -0.45f, 0.85f);
+            float[] p = {along + 0.1f * wild * fly, MathHelper.cos(spin) * far, MathHelper.sin(spin) * far}, tail = {along - 0.04f, MathHelper.cos(spin - 0.55f) * far * 1.12f, MathHelper.sin(spin - 0.55f) * far * 1.12f};
+            int glow = Forge.blend(was.edge(), now.edge(), late);
+            float left = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8);
+            o.smoke(tail, p, 0.02f, 0.085f + 0.04f * wild, Forge.BLACK, 0.2f * left, 0.95f * left);
+            if (i % 2 == 0) o.beam(tail, p, 0.022f, glow, 0.9f * left);
+            if (i % 5 == 0) o.spot(p, 0.09f, glow, left);
+        }
+        // Вістря, що росте: розжарена межа між порожнечею й новою зброєю
+        if (late > 0 && late < 1) {
+            o.spot(new float[]{front, 0, 0}, 0.42f * MathHelper.sin(late * MathHelper.PI) + 0.08f, now.glow(), 1);
+            o.spot(new float[]{front, 0, 0}, 0.13f, now.core(), 1);
+            o.beam(new float[]{-0.3f, 0, 0}, new float[]{front, 0, 0}, 0.09f * (1 - late), now.edge(), 1 - late);
+        }
+        // Удар кільцем у мить, коли стара форма зникає
+        float ring = (t - 0.3f) / 0.4f;
+        if (ring > 0 && ring < 1) {
+            float[] last = null;
+            for (int i = 0; i <= 24; i++) {
+                float w = i * MathHelper.TAU / 24, r = 0.12f + 0.62f * (1 - (1 - ring) * (1 - ring));
+                float[] p = {0.1f, MathHelper.cos(w) * r, MathHelper.sin(w) * r};
+                if (last != null) {
+                    o.smoke(last, p, 0.13f * (1 - ring), 0.13f * (1 - ring), Forge.BLACK, 0.9f * (1 - ring), 0.9f * (1 - ring));
+                    o.beam(last, p, 0.035f * (1 - ring), now.edge(), 1 - ring);
+                }
+                last = p;
+            }
         }
     }
 
@@ -143,6 +194,12 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         if (had && t < 0.4f) return 0.75f * ease(t / 0.4f);
         float k = had ? (t - 0.4f) / 0.6f : t, u = 1 - k;
         return (had ? 0.75f : 1) * (u * u * u - 0.55f * u * u * k * 1.5f);
+    }
+
+    /** Стара форма вже зникла, і тепер виринає нова. */
+    static boolean rises(int entity, float tickDelta) {
+        Form f = FORMS.get(entity);
+        return f == null || f.old == null || raw(entity, tickDelta) >= 0.4f;
     }
 
     /** Стан зброї в руці e. Матриця - осі кузні: з них видно, куди повернути око. */
@@ -233,15 +290,10 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
                 matrices.pop();
             }
         }
-        if (t < 1 && t > -0.3f) { // згусток рідини, з якого витікає нова форма
-            float k = MathHelper.sin(MathHelper.clamp((t + 0.3f) / 1.3f, 0, 1) * MathHelper.PI), time = delta + (mc.world == null ? 0 : mc.world.getTime() % 1000);
-            Liquid.draw(matrices, buffers, light, time, 1.2f, color(stack), 1, q -> {
-                q.drop(-0.2f, 0, 0, 0.1f * k, 0.98f);
-                for (int i = 0; i < 6; i++) {
-                    float a = i * 1.047f + time * 0.6f, far = 0.05f + 0.12f * k;
-                    q.drop(-0.2f + 0.9f * t * (i / 6f), MathHelper.cos(a) * far, MathHelper.sin(a) * far, 0.035f * k, 0.97f);
-                }
-            });
+        if (t < 1 && t > -0.3f) {
+            float time = delta + (mc.world == null ? 0 : mc.world.getTime() % 1000), k = Math.max(0, t);
+            Forge.Skin now = Forge.skin(ShadowWeaponItem.stage(stack)), was = f == null || f.old == null ? now : Forge.skin(f.oldStage);
+            Metal.draw(matrices, buffers, light, 1, o -> shed(o, k, time, was, now));
         }
         if (grow > 0.01f) Metal.weapon(w, ShadowWeaponItem.stage(stack), state(e, stack, w, delta, grow, matrices), shared, matrices, buffers, light);
     }

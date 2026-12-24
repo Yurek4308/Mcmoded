@@ -22,4 +22,12 @@ public abstract class AbstractClientPlayerEntityMixin {
         if ((flags & ShadowData.FORM) == 0) return;
         cir.setReturnValue(new SkinTextures(ShadowEntityRenderer.SILHOUETTE, null, null, null, s.model(), s.secure()));
     }
+
+    /** Ривок ледь ширить поле зору. */
+    @Inject(method = "getFovMultiplier", at = @At("RETURN"), cancellable = true)
+    private void shadowself$rush(CallbackInfoReturnable<Float> cir) {
+        if ((Object) this != net.minecraft.client.MinecraftClient.getInstance().player) return;
+        float k = ua.shadowself.client.Movement.fov(net.minecraft.client.MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false));
+        if (k > 1.001f) cir.setReturnValue(cir.getReturnValue() * k);
+    }
 }

@@ -100,8 +100,11 @@ public class ShadowWeaponItem extends Item {
         ShadowData d = ShadowData.get(p);
         d.direct = target;
         d.directAt = p.getWorld().getTime();
+        int from = Agile.from(p, d);
         landed(p, d, target);
+        if (Agile.power(from) != 1) extraDamage(p, target, Math.max(0, (float) weapon.damage + d.level * 0.15f) * (Agile.power(from) - 1) * (Agile.power(from) > 1 ? 1 : 0));
         weigh(p, d, target);
+        Agile.landed(p, d, target, from);
         if (p.getWorld().getTime() <= d.riposteUntil) Special.riposte(p, d, target);
         if (weapon == ShadowWeapon.DAGGER && target.getRotationVector().dotProduct(p.getRotationVector()) > 0.4) { // удар у спину
             extraDamage(p, target, 5 + d.level * 0.2f);
@@ -123,7 +126,7 @@ public class ShadowWeaponItem extends Item {
         if (d.rank(weapon) >= ShadowData.MAX_RANK) Skills.wave(p, 1.3f, 9, (float) weapon.damage * 0.8f + d.level * 0.15f); // пробуджена до краю зброя кидає хвилю
         extraDamage(p, target, (float) weapon.damage * 0.5f + d.level * 0.1f);
         d.energy = Math.min(d.maxEnergy(), d.energy + 5);
-        ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, target.getPos().add(0, target.getHeight() * 0.5, 0), 1.9f, 0, 9));
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_FINISH, target.getPos().add(0, target.getHeight() * 0.5, 0), p.getYaw(), weapon.ordinal() + 10 * ShadowData.stage(d.level) + 100 * p.getRandom().nextInt(900), 12));
         ShadowLogic.sound(target, ModSounds.SPLAT, 0.8f);
     }
 
@@ -136,7 +139,8 @@ public class ShadowWeaponItem extends Item {
     }
 
     static void weigh(ServerPlayerEntity p, ShadowData d, LivingEntity target, boolean heavy) {
-        int code = 10 + d.hits % 4 + 10 * ShadowData.stage(d.level) + (heavy ? 100 : 0);
+        int from = Agile.from(p, d);
+        int code = 10 + d.hits % 4 + 10 * ShadowData.stage(d.level) + (heavy ? 100 : 0) + (Agile.trips(from) ? 200 : 0) + 1000 * from;
         ShadowLogic.fx(p, new Net.Fx(Net.FX_HIT, target.getId(), target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ(), p.getYaw(), code, p.getId()));
         if (target.getMaxHealth() >= 100) return; // велетнів ударом не зрушити
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, heavy ? 13 : 6, heavy ? 4 : 1, false, false, false));
@@ -166,6 +170,8 @@ public class ShadowWeaponItem extends Item {
     }
 
     private void arc(ServerPlayerEntity p, ShadowData d, LivingEntity direct) {
+        int from = Agile.from(p, d);
+        if (from == Agile.FALL) return; // б'є вже земля
         double reach = 3, dot = 0.3;
         float part = 0.55f;
         switch (weapon) {
@@ -187,16 +193,32 @@ public class ShadowWeaponItem extends Item {
             }
             default -> dot = 0.45;
         }
+        // Положення тіла міняє й те, куди дістає лезо
+        switch (from) {
+            case Agile.CROUCH, Agile.FROM_DASH -> dot = -1;
+            case Agile.JUMP -> dot = Math.min(dot, 0.1);
+            case Agile.RUN -> {
+                reach += 1;
+                dot = Math.min(dot, 0.4);
+            }
+            case Agile.FROM_ROLL, Agile.FROM_SLIDE -> dot = Math.min(dot, 0);
+            case Agile.PRONE -> reach -= 0.3;
+            default -> {
+            }
+        }
         List<LivingEntity> hit = Skills.cone(p, reach, dot);
         hit.removeIf(e -> e == direct || !p.canSee(e));
         if (hit.isEmpty()) return;
-        float amount = (float) p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * part;
+        float amount = (float) p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * part * Agile.power(from);
         for (LivingEntity e : hit) {
             Skills.hit(p, e, amount);
             e.takeKnockback(weapon == ShadowWeapon.GAUNTLETS ? 0.9 : 0.35, p.getX() - e.getX(), p.getZ() - e.getZ());
         }
         if (direct == null) landed(p, d, hit.get(0));
-        for (LivingEntity e : hit) weigh(p, d, e);
+        for (LivingEntity e : hit) {
+            weigh(p, d, e);
+            Agile.landed(p, d, e, from);
+        }
         if (direct == null && p.getWorld().getTime() <= d.riposteUntil) Special.riposte(p, d, hit.get(0));
     }
 

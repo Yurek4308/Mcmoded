@@ -16,12 +16,13 @@ import net.minecraft.util.math.Vec3d;
 
 /** Сліди удару на самому ворогові: світні розрізи, що поволі гаснуть, і хитання від поштовху. */
 public final class Wounds {
-    private record Cut(float side, float height, float tilt, float length, int stage, int life, int born) {
+    private record Cut(int kind, float side, float height, float tilt, float size, int stage, int seed, int life, int born) {
     }
 
     private static class Body {
         final List<Cut> cuts = new ArrayList<>();
         float push, yaw;
+        int tripped = -100;
         int struck = -100;
     }
 
@@ -41,16 +42,23 @@ public final class Wounds {
         return n;
     }
 
-    static void hit(LivingEntity e, float yaw, int which, int stage, boolean heavy) {
+    static void hit(LivingEntity e, float yaw, int kind, int stage, int seed, float tilt, boolean low, boolean heavy, boolean trip) {
         Body b = BODIES.computeIfAbsent(e.getId(), k -> new Body());
         b.yaw = yaw;
         b.push = heavy ? 26 : 14;
         b.struck = clock;
-        if (b.cuts.size() >= 4) b.cuts.remove(0);
-        float[] tilts = {0.35f, 0.75f, -0.65f, 1.35f};
-        // Розріз лежить з того боку, звідки прийшов удар, і далі повертається разом із тілом
-        float side = MathHelper.wrapDegrees(yaw + 180 - e.bodyYaw) + (e.getRandom().nextFloat() - 0.5f) * 34;
-        b.cuts.add(new Cut(side, 0.5f + e.getRandom().nextFloat() * 0.26f, tilts[which & 3] + (e.getRandom().nextFloat() - 0.5f) * 0.3f, heavy ? 1.3f : 0.9f, stage, heavy ? 90 : 60, clock));
+        if (trip && e.getMaxHealth() < 100 && clock - b.tripped > 24) b.tripped = clock;
+        if (b.cuts.size() >= 6) b.cuts.remove(0);
+        // Мітка лежить з того боку, звідки прийшов удар, і далі повертається разом із тілом; нова не лягає просто на стару
+        float side = 0, height = 0;
+        for (int i = 0; i < 6; i++) {
+            side = MathHelper.wrapDegrees(yaw + 180 - e.bodyYaw) + (e.getRandom().nextFloat() - 0.5f) * 60;
+            height = low ? 0.1f + e.getRandom().nextFloat() * 0.2f : 0.38f + e.getRandom().nextFloat() * 0.44f;
+            boolean free = true;
+            for (Cut c : b.cuts) free &= Math.abs(c.height - height) * e.getHeight() > 0.24f || Math.abs(MathHelper.wrapDegrees(c.side - side)) > 45;
+            if (free) break;
+        }
+        b.cuts.add(new Cut(kind, side, height, tilt + (e.getRandom().nextFloat() - 0.5f) * 0.5f, (heavy ? 1.35f : 0.95f) * (0.88f + 0.24f * e.getRandom().nextFloat()), stage, seed, heavy ? 130 : 90, clock));
     }
 
     static void tick(ClientWorld world) {
@@ -67,7 +75,16 @@ public final class Wounds {
     public static void sway(LivingEntity e, MatrixStack matrices, float tickDelta) {
         Body b = BODIES.get(e.getId());
         if (b == null) return;
-        float t = clock - b.struck + tickDelta;
+        float t = clock - b.struck + tickDelta, down = clock - b.tripped + tickDelta;
+        if (down >= 0 && down < 25) { // підсікли: падає навзнак, лежить і підводиться
+            float k = MathHelper.clamp(down / 4.5f, 0, 1), up = MathHelper.clamp((down - 17) / 7, 0, 1);
+            k = k * k * (1 + 0.12f * MathHelper.sin(Math.max(0, down - 4.5f) * 1.1f) * (float) Math.exp(-Math.max(0, down - 4.5f) * 0.4f)) * (1 - up * up * (3 - 2 * up));
+            matrices.translate(0, e.getWidth() * 0.32f * k, 0);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-b.yaw));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(84 * k));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(b.yaw));
+            return;
+        }
         if (t > 16 || t < 0) return;
         float angle = b.push * MathHelper.sin(Math.min(MathHelper.PI, t * 0.5f) + Math.max(0, t - 6.28f) * 0.7f) * (float) Math.exp(-t * 0.17f);
         if (e.getMaxHealth() >= 100) angle *= 0.3f;
@@ -88,33 +105,13 @@ public final class Wounds {
             m.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(MathHelper.lerpAngleDegrees(delta, e.prevBodyYaw, e.bodyYaw)));
             float w = e.getWidth(), h = e.getHeight(), near = h > w * 1.7f ? w * 0.36f : w * 0.5f; // тонке тіло вужче за свою коробку
             for (Cut c : entry.getValue().cuts) {
-                float t = clock - c.born + delta, open = Math.min(1, t / 2.5f), left = MathHelper.clamp((c.life - t) / 24, 0, 1), beat = 0.8f + 0.2f * MathHelper.sin(t * 0.5f);
-                Forge.Skin skin = Forge.skin(c.stage);
-                float a = c.side * MathHelper.RADIANS_PER_DEGREE, nx = -MathHelper.sin(a), nz = MathHelper.cos(a), tx = MathHelper.cos(a), tz = MathHelper.sin(a), ct = MathHelper.cos(c.tilt), st = MathHelper.sin(c.tilt);
-                float len = Math.min(0.62f, 0.34f + w * 0.3f) * c.length * 0.5f * open, thick = 0.032f * left * (0.6f + 0.4f * c.length);
-                float cx = nx * (near + 0.03f), cy = h * c.height, cz = nz * (near + 0.03f);
-                Metal.draw(m, buffers, Liquid.BRIGHT, left, o -> {
-                    int n = 6;
-                    float[] last = null, lastUp = null, lastLow = null;
-                    for (int i = 0; i <= n; i++) {
-                        float k = i / (float) n * 2 - 1, wide = thick * (1 - k * k) + 0.0015f, bow = 0.05f * (1 - k * k); // розріз трохи вигнутий
-                        float along = k * len, off = bow, x = along * ct - off * st, y = along * st + off * ct;
-                        float[] p = {cx + tx * x, cy + y, cz + tz * x};
-                        float[] up = {p[0] - tx * st * wide, p[1] + ct * wide, p[2] - tz * st * wide}, low = {p[0] + tx * st * wide, p[1] - ct * wide, p[2] + tz * st * wide};
-                        if (last != null) {
-                            o.face(lastUp, up, low, lastLow, skin.core(), 1);
-                            o.beam(last, p, 0.16f, skin.glow(), 0.9f * beat);
-                            o.beam(last, p, 0.05f, skin.edge(), 0.8f);
-                        }
-                        last = p;
-                        lastUp = up;
-                        lastLow = low;
-                    }
-                    for (int i = 0; i < 3; i++) { // світло крапає з розрізу
-                        float f = (t * 0.045f + i * 0.37f) % 1, x = (i - 1) * len * 0.5f;
-                        o.spot(new float[]{cx + tx * x * ct, cy + x * st - f * f * 0.55f, cz + tz * x * ct}, 0.075f * (1 - f), skin.edge(), 1 - f);
-                    }
-                });
+                float t = clock - c.born + delta, left = MathHelper.clamp((c.life - t) / 30, 0, 1), size = c.size * Math.min(1.5f, 0.55f + w * 0.6f);
+                m.push();
+                m.translate(0, h * c.height, 0);
+                m.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(c.side));
+                m.translate(0, 0, near + 0.03f);
+                Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> Impact.mark(o, c.kind, c.stage, c.seed, t, left, size, c.tilt));
+                m.pop();
             }
             m.pop();
         }

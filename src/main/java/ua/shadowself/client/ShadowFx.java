@@ -68,16 +68,17 @@ public class ShadowFx {
 
     /** Лезо зустріло тіло: удар завмирає, ворог хитається, на ньому лишається розріз. */
     private static void hit(MinecraftClient mc, Net.Fx m) {
-        int code = Math.round(m.b()), attacker = m.ticks();
-        boolean heavy = code >= 100;
-        int which = code % 10, stage = MathHelper.clamp(code % 100 / 10 - 1, 0, 3);
+        int whole = Math.round(m.b()), from = whole / 1000, code = whole % 1000, attacker = m.ticks();
+        boolean heavy = code / 100 % 2 == 1, trip = code >= 200;
+        int which = code % 10, stage = MathHelper.clamp(code % 100 / 10 - 1, 0, 3), seed = mc.world == null ? 0 : mc.world.random.nextInt(800), kind = Impact.CUT, tilt = from > 0 ? 3 + from : which & 3;
         if (mc.world == null) return;
         float delta = mc.getRenderTickCounter().getTickDelta(false);
         Entity by = mc.world.getEntityById(attacker);
         ShadowWeapon w = by instanceof LivingEntity l && l.getMainHandStack().getItem() instanceof ShadowWeaponItem i ? i.weapon : null;
         if (w != null) ShadowPose.freeze(attacker, (w == ShadowWeapon.SCYTHE ? 2 : 1) + (heavy ? 1 : 0), delta);
-        if (mc.world.getEntityById(m.entity()) instanceof LivingEntity target && target != mc.player) Wounds.hit(target, m.a(), which, stage, heavy);
-        if (LIST.size() < 160) LIST.add(new Fx(new Net.Fx(Net.FX_HIT, m.entity(), m.x(), m.y(), m.z(), m.a(), code, heavy ? 10 : 7)));
+        if (w != null) kind = Impact.kind(w.ordinal(), seed);
+        if (mc.world.getEntityById(m.entity()) instanceof LivingEntity target && target != mc.player) Wounds.hit(target, m.a(), kind, stage, seed, TILTS[tilt], from == 3 || from == 4 || from == 7, heavy, trip);
+        if (LIST.size() < 160) LIST.add(new Fx(new Net.Fx(Net.FX_HIT, m.entity(), m.x(), m.y() - (trip ? 0.45 : 0), m.z(), m.a(), kind + 10 * stage + (heavy ? 100 : 0) + 1000 * tilt + 20000 * seed, heavy ? 11 : 8)));
         if (struck == clock) return; // широкий удар дістає багатьох, але поштовх і звук один
         struck = clock;
         if (mc.player != null && attacker == mc.player.getId()) {
@@ -88,6 +89,9 @@ public class ShadowFx {
         if (heavy) mc.world.playSound(m.x(), m.y(), m.z(), ModSounds.CUT, SoundCategory.PLAYERS, 0.7f, 0.85f + mc.world.random.nextFloat() * 0.2f, false);
         else mc.world.playSound(m.x(), m.y(), m.z(), ModSounds.CUT, SoundCategory.PLAYERS, 0.4f, 1.15f + mc.world.random.nextFloat() * 0.25f, false);
     }
+
+    /** Нахил сліду: чотири удари серії, а далі - стрибок, падіння, присід, лежачи, розгін, перекат, підкат, ривок. */
+    private static final float[] TILTS = {0.08f, 0.44f, -0.52f, 1.45f, 1.25f, 1.52f, 0.04f, -0.1f, 0.18f, -0.7f, 0.02f, 0.1f};
 
     private static int struck = -1;
     private static float kickX, kickY, lastKickX, lastKickY;
@@ -160,6 +164,7 @@ public class ShadowFx {
         float delta = ctx.tickCounter().getTickDelta(false);
         Vec3d cam = ctx.camera().getPos();
         Wounds.render(mc.world, m, buffers, cam, delta);
+        Ghosts.render(m, buffers, cam, delta);
         SpecialFx.souls(mc.world, m, buffers, cam, clock + delta, delta);
         for (Fx f : LIST) {
             Net.Fx d = f.data;
@@ -388,30 +393,38 @@ public class ShadowFx {
                         }
                     });
                 }
-                case Net.FX_HIT -> { // розріз спалахує поперек цілі, бризки летять за ударом
-                    float k = age / d.ticks(), yaw = (float) Math.toRadians(d.a()), fade = 1 - k * k, open = ease(Math.min(1, k * 3.2f));
-                    int which = Math.round(d.b()) % 10, edge = WeaponRenderer.COLORS[MathHelper.clamp(Math.round(d.b()) % 100 / 10 - 1, 0, 3)];
-                    float big = d.b() >= 100 ? 1.45f : 1;
-                    float tilt = new float[]{0.05f, 0.5f, -0.45f, 1.45f}[MathHelper.clamp(which, 0, 3)];
-                    Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), fwd = new Vector3f(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
-                    Vector3f dir = new Vector3f(right).mul(MathHelper.cos(tilt)).add(0, MathHelper.sin(tilt), 0), across = new Vector3f(right).mul(-MathHelper.sin(tilt)).add(0, MathHelper.cos(tilt), 0);
-                    Liquid.draw(m, buffers, Liquid.BRIGHT, time, 2.6f * fade, edge, 1, q -> {
-                        for (int line = 0; line < 2; line++) {
-                            int n = 11;
-                            Vector3f[] p = new Vector3f[n];
-                            float[] r = new float[n];
-                            float len = (line == 0 ? 1.25f : 0.5f) * open * big;
-                            for (int i = 0; i < n; i++) {
-                                float t = (i / (n - 1f) - 0.5f) * 2;
-                                p[i] = new Vector3f(line == 0 ? dir : across).mul(t * len).add(new Vector3f(fwd).mul(-0.32f + 0.25f * t * t));
-                                r[i] = (line == 0 ? 0.075f : 0.04f) * (1 - t * t) * fade * (1 - 0.6f * k) + 0.002f;
+                case Net.FX_HIT -> { // форму спалаху задає зброя, а плоть - її покоління
+                    int v = Math.round(d.b()), seed = v / 20000;
+                    float tilt = TILTS[MathHelper.clamp(v % 20000 / 1000, 0, TILTS.length - 1)] + 0.22f * MathHelper.sin(seed * 1.7f);
+                    m.multiply(net.minecraft.util.math.RotationAxis.NEGATIVE_Y.rotationDegrees(d.a() + 180));
+                    m.translate(0, 0, 0.28f);
+                    Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> Impact.flash(o, v % 10, v % 100 / 10, seed, Math.min(1, age / d.ticks()), v % 1000 >= 100 ? 1.4f : 1, tilt));
+                }
+                case Net.FX_FINISH -> {
+                    int v = Math.round(d.b());
+                    m.multiply(net.minecraft.util.math.RotationAxis.NEGATIVE_Y.rotationDegrees(d.a() + 180));
+                    Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> Impact.finish(o, v % 10, v % 100 / 10, v / 100, Math.min(1, age / d.ticks())));
+                }
+                case Net.FX_DODGE -> { // ухилився в останню мить: повітря стискається там, де щойно стояло тіло
+                    float k = Math.min(1, age / d.ticks()), out = 1 - (1 - k) * (1 - k), fade = 1 - k * k;
+                    Forge.Skin skin = Forge.skin(Math.round(d.b()));
+                    Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+                        for (int ring = 0; ring < 2; ring++) {
+                            float[] last = null;
+                            for (int i = 0; i <= 28; i++) {
+                                float w = i * MathHelper.TAU / 28, r = (ring == 0 ? 1.7f : 1.1f) * out, y = 0.18f * MathHelper.sin(w * 2 + ring * 2 + time * 0.3f);
+                                float[] p = {MathHelper.cos(w) * r, y, MathHelper.sin(w) * r};
+                                if (last != null) {
+                                    o.smoke(last, p, 0.24f * fade, 0.24f * fade, Forge.BLACK, 0.85f * fade, 0.85f * fade);
+                                    o.beam(last, p, 0.05f * fade, skin.edge(), fade);
+                                }
+                                last = p;
                             }
-                            q.tube(p, r, 5, 0.98f * fade, 0.98f * fade, 0.1f);
                         }
-                        for (int i = 0; i < 9; i++) {
-                            float wild = MathHelper.sin(i * 37.7f + (float) d.x() * 9), far = k * (0.7f + 0.6f * Math.abs(wild));
-                            Vector3f p = new Vector3f(dir).mul((i % 2 == 0 ? 1 : -0.4f) * far * (0.6f + 0.4f * wild)).add(new Vector3f(across).mul(far * 0.8f * MathHelper.cos(i * 2.4f))).add(new Vector3f(fwd).mul(0.7f * far));
-                            q.drop(p.x, p.y - 0.8f * k * k, p.z, (0.035f + 0.03f * Math.abs(wild)) * (1 - k), 0.97f);
+                        for (int i = 0; i < 14; i++) {
+                            float w = i * 2.39996f, y = 1 - 2 * (i + 0.5f) / 14, r = MathHelper.sqrt(1 - y * y), far = 0.4f + 1.5f * out;
+                            float[] a = {MathHelper.cos(w) * r * far, y * far, MathHelper.sin(w) * r * far}, b = {a[0] * 0.6f, a[1] * 0.6f, a[2] * 0.6f};
+                            o.smoke(a, b, 0.02f, 0.12f * fade, Forge.BLACK, 0, 0.8f * fade);
                         }
                     });
                 }

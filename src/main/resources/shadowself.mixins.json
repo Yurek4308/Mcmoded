@@ -20,7 +20,9 @@
     "client.PlayerEntityRendererMixin",
     "client.PlayerTravelMixin",
     "client.HeldItemFeatureRendererMixin",
-    "client.MinecraftClientMixin"
+    "client.MinecraftClientMixin",
+    "client.ModelPartMixin",
+    "client.PlayerEntityModelMixin"
   ],
   "injectors": {
     "defaultRequire": 0

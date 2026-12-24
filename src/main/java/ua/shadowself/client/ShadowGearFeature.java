@@ -75,7 +75,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             for (int side = 0; side < 2; side++) {
                 float x = side == 0 ? -0.0625f : 0.0625f;
                 matrices.push();
-                (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
+                Bones.follow(side == 0 ? getContextModel().rightArm : getContextModel().leftArm, matrices);
                 Liquid.draw(matrices, buffers, light, age, 0.7f, -1, q -> claws(q, x, 0.2f * form));
                 matrices.pop();
             }
@@ -323,9 +323,13 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
                 int spikes = tier >= 4 ? 3 : 2;
                 for (int i = 0; i < spikes; i++) horn(q, new Vector3f(out * (0.06f + 0.07f * i), -0.14f + 0.05f * i, (i - (spikes - 1) / 2f) * 0.09f),
                         new Vector3f(out * (0.55f + 0.25f * i), -0.85f + 0.25f * i, (i - 1) * 0.25f), (0.24f + 0.03f * tier) * arms, 0.055f);
-                if (tier >= 4) for (int i = 0; i < 3; i++) // леза на передпліччях
-                    horn(q, new Vector3f(out * 0.17f, 0.3f + i * 0.11f, 0.02f), new Vector3f(out * 0.7f, -0.55f, 0.35f), (0.2f - i * 0.03f) * arms, 0.032f);
             });
+            if (tier >= 4) { // леза на передпліччях ідуть за ліктем
+                Bones.joint(side < 0 ? getContextModel().rightArm : getContextModel().leftArm, matrices);
+                Liquid.draw(matrices, buffers, light, age, 0.8f, -1, q -> {
+                    for (int i = 0; i < 3; i++) horn(q, new Vector3f(out * 0.17f, 0.3f + i * 0.11f, 0.02f), new Vector3f(out * 0.7f, -0.55f, 0.35f), (0.2f - i * 0.03f) * arms, 0.032f);
+                });
+            }
             matrices.pop();
         }
         if (tier >= 5 && top > 0) {
@@ -395,7 +399,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         if (grow < 0.03f) return;
         for (int side = 0; side < 2; side++) {
             matrices.push();
-            (side == 0 ? model.rightArm : model.leftArm).rotate(matrices);
+            Bones.follow(side == 0 ? model.rightArm : model.leftArm, matrices);
             ShadowPose.multiply(matrices, Steel.arm(side == 0));
             Forge.State s = WeaponRenderer.state(e, stack, ShadowWeapon.GAUNTLETS, tickDelta, grow, matrices);
             Metal.gauntlet(ShadowWeaponItem.stage(stack), s, false, Metal.distant(matrices), matrices, buffers, light);

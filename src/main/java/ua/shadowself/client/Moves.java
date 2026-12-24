@@ -357,23 +357,54 @@ public enum Moves {
             5      2   8    0 0   40 -12   0    0  -8 9   26  40 7    40   4
             9      2   4    0 0   38   8   0    0  -4 0  -34  38 9    44   0
             15    30 -40    0 0   10   4   0    0   0 0   -4   4 5   -10 -50
-            """);
+            """),
+
+    // ---- Рух: таблиці в Steps ----
+    ROLL_FORWARD(12, 0, false, Edge.FREE, 99, 99, Steps.ROLL), ROLL_BACK(12.5f, 0, false, Edge.FREE, 99, 99, Steps.ROLL_BACK),
+    ROLL_LEFT(12, 0, false, Edge.FREE, 99, 99, Steps.ROLL_LEFT), ROLL_RIGHT(12, 0, false, Edge.FREE, 99, 99, Steps.ROLL_RIGHT),
+    DASH(9, 0, false, Edge.FREE, 99, 99, Steps.DASH), DASH_BACK(9, 0, false, Edge.FREE, 99, 99, Steps.DASH_BACK),
+    DASH_LEFT(9, 0, false, Edge.FREE, 99, 99, Steps.DASH_LEFT), DASH_RIGHT(9, 0, false, Edge.FREE, 99, 99, Steps.DASH_RIGHT),
+    SLIDE(10, 0, false, Edge.FREE, 99, 99, Steps.SLIDE), KIP(10, 0, false, Edge.FREE, 99, 99, Steps.KIP), WALL_JUMP(10, 0, false, Edge.FREE, 99, 99, Steps.WALL_JUMP),
+
+    // ---- Удари з руху: одна рука, держак, коса, кулаки ----
+    JUMP_ONE(12, 90, false, Edge.ANY, 1.6f, 5.4f, Steps.HIT_JUMP), JUMP_POLE(12, 90, true, Edge.ANY, 1.6f, 5.4f, Steps.HIT_JUMP),
+    JUMP_SCYTHE(12, 90, true, Edge.LEADS, 1.6f, 5.4f, Steps.HIT_JUMP), JUMP_FIST(11, 0, false, Edge.FREE, 1.6f, 4.6f, Steps.FIST_JUMP),
+    FALL_ONE(14, 90, true, Edge.ANY, 4.1f, 6.4f, Steps.HIT_FALL), FALL_POLE(14, 90, true, Edge.ANY, 4.1f, 6.4f, Steps.HIT_FALL),
+    FALL_SCYTHE(14, 90, true, Edge.LEADS, 4.1f, 6.4f, Steps.HIT_FALL), FALL_FIST(14, 0, false, Edge.FREE, 4.1f, 6.0f, Steps.FIST_FALL),
+    CROUCH_ONE(12, -6, false, Edge.ANY, 1.7f, 7.8f, Steps.HIT_CROUCH), CROUCH_POLE(12, -6, true, Edge.ANY, 1.7f, 7.8f, Steps.HIT_CROUCH),
+    CROUCH_SCYTHE(12, -6, true, Edge.LEADS, 1.7f, 7.8f, Steps.HIT_CROUCH), CROUCH_FIST(10, 0, false, Edge.FREE, 1.7f, 6.2f, Steps.FIST_CROUCH),
+    PRONE_ONE(9, 0, false, Edge.ANY, 1.4f, 3.8f, Steps.HIT_PRONE), PRONE_POLE(9, 0, false, Edge.ANY, 1.4f, 3.8f, Steps.HIT_PRONE),
+    PRONE_SCYTHE(9, 0, false, Edge.LEADS, 1.4f, 3.8f, Steps.HIT_PRONE), PRONE_FIST(8, 0, false, Edge.FREE, 1.2f, 2.8f, Steps.FIST_PRONE),
+    RUN_ONE(12, -8, false, Edge.ANY, 1.6f, 4.6f, Steps.HIT_RUN), RUN_POLE(12, -8, true, Edge.ANY, 1.6f, 4.6f, Steps.HIT_RUN),
+    RUN_SCYTHE(12, -8, true, Edge.LEADS, 1.6f, 4.6f, Steps.HIT_RUN), RUN_FIST(10, 0, false, Edge.FREE, 1.4f, 4.0f, Steps.FIST_RUN),
+    ROLL_ONE(9, -34, false, Edge.ANY, 1.1f, 3.6f, Steps.HIT_ROLL), ROLL_POLE(9, -34, true, Edge.ANY, 1.1f, 3.6f, Steps.HIT_ROLL),
+    ROLL_SCYTHE(9, -34, true, Edge.LEADS, 1.1f, 3.6f, Steps.HIT_ROLL), ROLL_FIST(9, 0, false, Edge.FREE, 1.0f, 3.4f, Steps.FIST_ROLL),
+    SLIDE_ONE(9, 6, false, Edge.ANY, 1.2f, 4.0f, Steps.HIT_SLIDE), SLIDE_POLE(9, 6, false, Edge.ANY, 1.2f, 4.0f, Steps.HIT_SLIDE),
+    SLIDE_SCYTHE(9, 6, false, Edge.LEADS, 1.2f, 4.0f, Steps.HIT_SLIDE), SLIDE_FIST(10, 0, false, Edge.FREE, 1.2f, 4.0f, Steps.FIST_SLIDE),
+    DASH_ONE(12, 0, false, Edge.ANY, 0.9f, 8.0f, Steps.HIT_DASH), DASH_POLE(12, 0, true, Edge.ANY, 0.9f, 8.0f, Steps.HIT_DASH),
+    DASH_SCYTHE(12, 0, true, Edge.LEADS, 0.9f, 8.0f, Steps.HIT_DASH), DASH_FIST(10, 0, false, Edge.FREE, 1.2f, 4.6f, Steps.FIST_DASH),
+
+    // ---- Нова зброя з'являється ----
+    DRAW_BLADE(13, 20, false, Edge.ANY, 4.4f, 7.4f, Steps.DRAW_BLADE), DRAW_POLE(13, 0, false, Edge.ANY, 99, 99, Steps.DRAW_POLE), DRAW_FIST(12, 0, false, Edge.FREE, 99, 99, Steps.DRAW_FIST), DRAW_BOW(13, 0, false, Edge.FREE, 99, 99, Steps.DRAW_BOW);
 
     /** Куди дивиться ріжуче лезо: будь-як (двосічне), уперед за рухом, чи зброя лежить у руці як звичайно. */
     public enum Edge {ANY, LEADS, FREE}
 
-    static final int ARM = 1, LIFT = 2, BLADE = 3, BLADE_LIFT = 4, YAW = 5, PITCH = 6, ROLL = 7, ROOT = 8, STEP = 9, HOP = 10, LEG_R = 11, LEG_L = 12, SPREAD = 13, OFF = 14, OFF_LIFT = 15, COLUMNS = 16;
+    static final int ARM = 1, LIFT = 2, BLADE = 3, BLADE_LIFT = 4, YAW = 5, PITCH = 6, ROLL = 7, ROOT = 8, STEP = 9, HOP = 10, LEG_R = 11, LEG_L = 12, SPREAD = 13, OFF = 14, OFF_LIFT = 15,
+            /** Необов'язкові стовпчики: присід у пікселях, згин ліктів і колін у градусах, перевертання всього тіла. */
+            SINK = 16, ELBOW = 17, OFF_ELBOW = 18, KNEE_R = 19, KNEE_L = 20, TUMBLE = 21, COLUMNS = 22;
 
     /** Частини скелета в масиві пози: по шість чисел - опорна точка й кути. */
-    static final int HEAD = 0, BODY = 6, RIGHT_ARM = 12, LEFT_ARM = 18, RIGHT_LEG = 24, LEFT_LEG = 30, SIZE = 36;
+    static final int HEAD = 0, BODY = 6, RIGHT_ARM = 12, LEFT_ARM = 18, RIGHT_LEG = 24, LEFT_LEG = 30, BEND_RIGHT = 36, BEND_LEFT = 37, KNEE_RIGHT = 38, KNEE_LEFT = 39, SIZE = 40;
 
-    final int ticks;
+    final float ticks;
     final float tilt, cutFrom, cutTo;
     final boolean both;
     final Edge edge;
     private final float[][] keys, slopes;
+    private boolean tumbles, whole;
 
-    Moves(int ticks, float tilt, boolean both, Edge edge, float cutFrom, float cutTo, String table) {
+    Moves(float ticks, float tilt, boolean both, Edge edge, float cutFrom, float cutTo, String table) {
         this.ticks = ticks;
         this.tilt = rad(tilt);
         this.both = both;
@@ -384,15 +415,49 @@ public enum Moves {
         for (String line : table.strip().split("\n")) {
             String[] cells = line.strip().split("\\s+");
             float[] row = new float[COLUMNS];
-            for (int i = 0; i < COLUMNS; i++) row[i] = Float.parseFloat(cells[i]);
+            for (int i = 0; i < cells.length; i++) row[i] = Float.parseFloat(cells[i]);
+            if (cells.length <= SINK) flex(row);
+            else whole = true;
             rows.add(row);
         }
+        for (float[] row : rows) tumbles |= row[TUMBLE] != 0;
         keys = rows.toArray(new float[0][]);
         slopes = slopes(keys);
     }
 
+    /** Де згин не записаний, тіло здогадується само: у замаху лікоть зігнутий, в ударі рука розпрямляється, а випад опускає стегна. */
+    private void flex(float[] row) {
+        float t = row[0], far = cutFrom > 50 ? 0 : clamp((t - cutFrom + 0.4f) / 1.3f, 0, 1) * clamp((cutTo + 2.2f - t) / 2.2f, 0, 1), ends = t == 0 || t >= ticks ? 0 : 1;
+        row[SINK] = ends * (0.9f + 0.4f * Math.abs(row[STEP])) * (row[HOP] > 1 ? 0.2f : 1);
+        row[ELBOW] = 74 - 66 * ease(far) - (1 - ends) * 44;
+        row[OFF_ELBOW] = 58 - 26 * ease(far) - (1 - ends) * 34;
+        float air = clamp(row[HOP] / 6, 0, 1);
+        row[KNEE_R] = 12 + 62 * air * clamp(row[LEG_R] / 20 + 0.6f, 0, 1.3f);
+        row[KNEE_L] = 12 + 62 * air * clamp(row[LEG_L] / 20 + 0.6f, 0, 1.3f);
+    }
+
     boolean cuts() {
         return edge != Edge.FREE;
+    }
+
+    /** Усе тіло перевертається: перекат, сальто, підкат. */
+    boolean tumbles() {
+        return tumbles;
+    }
+
+    /** Рух, що займає все тіло разом із ногами, навіть коли гравець біжить чи летить. */
+    boolean whole() {
+        return whole;
+    }
+
+    /** Нова зброя з'являється в руках. */
+    boolean draws() {
+        return name().startsWith("DRAW_");
+    }
+
+    /** Чи б'ють цим кулаки. */
+    boolean fists() {
+        return name().endsWith("_FIST");
     }
 
     /** Укол: слід тягнеться лінією, а не дугою. */
@@ -471,17 +536,25 @@ public enum Moves {
     void apply(float[] pose, float[] base, float tick, float weight, float legs, float aim) {
         if (weight <= 0.001f) return;
         float[] k = sample(tick);
+        aim = level(k, aim);
         float yaw = rad(k[YAW]), pitch = rad(k[PITCH]), roll = rad(k[ROLL]);
         torso(pose, base, weight, pitch, yaw, roll);
 
         float[] arm = angles(direction(k[ARM], k[LIFT], tilt, aim), tilt > 1);
-        angle(pose, RIGHT_ARM, weight, arm[0], arm[1], 0);
+        arm(pose, RIGHT_ARM, weight, arm[0], arm[1], 0, rad(k[ELBOW]));
         if (!both) {
             float[] off = angles(direction(k[OFF], k[OFF_LIFT], 0, aim * 0.5f), Math.abs(k[OFF_LIFT]) > 60);
-            angle(pose, LEFT_ARM, weight, off[0], off[1], 0);
+            arm(pose, LEFT_ARM, weight, off[0], off[1], 0, rad(k[OFF_ELBOW]));
         }
+        pose[KNEE_RIGHT] += (rad(k[KNEE_R]) - pose[KNEE_RIGHT]) * weight * legs;
+        pose[KNEE_LEFT] += (rad(k[KNEE_L]) - pose[KNEE_LEFT]) * weight * legs;
         angle(pose, RIGHT_LEG, weight * legs, rad(k[LEG_R]), 0.05f, rad(k[SPREAD]));
         angle(pose, LEFT_LEG, weight * legs, rad(k[LEG_L]), -0.05f, -rad(k[SPREAD]));
+    }
+
+    /** Тіло відкинулось чи нахилилось, а лезо однаково йде вздовж землі. */
+    private float level(float[] k, float aim) {
+        return tumbles && cuts() ? aim - rad(k[TUMBLE]) : aim;
     }
 
     /** Згин у поясі: стегна на місці, шия й плечі їдуть. */
@@ -496,12 +569,46 @@ public enum Moves {
         pivot(pose, base, LEFT_ARM, w, nx + ls[0], ny + ls[1], nz + ls[2]);
     }
 
-    /** Друга рука тягнеться до держака: point - де його тримати, у пікселях моделі. */
+    /** Плече й передпліччя в пікселях: від опори до ліктя й від ліктя до долоні. */
+    static final float UPPER = 4, FORE = 6, THIGH = 6, SHIN = 6;
+
+    /** На скільки відходить плече, коли лікоть зігнутий на flex, а долоня лишилась на тому самому напрямі. */
+    private static float drop(float flex) {
+        return (float) Math.atan2(FORE * sin(flex), UPPER + FORE * cos(flex));
+    }
+
+    /** Рука дивиться долонею туди, куди вказують кути, а лікоть зігнутий на flex. */
+    static void arm(float[] pose, int arm, float w, float pitch, float yaw, float roll, float flex) {
+        int bend = arm == RIGHT_ARM ? BEND_RIGHT : BEND_LEFT;
+        pose[arm + 3] -= drop(-pose[bend]);
+        angle(pose, arm, w, pitch, yaw, roll);
+        pose[bend] += (-flex - pose[bend]) * w;
+        pose[arm + 3] += drop(-pose[bend]);
+    }
+
+    /** Друга рука тягнеться до держака: point - де його тримати, у пікселях моделі. Лікоть згинається рівно на стільки, щоб дістати. */
     static void reach(float[] pose, int arm, float w, float[] point) {
         float[] d = {point[0] - pose[arm], point[1] - pose[arm + 1], point[2] - pose[arm + 2]};
+        float far = clamp((float) Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), 4.5f, UPPER + FORE - 0.01f);
         normalize(d);
         float[] a = angles(d, false);
-        angle(pose, arm, w, a[0], a[1], 0);
+        arm(pose, arm, w, a[0], a[1], 0, (float) Math.acos(clamp((far * far - UPPER * UPPER - FORE * FORE) / (2 * UPPER * FORE), -1, 1)));
+    }
+
+    /**
+     * Стопи на землі: стегна опускаються на sink, а коліна згинаються настільки, щоб нога дістала туди ж, куди й пряма.
+     * ground - де земля в осях моделі, у пікселях.
+     */
+    static void plant(float[] pose, float ground, float sink, float w) {
+        for (int i = HEAD; i <= LEFT_LEG; i += 6) pose[i + 1] += sink;
+        if (w <= 0.01f) return;
+        for (int i = RIGHT_LEG; i <= LEFT_LEG; i += 6) {
+            int knee = i == RIGHT_LEG ? KNEE_RIGHT : KNEE_LEFT;
+            float pitch = pose[i + 3], roll = pose[i + 5], back = 12 * sin(pitch), high = Math.max(2, ground - pose[i + 1]) / Math.max(0.4f, cos(roll));
+            float far = clamp((float) Math.sqrt(back * back + high * high), 3, 11.98f), flex = 2 * (float) Math.acos(far / 12);
+            pose[i + 3] += ((float) Math.atan2(back, high) - flex / 2 - pitch) * w;
+            pose[knee] += (flex - pose[knee]) * w;
+        }
     }
 
     /**
@@ -509,7 +616,9 @@ public enum Moves {
      * rest - як вони лежали б у руці самі.
      */
     float[] blade(float tick, float weight, float aim, float[] rest) {
-        float[] k = sample(tick), b = direction(k[BLADE], k[BLADE_LIFT], tilt, aim), n = normal(tilt, aim);
+        float[] k = sample(tick);
+        aim = level(k, aim);
+        float[] b = direction(k[BLADE], k[BLADE_LIFT], tilt, aim), n = normal(tilt, aim);
         float[] e = cross(n, b); // напрям зростання кута з точністю до знака
         float[] plus = direction(k[BLADE] + 5, k[BLADE_LIFT], tilt, aim);
         float ahead = (plus[0] - b[0]) * e[0] + (plus[1] - b[1]) * e[1] + (plus[2] - b[2]) * e[2];
@@ -591,7 +700,12 @@ public enum Moves {
     static void mirror(float[] p) {
         swap(p, RIGHT_ARM, LEFT_ARM);
         swap(p, RIGHT_LEG, LEFT_LEG);
-        for (int i = 0; i < SIZE; i += 6) {
+        for (int i = BEND_RIGHT; i < SIZE; i += 2) {
+            float t = p[i];
+            p[i] = p[i + 1];
+            p[i + 1] = t;
+        }
+        for (int i = 0; i < BEND_RIGHT; i += 6) {
             p[i] = -p[i];
             p[i + 4] = -p[i + 4];
             p[i + 5] = -p[i + 5];

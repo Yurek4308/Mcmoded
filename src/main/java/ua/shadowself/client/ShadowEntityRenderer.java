@@ -117,7 +117,7 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
                 if (far || side == 0 && !e.getMainHandStack().isEmpty()) continue;
                 float x = side == 0 ? -0.0625f : 0.0625f;
                 matrices.push();
-                (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
+                Bones.follow(side == 0 ? getContextModel().rightArm : getContextModel().leftArm, matrices);
                 Liquid.draw(matrices, buffers, light, age, 0.7f, -1, q -> ShadowGearFeature.claws(q, x, 0.24f));
                 matrices.pop();
             }

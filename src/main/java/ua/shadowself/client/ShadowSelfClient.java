@@ -56,6 +56,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         SkillBar.init();
         menuKey = key("menu", GLFW.GLFW_KEY_Y);
         controlKey = key("control", GLFW.GLFW_KEY_U);
+        Movement.key = key("dodge", GLFW.GLFW_KEY_G);
         ACTIONS.put(key("take_weapon", GLFW.GLFW_KEY_LEFT_ALT), Net.WEAPON_LAST);
         ACTIONS.put(key("form", GLFW.GLFW_KEY_N), Net.FORM);
         ACTIONS.put(key("armor", GLFW.GLFW_KEY_J), Net.ARMOR);
@@ -103,7 +104,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> {
             Net.Sync old = Net.CLIENT.put(m.entity(), m);
             // Калюжа змінює розмір тіла: перерахувати одразу
-            boolean changed = (((old == null ? 0 : old.flags()) ^ m.flags()) & ShadowData.PUDDLE) != 0;
+            boolean changed = (((old == null ? 0 : old.flags()) ^ m.flags()) & (ShadowData.PUDDLE | ShadowData.LOW | ShadowData.PRONE)) != 0;
             Entity e = ctx.client().world == null ? null : ctx.client().world.getEntityById(m.entity());
             if (changed && e != null) e.calculateDimensions();
         });
@@ -136,6 +137,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             ShadowPuddle.clear();
             ShadowCamera.clear();
             ShadowFeel.clear();
+            Movement.clear();
+            Ghosts.clear();
             controlled = null;
             waitForShadow = 0;
         }));
@@ -172,6 +175,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             body = p;
         }
         MarkRenderer.tick(client.world);
+        Ghosts.tick();
         ShadowPose.tick(client.world);
         ShadowFx.tick(client.world);
         ShadowAnim.tick();
@@ -190,6 +194,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         control(client, p);
         SkillBar.tick(client, controlled != null);
         if (controlled == null) wings(client, p);
+        Movement.tick(client);
         jumpWasDown = client.options.jumpKey.isPressed();
     }
 

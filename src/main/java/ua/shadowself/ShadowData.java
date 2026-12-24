@@ -19,9 +19,11 @@ public class ShadowData {
     public static final int MAX_LEVEL = 50;
 
     // Стани, які бачать і сервер, і клієнт
-    public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32, SWIM_READY = 64, PUDDLE = 128, TAMED = 256, RESTLESS = 512;
+    public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32, SWIM_READY = 64, PUDDLE = 128, TAMED = 256, RESTLESS = 512,
+            /** Пози руху: підкат, лежачи, біг стіною ліворуч і праворуч. Не зберігаються. */
+            LOW = 1024, PRONE = 2048, WALL_LEFT = 4096, WALL_RIGHT = 8192;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
     public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5;
@@ -58,6 +60,11 @@ public class ShadowData {
     public int level = 1;
     public int xp;
     public float energy = 100;
+    /** Рух (Agile): коли почався останній, доки не вразити, чи вже ухилився, доки гаситься падіння, коли змінилась поза. */
+    long movedAt = -100, dodgeUntil = -1, tumbleUntil = -1, poseAt, strikeAt = -100, plungedAt = -100;
+    boolean dodged, plunging;
+    double plungeY;
+    int strike;
     public float size = 1;
     public int lastWeapon;
     public boolean greeted;

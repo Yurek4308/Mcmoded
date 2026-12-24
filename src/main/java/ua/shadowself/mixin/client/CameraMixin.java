@@ -48,6 +48,13 @@ public abstract class CameraMixin {
             pitch = MathHelper.clamp(pitch + ShadowCamera.pitch(tickDelta), -89, 89);
             roll = ShadowCamera.roll(tickDelta) * (inverse ? -1 : 1);
             float[] strike = thirdPerson ? null : ShadowCamera.strike(tickDelta);
+            float[] dive = thirdPerson ? null : ShadowCamera.dive(tickDelta);
+            if (dive != null) {
+                pitch = MathHelper.clamp(pitch + dive[0], -89, 89);
+                roll += dive[1];
+                Vec3d eye = getPos();
+                setPos(eye.x, eye.y - dive[2], eye.z);
+            }
             if (strike != null) {
                 yaw += strike[0];
                 pitch = MathHelper.clamp(pitch + strike[1], -89, 89);

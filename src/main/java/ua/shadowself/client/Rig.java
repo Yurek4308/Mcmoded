@@ -76,7 +76,7 @@ final class Rig {
 
     /** Кисть правої руки до повороту. */
     static float[] hand(float[] pose) {
-        return mul(part(pose, Moves.RIGHT_ARM), rotX(-90), rotY(180), move(1 / 16f, 0.125f, -0.625f));
+        return mul(fore(pose, Moves.RIGHT_ARM), rotX(-90), rotY(180), move(1 / 16f, 0.125f, -0.625f));
     }
 
     /**
@@ -107,16 +107,34 @@ final class Rig {
         return mul(hand, move(0, g.lift / 16, 0.5f / 16), rotY(-90), rotZ(55), scale(g.scale), move(-0.5f, -0.5f, -0.5f));
     }
 
-    /** {оберт у градусах, крок уперед, висота} усього тіла в мить tick; крок і висота в пікселях. */
+    /** Передпліччя: усе, що нижче ліктя. */
+    static float[] fore(float[] pose, int arm) {
+        return mul(part(pose, arm), joint(pose[arm == Moves.RIGHT_ARM ? Moves.BEND_RIGHT : Moves.BEND_LEFT], Moves.UPPER));
+    }
+
+    /** Гомілка: усе, що нижче коліна. */
+    static float[] shin(float[] pose, int leg) {
+        return mul(part(pose, leg), joint(pose[leg == Moves.RIGHT_LEG ? Moves.KNEE_RIGHT : Moves.KNEE_LEFT], Moves.THIGH));
+    }
+
+    /** Згин на angle довкола осі, що проходить на at пікселів нижче від опори. */
+    static float[] joint(float angle, float at) {
+        return mul(move(0, at / 16, 0), wide(Moves.euler(angle, 0, 0)), move(0, -at / 16, 0));
+    }
+
+    /** {оберт у градусах, крок уперед, висота, перевертання, осідання} усього тіла в мить tick; крок, висота й осідання в пікселях. */
     static float[] body(Moves act, float tick, float legs) {
         float[] k = act.sample(tick);
         float w = act.weight(tick) * legs;
         float r = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_R]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w)), l = 12 * (float) (Math.cos(Moves.rad(k[Moves.LEG_L]) * w) * Math.cos(Moves.rad(k[Moves.SPREAD]) * w));
-        return new float[]{k[Moves.ROOT], k[Moves.STEP] * w, k[Moves.HOP] * w - Math.max(0, 12 - Math.max(r, l) - 0.4f)};
+        // Таз іде за плечима: корпус повертається весь, а не лише в поясі
+        return new float[]{k[Moves.ROOT] + k[Moves.YAW] * 0.32f * w, k[Moves.STEP] * w, k[Moves.HOP] * w - (act.tumbles() ? 0 : Math.max(0, 12 - Math.max(r, l) - 0.4f)), k[Moves.TUMBLE], act.tumbles() ? k[Moves.SINK] * act.weight(tick) : 0};
     }
 
+    /** Коли тіло перевертається, воно робить це довкола своєї середини, а та на цей час опускається до землі. */
     static float[] bodyMatrix(float[] b) {
-        return mul(move(0, b[2] / 16, 0), rotY(b[0]), move(0, 0, -b[1] / 16));
+        float[] m = mul(move(0, b[2] / 16, 0), rotY(b[0]), move(0, 0, -b[1] / 16));
+        return b.length < 4 || b[3] == 0 && b[4] == 0 ? m : mul(m, move(0, 0.8f - b[4] / 16, 0), rotX(-b[3]), move(0, -0.8f, 0));
     }
 
     /** Перехід у простір моделі, який гра додає сама. */

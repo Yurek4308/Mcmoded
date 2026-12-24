@@ -125,6 +125,7 @@ public class ShadowLogic {
         ShadowData d = ShadowData.get(p);
         long now = p.getWorld().getTime();
         Entity attacker = source.getAttacker();
+        if (!p.isInvulnerableTo(source) && !Agile.allowDamage(p, d, source, amount)) return false;
         if (attacker == null || attacker == p || p.isInvulnerableTo(source)) return true;
         if (now <= d.parryUntil && Special.parried(p, d, source, attacker, amount)) return false;
 
@@ -189,6 +190,7 @@ public class ShadowLogic {
         d.set(ShadowData.TAMED, d.tamed);
         d.set(ShadowData.RESTLESS, d.level == ShadowData.LV_REBEL && !d.tamed);
         puddleForm(p, d);
+        Agile.tick(p, d);
         landing(p, d);
 
         // Витрати й відновлення
@@ -364,6 +366,14 @@ public class ShadowLogic {
         ShadowData d = ShadowData.get(p);
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
         if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a == Net.WEAPON_OTHER || a == Net.WEAPON_NEXT || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
+        if (a >= Net.MOVE && a < Net.STRIKE) {
+            Agile.move(p, d, a - Net.MOVE);
+            return;
+        }
+        if (a >= Net.STRIKE && a < Net.SKILL) {
+            Agile.strike(p, d, a - Net.STRIKE);
+            return;
+        }
         switch (a) {
             // У меню ці дії - ті самі навички, що й на кнопках
             case Net.SCOUT -> Skills.use(p, Skill.SCOUT);
