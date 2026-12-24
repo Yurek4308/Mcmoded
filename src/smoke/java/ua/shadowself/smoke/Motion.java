@@ -386,20 +386,21 @@ public class Motion {
     }
 
     private void sync() {
-        int[] clicks = {0};
+        int[] clicks = {0, 0};
         for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.DAGGER, ShadowWeapon.SWORD, ShadowWeapon.GAUNTLETS, ShadowWeapon.SPEAR, ShadowWeapon.JAVELIN, ShadowWeapon.SCYTHE}) {
             ready("sync " + w.id, w, 24, LANE, 0.5);
-            step("sync " + w.id).ticks(90).server(p -> {
+            step("sync " + w.id).ticks(100).server(p -> {
                 foe(p, 2.1);
                 begin(p);
             }).client(() -> {
-                clicks[0] = 0;
+                clicks[0] = clicks[1] = 0;
                 deaf();
             }).each(this::track, () -> {
                 listen();
                 aim();
-                if (away() < 4 && clicks[0] < 4 && lastTick - startTick > 3 && mc.player.getAttackCooldownProgress(0) >= 1 && ShadowPose.current(mc.player.getId()) == null) {
+                if (away() < 4 && clicks[0] < 4 && lastTick - startTick > 3 && lastTick - clicks[1] > 3 && mc.player.getAttackCooldownProgress(0) >= 1 && ShadowPose.current(mc.player.getId()) == null) {
                     clicks[0]++;
+                    clicks[1] = lastTick;
                     click(0);
                 }
             }).check(p -> together(w.id, 4) && marks.size() >= 4);

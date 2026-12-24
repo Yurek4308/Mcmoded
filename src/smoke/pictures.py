@@ -94,3 +94,9 @@ for part in ('fp', 'tp', 'rmb', 'morph', 'rift', 'etc') if os.environ.get('FILM'
     reel.save('docs/film-' + part + '.jpg', quality=80)
 for f in glob.glob('build/smoke/screenshots/*-wings.png')[:1]:
     Image.open(f).convert('RGB').resize((960, 540), Image.LANCZOS).save('docs/with-seasons-wings.jpg', quality=86)
+# Лад у docs: лишається тільки те, що показує README; решту плівок щоразу можна зняти наново
+if os.environ.get('FILM') != 'true':
+    text = open('README.md', encoding='utf-8').read()
+    for f in glob.glob('docs/*'):
+        if os.path.basename(f) not in text:
+            os.remove(f)
