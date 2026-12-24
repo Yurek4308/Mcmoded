@@ -57,7 +57,7 @@ public final class Movement {
         sinceSlide++;
         int flags = Net.flags(p);
         lying = (flags & ShadowData.PRONE) != 0;
-        boolean ground = p.isOnGround(), jump = mc.options.jumpKey.isPressed() && mc.currentScreen == null, sneak = mc.options.sneakKey.isPressed() && mc.currentScreen == null, fit = fit(p), carried = Agile.carried(p, flags);
+        boolean ground = p.isOnGround(), jump = mc.options.jumpKey.isPressed() && mc.currentScreen == null, sneak = mc.options.sneakKey.isPressed() && mc.currentScreen == null, fit = fit(p), carried = Agile.carried(p, flags) && !(p.getMainHandStack().getItem() instanceof net.minecraft.item.BlockItem); // будівничому ривки над прірвою ні до чого
         if (ground) {
             if (airborne > 0 && tumble > 0 && fit) start(p, ahead(p), 0);
             airborne = used = wallJumps = plunge = hang = 0;
@@ -69,7 +69,8 @@ public final class Movement {
         if (tumble > 0) tumble--;
         boolean pressed = false;
         while (key.wasPressed()) pressed = true;
-        int tap = carried ? tapped(mc) : -1;
+        int tap = tapped(mc);
+        if (!carried || sneak) tap = -1;
         if (!fit) {
             stop(p);
             jumpWas = jump;
@@ -234,6 +235,7 @@ public final class Movement {
         int side = 0;
         if (go && wallLeft < 26 && (wall != 0 || p.isSprinting() && speed(p) > 0.17)) side = wallAt(p, turned(p, -90), 0.3) != null ? -1 : wallAt(p, turned(p, 90), 0.3) != null ? 1 : 0;
         if (side != 0 && wallAt(p, ahead(p), 0.35) != null) side = 0; // попереду глухий кут
+        if (side != 0 && wall == 0 && !p.getWorld().isSpaceEmpty(p, p.getBoundingBox().offset(0, 0.8, 0))) side = 0; // у низькому тунелі стіною не побіжиш
         if (side == 0) {
             if (wall != 0) endWall();
             return;
