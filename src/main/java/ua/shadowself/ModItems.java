@@ -24,6 +24,8 @@ import java.util.List;
 public class ModItems {
     public static final Item ESSENCE = register("shadow_essence", new EssenceItem(new Item.Settings().rarity(Rarity.RARE)));
     public static final Item DARK_MATTER = register("dark_matter", new DarkMatterItem(new Item.Settings().maxCount(16).rarity(Rarity.EPIC)));
+    public static final Item CORE = register("shadow_core", new CoreItem(new Item.Settings().rarity(Rarity.EPIC).fireproof()));
+    public static final Item RIFT_KEY = register("rift_key", new RiftKeyItem(new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
     /** Технічний предмет: лише картинка для стріли тіні. */
     public static final Item BOLT = register("shadow_bolt", new Item(new Item.Settings()));
     public static final Item[] WEAPONS = new Item[ShadowWeapon.values().length];
@@ -45,6 +47,8 @@ public class ModItems {
                 .entries((ctx, entries) -> {
                     entries.add(ESSENCE);
                     entries.add(DARK_MATTER);
+                    entries.add(CORE);
+                    entries.add(RIFT_KEY);
                 }).build());
     }
 
@@ -70,6 +74,53 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.essence").formatted(Formatting.GRAY));
+        }
+    }
+
+    /** Ядро тіні: прокидає ту зброю, форму якої зараз тримає тінь. */
+    private static class CoreItem extends Item {
+        CoreItem(Settings s) {
+            super(s);
+        }
+
+        @Override
+        public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+            ItemStack stack = user.getStackInHand(hand);
+            if (user instanceof ServerPlayerEntity p) {
+                ShadowData d = ShadowData.get(p);
+                p.getItemCooldownManager().set(this, 12);
+                if (d.weapon < 0) ShadowLogic.say(p, "awake_hold");
+                else Special.awaken(p, d, ShadowWeapon.values()[d.weapon]);
+            }
+            return TypedActionResult.success(stack, world.isClient);
+        }
+
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+            tooltip.add(Text.translatable("tooltip.shadowself.core").formatted(Formatting.GRAY));
+            tooltip.add(Text.translatable("tooltip.shadowself.core2").formatted(Formatting.DARK_GRAY));
+        }
+    }
+
+    /** Осколок розлому: відкриває розлом просто перед гравцем будь-якої пори. */
+    private static class RiftKeyItem extends Item {
+        RiftKeyItem(Settings s) {
+            super(s);
+        }
+
+        @Override
+        public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+            ItemStack stack = user.getStackInHand(hand);
+            if (user instanceof ServerPlayerEntity p) {
+                p.getItemCooldownManager().set(this, 20);
+                if (Rifts.call(p) && !p.getAbilities().creativeMode) stack.decrement(1);
+            }
+            return TypedActionResult.success(stack, world.isClient);
+        }
+
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+            tooltip.add(Text.translatable("tooltip.shadowself.rift_key").formatted(Formatting.GRAY));
         }
     }
 

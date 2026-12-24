@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " E ",
+  "EPE",
+  " A "
+ ],
+ "key": {
+  "E": {
+   "item": "shadowself:shadow_essence"
+  },
+  "P": {
+   "item": "minecraft:ender_pearl"
+  },
+  "A": {
+   "item": "minecraft:amethyst_shard"
+  }
+ },
+ "result": {
+  "id": "shadowself:rift_key",
+  "count": 1
+ }
+}

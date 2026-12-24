@@ -14,7 +14,9 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import ua.shadowself.Act;
 import ua.shadowself.RebelShadow;
+import ua.shadowself.RiftShade;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowWeapon;
@@ -32,7 +34,11 @@ public class ShadowPose {
     private static class State {
         Moves act, old;
         float oldTick, oldTurn;
-        int start, chain, lastSwing = -100, lastAct = -100;
+        float start;
+        int chain, lastSwing = -100, lastAct = -100;
+        /** Завмирання в мить влучання: скільки тіків ще стояти й на якій частці тіка застигли. */
+        int freeze;
+        float held;
         float run, lastRun, fly, lastFly, stance, lastStance, guard, lastGuard;
         // Кадр, що малюється зараз: поза до удару, погляд, крила
         float[] base;
@@ -47,6 +53,27 @@ public class ShadowPose {
         STATES.clear();
     }
 
+    /** Скільки триває рух; поки удар завмер у тілі ворога, час стоїть. */
+    private static float now(State s, float tickDelta) {
+        return clock - s.start + (s.freeze > 0 ? s.held : tickDelta);
+    }
+
+    /** Лезо зустріло тіло: рух завмирає на кілька тіків, а тоді продовжується з того самого місця. */
+    static void freeze(int entity, int ticks, float tickDelta) {
+        State s = STATES.get(entity);
+        if (s == null || s.act == null || s.freeze > 0 || clock - s.start >= s.act.ticks) return;
+        s.freeze = ticks;
+        s.held = tickDelta;
+    }
+
+    /** Наскільки розлетілися уламки: удар розкидає їх уздовж леза, а тоді вони сходяться. */
+    static float spread(int entity, float tickDelta) {
+        State s = STATES.get(entity);
+        if (s == null || s.act == null || s.act.cutTo > s.act.ticks) return 0;
+        float t = now(s, tickDelta);
+        return Moves.ease(MathHelper.clamp((t - s.act.cutFrom + 0.9f) / 1.5f, 0, 1)) * Moves.ease(MathHelper.clamp((s.act.cutTo + 4 - t) / 4, 0, 1));
+    }
+
     private static State state(int entity) {
         return STATES.computeIfAbsent(entity, k -> new State());
     }
@@ -58,7 +85,14 @@ public class ShadowPose {
     static void tick(ClientWorld world) {
         clock++;
         STATES.keySet().removeIf(id -> world.getEntityById(id) == null);
-        for (State s : STATES.values()) if (s.act != null && clock - s.start >= s.act.ticks) s.act = null;
+        for (State s : STATES.values()) {
+            if (s.freeze > 0) {
+                s.start++;
+                // Відмерзає рівно з тієї частки тіка, на якій застигло
+                if (--s.freeze == 0) s.start -= s.held;
+            }
+            if (s.act != null && clock - s.start >= s.act.ticks) s.act = null;
+        }
         for (AbstractClientPlayerEntity p : world.getPlayers()) {
             State s = state(p.getId());
             int flags = ua.shadowself.Net.flags(p);
@@ -67,6 +101,10 @@ public class ShadowPose {
             boolean form = (flags & ShadowData.FORM) != 0, wings = (flags & ShadowData.WINGS) != 0, water = p.isTouchingWater();
             boolean air = wings && !p.isOnGround() && !water && !p.getAbilities().flying && !p.hasVehicle();
             ShadowWeapon w = weapon(p);
+            if (w == ShadowWeapon.GAUNTLETS && p.isUsingItem()) { // удар накопичується, поки тримають кнопку
+                if (s.act != Moves.CHARGE) play(p.getId(), Moves.CHARGE);
+                else if (clock - s.start > 5) s.start = clock - 5;
+            }
             s.lastRun = s.run;
             s.run = MathHelper.lerp(0.25f, s.run, form && speed > 0.2f && !p.isClimbing() && !p.hasVehicle() ? 1 : 0);
             s.lastFly = s.fly;
@@ -86,6 +124,7 @@ public class ShadowPose {
     public static void play(int entity, Moves act) {
         State s = state(entity);
         float tick = clock - s.start;
+        s.freeze = 0;
         if (s.act != null && tick < s.act.ticks) {
             s.old = s.act;
             s.oldTick = tick;
@@ -112,6 +151,34 @@ public class ShadowPose {
             case SWORD -> pick(i, Moves.SWORD_1, Moves.SWORD_2, Moves.SWORD_3, Moves.SWORD_4);
         });
         return i;
+    }
+
+    /** Особлива дія зброї або перетікання: серія при цьому не рветься. */
+    static void act(int entity, Act a) {
+        State s = state(entity);
+        play(entity, switch (a) {
+            case PARRY -> Moves.PARRY;
+            case PARRIED -> Moves.PARRIED;
+            case SOULS -> Moves.SOULS;
+            case HOOK -> Moves.SPEAR_1;
+            case HAUL -> Moves.HAUL;
+            case MARK, THROW, MORPH_JAVELIN -> Moves.THROW;
+            case JUMP -> Moves.DAGGER_3;
+            case PUNCH -> Moves.PUNCH;
+            case BLINK -> Moves.SWORD_3;
+            case AWAKEN -> Moves.RAISE;
+            case ROAR -> Moves.ROAR;
+            case MORPH_DAGGER -> Moves.DAGGER_4;
+            case MORPH_SWORD -> Moves.MORPH_SWORD;
+            case MORPH_GAUNTLETS -> Moves.SLAM;
+            case MORPH_SPEAR -> Moves.MORPH_SPEAR;
+            case MORPH_BOW -> Moves.MORPH_BOW;
+            case MORPH_SCYTHE -> Moves.MORPH_SCYTHE;
+        });
+        if (a.morph()) {
+            s.chain = Math.max(0, s.chain) + 1;
+            s.lastSwing = clock;
+        }
     }
 
     private static Moves pick(int i, Moves... list) {
@@ -162,7 +229,7 @@ public class ShadowPose {
     /** Скільки тіків триває рух. */
     static float time(int entity, float tickDelta) {
         State s = STATES.get(entity);
-        return s == null ? 0 : clock - s.start + tickDelta;
+        return s == null ? 0 : now(s, tickDelta);
     }
 
     static Moves previous(int entity) {
@@ -217,7 +284,7 @@ public class ShadowPose {
         locomotion(s, pose, e, age, tickDelta);
         s.base = pose;
         ShadowWeapon w = weapon(e);
-        pose = solve(s, w, clock - s.start + tickDelta);
+        pose = solve(s, w, now(s, tickDelta));
         if (s.left) Moves.mirror(pose);
         write(m.head, pose, Moves.HEAD);
         write(m.body, pose, Moves.BODY);
@@ -309,7 +376,7 @@ public class ShadowPose {
             matrices.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(lean));
             matrices.translate(0, -height, 0);
         }
-        float tick = clock - s.start + tickDelta;
+        float tick = now(s, tickDelta);
         if (s.act == null || tick >= s.act.ticks || e.hasVehicle()) return;
         float[] m = Rig.bodyMatrix(body(s, tick));
         matrices.multiplyPositionMatrix(joml(e.getMainArm() == Arm.LEFT ? Rig.mirrored(m) : m));
@@ -317,14 +384,14 @@ public class ShadowPose {
     }
 
     public static boolean tracks(LivingEntity e) {
-        return e instanceof PlayerEntity || e instanceof ShadowEntity || e instanceof RebelShadow;
+        return e instanceof PlayerEntity || e instanceof ShadowEntity || e instanceof RebelShadow || e instanceof RiftShade;
     }
 
     private static Matrix4f joml(float[] m) {
         return new Matrix4f(m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]);
     }
 
-    private static void multiply(MatrixStack matrices, float[] m) {
+    static void multiply(MatrixStack matrices, float[] m) {
         Matrix4f j = joml(m);
         matrices.multiplyPositionMatrix(j);
         matrices.peek().getNormalMatrix().mul(new Matrix3f(j));
@@ -332,11 +399,16 @@ public class ShadowPose {
 
     // ---- Зброя в руці ----
 
+    /** Слід того ж кольору, що й край леза. */
+    private static int color(LivingEntity e) {
+        return e instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.color(e.getMainHandStack());
+    }
+
     /** Кисть повертає лезо в площину удару. Матриця вже в кисті. */
     public static void wrist(LivingEntity e, ShadowWeapon w, Arm arm, MatrixStack matrices, float tickDelta) {
         State s = STATES.get(e.getId());
         if (s == null || s.act == null || s.base == null || arm != e.getMainArm() || w == ShadowWeapon.BOW || w == ShadowWeapon.GAUNTLETS) return;
-        float tick = clock - s.start + tickDelta;
+        float tick = now(s, tickDelta);
         if (tick >= s.act.ticks) return;
         float[] m = Rig.wrist(Rig.hand(solve(s, w, tick)), s.act, tick, s.act.weight(tick), s.aim, Rig.gear(w));
         wrists++;
@@ -358,7 +430,7 @@ public class ShadowPose {
             return;
         }
         if (!s.act.cuts()) return;
-        float now = clock - s.start + tickDelta, from = Math.max(s.act.cutFrom, now - LASTS), to = Math.min(now, s.act.cutTo + 0.4f);
+        float now = now(s, tickDelta), from = Math.max(s.act.cutFrom, now - LASTS), to = Math.min(now, s.act.cutTo + 0.4f);
         if (to - from < 0.05f || now >= s.act.ticks) return;
         Rig.Gear g = Rig.gear(w);
         float[] here = body(s, now);
@@ -374,14 +446,14 @@ public class ShadowPose {
             fresh[i] = 1 - (now - t) / LASTS;
         }
         trails++;
-        BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, e instanceof RebelShadow ? RebelRenderer.RED : Liquid.VIOLET, -1, in, out, fresh, s.act.thrusts(), s.chain % 4 == 3);
+        BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, color(e), -1, in, out, fresh, s.act.thrusts(), s.chain % 4 == 3);
     }
 
     /** Хвіст за кожним кулаком, що б'є. */
     private static void punches(State s, LivingEntity e, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
         boolean right = s.act != Moves.FIST_2, both = s.act == Moves.SLAM;
-        if (!both && s.act != Moves.FIST_1 && s.act != Moves.FIST_2 && s.act != Moves.FIST_3) return;
-        float now = clock - s.start + tickDelta, from = Math.max(s.act.cutFrom, now - LASTS), to = Math.min(now, s.act.cutTo);
+        if (!both && s.act != Moves.FIST_1 && s.act != Moves.FIST_2 && s.act != Moves.FIST_3 && s.act != Moves.PUNCH) return;
+        float now = now(s, tickDelta), from = Math.max(s.act.cutFrom, now - LASTS), to = Math.min(now, s.act.cutTo);
         if (to - from < 0.05f || now >= s.act.ticks) return;
         float[] here = body(s, now), fresh = new float[STEPS];
         for (int hand = 0; hand < 2; hand++) {
@@ -394,7 +466,7 @@ public class ShadowPose {
                 path[i] = new Vector3f(s.left ? -at[0] : at[0], at[1], at[2]);
                 fresh[i] = 1 - (now - t) / LASTS;
             }
-            BladeTrail.comet(matrices, buffers, light, e.age + tickDelta, e instanceof RebelShadow ? RebelRenderer.RED : Liquid.VIOLET, -1, path, fresh, 0.2f);
+            BladeTrail.comet(matrices, buffers, light, e.age + tickDelta, color(e), -1, path, fresh, 0.2f);
         }
     }
 
@@ -403,7 +475,7 @@ public class ShadowPose {
         State s = state(e.getId());
         Rig.Gear g = Rig.gear(w);
         Moves act = current(e.getId());
-        float tick = clock - s.start + tickDelta, breath = MathHelper.sin((e.age + tickDelta) * 0.08f) * 0.008f, side = arm == Arm.LEFT ? -1 : 1;
+        float tick = now(s, tickDelta), breath = MathHelper.sin((e.age + tickDelta) * 0.08f) * 0.008f, side = arm == Arm.LEFT ? -1 : 1;
         if (act != null && act.cuts()) {
             float from = Math.max(act.cutFrom, tick - LASTS), to = Math.min(tick, act.cutTo + 0.4f);
             if (to - from > 0.05f) {
@@ -416,7 +488,7 @@ public class ShadowPose {
                     out[i] = new Vector3f(b[1][0] * side, b[1][1], b[1][2]);
                     fresh[i] = 1 - (tick - t) / LASTS;
                 }
-                BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, Liquid.VIOLET, 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3);
+                BladeTrail.draw(matrices, buffers, light, e.age + tickDelta, color(e), 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3);
             }
         }
         views++;

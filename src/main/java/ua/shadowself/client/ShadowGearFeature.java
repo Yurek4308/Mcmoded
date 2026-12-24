@@ -15,6 +15,8 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3f;
@@ -80,14 +82,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
         if (armorOn > 0 && form < 0.5f) armor(matrices, buffers, light, age, s.level(), armorOn, player, wings < 0.1f);
         if (player.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.GAUNTLETS && swim < 0.5f) {
-            float grow = player == MinecraftClient.getInstance().player ? WeaponRenderer.formed(tickDelta) : 1;
-            for (int side = 0; side < 2; side++) {
-                float x = side == 0 ? -0.0625f : 0.0625f;
-                matrices.push();
-                (side == 0 ? getContextModel().rightArm : getContextModel().leftArm).rotate(matrices);
-                Liquid.draw(matrices, buffers, light, age, 0.9f, -1, q -> gauntlet(q, x, grow));
-                matrices.pop();
-            }
+            gauntlets(getContextModel(), player, matrices, buffers, light, tickDelta);
         }
         if (swim > 0) {
             limb(getContextModel().rightArm, -0.0625f, 0.64f, 0.235f, 0.62f, 0.23f, swim, matrices, buffers, age);
@@ -393,24 +388,19 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
     }
 
-    /** Рукавиця: рідкий наруч із шипами, важкий кулак і короткі кігті. */
-    static void gauntlet(Liquid q, float x, float grow) {
+    /** Обидві рукавиці на руках скелета. */
+    static void gauntlets(BipedEntityModel<?> model, LivingEntity e, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {
+        ItemStack stack = e.getMainHandStack();
+        float grow = WeaponRenderer.formed(e.getId(), tickDelta);
         if (grow < 0.03f) return;
-        int n = 11;
-        Vector3f[] p = new Vector3f[n];
-        float[] r = new float[n];
-        float[] shape = {0.02f, 0.2f, 0.215f, 0.2f, 0.195f, 0.215f, 0.25f, 0.275f, 0.27f, 0.2f, 0.02f};
-        for (int i = 0; i < n; i++) {
-            float t = i / (n - 1f);
-            p[i] = new Vector3f(x, MathHelper.lerp(grow, 0.74f, 0.2f) + t * 0.56f * grow, 0);
-            r[i] = shape[i] * (0.97f + 0.05f * MathHelper.sin(t * 9 - q.time * 0.25f)) * (0.4f + 0.6f * grow);
+        for (int side = 0; side < 2; side++) {
+            matrices.push();
+            (side == 0 ? model.rightArm : model.leftArm).rotate(matrices);
+            ShadowPose.multiply(matrices, Steel.arm(side == 0));
+            Forge.State s = WeaponRenderer.state(e, stack, ShadowWeapon.GAUNTLETS, tickDelta, grow, matrices);
+            Metal.gauntlet(ShadowWeaponItem.stage(stack), s, false, true, matrices, buffers, light);
+            matrices.pop();
         }
-        q.tube(p, r, 9, 0.99f, 0.99f, 0.03f);
-        for (int i = 0; i < 4; i++) { // кісточки
-            float z = (i - 1.5f) * 0.11f;
-            horn(q, new Vector3f(x, 0.7f, z), new Vector3f(0, 1, z * 1.2f), 0.2f * grow, 0.06f);
-        }
-        for (int i = 0; i < 3; i++) for (int k = -1; k <= 1; k += 2) horn(q, new Vector3f(x + k * 0.16f, 0.3f + i * 0.1f, 0), new Vector3f(k, -0.7f, 0.2f), (0.17f - 0.03f * i) * grow, 0.035f);
     }
 
     /** Довгі пазурі на кінці руки. */

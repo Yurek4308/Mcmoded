@@ -10,7 +10,10 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import ua.shadowself.ModItems;
 import ua.shadowself.ShadowBolt;
+import ua.shadowself.RebelShadow;
+import ua.shadowself.RiftShade;
 import ua.shadowself.ShadowWeapon;
+import ua.shadowself.ShadowWeaponItem;
 
 /** Снаряди з рідкої тіні: стріла-крапля з хвостом або довгий спис зі спіраллю. */
 public class BoltRenderer extends EntityRenderer<ShadowBolt> {
@@ -22,37 +25,75 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
     public void render(ShadowBolt e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         // Щойно випущений снаряд ще перед самими очима: не малюємо, щоб не затуляв усе
         if (e.age < 2 && dispatcher.camera.getFocusedEntity().squaredDistanceTo(e) < 12.25) return;
-        Vec3d v = e.getVelocity();
-        Vector3f dir = v.lengthSquared() < 1e-4 ? new Vector3f(0, 0, 1) : new Vector3f((float) v.x, (float) v.y, (float) v.z).normalize();
+        Vec3d v = e.facing();
+        Vector3f dir = new Vector3f((float) v.x, (float) v.y, (float) v.z);
         Vector3f a = dir.cross(Math.abs(dir.y) > 0.9f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), new Vector3f()).normalize(), b = dir.cross(a, new Vector3f());
-        boolean spear = e.getStack().isOf(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]);
-        float length = spear ? 2.1f : 1.15f, thick = spear ? 0.075f : 0.06f, time = e.age + tickDelta;
+        boolean spear = e.getStack().isOf(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]), heavy = e.isHeavy();
+        int stage = ShadowWeaponItem.stage(e.getStack()), color = heavy ? 0xC9A6FF : e.getOwner() instanceof RiftShade ? ShadeRenderer.TEAL : e.getOwner() instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.COLORS[stage];
+        float time = e.age + tickDelta;
         matrices.push();
         matrices.translate(0, 0.17f, 0);
-        Liquid.draw(matrices, buffers, Liquid.BRIGHT, time, 1.1f, 1, q -> {
+        if (e.isSoul()) {
+            SpecialFx.soul(matrices, buffers, new Vector3f(), dir, stage, time, 1.15f);
+            matrices.pop();
+            return;
+        }
+        if (spear) { // те саме копйо, що було в руці
+            float size = 1.35f, back = e.isStuck() ? 0.42f : 0.5f;
+            matrices.push();
+            ShadowPose.multiply(matrices, new float[]{dir.x * size, a.x * size, b.x * size, -dir.x * back, dir.y * size, a.y * size, b.y * size, -dir.y * back, dir.z * size, a.z * size, b.z * size, -dir.z * back, 0, 0, 0, 1});
+            Metal.weapon(ShadowWeapon.JAVELIN, stage, WeaponRenderer.state(null, e.getStack(), ShadowWeapon.JAVELIN, tickDelta, 1, matrices), true, matrices, buffers, light);
+            matrices.pop();
+            if (e.isStuck()) { // чекає на господаря: місце пульсує
+                Forge.Skin skin = Forge.skin(stage);
+                float beat = 0.6f + 0.4f * MathHelper.sin(time * 0.3f);
+                Metal.draw(matrices, buffers, Liquid.BRIGHT, 1, o -> {
+                    o.spot(new float[]{0, 0, 0}, 1.1f, skin.glow(), 0.5f * beat);
+                    for (int i = 0; i < 20; i++) {
+                        float w = i * MathHelper.TAU / 20, w1 = w + MathHelper.TAU / 20, r = 0.3f + 0.35f * ((time * 0.04f) % 1), k = 1 - (time * 0.04f) % 1;
+                        o.beam(ring(a, b, w, r), ring(a, b, w1, r), 0.08f, skin.edge(), k);
+                    }
+                });
+                matrices.pop();
+                return;
+            }
+        }
+        float length = spear ? 1.7f : heavy ? 3.2f : 1.15f, thick = spear ? 0.03f : heavy ? 0.1f : 0.06f, from = spear ? -0.7f : 0.35f;
+        Liquid.draw(matrices, buffers, Liquid.BRIGHT, time, heavy ? 2 : 1.1f, color, 1, q -> {
             int n = 9;
             Vector3f[] p = new Vector3f[n];
             float[] r = new float[n];
             for (int i = 0; i < n; i++) {
                 float t = i / (n - 1f);
-                p[i] = new Vector3f(dir).mul(0.35f - t * length).add(new Vector3f(a).mul(0.05f * t * MathHelper.sin(time * 1.3f - t * 7)));
+                p[i] = new Vector3f(dir).mul(from - t * length).add(new Vector3f(a).mul(0.05f * t * MathHelper.sin(time * 1.3f - t * 7)));
                 // Гостре вістря, важка голова, тонкий хвіст
-                r[i] = i == 0 ? 0.004f : i == 1 ? thick * 1.6f : i == 2 ? thick * (spear ? 1.0f : 1.35f) : thick * (1.05f - t) + 0.005f;
+                r[i] = i == 0 ? 0.004f : i == 1 ? thick * 1.6f : i == 2 ? thick * 1.35f : thick * (1.05f - t) + 0.005f;
             }
             q.tube(p, r, 6, 0.98f, 0.45f, 0.2f);
-            if (!spear) return;
+            if (!spear && !heavy) return;
             for (int s = 0; s < 2; s++) {
                 Vector3f[] c = new Vector3f[12];
                 float[] cr = new float[12];
                 for (int i = 0; i < 12; i++) {
-                    float t = i / 11f, w = t * 11 - time * 1.1f + s * MathHelper.PI;
-                    c[i] = new Vector3f(dir).mul(0.05f - t * length * 0.9f).add(new Vector3f(a).mul(MathHelper.cos(w) * 0.13f)).add(new Vector3f(b).mul(MathHelper.sin(w) * 0.13f));
-                    cr[i] = 0.024f * (1 - t) + 0.003f;
+                    float t = i / 11f, w = t * 11 - time * 1.1f + s * MathHelper.PI, wide = heavy ? 0.2f : 0.13f;
+                    c[i] = new Vector3f(dir).mul(from - 0.1f - t * length * 0.95f).add(new Vector3f(a).mul(MathHelper.cos(w) * wide)).add(new Vector3f(b).mul(MathHelper.sin(w) * wide));
+                    cr[i] = (heavy ? 0.036f : 0.024f) * (1 - t) + 0.003f;
                 }
                 q.tube(c, cr, 5, 0.95f, 0.3f, 0.2f);
             }
         });
+        if (heavy) Metal.draw(matrices, buffers, Liquid.BRIGHT, 1, o -> {
+            float[] head = {dir.x * 0.5f, dir.y * 0.5f, dir.z * 0.5f}, tail = {-dir.x * 3, -dir.y * 3, -dir.z * 3};
+            o.beam(tail, head, 0.55f, 0x8E4DFF, 0.8f);
+            o.beam(tail, head, 0.12f, 0xF1E6FF, 1);
+            o.spot(head, 1.2f, 0xB58AFF, 1);
+        });
         matrices.pop();
+    }
+
+    private static float[] ring(Vector3f a, Vector3f b, float w, float r) {
+        float c = MathHelper.cos(w) * r, s = MathHelper.sin(w) * r;
+        return new float[]{a.x * c + b.x * s, a.y * c + b.y * s, a.z * c + b.z * s};
     }
 
     @Override

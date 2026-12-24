@@ -7,24 +7,22 @@ final class Rig {
     /** Напрям леза й краю в осях кисті, як їх кладе вигляд предмета: від третьої та від першої особи. */
     private static final float[] BLADE = {0, sin(100), cos(100)}, EDGE = {0, sin(10), cos(10)};
     private static final float[] VIEW_BLADE = {0, sin(70), cos(70)}, VIEW_EDGE = {0, sin(-20), cos(-20)};
-    /** Спокій від першого лиця: кисть, лезо, край. */
-    private static final float[] VIEW_REST = {0.52f, -0.46f, -0.78f, -0.22f, 0.86f, -0.46f, -0.35f, 0.35f, 0.8f};
     private static final float D = (float) Math.sqrt(0.5);
 
     private Rig() {
     }
 
-    /** scale й lift - з моделі предмета, from..to - лезо вздовж осі, grip - де тримає рука, second - де друга. */
-    record Gear(float scale, float lift, float viewScale, float from, float to, float grip, float second, boolean hook) {
+    /** scale й lift - з моделі предмета, from..to - лезо вздовж осі, grip - де тримає рука, second - де друга, ready - спокій від першого лиця: кисть, лезо, край. */
+    record Gear(float scale, float lift, float viewScale, float from, float to, float grip, float second, boolean hook, float[] ready) {
     }
 
     static Gear gear(ShadowWeapon w) {
         return switch (w) {
-            case DAGGER -> new Gear(0.95f, 3.4f, 0.72f, -0.05f, 0.42f, -0.3f, -0.4f, false);
-            case SPEAR -> new Gear(1.6f, 4.5f, 0.95f, 0.36f, 0.72f, -0.3f, 0.03f, false);
-            case JAVELIN -> new Gear(1.5f, 4.5f, 0.92f, 0.4f, 0.7f, -0.3f, 0.03f, false);
-            case SCYTHE -> new Gear(1.7f, 5, 0.95f, 0, 0, -0.3f, -0.46f, true);
-            default -> new Gear(1.05f, 4, 0.78f, 0.05f, 0.7f, -0.41f, -0.52f, false);
+            case DAGGER -> new Gear(0.95f, 3.4f, 0.72f, 0.0f, 0.5f, -0.3f, -0.4f, false, new float[]{0.42f, -0.36f, -0.66f, -0.42f, 0.72f, -0.55f, 0.8f, 0.55f, 0.25f});
+            case SPEAR -> new Gear(1.6f, 4.5f, 0.95f, 0.4f, 0.8f, -0.3f, 0.03f, false, new float[]{0.42f, -0.42f, -0.62f, -0.24f, 0.4f, -0.88f, 0.92f, 0.38f, 0.05f});
+            case JAVELIN -> new Gear(1.5f, 4.5f, 0.92f, 0.42f, 0.77f, -0.3f, 0.03f, false, new float[]{0.5f, -0.34f, -0.66f, -0.34f, 0.5f, -0.8f, 0.9f, 0.42f, 0.05f});
+            case SCYTHE -> new Gear(1.7f, 5, 0.95f, 0, 0, -0.3f, -0.46f, true, new float[]{0.62f, -0.52f, -0.86f, -0.06f, 0.88f, -0.46f, -0.72f, 0.05f, -0.68f});
+            default -> new Gear(1.05f, 4, 0.78f, 0.1f, 0.84f, -0.41f, -0.52f, false, new float[]{0.52f, -0.44f, -0.8f, -0.36f, 0.84f, -0.42f, 0.86f, 0.42f, 0.28f});
         };
     }
 
@@ -85,7 +83,7 @@ final class Rig {
 
     /** Матриця від осей камери до простору, у якому гра сама малює предмет. old - попередній удар, з якого рух перетікає. */
     static float[] view(Moves act, float tick, Moves old, float oldTick, Gear g, float breath) {
-        float[] k = VIEW_REST.clone();
+        float[] k = g.ready.clone();
         k[1] += breath;
         if (old != null && tick < 1.4f) blend(k, old, oldTick);
         if (act != null) blend(k, act, tick);
@@ -99,6 +97,14 @@ final class Rig {
         float[] v = act.view(tick);
         float w = act.viewWeight(tick);
         for (int i = 0; i < 9; i++) k[i] += (v[i] - k[i]) * w;
+    }
+
+    /** Лук від першого лиця, від осей камери до простору предмета: опущений у спокої, піднятий до ока, коли тягнуть. */
+    static float[] bow(float pull, float breath, boolean left) {
+        float t = Moves.ease(Math.min(1, pull * 2.2f)), shake = pull > 0.95f ? 0.0025f * (float) Math.sin(breath * 900) : 0;
+        float[] up = {-0.3f + 0.14f * t, 0.9f, -0.32f + 0.3f * t}, back = {0.62f - 0.3f * t, 0.3f - 0.22f * t, 0.72f + 0.25f * t};
+        float[] m = mul(move(0.5f - 0.17f * t, -0.34f + 0.22f * t + breath + shake, -0.86f + 0.06f * t), wide(Moves.align(new float[]{1, 0, 0}, new float[]{0, 1, 0}, up, back)), scale(0.8f), move(0, 0.275f, 0));
+        return left ? mirrored(m) : m;
     }
 
     /** Поворот і розмір предмета від першого лиця, записані в його моделі. */

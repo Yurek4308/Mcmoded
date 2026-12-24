@@ -64,7 +64,7 @@ public class ShadowScreen extends Screen {
         List<Entry> weapons = new ArrayList<>();
         for (ShadowWeapon w : ShadowWeapon.values()) {
             weapons.add(new Entry("item.shadowself.shadow_" + w.id, "tooltip.shadowself." + w.id,
-                    ShadowSelf.id("textures/item/shadow_" + w.id + ".png"), "take_weapon", w.level, Net.WEAPON + w.ordinal(), 0, 8));
+                    WeaponRenderer.icon(w, 0), "take_weapon", w.level, Net.WEAPON + w.ordinal(), 0, 8));
         }
         ALL.add(weapons);
     }
@@ -110,6 +110,22 @@ public class ShadowScreen extends Screen {
 
     private Net.Sync state() {
         return client == null || client.player == null ? null : Net.CLIENT.get(client.player.getId());
+    }
+
+    /** Покоління зброї цього гравця: у меню вона така сама, як у руці. */
+    private static int stage() {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        Net.Sync s = mc.player == null ? null : Net.CLIENT.get(mc.player.getId());
+        return s == null ? 0 : ShadowData.stage(s.level());
+    }
+
+    private static ShadowWeapon weapon(Entry e) {
+        return e != null && e.action >= Net.WEAPON && e.action < Net.WEAPON + ShadowWeapon.values().length ? ShadowWeapon.values()[e.action - Net.WEAPON] : null;
+    }
+
+    private static int cores() {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        return mc.player == null ? 0 : mc.player.getInventory().count(ua.shadowself.ModItems.CORE);
     }
 
     private int hovered(double mx, double my) {
@@ -184,8 +200,17 @@ public class ShadowScreen extends Screen {
             int x = Math.round(cx + MathHelper.cos(a) * mid), y = Math.round(cy + MathHelper.sin(a) * mid);
             RenderSystem.enableBlend();
             ctx.setShaderColor(1, 1, 1, open ? 1 : 0.28f);
-            ctx.drawTexture(e.icon, x - size / 2, y - size / 2, size, size, 0, 0, 32, 32, 32, 32);
+            ShadowWeapon arm = weapon(e);
+            ctx.drawTexture(arm != null ? WeaponRenderer.icon(arm, ShadowData.stage(level)) : e.icon, x - size / 2, y - size / 2, size, size, 0, 0, 32, 32, 32, 32);
             ctx.setShaderColor(1, 1, 1, 1);
+            if (arm != null && open) { // ранги пробудження під зброєю
+                int rank = s == null ? 0 : ShadowData.rank(s.awakened(), arm), glow = 0xFF000000 | Forge.skin(ShadowData.stage(level)).edge();
+                for (int r = 0; r < ShadowData.MAX_RANK; r++) {
+                    int px = x - 9 + r * 7, py = y + size / 2;
+                    ctx.fill(px, py, px + 5, py + 4, 0xFF05030A);
+                    ctx.fill(px + 1, py + 1, px + 4, py + 3, r < rank ? glow : 0xFF3A2C52);
+                }
+            }
             // Підпис ззовні колеса: видно всі назви одразу
             MutableText label = Text.translatable(e.name);
             int color = !open ? 0x9489AC : over ? 0xFFFFFF : 0xCDBBE8;
@@ -221,7 +246,7 @@ public class ShadowScreen extends Screen {
         return switch (set) {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
             case FORM, ARMOR, WINGS, CONTROL -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
-            default -> ShadowSelf.id("textures/item/shadow_" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+            default -> WeaponRenderer.icon(ShadowWeapon.valueOf(set.name()), stage());
         };
     }
 
@@ -340,18 +365,19 @@ public class ShadowScreen extends Screen {
         }
         int row = y + 3;
         MutableText tip = Text.translatable(e.tip);
-        if (e.action >= Net.WEAPON) {
-            Skill[] skills = Skill.Set.of(ShadowWeapon.values()[e.action - Net.WEAPON]).skills;
-            tip = Text.empty();
-            for (int i = 0; i < 4; i++) tip.append(i == 0 ? "" : " · ").append(Text.translatable("skill.shadowself." + skills[i].id()));
-        }
+        ShadowWeapon arm = weapon(e);
+        if (arm != null) tip = Text.translatable("hud.shadowself.rmb").append(": ").append(Text.translatable("special.shadowself." + arm.id));
         for (OrderedText line : textRenderer.wrapLines(tip, half * 2 - 12)) {
             if (row > y + 13) break;
             ctx.drawText(textRenderer, line, cx - textRenderer.getWidth(line) / 2, row, 0xFFE6D6FF, true);
             row += 10;
         }
         MutableText info = Text.empty();
-        if (level < e.level) {
+        if (arm != null && level >= e.level && s != null) {
+            int rank = ShadowData.rank(s.awakened(), arm);
+            info.append(rank >= ShadowData.MAX_RANK ? Text.translatable("menu.shadowself.awake_max") : Text.translatable("menu.shadowself.awaken", rank + 1, ShadowData.coresFor(rank), cores())
+                    .formatted(cores() >= ShadowData.coresFor(rank) ? Formatting.AQUA : Formatting.GRAY));
+        } else if (level < e.level) {
             info.append(Text.translatable("menu.shadowself.opens", e.level).formatted(Formatting.RED));
         } else {
             info.append(Text.translatable("menu.shadowself.key", Text.keybind("key.shadowself." + e.key)));
@@ -429,6 +455,12 @@ public class ShadowScreen extends Screen {
         if (tab == 4) return true;
         int h = hovered(mx, my);
         if (h < 0) return super.mouseClicked(mx, my, button);
+        ShadowWeapon arm = weapon(entries().get(h));
+        if (button == 1 && arm != null) { // права кнопка пробуджує зброю ядрами
+            click();
+            ShadowSelfClient.send(Net.AWAKEN + arm.ordinal());
+            return true;
+        }
         choose(h);
         return true;
     }

@@ -88,5 +88,53 @@
   "sounds": [
    "shadowself:hum"
   ]
+ },
+ "parry": {
+  "subtitle": "subtitles.shadowself.parry",
+  "sounds": [
+   "shadowself:parry"
+  ]
+ },
+ "soul": {
+  "subtitle": "subtitles.shadowself.soul",
+  "sounds": [
+   "shadowself:soul"
+  ]
+ },
+ "hook": {
+  "subtitle": "subtitles.shadowself.hook",
+  "sounds": [
+   "shadowself:hook"
+  ]
+ },
+ "charge": {
+  "subtitle": "subtitles.shadowself.charge",
+  "sounds": [
+   "shadowself:charge"
+  ]
+ },
+ "morph": {
+  "subtitle": "subtitles.shadowself.morph",
+  "sounds": [
+   "shadowself:morph"
+  ]
+ },
+ "awaken": {
+  "subtitle": "subtitles.shadowself.awaken",
+  "sounds": [
+   "shadowself:awaken"
+  ]
+ },
+ "rift": {
+  "subtitle": "subtitles.shadowself.rift",
+  "sounds": [
+   "shadowself:rift"
+  ]
+ },
+ "cut": {
+  "subtitle": "subtitles.shadowself.cut",
+  "sounds": [
+   "shadowself:cut"
+  ]
  }
 }

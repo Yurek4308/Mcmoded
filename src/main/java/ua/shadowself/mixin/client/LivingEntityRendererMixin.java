@@ -8,6 +8,10 @@ import net.minecraft.client.render.entity.feature.HeldItemFeatureRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.LivingEntity;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ua.shadowself.client.Wounds;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import ua.shadowself.Net;
@@ -18,6 +22,12 @@ import ua.shadowself.client.ShadowGearFeature;
 /** Чистий силует: у формі тіні не малюємо броню, плащ і предмети, лише рідину самої тіні. */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
+    /** Поранений хитається туди, куди його штовхнуло лезо. */
+    @Inject(method = "setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("HEAD"))
+    private void shadowself$sway(LivingEntity e, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
+        Wounds.sway(e, matrices, tickDelta);
+    }
+
     @WrapWithCondition(
             method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/entity/Entity;FFFFFF)V"))

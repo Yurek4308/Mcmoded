@@ -10,7 +10,9 @@ public class ModSounds {
     public static final SoundEvent FLOW_IN = register("flow_in"), FLOW_OUT = register("flow_out"), WHOOSH = register("whoosh"),
             SWING = register("swing"), SLAM = register("slam"), BURST = register("burst"), SPIKES = register("spikes"), BIND = register("bind"),
             STEP = register("step"), ABSORB = register("absorb"), SHIELD = register("shield"), COMBO = register("combo"),
-            SPLAT = register("splat"), HEARTBEAT = register("heartbeat"), HUM = register("hum");
+            SPLAT = register("splat"), HEARTBEAT = register("heartbeat"), HUM = register("hum"),
+            PARRY = register("parry"), SOUL = register("soul"), HOOK = register("hook"), CHARGE = register("charge"), MORPH = register("morph"),
+            AWAKEN = register("awaken"), RIFT = register("rift"), CUT = register("cut");
 
     private static SoundEvent register(String name) {
         Identifier id = ShadowSelf.id(name);

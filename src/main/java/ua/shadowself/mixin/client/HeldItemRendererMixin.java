@@ -7,6 +7,8 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Arm;
+import net.minecraft.item.ItemStack;
+import ua.shadowself.client.WeaponRenderer;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -46,6 +48,14 @@ public abstract class HeldItemRendererMixin {
         return hand == Hand.MAIN_HAND && player.getMainHandStack().getItem() instanceof ShadowWeaponItem ? 0 : equip;
     }
 
+    /** Лук тінь підносить до ока сама, а не так, як тримають звичайний. */
+    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
+    private void shadowself$bow(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swing, ItemStack stack, float equip, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+        if (hand != Hand.MAIN_HAND || player.isUsingSpyglass() || !(stack.getItem() instanceof ShadowWeaponItem w) || w.weapon != ShadowWeapon.BOW) return;
+        WeaponRenderer.bow(player, stack, player.getMainArm(), matrices, buffers, light, tickDelta);
+        ci.cancel();
+    }
+
     @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true)
     private void shadowself$swing(MatrixStack matrices, Arm arm, float swing, CallbackInfo ci) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -54,6 +64,7 @@ public abstract class HeldItemRendererMixin {
         // Гра вже відсунула кисть на звичне місце; повертаємось до осей камери
         matrices.translate(arm == Arm.RIGHT ? -0.56f : 0.56f, 0.52f, 0.72f);
         ShadowPose.firstPerson(p, w.weapon, arm, matrices, mc.getBufferBuilders().getEntityVertexConsumers(), mc.getEntityRenderDispatcher().getLight(p, mc.getRenderTickCounter().getTickDelta(false)), mc.getRenderTickCounter().getTickDelta(false));
+        WeaponRenderer.hold(p);
         ci.cancel();
     }
 }

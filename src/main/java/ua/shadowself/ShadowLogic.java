@@ -69,6 +69,7 @@ public class ShadowLogic {
             ShadowData d = ShadowData.get(handler.player);
             for (ShadowEntity s : d.shadows) s.discard();
             if (d.boss != null) d.boss.discard();
+            if (d.rift != null) d.rift.vanish();
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ShadowData d = ShadowData.get(newPlayer);
@@ -86,6 +87,7 @@ public class ShadowLogic {
             boolean usesShadow = d.active() || d.weapon >= 0 || !d.shadows.isEmpty();
             int xp = Math.min(150, 3 + (int) (killed.getMaxHealth() / 5));
             addXp(p, d, usesShadow ? xp * 3 / 2 : xp);
+            if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.SCYTHE) Special.soul(p, d, killed);
             if (killed instanceof Monster) {
                 float chance = isDark(p) ? 0.15f : 0.07f;
                 if (killed.getMaxHealth() >= 100) chance = 1;
@@ -110,6 +112,10 @@ public class ShadowLogic {
         d.blockedAt = d.flapAt = -1000;
         d.mirrorUntil = 0;
         d.slamRadius = 0;
+        d.pressedAt = d.parryUntil = d.riposteUntil = d.markUntil = d.morphAt = -1000;
+        d.souls = 0;
+        d.marked = null;
+        d.stuck = null;
         java.util.Arrays.fill(d.readyAt, 0);
     }
 
@@ -120,6 +126,7 @@ public class ShadowLogic {
         long now = p.getWorld().getTime();
         Entity attacker = source.getAttacker();
         if (attacker == null || attacker == p || p.isInvulnerableTo(source)) return true;
+        if (now <= d.parryUntil && Special.parried(p, d, source, attacker, amount)) return false;
 
         // Авто-щит ловить удар сам, без кнопок
         if (d.has(ShadowData.SHIELD) && !source.isIn(DamageTypeTags.BYPASSES_SHIELD)) {
@@ -204,6 +211,7 @@ public class ShadowLogic {
         }
 
         attributes(p, d);
+        Rifts.tick(p, d);
         if (p.age % 10 == 0) effects(p, d);
         if (wings) p.fallDistance = 0;
         if (d.has(ShadowData.FORM)) {
@@ -295,7 +303,7 @@ public class ShadowLogic {
         mod(p, EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, "armor_kb", armor ? tier * 0.1 : 0, add);
 
         mod(p, EntityAttributes.GENERIC_WATER_MOVEMENT_EFFICIENCY, "swim", swim ? 1 : 0, add);
-        mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "weapon_level", weapon && d.weapon != ShadowWeapon.BOW.ordinal() ? d.level * 0.16 : 0, add);
+        mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "weapon_level", weapon && d.weapon >= 0 && d.weapon != ShadowWeapon.BOW.ordinal() ? d.level * 0.16 + Math.round(ShadowWeapon.values()[d.weapon].damage * d.rank(ShadowWeapon.values()[d.weapon]) * 10) / 100.0 : 0, add);
     }
 
     private static void mod(ServerPlayerEntity p, RegistryEntry<EntityAttribute> attribute, String name, double value, EntityAttributeModifier.Operation op) {
@@ -344,7 +352,7 @@ public class ShadowLogic {
     }
 
     private static Net.Sync packet(ServerPlayerEntity p, ShadowData d) {
-        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0, d.combos);
+        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0, d.combos, d.awakened, Special.state(p, d));
     }
 
     // ---- Дії гравця ----
@@ -353,7 +361,7 @@ public class ShadowLogic {
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
-        if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
+        if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a == Net.WEAPON_OTHER || a == Net.WEAPON_NEXT || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
         switch (a) {
             // У меню ці дії - ті самі навички, що й на кнопках
             case Net.SCOUT -> Skills.use(p, Skill.SCOUT);
@@ -393,10 +401,25 @@ public class ShadowLogic {
                 say(p, d.swim ? "swim_on" : "swim_off");
             }
             case Net.WEAPON_LAST -> weapon(p, d, d.weapon >= 0 ? d.weapon : d.lastWeapon);
+            case Net.WEAPON_OTHER -> {
+                int other = other(d);
+                if (other >= 0) weapon(p, d, other);
+            }
+            case Net.WEAPON_NEXT -> {
+                int n = ShadowWeapon.values().length, next = d.weapon >= 0 ? d.weapon : d.lastWeapon;
+                for (int i = 1; i < n; i++) if (d.level >= ShadowWeapon.values()[(next + i) % n].level) {
+                    weapon(p, d, (next + i) % n);
+                    break;
+                }
+            }
             case Net.STOP_CONTROL -> d.controlled = null;
             default -> {
                 if (a >= Net.SKILL) {
                     if (a - Net.SKILL < Skill.values().length) Skills.use(p, Skill.values()[a - Net.SKILL]);
+                    return;
+                }
+                if (a >= Net.AWAKEN && a < Net.AWAKEN + ShadowWeapon.values().length) {
+                    Special.awaken(p, d, ShadowWeapon.values()[a - Net.AWAKEN]);
                     return;
                 }
                 int w = a - Net.WEAPON;
@@ -546,7 +569,9 @@ public class ShadowLogic {
 
     private static void weapon(ServerPlayerEntity p, ShadowData d, int index) {
         ShadowWeapon type = ShadowWeapon.values()[index];
-        boolean had = d.weapon == index && p.getInventory().contains(new ItemStack(ModItems.WEAPONS[index]));
+        boolean had = d.weapon == index && holds(p, index);
+        int before = d.weapon;
+        boolean fighting = before >= 0 && before != index && p.getMainHandStack().getItem() instanceof ShadowWeaponItem;
         removeWeapons(p);
         d.weapon = -1;
         if (had) {
@@ -566,10 +591,25 @@ public class ShadowLogic {
         } else if (!pay(p, d, 8)) {
             return;
         }
+        if (d.lastWeapon != index) d.other = d.lastWeapon;
         d.weapon = d.lastWeapon = index;
-        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(ModItems.WEAPONS[index]));
+        p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(type, d));
+        if (fighting) Special.morph(p, d, type);
         sound(p, ModSounds.FLOW_IN, 1.35f);
         puff(p, 15);
+    }
+
+    private static boolean holds(ServerPlayerEntity p, int index) {
+        for (int i = 0; i < p.getInventory().size(); i++) if (p.getInventory().getStack(i).isOf(ModItems.WEAPONS[index])) return true;
+        return false;
+    }
+
+    /** На що перетече зброя швидкою клавішею: попередня, а якщо її ще не було - наступна відкрита. */
+    static int other(ShadowData d) {
+        int n = ShadowWeapon.values().length, now = d.weapon >= 0 ? d.weapon : d.lastWeapon;
+        if (d.other >= 0 && d.other != now && d.level >= ShadowWeapon.values()[d.other].level) return d.other;
+        for (int i = 1; i < n; i++) if (d.level >= ShadowWeapon.values()[(now + i) % n].level) return (now + i) % n;
+        return -1;
     }
 
     private static void removeWeapons(ServerPlayerEntity p) {
@@ -611,6 +651,8 @@ public class ShadowLogic {
         for (int i = 0; i < names.length; i++) if (levels[i] == level) unlocked(p, "menu.shadowself." + names[i]);
         for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) unlocked(p, "item.shadowself.shadow_" + w.id);
         for (Skill k : Skill.values()) if (k.level == level && level > 1) unlocked(p, "skill.shadowself." + k.id());
+        if (level == ShadowData.LV_PREDATOR || level == ShadowData.LV_SHARDS) Special.grown(p, ShadowData.stage(level));
+        if (level == ShadowData.LV_RIFT) p.sendMessage(Text.translatable("msg.shadowself.rifts").formatted(Formatting.AQUA), false);
         if (level == ShadowData.LV_REBEL) p.sendMessage(Text.translatable("msg.shadowself.restless").formatted(Formatting.RED), false);
         if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").formatted(Formatting.LIGHT_PURPLE), false);
     }
@@ -671,6 +713,13 @@ public class ShadowLogic {
     public static void fx(Entity near, Net.Fx m) {
         for (ServerPlayerEntity other : PlayerLookup.tracking(near)) if (other != near) ServerPlayNetworking.send(other, m);
         if (near instanceof ServerPlayerEntity p) ServerPlayNetworking.send(p, m);
+    }
+
+    /** Показати рух, що не є навичкою. */
+    static void act(Entity e, Act a) {
+        Net.Cast m = new Net.Cast(e.getId(), Net.ACT + a.ordinal());
+        for (ServerPlayerEntity other : PlayerLookup.tracking(e)) if (other != e) ServerPlayNetworking.send(other, m);
+        if (e instanceof ServerPlayerEntity p) ServerPlayNetworking.send(p, m);
     }
 
     public static void puddle(Entity e, float radius, int ticks) {

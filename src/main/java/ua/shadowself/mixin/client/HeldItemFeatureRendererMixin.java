@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.ShadowWeaponItem;
 import ua.shadowself.client.ShadowPose;
+import ua.shadowself.client.WeaponRenderer;
 
 /** Лезо повертається в кисті за ударом і лишає слід там, де справді пройшло. */
 @Mixin(HeldItemFeatureRenderer.class)
@@ -31,6 +32,9 @@ public abstract class HeldItemFeatureRendererMixin {
 
     @Inject(method = "renderItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
     private void shadowself$wrist(LivingEntity e, ItemStack stack, ModelTransformationMode mode, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
-        if (stack.getItem() instanceof ShadowWeaponItem w && ShadowPose.tracks(e)) ShadowPose.wrist(e, w.weapon, arm, matrices, shadowself$delta());
+        if (stack.getItem() instanceof ShadowWeaponItem w && ShadowPose.tracks(e)) {
+            WeaponRenderer.hold(e);
+            ShadowPose.wrist(e, w.weapon, arm, matrices, shadowself$delta());
+        }
     }
 }

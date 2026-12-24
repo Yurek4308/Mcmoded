@@ -12,6 +12,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 import ua.shadowself.Combo;
+import ua.shadowself.ShadowWeapon;
+import ua.shadowself.ShadowWeaponItem;
+import ua.shadowself.ModItems;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
@@ -150,11 +153,58 @@ public class SkillBar {
         return ShadowSelf.id("textures/gui/skill/" + s.id() + ".png");
     }
 
+    /** Праворуч від навичок: особлива дія на праву кнопку й зброя, на яку можна перетекти. */
+    private static final int EXTRA = 45;
+
+    private static void special(DrawContext ctx, Net.Sync s, int x, int y, float delta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        TextRenderer font = client.textRenderer;
+        ShadowWeapon w = ShadowWeapon.values()[s.weapon()];
+        int stage = ShadowData.stage(s.level()), rank = ShadowData.rank(s.awakened(), w);
+        Forge.Skin skin = Forge.skin(stage);
+        float rest = client.player.getItemCooldownManager().getCooldownProgress(ModItems.WEAPONS[w.ordinal()], delta), beat = 0.5f + 0.5f * MathHelper.sin((clock + delta) * 0.4f);
+        boolean ready = s.marked() && w == ShadowWeapon.DAGGER || s.stuck() && w == ShadowWeapon.JAVELIN || s.riposte() && w == ShadowWeapon.SWORD || w == ShadowWeapon.SCYTHE && s.souls() > 0;
+        float held = client.player.isUsingItem() && client.player.getActiveItem().getItem() instanceof ShadowWeaponItem ? Math.min(1, (client.player.getItemUseTime() + delta) / (w == ShadowWeapon.BOW ? 40f : ShadowWeaponItem.CHARGE)) : 0;
+        int edge = rest > 0 ? 0xFF4A3170 : 0xFF000000 | skin.edge();
+        if (ready && rest <= 0) ctx.fill(x - 2, y - 2, x + 21, y + 21, (int) (70 + 150 * beat) << 24 | skin.glow());
+        ctx.fill(x, y, x + 19, y + 19, edge);
+        ctx.fill(x + 1, y + 1, x + 18, y + 18, 0xF0140A22);
+        if (held > 0) ctx.fill(x + 1, y + 18 - Math.round(17 * held), x + 18, y + 18, 0xB0000000 | skin.glow());
+        RenderSystem.enableBlend();
+        ctx.drawTexture(ShadowSelf.id("textures/gui/special/" + w.id + ".png"), x + 1, y + 1, 17, 17, 0, 0, 32, 32, 32, 32);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(0, 0, 200);
+        if (rest > 0) ctx.fill(x + 1, y + 18 - Math.round(17 * rest), x + 18, y + 18, 0xB0000000);
+        if (w == ShadowWeapon.SCYTHE) {
+            String n = String.valueOf(s.souls());
+            ctx.drawText(font, n, x + 18 - font.getWidth(n), y + 10, s.souls() > 0 ? 0xFFFFFFFF : 0xFF8E7AB0, true);
+        }
+        for (int i = 0; i < rank; i++) ctx.fill(x + 2 + i * 4, y + 2, x + 4 + i * 4, y + 4, 0xFF000000 | skin.core());
+        label(ctx, font, client.options.useKey.isDefault() ? Text.translatable("hud.shadowself.rmb").getString() : client.options.useKey.getBoundKeyLocalizedText().getString(), x, y);
+        ctx.getMatrices().pop();
+
+        if (s.other() < 0 || s.other() >= ShadowWeapon.values().length) return;
+        int x1 = x + 22;
+        ctx.fill(x1, y, x1 + 19, y + 19, 0xFF6B4A9C);
+        ctx.fill(x1 + 1, y + 1, x1 + 18, y + 18, 0xF0140A22);
+        RenderSystem.enableBlend();
+        ctx.setShaderColor(1, 1, 1, 0.85f);
+        ctx.drawTexture(WeaponRenderer.icon(ShadowWeapon.values()[s.other()], stage), x1 + 2, y + 2, 15, 15, 0, 0, 64, 64, 64, 64);
+        ctx.setShaderColor(1, 1, 1, 1);
+        label(ctx, font, client.options.swapHandsKey.getBoundKeyLocalizedText().getString(), x1, y);
+    }
+
+    private static void label(DrawContext ctx, TextRenderer font, String key, int x, int y) {
+        if (font.getWidth(key) > 20) key = font.trimToWidth(key, 20);
+        ctx.drawText(font, key, x + 10 - font.getWidth(key) / 2, y - 9, 0xFFD9C4FF, true);
+    }
+
     static void render(DrawContext ctx, Net.Sync s, boolean controlling, float delta) {
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
-        int w = ctx.getScaledWindowWidth(), x0 = w / 2 + 98, y = ctx.getScaledWindowHeight() - 21;
-        if (x0 + SLOTS * 20 > w - 2) { // вузьке вікно: піднімаємо панель над хотбаром
-            x0 = w - SLOTS * 20 - 2;
+        boolean armed = s.weapon() >= 0 && s.weapon() < ShadowWeapon.values().length && !controlling && MinecraftClient.getInstance().player.getMainHandStack().getItem() instanceof ShadowWeaponItem;
+        int w = ctx.getScaledWindowWidth(), wide = SLOTS * 20 + (armed ? EXTRA : 0), x0 = w / 2 + 98, y = ctx.getScaledWindowHeight() - 21;
+        if (x0 + wide > w - 2) { // вузьке вікно: піднімаємо панель над хотбаром
+            x0 = w - wide - 2;
             y -= 44;
         }
         boolean max = s.level() >= ShadowData.MAX_LEVEL;
@@ -199,6 +249,7 @@ public class SkillBar {
             ctx.drawText(font, key, x + 10 - font.getWidth(key) / 2, y - 9, open ? 0xFFD9C4FF : 0xFF6E6480, true);
             ctx.getMatrices().pop();
         }
+        if (armed) special(ctx, s, x0 + SLOTS * 20 + 4, y, delta);
         // Назва набору; якщо є інші - підказка, чим перемкнути
         Text name = Text.translatable("set.shadowself." + current.name().toLowerCase(java.util.Locale.ROOT));
         int color = flash > 0 ? 0xFFFFFFFF : 0xFFB58CF0;

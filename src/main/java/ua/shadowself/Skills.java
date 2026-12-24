@@ -413,7 +413,7 @@ public class Skills {
                     if (p.getWorld() != w) return false;
                     double a = p.getRandom().nextDouble() * Math.PI * 2, r = Math.sqrt(p.getRandom().nextDouble()) * 4;
                     ShadowBolt b = new ShadowBolt(p, w, 7 + k * 0.22f, 0);
-                    b.setItem(new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
+                    b.setItem(ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, d));
                     b.setPosition(c.x + Math.cos(a) * r, c.y + 13, c.z + Math.sin(a) * r);
                     b.setVelocity(0, -1.6, 0);
                     w.spawnEntity(b);
@@ -534,7 +534,7 @@ public class Skills {
 
     private static ShadowBolt javelin(ServerPlayerEntity p, ShadowData d, float yaw) {
         ShadowBolt b = new ShadowBolt(p, p.getServerWorld(), 8 + d.level * 0.25f, d.level >= 25 ? 40 : 0);
-        b.setItem(new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
+        b.setItem(ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, d));
         b.setVelocity(p, p.getPitch(), yaw, 0, 2.4f, 0.4f);
         p.getServerWorld().spawnEntity(b);
         return b;
@@ -661,7 +661,7 @@ public class Skills {
         p.fallDistance = 0;
     }
 
-    private static void behind(ServerPlayerEntity p, LivingEntity t, boolean turn) {
+    static void behind(ServerPlayerEntity p, LivingEntity t, boolean turn) {
         // Найкраще просто за спиною, та якщо там стіна - збоку; у блок не вкидаємо ніколи
         Vec3d to = null;
         for (int turnBy : new int[]{180, 150, 210, 120, 240, 90, 270, 45, 315, 0}) {

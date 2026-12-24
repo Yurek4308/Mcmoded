@@ -30,6 +30,8 @@ import org.lwjgl.glfw.GLFW;
 import ua.shadowself.Combo;
 import ua.shadowself.ModEntities;
 import ua.shadowself.ModParticles;
+import ua.shadowself.Act;
+import ua.shadowself.ShadowWeaponItem;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
@@ -69,6 +71,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SHADE, ShadeRenderer::new);
+        EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
@@ -82,6 +86,11 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
+        // Зброя з тіні в другій руці ні до чого, тож клавіша обміну рук перетікає в іншу форму. Перехопити треба до самої гри
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.currentScreen != null || !(client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem)) return;
+            while (client.options.swapHandsKey.wasPressed()) send(client.options.sneakKey.isPressed() ? Net.WEAPON_NEXT : Net.WEAPON_OTHER);
+        });
 
         // Очима тіні ліва кнопка - це її пазурі. Без цього гра била б власне тіло, а за таке сервер викидає зі світу
         ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
@@ -99,6 +108,12 @@ public class ShadowSelfClient implements ClientModInitializer {
             if (changed && e != null) e.calculateDimensions();
         });
         ClientPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (m, ctx) -> {
+            if (m.skill() >= Net.ACT && m.skill() < Net.ACT + Act.values().length) {
+                Act a = Act.values()[m.skill() - Net.ACT];
+                ShadowPose.act(m.entity(), a);
+                if (a == Act.THROW) WeaponRenderer.regrow(m.entity()); // кинуте копйо рука вирощує заново
+                return;
+            }
             if (m.skill() < 0 || m.skill() >= Skill.values().length) return;
             ShadowPose.skill(m.entity(), Skill.values()[m.skill()]);
             if (ctx.player() != null && m.entity() == ctx.player().getId()) SkillBar.used(Skill.values()[m.skill()]);
@@ -106,12 +121,15 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.ComboDone.ID, (m, ctx) -> ShadowHud.combo(Combo.values()[m.combo() % Combo.values().length], m.fresh()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             Net.CLIENT.clear();
             MarkRenderer.clear();
             ShadowFx.clear();
             ShadowPose.clear();
+            WeaponRenderer.clear();
+            ShadowHud.rift(null);
             ShadowAnim.clear();
             SkillBar.clear();
             PuddleCrawl.reset();
@@ -158,7 +176,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ShadowAnim.tick();
         ShadowPuddle.tick(client.world);
         ShadowCamera.tick(client);
-        WeaponRenderer.tick(client);
+        WeaponRenderer.tick(client.world);
         ShadowHud.tick(client);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());

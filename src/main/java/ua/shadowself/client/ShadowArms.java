@@ -3,6 +3,7 @@ package ua.shadowself.client;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -49,9 +50,9 @@ public class ShadowArms {
         boolean fists = p.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.GAUNTLETS;
         boolean armed = !fists && !p.getMainHandStack().isEmpty(), free = act != null && act.edge == Moves.Edge.FREE;
         // Тінь і той, на кому броня, бачать власні пазурі замість людської руки
-        float dark = armed ? 0 : fists ? WeaponRenderer.formed(tickDelta) : Math.max(ShadowAnim.get(p.getId(), ShadowData.FORM, tickDelta), ShadowAnim.get(p.getId(), ShadowData.ARMOR, tickDelta));
+        float dark = armed ? 0 : fists ? WeaponRenderer.formed(p.getId(), tickDelta) : Math.max(ShadowAnim.get(p.getId(), ShadowData.FORM, tickDelta), ShadowAnim.get(p.getId(), ShadowData.ARMOR, tickDelta));
         if (!free && dark < 0.02f) return false;
-        float tick = ShadowPose.time(p.getId(), tickDelta), hit = fists ? 0 : p.getHandSwingProgress(tickDelta);
+        float tick = ShadowPose.time(p.getId(), tickDelta), hit = p.getHandSwingProgress(tickDelta);
         Moves old = free && tick < 1.4f ? ShadowPose.previous(p.getId()) : null;
         float oldTick = ShadowPose.previousTime(p.getId());
         int main = p.getMainArm() == Arm.RIGHT ? 1 : -1;
@@ -59,18 +60,19 @@ public class ShadowArms {
         // Руки трохи відстають від погляду
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((p.getPitch(tickDelta) - MathHelper.lerp(tickDelta, p.lastRenderPitch, p.renderPitch)) * 0.1f));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((p.getYaw(tickDelta) - MathHelper.lerp(tickDelta, p.lastRenderYaw, p.renderYaw)) * 0.1f));
-        Liquid.draw(matrices, buffers, Math.max(light, 0x600060), time, 1.0f, 1, q -> {
+        if (fists) fists(tickDelta, matrices, buffers, p, light, act, tick, old, oldTick, main, dark, time);
+        else Liquid.draw(matrices, buffers, Math.max(light, 0x600060), time, 1.0f, 1, q -> {
             for (int side = -1; side <= 1; side += 2) {
                 boolean strong = side == main;
                 if (strong && armed) continue;
                 float breath = 0.012f * MathHelper.sin(q.time * 0.08f + side);
-                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(fists ? new Vector3f(side * 0.44f, -0.34f + breath, -1.02f) : new Vector3f(side * 0.58f, -0.44f + breath, -1.06f), dark);
-                float spread = fists ? 0.1f : 0.75f, show = dark, calm = 1;
+                Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.4f).lerp(new Vector3f(side * 0.58f, -0.44f + breath, -1.06f), dark);
+                float spread = 0.75f, show = dark, calm = 1;
                 if (old != null && old.edge == Moves.Edge.FREE) at.lerp(hand(old, oldTick, strong, main, side), old.weight(oldTick));
                 if (free) {
                     float k = act.weight(tick);
                     at.lerp(hand(act, tick, strong, main, side), k);
-                    spread = MathHelper.lerp(k, spread, fists ? 0.1f : palm(act, tick));
+                    spread = MathHelper.lerp(k, spread, palm(act, tick));
                     show = Math.max(show, k);
                     calm = 1 - k;
                 } else if (strong && hit > 0) { // пазурі розтинають повітря навскоси
@@ -80,8 +82,7 @@ public class ShadowArms {
                 if (show < 0.02f) continue;
                 Vector3f shoulder = new Vector3f(side * 0.78f, -1.05f, 0);
                 Vector3f elbow = new Vector3f(shoulder).lerp(at, 0.5f).add(side * 0.16f, -0.16f, 0.05f).lerp(new Vector3f(at).add(side * 0.1f, -0.42f, 0.16f), 0.75f * calm);
-                if (fists) fist(q, side, shoulder, elbow, at, dark);
-                else arm(q, side, shoulder, elbow, at, spread, false);
+                arm(q, side, shoulder, elbow, at, spread, false);
             }
         });
         if (fists && free && act.cutTo < 9) for (int side = -1; side <= 1; side += 2) {
@@ -96,7 +97,7 @@ public class ShadowArms {
                 path[i] = hand(act, k, strong, main, side);
                 fresh[i] = 1 - (tick - k) / 2.4f;
             }
-            BladeTrail.comet(matrices, buffers, light, time, Liquid.VIOLET, 1, path, fresh, 0.11f);
+            BladeTrail.comet(matrices, buffers, light, time, WeaponRenderer.color(p.getMainHandStack()), 1, path, fresh, act == Moves.PUNCH ? 0.16f : 0.11f);
         }
         matrices.pop();
         return dark > 0.5f || free && !armed;
@@ -111,7 +112,7 @@ public class ShadowArms {
     /** Наскільки розкрита долоня. */
     private static float palm(Moves act, float tick) {
         return switch (act) {
-            case SLAM, FIST_1, FIST_2, FIST_3 -> 0.1f;
+            case SLAM, FIST_1, FIST_2, FIST_3, PUNCH, CHARGE -> 0.1f;
             case CROSS -> 0.35f;
             case GRASP -> 1 - 0.8f * ease((tick - 5.6f) / 1.8f);
             case PULL -> 1 - 0.85f * ease((tick - 3.6f) / 1.6f);
@@ -119,30 +120,32 @@ public class ShadowArms {
         };
     }
 
-    /** Важка рукавиця: наруч із шипами, кулак і кігті на кісточках. */
-    private static void fist(Liquid q, int side, Vector3f shoulder, Vector3f elbow, Vector3f hand, float grow) {
-        int n = 14;
-        Vector3f[] p = new Vector3f[n];
-        float[] r = new float[n], shape = {0.11f, 0.11f, 0.105f, 0.1f, 0.095f, 0.09f, 0.088f, 0.1f, 0.125f, 0.118f, 0.098f, 0.118f, 0.124f, 0.05f};
-        for (int i = 0; i < n; i++) {
-            float t = i / (n - 1f), u = 1 - t;
-            p[i] = new Vector3f(shoulder).mul(u * u).add(new Vector3f(elbow).mul(2 * u * t)).add(new Vector3f(hand).mul(t * t));
-            r[i] = shape[i] * (1 + 0.04f * MathHelper.sin(t * 11 - q.time * 0.3f + side));
+    /** Рукавиці від першого лиця: кулаки напоготові, замах відводить правий до плеча, удар кидає його вперед. */
+    private static void fists(float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, ClientPlayerEntity p, int light, Moves act, float tick, Moves old, float oldTick, int main, float grow, float time) {
+        ItemStack stack = p.getMainHandStack();
+        boolean free = act != null && act.edge == Moves.Edge.FREE;
+        float charge = p.isUsingItem() ? Math.min(1, (p.getItemUseTime() + tickDelta) / ShadowWeaponItem.CHARGE) : 0, back = ease(charge * 4);
+        for (int side = -1; side <= 1; side += 2) {
+            boolean strong = side == main;
+            Vector3f at = new Vector3f(side * 0.6f, -1.15f, -0.5f).lerp(new Vector3f(side * 0.42f, -0.3f + 0.012f * MathHelper.sin(time * 0.08f + side), -0.95f), Math.min(1, grow * 1.6f));
+            if (charge > 0) { // правий кулак тремтить від сили, лівий прикриває
+                float shake = 0.008f * charge * MathHelper.sin(time * 3.7f + side);
+                at.lerp(strong ? new Vector3f(side * 0.5f, -0.24f + shake, -0.66f + 0.05f * charge) : new Vector3f(side * 0.3f, -0.26f, -1.08f), back);
+            } else {
+                if (old != null && old.edge == Moves.Edge.FREE && old != Moves.CHARGE) at.lerp(hand(old, oldTick, strong, main, side), old.weight(oldTick));
+                if (free) at.lerp(hand(act, tick, strong, main, side), act.weight(tick));
+            }
+            matrices.push();
+            ShadowPose.multiply(matrices, Steel.hand(new float[]{at.x, at.y, at.z}, new float[]{side * 0.62f, -1, -0.45f}, side, 0.72f));
+            Metal.gauntlet(ShadowWeaponItem.stage(stack), strong ? WeaponRenderer.state(p, stack, ShadowWeapon.GAUNTLETS, tickDelta, Math.max(0.05f, grow), matrices) : resting(WeaponRenderer.state(p, stack, ShadowWeapon.GAUNTLETS, tickDelta, Math.max(0.05f, grow), matrices)), true, false, matrices, buffers, light);
+            matrices.pop();
         }
-        q.tube(p, r, 11, 0.99f, 0.99f, 0.04f);
-        Vector3f dir = new Vector3f(hand).sub(p[n - 4]).normalize(), across = dir.cross(new Vector3f(0, 1, 0), new Vector3f());
-        if (across.lengthSquared() < 0.01f) across.set(1, 0, 0);
-        across.normalize();
-        Vector3f above = across.cross(dir, new Vector3f()).normalize();
-        for (int i = 0; i < 4; i++) { // кігті на кісточках
-            float k = (i - 1.5f) * 0.05f;
-            Vector3f from = new Vector3f(p[n - 2]).add(new Vector3f(across).mul(k)).add(new Vector3f(above).mul(0.07f));
-            ShadowGearFeature.horn(q, from, new Vector3f(dir).add(new Vector3f(above).mul(0.35f)).add(new Vector3f(across).mul(k * 3)), 0.15f * grow, 0.026f);
-        }
-        for (int i = 0; i < 3; i++) { // шипи наруча
-            Vector3f from = new Vector3f(p[7 + i]).add(new Vector3f(above).mul(0.08f)).add(new Vector3f(across).mul((i - 1) * 0.05f));
-            ShadowGearFeature.horn(q, from, new Vector3f(above).add(new Vector3f(dir).mul(-0.9f)), 0.13f * grow, 0.028f);
-        }
+        ShadowPose.views++;
+    }
+
+    /** Накопичує лише той кулак, що битиме. */
+    private static Forge.State resting(Forge.State s) {
+        return new Forge.State(s.time(), s.grow(), s.spread(), 0, 0, s.gazeA(), s.gazeB(), s.lids(), s.rank());
     }
 
     /** Рука від плеча до розчепірених пальців. spread: 1 - розкрита долоня, 0 - кулак. */

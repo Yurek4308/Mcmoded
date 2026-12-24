@@ -1,11 +1,23 @@
 package ua.shadowself;
 
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.RaycastContext;
+import org.joml.Vector3f;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.projectile.thrown.ThrownItemEntity;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -14,12 +26,28 @@ import net.minecraft.world.World;
 
 /** Снаряд тіні: стріла лука або кинуте копйо. */
 public class ShadowBolt extends ThrownItemEntity {
+    private static final TrackedData<Integer> KIND = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> HOST = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Vector3f> FACING = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.VECTOR3F);
+    private static final int SOUL = 1, HEAVY = 2, STUCK = 4;
+    /** Скільки застрягле копйо чекає на господаря. */
+    private static final int WAITS = 170;
     private float damage = 4;
     private int bindTicks;
     /** Радіус і сила вибуху, павутина, вогонь, блискавка, самонаведення. */
     public float boom, boomDamage, web;
     public boolean fire, thunder;
     public LivingEntity homing;
+    /** Душа з коси: летить крізь стіни до своєї цілі й лікує господаря. */
+    public boolean soul;
+    public float heal;
+    /** Скількох ворогів стріла пройде наскрізь. */
+    public int pierce;
+    private boolean through;
+    private final Set<Entity> pierced = new HashSet<>();
+    /** Копйо, що лишається там, куди влучило. */
+    public boolean anchor;
+    private int waited;
 
     public ShadowBolt(EntityType<? extends ShadowBolt> type, World world) {
         super(type, world);
@@ -29,6 +57,42 @@ public class ShadowBolt extends ThrownItemEntity {
         super(ModEntities.BOLT, owner, world);
         this.damage = damage * (owner instanceof ServerPlayerEntity p ? Skills.power(p) : 1);
         this.bindTicks = bindTicks;
+        // Снаряд того ж кольору, що й зброя господаря
+        if (owner instanceof ServerPlayerEntity p) setItem(ShadowWeaponItem.tinted(new ItemStack(ModItems.BOLT), ShadowData.stage(ShadowData.get(p).level)));
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder b) {
+        super.initDataTracker(b);
+        b.add(KIND, 0);
+        b.add(HOST, 0);
+        b.add(FACING, new Vector3f(0, 0, 1));
+    }
+
+    private void kind(int flag) {
+        dataTracker.set(KIND, dataTracker.get(KIND) | flag);
+    }
+
+    public boolean isSoul() {
+        return (dataTracker.get(KIND) & SOUL) != 0;
+    }
+
+    public boolean isHeavy() {
+        return (dataTracker.get(KIND) & HEAVY) != 0;
+    }
+
+    public boolean isStuck() {
+        return (dataTracker.get(KIND) & STUCK) != 0;
+    }
+
+    public void setHeavy(boolean heavy) {
+        if (heavy) kind(HEAVY);
+    }
+
+    /** Куди дивиться вістря. */
+    public Vec3d facing() {
+        if (isStuck() || getVelocity().lengthSquared() < 1e-4) return new Vec3d(dataTracker.get(FACING));
+        return getVelocity().normalize();
     }
 
     @Override
@@ -43,21 +107,89 @@ public class ShadowBolt extends ThrownItemEntity {
 
     @Override
     public void tick() {
+        if (isStuck()) {
+            waiting();
+            return;
+        }
+        if (!getWorld().isClient) {
+            if (soul && !isSoul()) kind(SOUL);
+            if (pierce > 0) through = true;
+            if (through) sweep();
+            if (isRemoved()) return;
+        }
         super.tick();
         if (getWorld().isClient) {
-            getWorld().addParticle(ModParticles.WISP, getX(), getY() + 0.1, getZ(), 0, 0, 0);
-        } else if (age > 200) {
+            if (!isSoul() || age % 2 == 0) getWorld().addParticle(isHeavy() || isSoul() ? ModParticles.SPARK : ModParticles.WISP, getX(), getY() + 0.1, getZ(), 0, 0, 0);
+        } else if (age > (anchor ? 60 : 200)) {
             discard();
-        } else if (homing != null && age > 12) {
+        } else if (homing != null && age > (soul ? 7 : 12)) {
             if (!homing.isAlive()) homing = null;
-            else setVelocity(getVelocity().multiply(0.82).add(homing.getPos().add(0, homing.getHeight() * 0.6, 0).subtract(getPos()).normalize().multiply(0.42)));
+            else setVelocity(getVelocity().multiply(0.82).add(homing.getPos().add(0, homing.getHeight() * 0.6, 0).subtract(getPos()).normalize().multiply(soul ? 0.34 : 0.42)));
+        }
+    }
+
+    /** Копйо стримить у стіні чи у ворогові й чекає, поки господар перенесеться. */
+    private void waiting() {
+        baseTick();
+        setVelocity(Vec3d.ZERO);
+        Entity host = dataTracker.get(HOST) == 0 ? null : getWorld().getEntityById(dataTracker.get(HOST) - 1);
+        if (host != null && host.isAlive()) {
+            Vec3d at = host.getPos().add(0, host.getHeight() * 0.6, 0).subtract(facing().multiply(host.getWidth() * 0.35));
+            setPosition(at);
+        }
+        if (getWorld().isClient) {
+            if (age % 4 == 0) getWorld().addParticle(ModParticles.WISP, getX(), getY() + 0.15, getZ(), 0, 0.02, 0);
+        } else if (++waited > WAITS || !(getOwner() instanceof ServerPlayerEntity p) || !p.isAlive() || p.getWorld() != getWorld()) discard();
+    }
+
+    private void stick(Vec3d at, Entity host) {
+        Vec3d dir = facing();
+        dataTracker.set(FACING, dir.toVector3f());
+        dataTracker.set(HOST, host == null ? 0 : host.getId() + 1);
+        kind(STUCK);
+        setNoGravity(true);
+        setVelocity(Vec3d.ZERO);
+        setPosition(at.subtract(dir.multiply(0.25)));
+        velocityDirty = velocityModified = true;
+        ShadowLogic.sound(this, ModSounds.SPIKES, 1.3f);
+        if (getOwner() instanceof ServerPlayerEntity p) {
+            ShadowLogic.say(p, "stuck");
+            // Пробуджене копйо сковує всіх, хто стоїть поруч
+            if (ShadowData.get(p).rank(ShadowWeapon.JAVELIN) >= 2) for (LivingEntity e : ShadowLogic.enemies(p, at, 3)) Skills.hold(p, e, 40);
+        }
+    }
+
+    /** Стріла, що пробиває: за тік вона минає кількох, тому перевіряється весь її шлях. */
+    private void sweep() {
+        Vec3d from = getPos(), to = from.add(getVelocity());
+        HitResult wall = getWorld().raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
+        Vec3d end = wall.getType() == HitResult.Type.MISS ? to : wall.getPos();
+        List<LivingEntity> list = getWorld().getEntitiesByClass(LivingEntity.class, new Box(from, end).expand(1), e -> !pierced.contains(e) && reaches(e));
+        list.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(from)));
+        for (LivingEntity e : list) {
+            Box box = e.getBoundingBox().expand(0.35);
+            if (!box.contains(from) && box.raycast(from, end).isEmpty()) continue;
+            pierced.add(e);
+            onEntityHit(new EntityHitResult(e));
+            if (getOwner() instanceof ServerPlayerEntity p) ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, e.getPos().add(0, e.getHeight() * 0.6, 0), isHeavy() ? 1.3f : 0.8f, 0, 8));
+            if (pierce-- <= 0) {
+                discard();
+                return;
+            }
         }
     }
 
     @Override
     protected boolean canHit(Entity e) {
-        // Свої не заважають: тіні пролітає наскрізь, а бунтівна тінь не ранить двійників
-        return super.canHit(e) && !(e instanceof ShadowBolt) && !(getOwner() instanceof RebelShadow && e instanceof RebelShadow);
+        if (through || soul && e != homing && homing != null) return false;
+        return reaches(e);
+    }
+
+    /** Свої не заважають: крізь тіні пролітає наскрізь, а бунтівна тінь і тіні розлому не ранять одна одну. */
+    private boolean reaches(Entity e) {
+        Entity owner = getOwner();
+        return super.canHit(e) && e != owner && !(e instanceof ShadowBolt) && !(owner instanceof RebelShadow && e instanceof RebelShadow) && !(owner instanceof RiftShade && e instanceof RiftShade)
+                && !(owner instanceof ServerPlayerEntity p && e instanceof ShadowEntity s && p.getUuid().equals(s.ownerId()));
     }
 
     @Override
@@ -67,6 +199,7 @@ public class ShadowBolt extends ThrownItemEntity {
         if (hit.getEntity() instanceof LivingEntity e) e.timeUntilRegen = 0; // щоб віяло влучало всіма снарядами
         hit.getEntity().damage(getDamageSources().thrown(this, getOwner()), damage);
         if (fire) hit.getEntity().setOnFireFor(5);
+        if (heal > 0 && getOwner() instanceof ServerPlayerEntity p) p.heal(heal);
         if (bindTicks > 0 && hit.getEntity() instanceof LivingEntity target) {
             target.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, bindTicks));
         }
@@ -74,8 +207,13 @@ public class ShadowBolt extends ThrownItemEntity {
 
     @Override
     protected void onCollision(HitResult hit) {
+        if (soul && hit instanceof BlockHitResult) return; // душі стіни не тримають
         super.onCollision(hit);
         if (getWorld().isClient) return;
+        if (anchor) {
+            stick(hit.getPos(), hit instanceof EntityHitResult e && e.getEntity().isAlive() ? e.getEntity() : null);
+            return;
+        }
         if (getOwner() instanceof ServerPlayerEntity p) {
             Vec3d at = hit.getPos();
             if (boom > 0) Skills.burst(p, at, boom, boomDamage);

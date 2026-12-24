@@ -12,6 +12,8 @@ import ua.shadowself.ModSounds;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
+import ua.shadowself.ShadowWeaponItem;
+import ua.shadowself.ShadowWeapon;
 
 /** Посудина з рідкою тінню в лівому нижньому куті та іконки того, що зараз увімкнено. */
 public class ShadowHud {
@@ -89,6 +91,8 @@ public class ShadowHud {
         }
 
         SkillBar.render(ctx, s, controlling, delta);
+        charge(ctx, client, s, delta);
+        if (rift != null) rift(ctx, client, font, time, delta);
         if (banner != null) banner(ctx, font, bannerTime + delta);
         if (controlling) {
             Text t = Text.translatable("hud.shadowself.controlling", Text.keybind("key.shadowself.control"));
@@ -97,6 +101,49 @@ public class ShadowHud {
             ctx.drawText(font, t, cx - w / 2, ty, 0xFFC9A6FF, true);
             vignette(ctx, 0.8f);
         }
+    }
+
+    /** Довкола прицілу росте дуга, поки накопичується удар чи натягується лук; після парирування спалахує кільце. */
+    private static void charge(DrawContext ctx, MinecraftClient client, Net.Sync s, float delta) {
+        if (!client.options.getPerspective().isFirstPerson() || !(client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem w)) return;
+        float cx = ctx.getScaledWindowWidth() / 2f, cy = ctx.getScaledWindowHeight() / 2f;
+        Forge.Skin skin = Forge.skin(ShadowData.stage(s.level()));
+        if (client.player.isUsingItem() && w.holds()) {
+            float used = client.player.getItemUseTime() + delta, part = Math.min(1, used / (w.weapon == ShadowWeapon.BOW ? 40f : ShadowWeaponItem.CHARGE));
+            Shapes.ring(ctx, cx, cy, 9, 11, 0x50000000);
+            Shapes.arc(ctx, cx, cy, 9, 11, part, part >= 1 ? 0xFFFFFFFF : 0xE0000000 | skin.edge());
+            if (part >= 1) Shapes.ring(ctx, cx, cy, 12, 14 + 2 * MathHelper.sin(used * 0.8f), 0x90000000 | skin.glow(), skin.glow());
+        } else if (s.riposte()) {
+            Shapes.ring(ctx, cx, cy, 8, 10, 0xE0000000 | skin.core());
+            ctx.drawText(client.textRenderer, "×2", Math.round(cx) + 14, Math.round(cy) - 4, 0xFF000000 | skin.core(), true);
+        }
+    }
+
+    private static Net.Rift rift;
+    private static final Identifier RIFT = ShadowSelf.id("textures/gui/rift.png");
+
+    static void rift(Net.Rift r) {
+        rift = r == null || r.wave() < 0 ? null : r;
+    }
+
+    public static boolean hasRift() {
+        return rift != null;
+    }
+
+    /** Угорі екрана - у який бік розлом і скільки до нього; під час бою це місце займає смуга хвилі. */
+    private static void rift(DrawContext ctx, MinecraftClient client, TextRenderer font, float time, float delta) {
+        if (rift.wave() > 0) return;
+        double dx = rift.pos().getX() + 0.5 - client.player.getX(), dz = rift.pos().getZ() + 0.5 - client.player.getZ();
+        float turn = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYaw(delta)), side = MathHelper.clamp(turn / 70, -1, 1);
+        int cx = ctx.getScaledWindowWidth() / 2, half = Math.min(110, ctx.getScaledWindowWidth() / 4), x = cx + Math.round(side * half), y = 12;
+        float beat = 0.6f + 0.4f * MathHelper.sin(time * 0.15f);
+        ctx.fill(cx - half, y + 7, cx + half, y + 8, 0x70207A64);
+        ctx.fill(x - 10, y - 3, x + 10, y + 17, (int) (60 * beat) << 24 | 0x1FE0A8);
+        RenderSystem.enableBlend();
+        ctx.drawTexture(RIFT, x - 8, y - 1, 16, 16, 0, 0, 32, 32, 32, 32);
+        Text far = Text.translatable("hud.shadowself.rift", Math.round(Math.sqrt(dx * dx + dz * dz)));
+        ctx.drawText(font, far, x - font.getWidth(far) / 2, y + 19, 0xFF9CFFE4, true);
+        if (Math.abs(side) >= 1) ctx.drawText(font, side < 0 ? "«" : "»", side < 0 ? x - 18 : x + 13, y + 3, 0xFF9CFFE4, true);
     }
 
     /** Назва комбо влітає, спалахує і тане. */

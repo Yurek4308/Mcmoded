@@ -47,15 +47,52 @@ public class ShadowFx {
             BLOCKS.put(m.entity(), new float[]{clock, m.a()});
             return;
         }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (m.kind() == Net.FX_TETHER || m.kind() == Net.FX_MARK) { // у кожного лише одна линва й одна мітка
+            LIST.removeIf(f -> f.data.kind() == m.kind() && f.data.a() == m.a());
+            if (m.ticks() <= 0) return;
+        }
+        if (m.kind() == Net.FX_HIT) {
+            hit(mc, m);
+            return;
+        }
         if (m.kind() == Net.FX_BIND) LIST.removeIf(f -> f.data.kind() == Net.FX_BIND && f.data.entity() == m.entity());
         if (LIST.size() < 160) LIST.add(new Fx(m));
         // Важкі удари поруч злегка трусять камеру
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float weight = m.kind() == Net.FX_RING ? 0.9f : m.kind() == Net.FX_BURST && m.a() > 2 ? 0.8f : m.kind() == Net.FX_SPIKES ? 0.55f : m.kind() == Net.FX_HIT ? 0.3f : 0;
+        float weight = m.kind() == Net.FX_RING ? 0.9f : m.kind() == Net.FX_BURST && m.a() > 2 ? 0.8f : m.kind() == Net.FX_SPIKES ? 0.55f : m.kind() == Net.FX_PARRY ? 0.6f : m.kind() == Net.FX_SHOT ? 0.5f : m.kind() == Net.FX_PUNCH ? 0.5f + 0.05f * (m.b() % 100) : 0;
         if (weight > 0 && mc.player != null) {
             float near = 1 - (float) mc.player.getPos().distanceTo(new Vec3d(m.x(), m.y(), m.z())) / 14;
             if (near > 0) shake = Math.max(shake, weight * near);
         }
+    }
+
+    /** Лезо зустріло тіло: удар завмирає, ворог хитається, на ньому лишається розріз. */
+    private static void hit(MinecraftClient mc, Net.Fx m) {
+        int code = Math.round(m.b()), attacker = m.ticks();
+        boolean heavy = code >= 100;
+        int which = code % 10, stage = MathHelper.clamp(code % 100 / 10 - 1, 0, 3);
+        if (mc.world == null) return;
+        float delta = mc.getRenderTickCounter().getTickDelta(false);
+        Entity by = mc.world.getEntityById(attacker);
+        ShadowWeapon w = by instanceof LivingEntity l && l.getMainHandStack().getItem() instanceof ShadowWeaponItem i ? i.weapon : null;
+        if (w != null) ShadowPose.freeze(attacker, (w == ShadowWeapon.SCYTHE ? 2 : 1) + (heavy ? 2 : 0), delta);
+        if (mc.world.getEntityById(m.entity()) instanceof LivingEntity target && target != mc.player) Wounds.hit(target, m.a(), which, stage, heavy);
+        if (LIST.size() < 160) LIST.add(new Fx(new Net.Fx(Net.FX_HIT, m.entity(), m.x(), m.y(), m.z(), m.a(), code, heavy ? 10 : 7)));
+        if (mc.player != null && attacker == mc.player.getId()) {
+            // Камеру штовхає туди, куди йде лезо
+            float[] sides = {-1, 1, -0.2f, 1.1f};
+            kick(sides[which & 3] * (heavy ? 1.7f : 0.8f), heavy ? 1.5f : 0.55f);
+        }
+        if (heavy) mc.world.playSound(m.x(), m.y(), m.z(), ModSounds.CUT, SoundCategory.PLAYERS, 0.7f, 0.85f + mc.world.random.nextFloat() * 0.2f, false);
+        else mc.world.playSound(m.x(), m.y(), m.z(), ModSounds.CUT, SoundCategory.PLAYERS, 0.4f, 1.15f + mc.world.random.nextFloat() * 0.25f, false);
+    }
+
+    private static float kickX, kickY, lastKickX, lastKickY;
+
+    /** Короткий поштовх камери: вбік і вниз, у градусах. */
+    static void kick(float side, float down) {
+        kickX += side;
+        kickY += down;
     }
 
     public static void puddle(Vec3d pos, float radius, int ticks) {
@@ -65,6 +102,8 @@ public class ShadowFx {
     public static void clear() {
         LIST.clear();
         shake = lastShake = 0;
+        kickX = kickY = lastKickX = lastKickY = 0;
+        Wounds.clear();
         BLOCKS.clear();
     }
 
@@ -72,6 +111,11 @@ public class ShadowFx {
         clock++;
         lastShake = shake;
         shake = shake < 0.02f ? 0 : shake * 0.8f;
+        lastKickX = kickX;
+        lastKickY = kickY;
+        kickX *= 0.55f;
+        kickY *= 0.55f;
+        Wounds.tick(world);
         for (Entity e : world.getEntities()) {
             // Кожен удар зброєю з тіні лишає в повітрі мазок рідини
             if (e instanceof LivingEntity l && l.handSwinging && l.handSwingTicks == 0 && l.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
@@ -86,13 +130,15 @@ public class ShadowFx {
             if (e != null && f.age < f.data.ticks()) f.path.add(e.getPos());
             else if (!f.path.isEmpty()) f.path.remove(0);
         }
-        LIST.removeIf(f -> ++f.age > f.data.ticks() + (f.data.kind() == Net.FX_TRAIL ? 9 : 0) || f.data.kind() == Net.FX_BIND && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()));
+        LIST.removeIf(f -> f.data.kind() == Net.FX_MARK && f.data.entity() != 0 && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()) || ++f.age > f.data.ticks() + (f.data.kind() == Net.FX_TRAIL ? 9 : 0) || f.data.kind() == Net.FX_BIND && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()));
     }
 
     /** Відхилення камери в градусах: {вбік, вгору}. */
     public static float[] shake(float tickDelta) {
         float power = MathHelper.lerp(tickDelta, lastShake, shake) * 1.7f, t = clock + tickDelta;
-        return power < 0.01f ? null : new float[]{MathHelper.sin(t * 2.3f) * power, MathHelper.cos(t * 2.9f) * power};
+        float x = MathHelper.lerp(tickDelta, lastKickX, kickX), y = MathHelper.lerp(tickDelta, lastKickY, kickY);
+        if (power < 0.01f) power = 0;
+        return power == 0 && Math.abs(x) + Math.abs(y) < 0.02f ? null : new float[]{MathHelper.sin(t * 2.3f) * power + x, MathHelper.cos(t * 2.9f) * power + y};
     }
 
     /** {сила 0..1, скільки тіків минуло, напрям} або null. */
@@ -106,21 +152,27 @@ public class ShadowFx {
     public static void render(WorldRenderContext ctx) {
         MatrixStack m = ctx.matrixStack();
         VertexConsumerProvider buffers = ctx.consumers();
-        if (LIST.isEmpty() || m == null || buffers == null) return;
+        if (m == null || buffers == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         float delta = ctx.tickCounter().getTickDelta(false);
         Vec3d cam = ctx.camera().getPos();
+        Wounds.render(mc.world, m, buffers, cam, delta);
+        SpecialFx.souls(mc.world, m, buffers, cam, clock + delta, delta);
         for (Fx f : LIST) {
             Net.Fx d = f.data;
             float age = f.age + delta, left = d.ticks() - age;
+            if (d.kind() == Net.FX_TETHER) {
+                SpecialFx.tether(d, mc.world, age, clock + delta, delta, m, buffers, cam);
+                continue;
+            }
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
             if (d.kind() == Net.FX_DOME && e == mc.getCameraEntity() && mc.options.getPerspective().isFirstPerson()) continue;
-            int color = d.b() == 1 && d.kind() != Net.FX_DOME ? RebelRenderer.RED : Liquid.VIOLET;
+            int color = d.kind() == Net.FX_DOME || d.kind() == Net.FX_WAVE || d.kind() == Net.FX_BEAM ? Liquid.VIOLET : d.b() == 1 ? RebelRenderer.RED : d.b() == 2 ? ShadeRenderer.TEAL : Liquid.VIOLET;
             int light = WorldRenderer.getLightmapCoordinates(mc.world, BlockPos.ofFloored(pos.x, pos.y + 0.5, pos.z));
             float time = clock + delta;
             m.push();
@@ -129,7 +181,7 @@ public class ShadowFx {
             switch (d.kind()) {
                 case Net.FX_PUDDLE -> {
                     float k = Math.min(1, age / 6) * Math.min(1, left / 10);
-                    Liquid.draw(m, buffers, light, time, 0.5f, 1, q -> q.puddle(0, 0.02f, 0, d.a() * ease(k), 0.95f));
+                    Liquid.draw(m, buffers, light, time, 0.5f, color, 1, q -> q.puddle(0, 0.02f, 0, d.a() * ease(k), 0.95f));
                 }
                 case Net.FX_BIND -> {
                     float k = ease(Math.min(1, age / 9) * Math.min(1, left / 7));
@@ -335,16 +387,17 @@ public class ShadowFx {
                 }
                 case Net.FX_HIT -> { // розріз спалахує поперек цілі, бризки летять за ударом
                     float k = age / d.ticks(), yaw = (float) Math.toRadians(d.a()), fade = 1 - k * k, open = ease(Math.min(1, k * 3.2f));
-                    int which = Math.round(d.b()) - 10;
+                    int which = Math.round(d.b()) % 10, edge = WeaponRenderer.COLORS[MathHelper.clamp(Math.round(d.b()) % 100 / 10 - 1, 0, 3)];
+                    float big = d.b() >= 100 ? 1.45f : 1;
                     float tilt = new float[]{0.05f, 0.5f, -0.45f, 1.45f}[MathHelper.clamp(which, 0, 3)];
                     Vector3f right = new Vector3f(-MathHelper.cos(yaw), 0, -MathHelper.sin(yaw)), fwd = new Vector3f(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
                     Vector3f dir = new Vector3f(right).mul(MathHelper.cos(tilt)).add(0, MathHelper.sin(tilt), 0), across = new Vector3f(right).mul(-MathHelper.sin(tilt)).add(0, MathHelper.cos(tilt), 0);
-                    Liquid.draw(m, buffers, Liquid.BRIGHT, time, 2.6f * fade, 1, q -> {
+                    Liquid.draw(m, buffers, Liquid.BRIGHT, time, 2.6f * fade, edge, 1, q -> {
                         for (int line = 0; line < 2; line++) {
                             int n = 11;
                             Vector3f[] p = new Vector3f[n];
                             float[] r = new float[n];
-                            float len = (line == 0 ? 1.25f : 0.5f) * open;
+                            float len = (line == 0 ? 1.25f : 0.5f) * open * big;
                             for (int i = 0; i < n; i++) {
                                 float t = (i / (n - 1f) - 0.5f) * 2;
                                 p[i] = new Vector3f(line == 0 ? dir : across).mul(t * len).add(new Vector3f(fwd).mul(-0.32f + 0.25f * t * t));
@@ -379,8 +432,7 @@ public class ShadowFx {
                         }
                     });
                 }
-                default -> {
-                }
+                default -> SpecialFx.render(d, e, age, time, m, buffers, light);
             }
             m.pop();
         }

@@ -27,6 +27,11 @@ public class ShadowData {
     public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5;
     /** На цьому рівні тінь повстає, і далі без перемоги над нею не піднятися. */
     public static final int LV_REBEL = 25;
+    /** Зброя росте разом із тінню: спершу чорне вістря, тут прокидається хижак, а тут вона розпадається на вільні уламки. */
+    public static final int LV_PREDATOR = 20, LV_SHARDS = 40;
+    /** Відколи вночі відкриваються розломи. */
+    public static final int LV_RIFT = 5;
+    public static final int MAX_RANK = 3;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("level", 1).forGetter(d -> d.level),
@@ -41,7 +46,10 @@ public class ShadowData {
             Codec.STRING.optionalFieldOf("absorbed_from", "").forGetter(d -> d.absorbedFrom),
             Codec.INT.optionalFieldOf("charges", 0).forGetter(d -> d.charges),
             ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("pocket", List.of()).forGetter(d -> List.copyOf(d.pocket.getHeldStacks())),
-            Codec.INT.optionalFieldOf("combos", 0).forGetter(d -> d.combos)
+            Codec.INT.optionalFieldOf("combos", 0).forGetter(d -> d.combos),
+            Codec.INT.optionalFieldOf("awakened", 0).forGetter(d -> d.awakened),
+            Codec.LONG.optionalFieldOf("rift_day", -1L).forGetter(d -> d.riftDay),
+            Codec.INT.optionalFieldOf("rifts", 0).forGetter(d -> d.rifts)
     ).apply(i, ShadowData::new));
 
     private static AttachmentType<ShadowData> type;
@@ -62,6 +70,11 @@ public class ShadowData {
     public int charges;
     /** Відкриті комбо, по біту на кожне. */
     public int combos;
+    /** Ранги пробудження зброї, по два біти на кожен вид. */
+    public int awakened;
+    /** День останнього розлому й скільки їх уже закрито. */
+    public long riftDay = -1;
+    public int rifts;
     public final SimpleInventory pocket = new SimpleInventory(54);
 
     // Живе лише до виходу зі світу
@@ -81,6 +94,22 @@ public class ShadowData {
     /** Дуга удару: коли був останній замах і кого вже дістав прямий удар. */
     public long arcAt = -1000, directAt = -1000;
     public LivingEntity direct;
+    /** Права кнопка: коли тиснули востаннє, до якого часу діє парирування й відповідь після нього. */
+    public long pressedAt = -1000, parryUntil = -1000, riposteUntil = -1000;
+    /** Душі, зібрані косою. */
+    public int souls;
+    /** Мітка кинджала: на кому або де. */
+    public LivingEntity marked;
+    public Vec3d markPos;
+    public net.minecraft.world.World markWorld;
+    public long markUntil = -1000;
+    public boolean markReused;
+    /** Метальне копйо, до якого можна перенестись. */
+    public ShadowBolt stuck;
+    /** Зброя, що була в руці перед цією, і мить останнього перетікання. */
+    public int other = -1;
+    public long morphAt = -1000;
+    public RiftEntity rift;
     public long mirrorUntil;
     public double slamRadius;
     public float slamDamage;
@@ -95,7 +124,7 @@ public class ShadowData {
     }
 
     private ShadowData(int level, int xp, float energy, float size, int lastWeapon, boolean greeted, boolean swim,
-                       boolean tamed, String absorbed, String absorbedFrom, int charges, List<ItemStack> pocket, int combos) {
+                       boolean tamed, String absorbed, String absorbedFrom, int charges, List<ItemStack> pocket, int combos, int awakened, long riftDay, int rifts) {
         this.level = MathHelper.clamp(level, 1, MAX_LEVEL);
         this.xp = xp;
         this.energy = energy;
@@ -108,6 +137,9 @@ public class ShadowData {
         this.absorbedFrom = absorbedFrom;
         this.charges = charges;
         this.combos = combos;
+        this.awakened = awakened;
+        this.riftDay = riftDay;
+        this.rifts = rifts;
         for (int i = 0; i < Math.min(54, pocket.size()); i++) this.pocket.setStack(i, pocket.get(i));
     }
 
@@ -182,6 +214,24 @@ public class ShadowData {
 
     public boolean fighting() {
         return boss != null && !boss.isRemoved() && boss.isAlive();
+    }
+
+    /** Покоління зброї: 0 - вістря, 1 - хижак, 2 - уламки. */
+    public static int stage(int level) {
+        return level >= LV_SHARDS ? 2 : level >= LV_PREDATOR ? 1 : 0;
+    }
+
+    public static int rank(int awakened, ShadowWeapon w) {
+        return awakened >> w.ordinal() * 2 & 3;
+    }
+
+    public int rank(ShadowWeapon w) {
+        return rank(awakened, w);
+    }
+
+    /** Скільки ядер треба на наступний ранг. */
+    public static int coresFor(int rank) {
+        return rank == 0 ? 1 : rank == 1 ? 3 : 6;
     }
 
     /** Наступне приземлення вдарить по землі. */

@@ -3,36 +3,71 @@ package ua.shadowself;
 import net.minecraft.block.BlockState;
 import net.minecraft.component.type.AttributeModifierSlot;
 import net.minecraft.component.type.AttributeModifiersComponent;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.CustomModelDataComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 import java.util.List;
 
 /** Тінь у формі зброї. Предмет існує, лише поки гравець тримає цю форму. */
 public class ShadowWeaponItem extends Item {
+    /** За скільки тіків рукавиці накопичують повний удар. */
+    public static final int CHARGE = 26;
     public final ShadowWeapon weapon;
 
     public ShadowWeaponItem(ShadowWeapon weapon) {
         super(new Settings().maxCount(1).attributeModifiers(attributes(weapon)));
         this.weapon = weapon;
+    }
+
+    // ---- Вигляд: покоління й ранг записані в самому предметі, тому їх бачать усі ----
+
+    public static ItemStack forged(ShadowWeapon w, int stage, int rank) {
+        ItemStack stack = new ItemStack(ModItems.WEAPONS[w.ordinal()]);
+        if (stage * 10 + rank > 0) stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(stage * 10 + rank));
+        return stack;
+    }
+
+    /** Тінь якого покоління послала цей предмет. */
+    static ItemStack tinted(ItemStack stack, int stage) {
+        if (stage > 0) stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(stage * 10));
+        return stack;
+    }
+
+    static ItemStack forged(ShadowWeapon w, ShadowData d) {
+        return forged(w, ShadowData.stage(d.level), d.rank(w));
+    }
+
+    private static int look(ItemStack stack) {
+        CustomModelDataComponent c = stack.get(DataComponentTypes.CUSTOM_MODEL_DATA);
+        return c == null ? 0 : Math.max(0, c.value());
+    }
+
+    /** 0 - чорне вістря, 1 - хижак, 2 - уламки, 3 - зброя з розлому. */
+    public static int stage(ItemStack stack) {
+        return Math.min(3, look(stack) / 10);
+    }
+
+    public static int rank(ItemStack stack) {
+        return Math.min(ShadowData.MAX_RANK, look(stack) % 10);
     }
 
     private static AttributeModifiersComponent attributes(ShadowWeapon w) {
@@ -50,7 +85,11 @@ public class ShadowWeaponItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
-        if (entity instanceof ServerPlayerEntity p && ShadowData.get(p).weapon != weapon.ordinal()) stack.setCount(0);
+        if (!(entity instanceof ServerPlayerEntity p)) return;
+        ShadowData d = ShadowData.get(p);
+        if (d.weapon != weapon.ordinal()) stack.setCount(0);
+        else if (look(stack) != ShadowData.stage(d.level) * 10 + d.rank(weapon)) // тінь підросла просто з цією зброєю в руці
+            stack.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(ShadowData.stage(d.level) * 10 + d.rank(weapon)));
     }
 
     // ---- Удар ----
@@ -61,8 +100,9 @@ public class ShadowWeaponItem extends Item {
         ShadowData d = ShadowData.get(p);
         d.direct = target;
         d.directAt = p.getWorld().getTime();
-        spark(p, d, target);
         landed(p, d, target);
+        weigh(p, d, target);
+        if (p.getWorld().getTime() <= d.riposteUntil) Special.riposte(p, d, target);
         if (weapon == ShadowWeapon.DAGGER && target.getRotationVector().dotProduct(p.getRotationVector()) > 0.4) { // удар у спину
             extraDamage(p, target, 5 + d.level * 0.2f);
             p.getServerWorld().spawnParticles(ParticleTypes.CRIT, target.getX(), target.getBodyY(0.6), target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
@@ -79,14 +119,32 @@ public class ShadowWeaponItem extends Item {
         d.lastHitAt = now;
         if (d.hits % 4 != 0) return;
         for (LivingEntity e : ShadowLogic.enemies(p, target.getPos(), 2.8)) if (e != target) Skills.hit(p, e, (float) weapon.damage * 0.7f + d.level * 0.12f);
+        if (weapon == ShadowWeapon.SCYTHE) Special.soul(p, d, target);
+        if (d.rank(weapon) >= ShadowData.MAX_RANK) Skills.wave(p, 1.3f, 9, (float) weapon.damage * 0.8f + d.level * 0.15f); // пробуджена до краю зброя кидає хвилю
         extraDamage(p, target, (float) weapon.damage * 0.5f + d.level * 0.1f);
         d.energy = Math.min(d.maxEnergy(), d.energy + 5);
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, target.getPos().add(0, target.getHeight() * 0.5, 0), 1.9f, 0, 9));
         ShadowLogic.sound(target, ModSounds.SPLAT, 0.8f);
     }
 
-    private static void spark(ServerPlayerEntity p, ShadowData d, LivingEntity target) {
-        ShadowLogic.fx(p, Net.Fx.at(Net.FX_HIT, target.getPos().add(0, target.getHeight() * 0.6, 0), p.getYaw(), 10 + d.hits % 4, 7));
+    /**
+     * Вага удару: розріз на тілі, завмирання в мить влучання, хитання й поштовх.
+     * Завершальний удар серії важчий за решту.
+     */
+    static void weigh(ServerPlayerEntity p, ShadowData d, LivingEntity target) {
+        weigh(p, d, target, d.hits > 0 && d.hits % 4 == 0 && d.lastHitAt == p.getWorld().getTime());
+    }
+
+    static void weigh(ServerPlayerEntity p, ShadowData d, LivingEntity target, boolean heavy) {
+        int code = 10 + d.hits % 4 + 10 * ShadowData.stage(d.level) + (heavy ? 100 : 0);
+        ShadowLogic.fx(p, new Net.Fx(Net.FX_HIT, target.getId(), target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ(), p.getYaw(), code, p.getId()));
+        if (target.getMaxHealth() >= 100) return; // велетнів ударом не зрушити
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, heavy ? 14 : 7, heavy ? 5 : 2, false, false, false));
+        if (heavy) {
+            target.takeKnockback(0.75, p.getX() - target.getX(), p.getZ() - target.getZ());
+            target.addVelocity(0, 0.12, 0);
+            target.velocityModified = true;
+        }
     }
 
     /**
@@ -136,9 +194,10 @@ public class ShadowWeaponItem extends Item {
         for (LivingEntity e : hit) {
             Skills.hit(p, e, amount);
             e.takeKnockback(weapon == ShadowWeapon.GAUNTLETS ? 0.9 : 0.35, p.getX() - e.getX(), p.getZ() - e.getZ());
-            spark(p, d, e);
         }
         if (direct == null) landed(p, d, hit.get(0));
+        for (LivingEntity e : hit) weigh(p, d, e);
+        if (direct == null && p.getWorld().getTime() <= d.riposteUntil) Special.riposte(p, d, hit.get(0));
     }
 
     /** У творчому режимі зброя не ламає блоки, як і звичайний меч. */
@@ -152,22 +211,21 @@ public class ShadowWeaponItem extends Item {
         target.damage(p.getDamageSources().playerAttack(p), amount);
     }
 
-    // ---- Права кнопка: перша навичка набору ----
+    // ---- Права кнопка: у кожної зброї своя особлива дія ----
+
+    /** Кнопку тримають, а дія стається, коли її відпустять. */
+    public boolean holds() {
+        return weapon == ShadowWeapon.BOW || weapon == ShadowWeapon.GAUNTLETS;
+    }
 
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (hand != Hand.MAIN_HAND) return TypedActionResult.pass(stack);
-        if (weapon == ShadowWeapon.BOW) {
-            user.setCurrentHand(hand);
-            return TypedActionResult.consume(stack);
-        }
-        // Без зайвого помаху рукою: у навички власний рух
-        if (user instanceof ServerPlayerEntity p) Skills.use(p, Skill.Set.of(weapon).skills[0]);
-        return TypedActionResult.consume(stack);
+        if (holds()) user.setCurrentHand(hand);
+        else if (user instanceof ServerPlayerEntity p) Special.use(p, weapon);
+        return TypedActionResult.consume(stack); // без зайвого помаху рукою: у дії власний рух
     }
-
-    // ---- Лук ----
 
     @Override
     public UseAction getUseAction(ItemStack stack) {
@@ -176,27 +234,19 @@ public class ShadowWeaponItem extends Item {
 
     @Override
     public int getMaxUseTime(ItemStack stack, LivingEntity user) {
-        return weapon == ShadowWeapon.BOW ? 72000 : 0;
+        return holds() ? 72000 : 0;
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (weapon != ShadowWeapon.BOW || !(user instanceof ServerPlayerEntity p)) return;
-        ShadowData d = ShadowData.get(p);
-        float drawTime = Math.max(8, 20 - d.level * 0.2f); // з рівнем натягується швидше
-        float pull = MathHelper.clamp((72000 - remainingUseTicks) / drawTime, 0, 1);
-        if (pull < 0.15f) return;
-        if (!d.spend(6)) {
-            ShadowLogic.say(p, "no_energy");
-            return;
-        }
-        int arrows = d.level >= 40 ? 3 : 1;
-        for (int i = 0; i < arrows; i++) {
-            ShadowBolt bolt = new ShadowBolt(p, world, (5 + d.level * 0.22f) * pull, d.level >= 30 ? 20 : 0);
-            bolt.setVelocity(p, p.getPitch(), p.getYaw() + (i - (arrows - 1) / 2f) * 6, 0, 3 * pull, 0.3f);
-            world.spawnEntity(bolt);
-        }
-        world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1, 0.7f);
+    public void usageTick(World world, LivingEntity user, ItemStack stack, int left) {
+        if (user instanceof ServerPlayerEntity p && holds()) Special.holding(p, weapon, 72000 - left);
+    }
+
+    @Override
+    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int left) {
+        if (!(user instanceof ServerPlayerEntity p) || !holds()) return;
+        if (weapon == ShadowWeapon.BOW) Special.shoot(p, 72000 - left);
+        else Special.punch(p, 72000 - left);
     }
 
     @Override
@@ -206,6 +256,9 @@ public class ShadowWeaponItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+        tooltip.add(Text.translatable("stage.shadowself." + stage(stack)).formatted(stage(stack) == 1 ? Formatting.RED : stage(stack) == 2 ? Formatting.AQUA : Formatting.LIGHT_PURPLE)
+                .append(rank(stack) > 0 ? " " + "◆".repeat(rank(stack)) : ""));
         tooltip.add(Text.translatable("tooltip.shadowself." + weapon.id).formatted(Formatting.GRAY));
+        tooltip.add(Text.translatable("special.shadowself." + weapon.id).formatted(Formatting.DARK_PURPLE));
     }
 }

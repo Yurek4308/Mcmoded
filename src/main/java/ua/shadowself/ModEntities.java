@@ -21,7 +21,16 @@ public class ModEntities {
             EntityType.Builder.<RebelShadow>create(RebelShadow::new, SpawnGroup.MONSTER)
                     .dimensions(0.6f, 1.8f).maxTrackingRange(8).makeFireImmune().disableSaving().build("rebel"));
 
+    public static final EntityType<RiftShade> SHADE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rift_shade"),
+            EntityType.Builder.<RiftShade>create(RiftShade::new, SpawnGroup.MONSTER)
+                    .dimensions(0.6f, 1.8f).maxTrackingRange(8).makeFireImmune().disableSaving().build("rift_shade"));
+
+    public static final EntityType<RiftEntity> RIFT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rift"),
+            EntityType.Builder.<RiftEntity>create(RiftEntity::new, SpawnGroup.MISC)
+                    .dimensions(1.6f, 3.4f).maxTrackingRange(10).makeFireImmune().disableSaving().build("rift"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(SHADE, RiftShade.createAttributes());
         FabricDefaultAttributeRegistry.register(REBEL, RebelShadow.createAttributes());
         FabricDefaultAttributeRegistry.register(SHADOW, ShadowEntity.createAttributes());
     }

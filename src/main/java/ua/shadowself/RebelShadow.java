@@ -76,7 +76,7 @@ public class RebelShadow extends HostileEntity {
             s.experiencePoints = 0;
         }
         s.setHealth(s.getMaxHealth());
-        s.equipStack(EquipmentSlot.MAINHAND, new ItemStack(ModItems.WEAPONS[(clone ? ShadowWeapon.DAGGER : ShadowWeapon.SWORD).ordinal()]));
+        s.equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(clone ? ShadowWeapon.DAGGER : ShadowWeapon.SWORD, 1, 0));
         s.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
         w.spawnEntity(s);
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, clone ? 1 : 2.4f, 0, 40));
@@ -132,7 +132,7 @@ public class RebelShadow extends HostileEntity {
             ShadowLogic.say(p, "rebel_phase" + phase);
             ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1, 0), 5, 1, 16));
             timer = 30;
-            if (phase == 3) equipStack(EquipmentSlot.MAINHAND, new ItemStack(ModItems.WEAPONS[ShadowWeapon.SCYTHE.ordinal()]));
+            if (phase == 3) equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(ShadowWeapon.SCYTHE, 1, 0));
         }
         if (leaping > 0) {
             if (--leaping == 12) setVelocity(p.getPos().subtract(getPos()).multiply(0.12, 0, 0.12).add(0, -1.6, 0));
@@ -192,7 +192,7 @@ public class RebelShadow extends HostileEntity {
                 float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z)), pitch = (float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalLength()));
                 for (int i = -1; i <= 1; i++) {
                     ShadowBolt b = new ShadowBolt(this, w, 6, 0);
-                    b.setItem(new ItemStack(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]));
+                    b.setItem(ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, 1, 0));
                     b.setVelocity(this, pitch, yaw + i * 11, 0, 1.7f, 1);
                     w.spawnEntity(b);
                 }
@@ -233,6 +233,7 @@ public class RebelShadow extends HostileEntity {
         for (RebelShadow s : w.getEntitiesByClass(RebelShadow.class, getBoundingBox().expand(64), RebelShadow::isClone)) s.life = 1;
         dropStack(new ItemStack(ModItems.ESSENCE, 8));
         dropStack(new ItemStack(ModItems.DARK_MATTER, 2));
+        dropStack(new ItemStack(ModItems.CORE, 3));
         if (p != null) ShadowLogic.tame(p);
     }
 
