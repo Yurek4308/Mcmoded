@@ -89,7 +89,7 @@ public class Alive extends Herd {
         cut("lv-climb");
         for (boolean fast : new boolean[]{false, true}) {
             String clip = fast ? "lv-dolphin" : "lv-crawl";
-            scene(clip, null, fast ? 45 : 24, WEST + 5.5, LAKE + 1.5, 0, 80, 3, 3.6f, 0.2f);
+            scene(clip, null, fast ? 45 : 2, WEST + 5.5, LAKE + 1.5, 0, 80, 3, 3.6f, 0.2f);
             step("reel " + clip).ticks(56).reel(clip, 2).server(p -> {
                 if (!fast) p.getAttributeInstance(EntityAttributes.GENERIC_WATER_MOVEMENT_EFFICIENCY).setBaseValue(0);
             }).at(1, () -> {
