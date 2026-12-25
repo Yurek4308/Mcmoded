@@ -634,6 +634,30 @@ final class Steed {
         return first;
     }
 
+    /** Бульбашки, що набрякають у калюжі: половинки кулі з гарячим обідком біля поверхні. scale - блоків калюжі в одному блоці скакуна. */
+    void bubbles(Ink to, Pool pool, float scale, float delta) {
+        if (!s.near || s.air > 0.5f) return;
+        int dark = SteedSkin.FUR[s.stage][0], mid = SteedSkin.FUR[s.stage][2], glow = SteedSkin.LIGHT[s.stage][1], sides = 10, rows = 4;
+        for (int k = 0; k < Pool.BUBBLES; k++) {
+            float[] b = pool.bubble(k, s.time);
+            float r = b[2] / scale, x = b[0] / scale, z = b[1] / scale, y = (0.02f + pool.height(b[0], b[1], delta)) / scale;
+            if (r < 0.004f) continue;
+            int last = -1;
+            for (int i = 0; i < rows; i++) {
+                float a = i / (float) rows * PI / 2, c = cos(a), up = sin(a);
+                int first = to.points;
+                for (int q = 0; q < sides; q++) {
+                    float w = q * TAU / sides, nx = cos(w) * c, nz = sin(w) * c;
+                    to.point(x + nx * r, y + up * r * 0.7f, z + nz * r, nx, up, nz, mixed(mixed(dark, mid, 0.35f + 0.35f * up), glow, i == 0 ? 0.6f : 0), i == 0 ? 0.4f : 0);
+                }
+                if (last >= 0) for (int q = 0; q < sides; q++) to.quad(last + q, last + (q + 1) % sides, first + (q + 1) % sides, first + q);
+                last = first;
+            }
+            int top = to.point(x, y + r * 0.7f, z, 0, 1, 0, mixed(dark, mid, 0.7f), 0);
+            for (int q = 0; q < sides; q += 2) to.quad(last + q, last + (q + 1) % sides, last + (q + 2) % sides, top);
+        }
+    }
+
     /** Краплі, що лишаються в повітрі там, де копито щойно було, і бризки з-під нього. */
     private void trail(int i, boolean front) {
         float pace = s.speed / stride(s.speed);

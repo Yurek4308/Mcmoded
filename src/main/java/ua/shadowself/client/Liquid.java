@@ -264,10 +264,6 @@ public final class Liquid {
             float crest = glowing ? 1 + MathHelper.clamp(q[5] * 26, -0.7f, 1.6f) : 0.97f;
             vertex(p[a][b], q[3], q[4], n[a][b], alpha * crest * (a == rows ? 0.3f : 1));
         }
-        for (int k = 0; k < Pool.BUBBLES; k++) {
-            float[] b = pool.bubble(k, time);
-            if (b[2] > 0) drop(b[0], ground + up * 0.02f, b[1], b[2], 1);
-        }
     }
 
     /** Щупальця, що піднімаються з калюжі й закручуються навколо осі. */

@@ -52,6 +52,7 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         s.draw(BOXES, INK, DROPS, life.local(life.mane, s.maneRest(), e, delta), life.local(life.tail, s.tailRest(), e, delta));
         s.reins(BOXES, e.hasPassengers());
         Steed.melt(BOXES, INK, DROPS, sink, melted);
+        if (sink < 0.05f) s.bubbles(INK, life.pool, ShadowSteed.SIZE, delta);
         SteedCoat coat = SteedCoat.of(p.stage, e.getWorld().getTime());
         // Удар серця: жилки спалахують і пригасають, на чвалі частіше
         float pulse = 0.72f + 0.14f * MathHelper.sin(p.time * (0.09f + 0.16f * Math.min(1, p.speed))) + 0.2f * p.rush + 0.2f * p.land;
