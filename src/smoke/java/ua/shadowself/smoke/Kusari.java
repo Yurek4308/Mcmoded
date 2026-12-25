@@ -148,27 +148,27 @@ public class Kusari extends Trail {
         cut(clip);
     }
 
-    private void trick(String clip, int level, Skill k, int ticks, float... cam) {
+    private void trick(String clip, int level, Skill k, int ticks, double near, float... cam) {
         scene(clip, ShadowWeapon.CHAIN, level, YARD, 0.5, 0, cam);
         step("reel " + clip).ticks(ticks).reel(clip, 2).server(p -> {
             free(p);
-            put(p, -2.6, 6.5);
-            put(p, 0.4, 7.5);
-            put(p, 2.8, 6);
+            put(p, -2.6, 6.5 * near);
+            put(p, 0.4, 7.5 * near);
+            put(p, 2.8, 6 * near);
         }).at(3, () -> use(k));
         cut(clip);
     }
 
     void chainFilms() {
-        series("ch-void", 24 - 5, 40, 14, 7.5f, 0.8f);
-        series("ch-beast", 30, 150, 12, 7.5f, 0.8f);
-        series("ch-shard", 42, 40, 16, 7.5f, 0.8f);
+        series("ch-void", 24 - 5, 150, 14, 5.4f, 1);
+        series("ch-beast", 30, 140, 12, 5.4f, 1);
+        series("ch-shard", 42, 35, 16, 5.4f, 1);
         series("ch-first", 30);
         series("ch-first-shard", 42);
         for (int i = 0; i < 2; i++) {
             boolean first = i == 1;
             String clip = first ? "ch-hook-first" : "ch-hook";
-            float[] cam = first ? new float[0] : new float[]{62, 14, 8, 0.8f};
+            float[] cam = first ? new float[0] : new float[]{58, 14, 6.4f, 1};
             scene(clip, ShadowWeapon.CHAIN, 30, YARD, 0.5, 0, cam);
             step("reel " + clip).ticks(70).reel(clip, 2).server(p -> {
                 free(p);
@@ -176,10 +176,10 @@ public class Kusari extends Trail {
             }).at(2, () -> hold("u")).at(34, this::hold);
             cut(clip);
         }
-        trick("ch-lasso", 30, Skill.LASSO, 44, 60, 22, 8.5f, 0.8f);
-        trick("ch-mill", 42, Skill.MILL, 60, 40, 18, 8, 0.8f);
-        trick("ch-anchor", 24, Skill.ANCHOR, 60, 60, 26, 9.5f, 0.8f);
-        trick("ch-gallows", 30, Skill.GALLOWS, 60, 70, 8, 10, 2);
+        trick("ch-lasso", 30, Skill.LASSO, 44, 1, 48, 18, 6.5f, 1);
+        trick("ch-mill", 42, Skill.MILL, 60, 0.55, 40, 22, 6.5f, 1);
+        trick("ch-anchor", 34, Skill.ANCHOR, 60, 0.9, 58, 26, 7.5f, 0.6f);
+        trick("ch-gallows", 44, Skill.GALLOWS, 60, 1, 62, 6, 8.5f, 2);
         step("chain films end").ticks(5).server(this::free);
     }
 }

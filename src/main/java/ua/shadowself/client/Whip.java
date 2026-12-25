@@ -185,7 +185,7 @@ final class Whip {
             float charge = e.isUsingItem() ? MathHelper.clamp((e.getItemUseTime() + delta) / ShadowWeaponItem.CHARGE, 0, 1) : 1.8f;
             if (h.act != act) h.since = clock;
             h.act = act;
-            h.drive = Lash.mill(1.7f + 1.4f * charge, 0.85f, 0.62f + 0.25f * Math.min(1, charge));
+            h.drive = Lash.mill(1.7f + 1.4f * charge, first(e) ? 0.25f : 0.85f, 0.62f + 0.25f * Math.min(1, charge));
             return clock - h.since + delta;
         }
         int which = which(act);

@@ -1,5 +1,6 @@
 package ua.shadowself.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -66,6 +67,12 @@ public abstract class HeldItemRendererMixin {
     @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
     private float shadowself$noDip(float equip, AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand) {
         return hand == Hand.MAIN_HAND && player.getMainHandStack().getItem() instanceof ShadowWeaponItem ? 0 : equip;
+    }
+
+    /** Ланцюг розкручується рухом тіла, а не ванільною рукою, що завмирає, поки предметом користуються. */
+    @ModifyExpressionValue(method = "renderFirstPersonItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;isUsingItem()Z"))
+    private boolean shadowself$whirl(boolean using, AbstractClientPlayerEntity player) {
+        return using && !(player.getActiveItem().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.CHAIN);
     }
 
     /** Лук тінь підносить до ока сама, а не так, як тримають звичайний. */
