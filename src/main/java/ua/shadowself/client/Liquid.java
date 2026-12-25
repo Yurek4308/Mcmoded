@@ -63,6 +63,13 @@ public final class Liquid {
     private void vertex(Vector3f p, float u, float v, Vector3f n, float alpha) {
         at.getPositionMatrix().transformPosition(p, eye);
         at.getNormalMatrix().transform(n, turned);
+        int c = shine(eye, turned, half, alpha, glowing, glow, color);
+        out.vertex(at.getPositionMatrix(), p.x, p.y, p.z).color(c)
+                .texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(at, n.x, n.y, n.z);
+    }
+
+    /** ARGB точки: eye - де вона відносно ока, turned - її нормаль у світі; обидва вектори зіпсуються. */
+    static int shine(Vector3f eye, Vector3f turned, Vector3f half, float alpha, boolean glowing, float glow, int color) {
         float len = eye.length();
         if (len > 1e-4f) eye.div(-len);
         if (turned.lengthSquared() > 1e-8f) turned.normalize();
@@ -97,9 +104,58 @@ public final class Liquid {
             b = (int) ((other ? (color & 255) * 0.8f : 205) * k + 255 * shine);
             a = (int) (255 * Math.min(1, alpha + 0.4f * shine + 0.2f * rim));
         }
-        out.vertex(at.getPositionMatrix(), p.x, p.y, p.z)
-                .color(MathHelper.clamp(r, 0, 255), MathHelper.clamp(g, 0, 255), MathHelper.clamp(b, 0, 255), MathHelper.clamp(a, 0, 255))
-                .texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(at, n.x, n.y, n.z);
+        return MathHelper.clamp(a, 0, 255) << 24 | MathHelper.clamp(r, 0, 255) << 16 | MathHelper.clamp(g, 0, 255) << 8 | MathHelper.clamp(b, 0, 255);
+    }
+
+    /** Те, що малює чужа модель, вкривається живою рідиною: текстура тече світом, а не прибита до коробок. */
+    static VertexConsumer soak(VertexConsumerProvider buffers, boolean glowing, int light, float time, float glow, int color, net.minecraft.util.math.Vec3d cam, float alpha, double floor) {
+        return new Soak(buffers.getBuffer(glowing ? GLOW_LAYER : BODY_LAYER), glowing, glowing ? BRIGHT : light, time, glow, color, (float) (cam.x % 64), (float) cam.y, (float) (cam.z % 64), alpha, (float) floor);
+    }
+
+    private record Soak(VertexConsumer out, boolean glowing, int light, float time, float glow, int color, float cx, float cy, float cz, float alpha, float floor) implements VertexConsumer {
+        private static final Vector3f EYE = new Vector3f(), NORMAL = new Vector3f(), HALF = new Vector3f();
+
+        @Override
+        public void vertex(float x, float y, float z, int tint, float u, float v, int overlay, int ignored, float nx, float ny, float nz) {
+            float wx = x + cx, wy = y + cy, wz = z + cz, ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+            float s = ay >= ax && ay >= az ? wx : ax >= az ? wz : wx, t = ay >= ax && ay >= az ? wz : wy;
+            s = s * 0.42f + 0.05f * MathHelper.sin(t * 2.3f + time * 0.09f);
+            t = t * 0.42f + 0.05f * MathHelper.sin(s * 5.1f - time * 0.07f) + time * 0.006f;
+            // Унизу тіло тане в калюжі
+            float solid = alpha * MathHelper.clamp((wy - floor) / 0.7f + 0.15f, 0, 1);
+            int c = Liquid.shine(EYE.set(x, y, z), NORMAL.set(nx, ny, nz), HALF, solid, glowing, glow, color);
+            out.vertex(x, y, z, c, s, t, OverlayTexture.DEFAULT_UV, light, nx, ny, nz);
+        }
+
+        @Override
+        public VertexConsumer vertex(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer texture(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlay(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer light(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
     }
 
     /** Клинок: ромб у перерізі. side - напрям леза, wide і thick - півширина й півтовщина в кожній точці. */

@@ -251,6 +251,7 @@ public class ShadowScreen extends Screen {
     private static Identifier setIcon(Skill.Set set) {
         return switch (set) {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
+            case BOSSES -> ShadowSelf.id("textures/gui/skill/abyss.png");
             case FORM, ARMOR, WINGS, CONTROL, PACK, STEED -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
             default -> WeaponRenderer.icon(ShadowWeapon.valueOf(set.name()), stage());
         };
@@ -261,12 +262,12 @@ public class ShadowScreen extends Screen {
     }
 
     private int bookStep() {
-        return MathHelper.clamp((height - 58) / 7, 20, 32);
+        return MathHelper.clamp((height - 58) / 8, 18, 32);
     }
 
     private int bookAt(double mx, double my) {
         int size = bookStep(), col = (int) Math.floor((mx - bookLeft()) / size), row = (int) Math.floor((my - 24) / size);
-        return col < 0 || col > 1 || row < 0 || row > 6 || row * 2 + col >= Skill.Set.values().length ? -1 : row * 2 + col;
+        return col < 0 || col > 1 || row < 0 || row > 7 || row * 2 + col >= Skill.Set.values().length ? -1 : row * 2 + col;
     }
 
     private void book(DrawContext ctx, int mouseX, int mouseY) {
@@ -288,7 +289,7 @@ public class ShadowScreen extends Screen {
         for (int i = 0; i < 5; i++) {
             Skill k = book.skills[i];
             int y = 24 + i * step;
-            boolean open = level >= k.level;
+            boolean open = SkillBar.open(k, level);
             ctx.fill(x, y + 1, right, y + step - 1, 0xC80B0614);
             int in = Math.min(24, step - 6), iy = y + (step - in) / 2;
             RenderSystem.enableBlend();
@@ -300,7 +301,7 @@ public class ShadowScreen extends Screen {
                     .append(Text.translatable("skill.shadowself." + k.id()).formatted(open ? Formatting.WHITE : Formatting.GRAY));
             ctx.drawText(textRenderer, name, tx, y + 4, 0xFFFFFFFF, true);
             Text info = open ? Text.translatable("menu.shadowself.numbers", Math.round(k.cost * (1 - level * 0.012f)), String.format(java.util.Locale.ROOT, "%.1f", k.cooldown * (1 - level * 0.007f) / 20))
-                    : Text.translatable("menu.shadowself.from_level", k.level);
+                    : k.trophy() != null ? Text.translatable("menu.shadowself.trophy") : Text.translatable("menu.shadowself.from_level", k.level);
             ctx.drawText(textRenderer, info, right - 4 - textRenderer.getWidth(info), y + 4, open ? 0xFF8E7AB0 : 0xFFD08A9A, true);
             int row = y + 15;
             Text tip = k == Skill.ABSORB && s != null && s.charges() > 0

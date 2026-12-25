@@ -140,7 +140,7 @@ public enum Absorbed {
     public static boolean edible(ShadowData d, LivingEntity e) {
         // Без дракона Краю й Візера світ не піде далі, а жителів і названих улюбленців шкода
         if (e instanceof EnderDragonEntity || e instanceof WitherEntity || e instanceof MerchantEntity || e.hasCustomName()) return false;
-        if (!(e instanceof MobEntity) || e.getMaxHealth() >= 300 && d.level < 45 || e instanceof RebelShadow || e instanceof RiftShade) return false;
+        if (!(e instanceof MobEntity) || e.getMaxHealth() >= 300 && d.level < 45 || e instanceof RebelShadow || e instanceof RiftShade || e instanceof RiftLord) return false;
         return e.getHealth() <= e.getMaxHealth() * (e.getWorld().getTime() < d.comboUntil ? 0.7f : 0.4f) || e.getMaxHealth() <= 8 + d.level * 0.4f;
     }
 

@@ -69,6 +69,10 @@ public class ShadowFx {
             BLOCKS.put(m.entity(), new float[]{clock, m.a()});
             return;
         }
+        if (m.kind() == Net.FX_CHAIN) {
+            Whip.add(m);
+            return;
+        }
         MinecraftClient mc = MinecraftClient.getInstance();
         if (m.kind() == Net.FX_TETHER || m.kind() == Net.FX_MARK) { // у кожного лише одна линва й одна мітка
             LIST.removeIf(f -> f.data.kind() == m.kind() && f.data.a() == m.a());
@@ -288,6 +292,10 @@ public class ShadowFx {
                 case Net.FX_PUDDLE -> {
                     float k = Math.min(1, age / 6) * Math.min(1, left / 10);
                     water(f, m, buffers, light, time, 0.5f, color, d.a() * ease(k), 0.95f, delta);
+                }
+                case Net.FX_BOSS -> Apparition.draw(d, mc.world, age, time, m, buffers, cam, light);
+                case Net.FX_GAZE -> {
+                    if (e != null) Apparition.gaze(e.getLerpedPos(delta).add(0, e.getHeight() * 0.55, 0).subtract(pos), age, left, time, m, buffers);
                 }
                 case Net.FX_BIND -> {
                     float k = ease(Math.min(1, age / 9) * Math.min(1, left / 7));

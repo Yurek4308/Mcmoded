@@ -52,6 +52,7 @@ import java.util.List;
 /** Уся серверна логіка здібностей. */
 public class ShadowLogic {
     public static void init() {
+        Trophies.init();
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ShadowTasks.tick();
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
@@ -72,6 +73,11 @@ public class ShadowLogic {
             ShadowData d = ShadowData.get(handler.player);
             for (ShadowEntity s : d.shadows) s.discard();
             if (d.boss != null) d.boss.discard();
+            if (d.lord != null) {
+                RiftLord lord = d.lord;
+                RiftLord.refund(handler.player);
+                lord.discard();
+            }
             if (d.rift != null) d.rift.vanish();
             if (d.steed != null) {
                 if (handler.player.getVehicle() == d.steed) handler.player.stopRiding();
@@ -211,6 +217,7 @@ public class ShadowLogic {
                 && (p.isSubmergedInWater() || p.isSwimming() || !p.isOnGround()));
 
         d.set(ShadowData.TAMED, d.tamed);
+        d.set(ShadowData.TROPHY, Trophies.any(d));
         d.set(ShadowData.RESTLESS, d.level == ShadowData.LV_REBEL && !d.tamed);
         puddleForm(p, d);
         Agile.tick(p, d);
@@ -680,7 +687,7 @@ public class ShadowLogic {
         p.setStackInHand(Hand.MAIN_HAND, ShadowWeaponItem.forged(type, d));
         if (fighting) Special.morph(p, d, type);
         if (!d.hinted(type)) { // уперше взяв цю зброю: коротко, на що вона здатна
-            d.awakened |= 1 << 16 + type.ordinal();
+            d.awakened |= ShadowData.hint(type);
             p.sendMessage(Text.translatable("msg.shadowself.hint", Text.translatable("item.shadowself.shadow_" + type.id), Text.translatable("special.shadowself." + type.id), Text.keybind("key.swapOffhand")).formatted(Formatting.LIGHT_PURPLE), false);
         }
         if ((d.awakened & 1 << 23) == 0) { // і один раз про рухи
@@ -724,6 +731,10 @@ public class ShadowLogic {
                 d.xp = ShadowData.xpNeeded(d.level);
                 break;
             }
+            if (d.level == ShadowData.LV_LORD && !Path.LORD.in(d.path)) { // остання межа: за нею стоїть Володар розломів
+                d.xp = ShadowData.xpNeeded(d.level);
+                break;
+            }
             d.xp -= ShadowData.xpNeeded(d.level);
             d.level++;
             up = true;
@@ -749,6 +760,8 @@ public class ShadowLogic {
         if (level == ShadowData.LV_GUARD) unlocked(p, "set.shadowself.pack");
         if (level == ShadowData.LV_PREDATOR || level == ShadowData.LV_SHARDS) Special.grown(p, ShadowData.stage(level));
         if (level == ShadowData.LV_RIFT) p.sendMessage(Text.translatable("msg.shadowself.rifts").formatted(Formatting.AQUA), false);
+        if (level == ShadowData.LV_DEEP) p.sendMessage(Text.translatable("msg.shadowself.deep").formatted(Formatting.AQUA), false);
+        if (level == ShadowData.LV_LORD && !Path.LORD.in(ShadowData.get(p).path)) p.sendMessage(Text.translatable("msg.shadowself.lord_gate").formatted(Formatting.AQUA), false);
         if (level == ShadowData.LV_REBEL) p.sendMessage(Text.translatable("msg.shadowself.restless").formatted(Formatting.RED), false);
         if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").formatted(Formatting.LIGHT_PURPLE), false);
     }

@@ -74,6 +74,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.SHADE, ShadeRenderer::new);
+        EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
@@ -86,6 +87,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
+        WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
+        WorldRenderEvents.AFTER_ENTITIES.register(Whip::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
@@ -156,6 +159,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Vitals.clear();
             Pools.clear();
             Guide.clear();
+            Whip.clear();
+            Apparition.clear();
             SteedRide.clear();
             controlled = null;
             waitForShadow = 0;
@@ -201,6 +206,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Drape.tick(client.world);
         Shroud.tick(client.world);
         ShadowPose.tick(client.world);
+        Whip.tick(client.world);
         ShadowFx.tick(client.world);
         Blow.tick(client, ShadowPose.clock());
         ShadowAnim.tick();

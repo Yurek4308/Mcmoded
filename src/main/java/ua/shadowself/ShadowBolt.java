@@ -29,7 +29,7 @@ public class ShadowBolt extends ThrownItemEntity {
     private static final TrackedData<Integer> KIND = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> HOST = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Vector3f> FACING = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.VECTOR3F);
-    private static final int SOUL = 1, HEAVY = 2, STUCK = 4;
+    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8;
     /** Скільки застрягле копйо чекає на господаря. */
     private static final int WAITS = 170;
     private float damage = 4;
@@ -83,6 +83,16 @@ public class ShadowBolt extends ThrownItemEntity {
 
     public boolean isStuck() {
         return (dataTracker.get(KIND) & STUCK) != 0;
+    }
+
+    public boolean isSkull() {
+        return (dataTracker.get(KIND) & SKULL) != 0;
+    }
+
+    /** Череп Візера: летить рівно, а де лусне, там усе вʼяне. */
+    void skull() {
+        kind(SKULL);
+        setNoGravity(true);
     }
 
     /** Ця тінь уже не стріла, а душа. */
@@ -194,7 +204,7 @@ public class ShadowBolt extends ThrownItemEntity {
     /** Свої не заважають: крізь тіні пролітає наскрізь, а бунтівна тінь і тіні розлому не ранять одна одну. */
     private boolean reaches(Entity e) {
         Entity owner = getOwner();
-        return super.canHit(e) && e != owner && !(e instanceof ShadowBolt) && !(owner instanceof RebelShadow && e instanceof RebelShadow) && !(owner instanceof RiftShade && e instanceof RiftShade)
+        return super.canHit(e) && e != owner && !(e instanceof ShadowBolt) && !(owner instanceof RebelShadow && e instanceof RebelShadow) && !(owner instanceof RiftShade && e instanceof RiftLord) && !(owner instanceof RiftShade && e instanceof RiftShade)
                 && !(owner instanceof ServerPlayerEntity p && e instanceof ShadowEntity s && p.getUuid().equals(s.ownerId()));
     }
 
@@ -224,6 +234,7 @@ public class ShadowBolt extends ThrownItemEntity {
         if (getOwner() instanceof ServerPlayerEntity p) {
             Vec3d at = hit.getPos();
             if (boom > 0) Skills.burst(p, at, boom, boomDamage);
+            if (isSkull()) for (LivingEntity e : ShadowLogic.enemies(p, at, boom)) e.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WITHER, 100, 1), p);
             if (thunder) Skills.lightning(p.getServerWorld(), at);
             if (web > 0) {
                 for (LivingEntity e : ShadowLogic.enemies(p, at, web)) Skills.hold(p, e, 90);

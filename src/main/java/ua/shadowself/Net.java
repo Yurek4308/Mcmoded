@@ -25,7 +25,7 @@ public class Net {
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
             FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16,
-            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26;
+            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29;
     /** У Cast числа звідси - це Act, а не навичка. */
     public static final int ACT = 1000;
 

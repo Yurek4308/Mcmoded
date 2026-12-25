@@ -49,15 +49,19 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
         float shut = e.isClosing() ? ease((e.closing + tickDelta) / RiftEntity.CLOSE) : 0, born = ease(age / 34), pulse = Math.max(0, 1 - (e.pulse + tickDelta) / 24f);
         float open = born * (1 - shut) * (0.72f + (e.wave() > 0 ? 0.28f : 0)) + 0.25f * pulse + 0.35f * sin(shut * MathHelper.PI) * (shut < 0.4f ? 1 : 0);
         if (open < 0.004f) return;
+        // Глибокий розлом синіший, і краї в нього золоті
+        boolean deep = e.isDeep();
+        int glow = deep ? 0x2A78E0 : GLOW, edge = deep ? 0x8FE9FF : EDGE, core = deep ? 0xFFE9A6 : CORE, hue = deep ? LordRenderer.COLOR : ShadeRenderer.TEAL;
         // Завжди розвернутий до ока, але стоїть сторчма
         Vec3d cam = dispatcher.camera.getPos(), at = e.getLerpedPos(tickDelta);
         float face = (float) Math.atan2(cam.x - at.x, cam.z - at.z);
-        Pools.draw(e, matrices, buffers, light, ShadeRenderer.TEAL, 0.9f, 0.02f, Math.min(1, open * 1.5f) * (1 + 0.25f * pulse), Pools.RIFT, tickDelta);
-        Liquid.draw(matrices, buffers, light, time, 0.9f, ShadeRenderer.TEAL, 1, q -> {
+        Pools.draw(e, matrices, buffers, light, hue, 0.9f, 0.02f, Math.min(1, open * 1.5f) * (1 + 0.25f * pulse), Pools.RIFT, tickDelta);
+        Liquid.draw(matrices, buffers, light, time, 0.9f, hue, 1, q -> {
             q.tendrils(0, 0.02f, 0, 1.5f, 1.5f + pulse, 7, 2.2f, 0.07f, Math.min(1, open * 1.4f));
         });
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotation(face));
+        if (deep) matrices.scale(1.3f, 1.25f, 1.3f);
         Metal.draw(matrices, buffers, Liquid.BRIGHT, 1, o -> {
             for (int layer = 0; layer < 4; layer++) { // шари темряви, що йдуть углиб
                 float shrink = 1 - layer * 0.17f, depth = 0.04f + layer * 0.012f, wide = open * (1 - 0.12f * layer);
@@ -72,13 +76,13 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
                         o.face(pl, pr, r, l, color, 1);
                         if (layer == 0) {
                             for (float[][] s : new float[][][]{{pl, l}, {pr, r}}) {
-                                o.beam(s[0], s[1], 0.62f + 0.5f * pulse, GLOW, 0.75f * beat);
-                                o.beam(s[0], s[1], 0.13f, EDGE, 1);
-                                o.beam(s[0], s[1], 0.05f, CORE, 1);
+                                o.beam(s[0], s[1], 0.62f + 0.5f * pulse, glow, 0.75f * beat);
+                                o.beam(s[0], s[1], 0.13f, edge, 1);
+                                o.beam(s[0], s[1], 0.05f, core, 1);
                             }
                         } else {
-                            o.beam(pl, l, 0.07f, GLOW, 0.5f - 0.1f * layer);
-                            o.beam(pr, r, 0.07f, GLOW, 0.5f - 0.1f * layer);
+                            o.beam(pl, l, 0.07f, glow, 0.5f - 0.1f * layer);
+                            o.beam(pr, r, 0.07f, glow, 0.5f - 0.1f * layer);
                         }
                     }
                     pl = l;
@@ -89,7 +93,7 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
                 float t = 0.14f + 0.72f * (i * 0.618f % 1), k = (i * 0.755f % 1) * 2 - 1, wink = 0.5f + 0.5f * sin(time * 0.13f + i * 2.2f);
                 float[] a = rim(-1, t, open * 0.7f, 0.82f, time, 0), b = rim(1, t, open * 0.7f, 0.82f, time, 0);
                 float x = MathHelper.lerp(0.5f + 0.5f * k, a[0], b[0]);
-                o.spot(new float[]{x, a[1] + 0.3f, 0.09f}, 0.1f + 0.05f * wink, i % 3 == 0 ? CORE : EDGE, wink);
+                o.spot(new float[]{x, a[1] + 0.3f, 0.09f}, 0.1f + 0.05f * wink, i % 3 == 0 ? core : edge, wink);
             }
             for (int i = 0; i < 9; i++) { // тріщини б'ють із країв
                 float seed = i * 3.7f + (int) (time / 7 + i * 0.4f) * 1.9f, t = 0.1f + 0.8f * Math.abs(sin(seed * 1.3f)), flash = 1 - (time / 7 + i * 0.4f) % 1;
@@ -98,7 +102,7 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
                 float dx = side * (0.18f + 0.12f * sin(seed)), dy = 0.2f * sin(seed * 2.1f);
                 for (int j = 0; j < 4; j++) {
                     float[] q = {p[0] + dx * (0.7f + 0.6f * sin(seed + j * 2)), p[1] + dy + 0.16f * sin(seed * 1.7f + j * 3), 0.05f + 0.1f * sin(seed + j)};
-                    o.beam(p, q, 0.11f * (1 - j * 0.2f) * flash, EDGE, flash * Math.min(1, open * 2));
+                    o.beam(p, q, 0.11f * (1 - j * 0.2f) * flash, edge, flash * Math.min(1, open * 2));
                     p = q;
                 }
             }
@@ -111,14 +115,14 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
                     o.face(ring[j], ring[(j + 1) % 4], top, top, j % 2 == 0 ? 0x12403C : 0x0A2624, 0.1f);
                     o.face(ring[j], ring[(j + 1) % 4], low, low, j % 2 == 0 ? 0x0A2624 : 0x12403C, 0.1f);
                 }
-                o.beam(p, top, 0.05f, EDGE, 0.7f);
-                o.beam(q, low, 0.05f, EDGE, 0.7f);
+                o.beam(p, top, 0.05f, edge, 0.7f);
+                o.beam(q, low, 0.05f, edge, 0.7f);
             }
             for (int i = 0; i < 18; i++) { // пил зтягується всередину
                 float t = (time * 0.011f + i * 0.137f) % 1, a = i * 2.4f + t * 5, r = (1 - t) * 2.6f + 0.15f;
-                o.spot(new float[]{MathHelper.cos(a) * r, 1.75f + sin(a * 0.7f + i) * 1.3f * (1 - t), sin(a) * r * 0.8f}, 0.1f * t + 0.03f, EDGE, t * Math.min(1, open * 1.5f));
+                o.spot(new float[]{MathHelper.cos(a) * r, 1.75f + sin(a * 0.7f + i) * 1.3f * (1 - t), sin(a) * r * 0.8f}, 0.1f * t + 0.03f, edge, t * Math.min(1, open * 1.5f));
             }
-            o.spot(new float[]{0, 1.75f, 0.1f}, 4.6f * open, GLOW, 0.32f * beat + 0.5f * pulse);
+            o.spot(new float[]{0, 1.75f, 0.1f}, 4.6f * open, glow, 0.32f * beat + 0.5f * pulse);
         });
         matrices.pop();
     }

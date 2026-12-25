@@ -29,7 +29,11 @@ public enum Skill {
     // Накази зграї
     HUNT(12, 6, 15), VOLLEY(14, 20, 170), FORMATION(12, 0, 6), HOLD(12, 0, 10), RALLY(12, 8, 110),
     // У сідлі
-    TRAMPLE(15, 14, 100), STOMP(15, 14, 90), SHADE_LEAP(20, 20, 130), MIRE(26, 16, 200), HURL(32, 26, 220);
+    TRAMPLE(15, 14, 100), STOMP(15, 14, 90), SHADE_LEAP(20, 20, 130), MIRE(26, 16, 200), HURL(32, 26, 220),
+    // Ланцюг
+    LASSO(23, 14, 90), MILL(26, 18, 170), ANCHOR(31, 20, 280), GALLOWS(37, 32, 320),
+    // Тіні босів: відкриваються перемогою, а не рівнем
+    SKULLS(1, 40, 900), BREATH(1, 45, 1000), HEARTBEAT(1, 40, 900), CURSE(1, 40, 900), ABYSS(1, 50, 1300);
 
     public final int level, cost, cooldown;
 
@@ -37,6 +41,18 @@ public enum Skill {
         this.level = level;
         this.cost = cost;
         this.cooldown = cooldown;
+    }
+
+    /** Кого треба здолати, щоб мати цю силу; null - досить рівня. */
+    public Path trophy() {
+        return switch (this) {
+            case SKULLS -> Path.WITHER;
+            case BREATH -> Path.DRAGON;
+            case HEARTBEAT -> Path.WARDEN;
+            case CURSE -> Path.GUARDIAN;
+            case ABYSS -> Path.LORD;
+            default -> null;
+        };
     }
 
     public String id() {
@@ -51,6 +67,7 @@ public enum Skill {
         WINGS(AIR_DASH, DIVE, FEATHERS, GUST, VORTEX),
         PACK(HUNT, VOLLEY, FORMATION, HOLD, RALLY),
         STEED(TRAMPLE, STOMP, SHADE_LEAP, MIRE, HURL),
+        BOSSES(SKULLS, BREATH, HEARTBEAT, CURSE, ABYSS),
         CONTROL(CLAW, BIND, SWAP, SHADOW_BOOM, RETURN),
         DAGGER(BACKSTAB, KNIVES, ROT, DANCE, BIND),
         SWORD(DASH, BLADE_WAVE, WHIRL, SKY_CLEAVE, BIND),
@@ -58,7 +75,8 @@ public enum Skill {
         SPEAR(LUNGE, UPPERCUT, SPEAR_FOREST, DRAGON, BIND),
         JAVELIN(THROW, TRIPLE, RAIN, THUNDER, BIND),
         BOW(RAPID, FAN, WEB, STARS, BIND),
-        SCYTHE(REAP, HARVEST, SOUL_PULL, REAPER, BIND);
+        SCYTHE(REAP, HARVEST, SOUL_PULL, REAPER, BIND),
+        CHAIN(LASSO, MILL, ANCHOR, GALLOWS, BIND);
 
         public final Skill[] skills;
 
@@ -82,6 +100,7 @@ public enum Skill {
                 case ARMOR -> (flags & ShadowData.ARMOR) != 0;
                 case WINGS -> (flags & ShadowData.WINGS) != 0;
                 case PACK -> (flags & ShadowData.PACK) != 0;
+                case BOSSES -> (flags & ShadowData.TROPHY) != 0;
                 case STEED -> (flags & ShadowData.STEED) != 0;
                 case CONTROL -> controlling;
                 default -> weapon >= 0 && of(ShadowWeapon.values()[weapon]) == this;

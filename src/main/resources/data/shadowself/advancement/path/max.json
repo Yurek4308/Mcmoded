@@ -1,5 +1,5 @@
 {
-  "parent": "shadowself:path/shards",
+  "parent": "shadowself:path/lord",
   "display": {
     "icon": {
       "id": "shadowself:dark_matter"

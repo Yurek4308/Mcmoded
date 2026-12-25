@@ -26,6 +26,14 @@ public class ModItems {
     public static final Item DARK_MATTER = register("dark_matter", new DarkMatterItem(new Item.Settings().maxCount(16).rarity(Rarity.EPIC)));
     public static final Item CORE = register("shadow_core", new CoreItem(new Item.Settings().rarity(Rarity.EPIC).fireproof()));
     public static final Item RIFT_KEY = register("rift_key", new RiftKeyItem(new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
+    /** Серце глибокого розлому: із чотирьох складають печатку Володаря. */
+    public static final Item HEART = register("rift_heart", new Item(new Item.Settings().maxCount(16).rarity(Rarity.EPIC).fireproof()) {
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+            tooltip.add(Text.translatable("tooltip.shadowself.rift_heart").formatted(Formatting.GRAY));
+        }
+    });
+    public static final Item LORD_SEAL = register("lord_seal", new SealItem(new Item.Settings().maxCount(1).rarity(Rarity.EPIC).fireproof()));
     /** Технічний предмет: лише картинка для стріли тіні. */
     public static final Item BOLT = register("shadow_bolt", new Item(new Item.Settings()));
     /** Технічний предмет: значки досягнень із картинок меню. */
@@ -51,6 +59,8 @@ public class ModItems {
                     entries.add(DARK_MATTER);
                     entries.add(CORE);
                     entries.add(RIFT_KEY);
+                    entries.add(HEART);
+                    entries.add(LORD_SEAL);
                 }).build());
     }
 
@@ -123,6 +133,33 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.rift_key").formatted(Formatting.GRAY));
+        }
+    }
+
+    private static class SealItem extends Item {
+        SealItem(Settings s) {
+            super(s);
+        }
+
+        @Override
+        public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+            ItemStack stack = user.getStackInHand(hand);
+            if (user instanceof ServerPlayerEntity p) {
+                p.getItemCooldownManager().set(this, 40);
+                if (Rifts.summon(p) && !p.getAbilities().creativeMode) stack.decrement(1);
+            }
+            return TypedActionResult.success(stack, world.isClient);
+        }
+
+        @Override
+        public boolean hasGlint(ItemStack stack) {
+            return true;
+        }
+
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+            tooltip.add(Text.translatable("tooltip.shadowself.lord_seal").formatted(Formatting.GRAY));
+            tooltip.add(Text.translatable("tooltip.shadowself.lord_seal.back").formatted(Formatting.DARK_GRAY));
         }
     }
 

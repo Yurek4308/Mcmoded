@@ -22,6 +22,7 @@ final class Rig {
             case SPEAR -> new Gear(1.6f, 4.5f, 0.95f, 0.4f, 0.8f, -0.3f, 0.03f, false, new float[]{0.42f, -0.42f, -0.62f, -0.24f, 0.4f, -0.88f, 0.92f, 0.38f, 0.05f});
             case JAVELIN -> new Gear(1.5f, 4.5f, 0.92f, 0.42f, 0.77f, -0.3f, 0.03f, false, new float[]{0.5f, -0.34f, -0.66f, -0.34f, 0.5f, -0.8f, 0.9f, 0.42f, 0.05f});
             case SCYTHE -> new Gear(1.7f, 5, 0.95f, 0, 0, -0.3f, -0.46f, true, new float[]{0.62f, -0.52f, -0.86f, -0.06f, 0.88f, -0.46f, -0.72f, 0.05f, -0.68f});
+            case CHAIN -> new Gear(1.3f, 4.4f, 0.86f, 0.3f, 1, -0.22f, -0.4f, true, new float[]{0.5f, -0.42f, -0.74f, -0.3f, 0.86f, -0.42f, -0.72f, -0.2f, -0.66f});
             default -> new Gear(1.05f, 4, 0.78f, 0.1f, 0.84f, -0.41f, -0.52f, false, new float[]{0.52f, -0.44f, -0.8f, -0.36f, 0.84f, -0.42f, 0.86f, 0.42f, 0.28f});
         };
     }
@@ -43,6 +44,7 @@ final class Rig {
             case SCYTHE -> SCYTHE;
             case SPEAR -> SPEAR;
             case JAVELIN -> JAVELIN;
+            case CHAIN -> CHAIN;
             default -> null;
         };
     }
@@ -67,6 +69,10 @@ final class Rig {
             SPEAR = {stance(-0.42f, 0, 0.2f, null, 0.02f, -0.995f, -0.08f, 0, -0.08f, 0.995f),
             stance(-0.62f, -0.3f, 0.05f, null, 0.16f, -0.24f, -0.96f, 0, -0.97f, 0.24f),
             stance(-0.1f, 0, 0.16f, null, 0.02f, -0.16f, -0.98f, 0, -0.98f, 0.16f)},
+            // Серп опущено, лезом від себе; у бою - поперек грудей, а вільна рука попереду міряє відстань
+            CHAIN = {stance(-0.24f, 0.02f, 0.2f, null, -0.16f, 0.42f, -0.89f, -0.1f, 0.9f, 0.42f),
+            stance(-1.15f, -0.3f, 0.06f, new float[]{-0.95f, 0.35f, -0.1f}, 0.24f, -0.9f, -0.36f, -0.3f, 0.3f, -0.9f),
+            stance(0.5f, 0.08f, 0.34f, null, -0.3f, 0.16f, 0.94f, -0.1f, 0.98f, -0.14f)},
             // Метальний спис несуть за середину, а в бою заносять над плечем
             JAVELIN = {stance(-0.12f, 0, 0.14f, null, -0.02f, -0.12f, -0.99f, 0, -0.99f, 0.12f),
             stance(-2.5f, 0.1f, 0.12f, new float[]{-1.1f, 0.25f, 0}, 0.1f, 0.1f, -0.99f, 0, -0.99f, -0.1f),
@@ -214,6 +220,10 @@ final class Rig {
 
     /** {внутрішня точка леза, вістря}. */
     static float[][] blade(float[] m, Gear g) {
+        if (g.hook && g.to > 0) { // короткий серп: від середини вигину до кінчика
+            float[] in = Forge.kama(g.from), out = Forge.kama(g.to);
+            return new float[][]{point(m, in[0], in[1]), point(m, out[0], out[1])};
+        }
         return g.hook ? new float[][]{at(m, 0.6f, 0.95f, 0.5f), at(m, 0, 0.52f, 0.5f)} : new float[][]{point(m, g.from, 0), point(m, g.to, 0)};
     }
 

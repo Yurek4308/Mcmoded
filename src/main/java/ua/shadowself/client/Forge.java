@@ -135,6 +135,15 @@ abstract class Forge {
 
     abstract void gauntlet();
 
+    /** Серп на короткому руків'ї: ним замахується рука, а з навершя тече ланцюг. */
+    abstract void kama();
+
+    /** Вантаж на кінці ланцюга: кільце в початку осей, вістря вздовж a. */
+    abstract void weight();
+
+    /** Одна ланка довкола початку осей, уздовж a; i - яка вона від руки. */
+    abstract void link(int i, float size);
+
     /** Що покоління додає руці: пластини, пазурі чи вільні уламки. finger - кінчик пальця й куди він дивиться. */
     abstract void fingertip(int finger, float[] at, float[] dir);
 
@@ -171,8 +180,70 @@ abstract class Forge {
                 f.sleeve();
                 f.gauntlet();
             }
+            case CHAIN -> f.kama();
         }
         f.awake(w);
+    }
+
+    /** Вантаж, що летить на кінці ланцюга. */
+    static void weight(Out out, int stage, State s) {
+        Forge f = of(out, stage, s);
+        f.root = 0;
+        f.weight();
+    }
+
+    /** Відстань між ланками в блоках. */
+    static final float LINK = 0.098f;
+
+    /**
+     * Ланцюг уздовж шляху: ланки витікають із руки, тож їх стільки, скільки вміщає його довжина.
+     * from і to - яку частину шляху малювати. Повертає {точка, напрям} кінця.
+     */
+    static float[][] links(Out out, int stage, State s, float[][] path, float size) {
+        Forge f = of(out, stage, s);
+        int n = path.length;
+        float[] along = new float[n];
+        for (int i = 1; i < n; i++) along[i] = along[i - 1] + len(sub(path[i], path[i - 1]));
+        float whole = along[n - 1];
+        int count = Math.max(1, Math.round(whole / (LINK * size))), at = 0;
+        if (!s.rich) count = Math.max(1, count / 2);
+        float[] side = null, dir = {1, 0, 0};
+        float step = whole / count, k = step / LINK;
+        for (int i = 0; i < count; i++) {
+            float d = (i + 0.5f) * step;
+            while (at < n - 2 && along[at + 1] < d) at++;
+            float t = clamp((d - along[at]) / Math.max(1e-5f, along[at + 1] - along[at]), 0, 1);
+            float[] c = smooth(path, at, t), e = smooth(path, at, Math.min(1, t + 0.1f)), b = smooth(path, at, Math.max(0, t - 0.1f));
+            float[] x = sub(e, b);
+            if (len(x) < 1e-6f) continue;
+            norm(x);
+            dir = x;
+            // Напрям боку переносимо від ланки до ланки, щоб ланцюг не перекручувало
+            if (side == null) side = Math.abs(x[1]) < 0.9f ? new float[]{0, 1, 0} : new float[]{1, 0, 0};
+            float p = side[0] * x[0] + side[1] * x[1] + side[2] * x[2];
+            float[] y = {side[0] - x[0] * p, side[1] - x[1] * p, side[2] - x[2] * p};
+            norm(y);
+            side = y;
+            float[] z = cross(x, y);
+            int which = i;
+            f.moved(new float[]{x[0], y[0], z[0], c[0], x[1], y[1], z[1], c[1], x[2], y[2], z[2], c[2], 0, 0, 0, 1}, () -> f.link(which, LINK * k));
+        }
+        f.cord(path, whole);
+        return new float[][]{path[n - 1], dir};
+    }
+
+    private static float[] smooth(float[][] c, int i, float f) {
+        float[] a = c[Math.max(0, i - 1)], b = c[i], d = c[i + 1], e = c[Math.min(c.length - 1, i + 2)], r = new float[3];
+        for (int k = 0; k < 3; k++) r[k] = 0.5f * (2 * b[k] + (d[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * f * f * f);
+        return r;
+    }
+
+    /** Те, що тягнеться крізь усі ланки: світло, жила чи нитка. */
+    void cord(float[][] path, float whole) {
+        for (int i = 0; i + 1 < path.length; i++) {
+            float run = Math.max(0, sin(time * 0.35f - i * 0.8f));
+            out.beam(path[i], path[i + 1], 0.09f, skin.glow, 0.22f + 0.5f * run);
+        }
     }
 
     /** arm - малювати й темну руку під пластинами. */
@@ -510,6 +581,28 @@ abstract class Forge {
         float dx = 3 * u * u * (0.60f - 0.84f) + 6 * u * t * (0.16f - 0.60f) + 3 * t * t * (-0.06f - 0.16f), dy = 3 * u * u * (1.12f - 0.80f) + 6 * u * t * (1.05f - 1.12f) + 3 * t * t * (0.46f - 1.05f);
         float l = (float) Math.sqrt(dx * dx + dy * dy), nx = dy / l, ny = -dx / l, d = 0.70710678f;
         return new float[]{d * (x + y - 1), d * (x - y), d * (nx + ny), d * (nx - ny)};
+    }
+
+    /** Точка леза короткого серпа, у тому ж вигляді, що й {@link #sickle}. */
+    static float[] kama(float t) {
+        float u = 1 - t, a = u * u * u * 0.2f + 3 * u * u * t * 0.31f + 3 * u * t * t * 0.27f + t * t * t * 0.0f, b = -(3 * u * u * t * 0.17f + 3 * u * t * t * 0.42f + t * t * t * 0.53f);
+        float da = 3 * u * u * 0.11f + 6 * u * t * -0.04f + 3 * t * t * -0.27f, db = -(3 * u * u * 0.17f + 6 * u * t * 0.25f + 3 * t * t * 0.11f), l = (float) Math.sqrt(da * da + db * db);
+        return new float[]{a, b, -db / l, da / l};
+    }
+
+    /** Кільце, крізь яке проходить ланцюг. */
+    void eyelet(float a, float r, float thick) {
+        int n = 12;
+        float[][] c = new float[n + 1][];
+        float[] w = new float[n + 1];
+        int[] color = new int[n + 1];
+        for (int i = 0; i <= n; i++) {
+            float t = i * TAU / n;
+            c[i] = new float[]{a + cos(t) * r, sin(t) * r, 0};
+            w[i] = thick;
+            color[i] = i % 3 == 0 ? skin.lite : skin.mid;
+        }
+        tube(c, w, 6, color, 0, 0.2f, STEEL);
     }
 
     /** Точка плеча лука: k - верхнє чи нижнє, t від руків'я до кінця; {a, b, нормаль a, нормаль b} до спинки. */

@@ -1,0 +1,527 @@
+package ua.shadowself;
+
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.ai.goal.LookAtEntityGoal;
+import net.minecraft.entity.ai.goal.SwimGoal;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.boss.BossBar;
+import net.minecraft.entity.boss.ServerBossBar;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Володар розломів, останній ворог. Б'є ланцюгом здалеку, тягне до себе, прориває землю під ногами,
+ * а насамкінець відкриває безодню. Кожен прийом видно за пів секунди й більше: на грудях спалахує розлом.
+ */
+public class RiftLord extends HostileEntity {
+    private static final TrackedData<Integer> PHASE = DataTracker.registerData(RiftLord.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> WINDUP = DataTracker.registerData(RiftLord.class, TrackedDataHandlerRegistry.INTEGER);
+    /** Скільки тіків він виходить із розлому; стільки ж триває перехід між фазами. */
+    public static final int RISE = 60, TURN = 46;
+    public static final double SIZE = 2.1;
+    /** Більше за один удар із нього не зняти: бій має бути боєм. */
+    private static final float MOST = 48;
+
+    private enum Trick {
+        SWEEP(15, 18), BACK(9, 16), SLAM(20, 26), ROUND(18, 30), HOOK(16, 34), HOLES(16, 34), CALL(18, 40), ABYSS(26, 60);
+
+        final int warn, rest;
+
+        Trick(int warn, int rest) {
+            this.warn = warn;
+            this.rest = rest;
+        }
+    }
+
+    private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.lord"), BossBar.Color.BLUE, BossBar.Style.NOTCHED_12);
+    private UUID owner;
+    private Trick trick;
+    private int rest = 30, step, turning, busy, stuck;
+    private Vec3d home = Vec3d.ZERO;
+
+    public RiftLord(EntityType<? extends RiftLord> type, World world) {
+        super(type, world);
+        setPersistent();
+        experiencePoints = 500;
+    }
+
+    public static DefaultAttributeContainer.Builder createAttributes() {
+        return HostileEntity.createHostileAttributes()
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 1000)
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 14)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.27)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 64)
+                .add(EntityAttributes.GENERIC_ARMOR, 12)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1)
+                .add(EntityAttributes.GENERIC_STEP_HEIGHT, 1.6)
+                .add(EntityAttributes.GENERIC_SCALE, SIZE);
+    }
+
+    public static RiftLord rise(ServerPlayerEntity p, Vec3d at) {
+        ServerWorld w = p.getServerWorld();
+        RiftLord s = new RiftLord(ModEntities.LORD, w);
+        s.owner = p.getUuid();
+        s.home = at;
+        Vec3d face = p.getPos().subtract(at);
+        s.refreshPositionAndAngles(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-face.x, face.z)), 0);
+        s.setHealth(s.getMaxHealth());
+        s.turning = RISE;
+        s.equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(ShadowWeapon.CHAIN, 3, 0));
+        s.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
+        w.spawnEntity(s);
+        ShadowLogic.fx(s, Net.Fx.at(Net.FX_PUDDLE, at, 6, 3, RISE + 30));
+        ShadowLogic.fx(s, Net.Fx.at(Net.FX_RING, at, 12, 3, 26));
+        ShadowLogic.sound(s, ModSounds.RIFT, 0.45f);
+        ShadowLogic.sound(s, SoundEvents.ENTITY_WITHER_SPAWN, 0.55f);
+        return s;
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder b) {
+        super.initDataTracker(b);
+        b.add(PHASE, 1);
+        b.add(WINDUP, 0);
+    }
+
+    @Override
+    protected void initGoals() {
+        goalSelector.add(1, new SwimGoal(this));
+        goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 40));
+    }
+
+    public int phase() {
+        return dataTracker.get(PHASE);
+    }
+
+    /** Скільки лишилось до удару; 0 - не замахується. */
+    public int windup() {
+        return dataTracker.get(WINDUP);
+    }
+
+    private ServerPlayerEntity foe(ServerWorld w) {
+        ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
+        return p == null || p.getWorld() != w ? null : p;
+    }
+
+    @Override
+    protected void mobTick() {
+        super.mobTick();
+        if (!(getWorld() instanceof ServerWorld w)) return;
+        ServerPlayerEntity p = foe(w);
+        if (p == null || !p.isAlive() || p.isSpectator() || squaredDistanceTo(p) > 90 * 90) {
+            leave(w);
+            return;
+        }
+        setTarget(p.isCreative() ? null : p);
+        setAttacking(true);
+        bar.setPercent(getHealth() / getMaxHealth());
+        if (turning > 0) {
+            getNavigation().stop();
+            face(p, 20);
+            if (--turning == 0 && phase() == 1) ShadowLogic.act(this, Act.ROAR);
+            return;
+        }
+        float part = getHealth() / getMaxHealth();
+        int phase = part > 0.66f ? 1 : part > 0.33f ? 2 : 3;
+        if (phase > phase()) {
+            turn(w, p, phase);
+            return;
+        }
+        if (busy > 0) {
+            busy--;
+            face(p, trick == Trick.ABYSS ? 4 : 9);
+            return;
+        }
+        double far = distanceTo(p);
+        if (windup() > 0) {
+            getNavigation().stop();
+            face(p, 12);
+            int left = windup() - 1;
+            dataTracker.set(WINDUP, left);
+            if (left == 0) perform(w, p);
+            return;
+        }
+        // Тримається на відстані ланцюга: ближче сам не лізе, далеко не відпускає
+        if (far > 6.5) {
+            getNavigation().startMovingTo(p, far > 16 ? 1.5 : 1.1);
+            stuck = getNavigation().isIdle() || horizontalCollision ? stuck + 1 : Math.max(0, stuck - 1);
+        } else getNavigation().stop();
+        face(p, 14);
+        if (far > 30 || stuck > 60) { // загнали в яму чи стрибнули на вежу: виходить із власної калюжі поруч
+            stuck = 0;
+            step(w, p);
+            return;
+        }
+        if (--rest > 0) return;
+        trick = pick(p, far);
+        dataTracker.set(WINDUP, trick.warn);
+        ShadowLogic.sound(this, trick == Trick.ABYSS ? ModSounds.CHARGE : ModSounds.FLOW_IN, 0.5f);
+        if (trick == Trick.HOLES) holes(w, p);
+    }
+
+    private Trick pick(ServerPlayerEntity p, double far) {
+        int phase = phase(), turn = step++;
+        if (phase == 3 && turn % 6 == 2) return Trick.ABYSS;
+        if (phase >= 2 && turn % 5 == 1) return Trick.HOLES;
+        if (turn % 7 == 4 && shades() < 3) return Trick.CALL;
+        if (far > 9) return random.nextInt(3) == 0 ? Trick.SLAM : Trick.HOOK;
+        if (far < 3.4) return random.nextInt(3) == 0 ? Trick.SWEEP : Trick.ROUND;
+        return switch (random.nextInt(phase == 1 ? 4 : 5)) {
+            case 0, 1 -> Trick.SWEEP;
+            case 2 -> Trick.SLAM;
+            case 3 -> Trick.ROUND;
+            default -> Trick.HOOK;
+        };
+    }
+
+    private int shades() {
+        return getWorld().getEntitiesByClass(RiftShade.class, getBoundingBox().expand(40), e -> true).size();
+    }
+
+    private void face(LivingEntity e, float most) {
+        double dx = e.getX() - getX(), dz = e.getZ() - getZ();
+        float want = (float) Math.toDegrees(Math.atan2(-dx, dz)), by = net.minecraft.util.math.MathHelper.clamp(net.minecraft.util.math.MathHelper.wrapDegrees(want - getYaw()), -most, most);
+        setYaw(getYaw() + by);
+        setBodyYaw(getYaw());
+        setHeadYaw(getYaw());
+        setPitch((float) -Math.toDegrees(Math.atan2(e.getEyeY() - getEyeY(), Math.sqrt(dx * dx + dz * dz))));
+    }
+
+    // ---- Прийоми ----
+
+    private void later(int ticks, Runnable what) {
+        ShadowTasks.run(t -> {
+            if (!isAlive() || isRemoved()) return false;
+            if (t < ticks) return true;
+            what.run();
+            return false;
+        });
+    }
+
+    private Vec3d front() {
+        return Vec3d.fromPolar(0, getYaw());
+    }
+
+    /** Чи стоїть гравець у смузі ланцюга: cos - ширина дуги. */
+    private boolean reaches(ServerPlayerEntity p, double reach, double cos) {
+        Vec3d to = p.getPos().subtract(getPos()).multiply(1, 0, 1);
+        double far = to.length();
+        return Math.abs(p.getY() - getY()) < 4 && far < reach && (far < 1.6 || to.normalize().dotProduct(front()) > cos);
+    }
+
+    private void hurt(ServerPlayerEntity p, float damage, double knock) {
+        if (!p.damage(getDamageSources().mobAttack(this), damage)) return;
+        p.takeKnockback(knock, getX() - p.getX(), getZ() - p.getZ());
+        p.velocityModified = true;
+    }
+
+    /** Ланцюг летить на висоті пояса: хто ліг чи проїхався підкатом, того він мине. */
+    private static boolean ducks(ServerPlayerEntity p) {
+        ShadowData d = ShadowData.get(p);
+        return d.has(ShadowData.LOW) || d.has(ShadowData.PRONE) || d.has(ShadowData.PUDDLE);
+    }
+
+    private void perform(ServerWorld w, ServerPlayerEntity p) {
+        float more = phase() == 3 ? 1.25f : phase() == 2 ? 1.1f : 1;
+        rest = Math.max(8, trick.rest - phase() * 5);
+        busy = 12;
+        switch (trick) {
+            case SWEEP, BACK -> {
+                boolean back = trick == Trick.BACK;
+                ShadowLogic.act(this, back ? Act.CHAIN_BACK : Act.CHAIN_SWEEP);
+                ShadowLogic.sound(this, ModSounds.SWING, 0.5f);
+                later(4, () -> {
+                    if (reaches(p, 9.5, 0.05) && !ducks(p)) hurt(p, 12 * more, 0.9);
+                });
+                if (!back) { // за першим махом одразу другий, у зворотний бік
+                    trick = Trick.BACK;
+                    later(11, () -> dataTracker.set(WINDUP, Trick.BACK.warn));
+                }
+            }
+            case SLAM -> {
+                ShadowLogic.act(this, Act.CHAIN_SLAM);
+                ShadowLogic.sound(this, ModSounds.WHOOSH, 0.5f);
+                Vec3d dir = front();
+                later(5, () -> {
+                    if (reaches(p, 11.5, 0.965)) hurt(p, 19 * more, 0.6);
+                    Vec3d tip = Skills.ground(w, getPos().add(dir.multiply(9.5)));
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, tip, 2.6f, 3, 24));
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, tip, 5, 3, 14));
+                    ShadowLogic.sound(this, ModSounds.SLAM, 0.6f);
+                    // Від удару землею йде хвиля: її перестрибують
+                    if (p.isOnGround() && p.getPos().distanceTo(tip) < 5.2) hurt(p, 9 * more, 0.7);
+                });
+            }
+            case ROUND -> {
+                ShadowLogic.act(this, Act.CHAIN_ROUND);
+                busy = 18;
+                int[] hit = {0};
+                ShadowTasks.run(t -> {
+                    if (!isAlive()) return false;
+                    if (t < 4) return true;
+                    if (t % 4 == 0) ShadowLogic.sound(this, ModSounds.SWING, 0.55f);
+                    if (hit[0] < 2 && (t - 4) % 4 == 0 && reaches(p, 9, -1) && !ducks(p)) {
+                        hit[0]++;
+                        hurt(p, 11 * more, 1);
+                    }
+                    return t < 12;
+                });
+            }
+            case HOOK -> hook(w, p, more);
+            case HOLES -> busy = 6;
+            case CALL -> {
+                ShadowLogic.act(this, Act.ROAR);
+                ShadowLogic.sound(this, ModSounds.RIFT, 0.8f);
+                RiftShade.Kind[] kinds = phase() == 1 ? new RiftShade.Kind[]{RiftShade.Kind.STALKER, RiftShade.Kind.STALKER}
+                        : phase() == 2 ? new RiftShade.Kind[]{RiftShade.Kind.STALKER, RiftShade.Kind.ARCHER, RiftShade.Kind.STALKER} : new RiftShade.Kind[]{RiftShade.Kind.BRUTE, RiftShade.Kind.STALKER, RiftShade.Kind.ARCHER};
+                for (int i = 0; i < kinds.length; i++) {
+                    double a = Math.toRadians(getYaw()) + (i - 1) * 1.1;
+                    Vec3d at = Skills.ground(w, getPos().add(-Math.sin(a) * 4, 0, Math.cos(a) * 4));
+                    RiftShade s = RiftShade.create(w, kinds[i], 34, at);
+                    s.setYaw(getYaw());
+                    w.spawnEntity(s);
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.4f, 3, 30));
+                }
+            }
+            case ABYSS -> abyss(w, p);
+        }
+    }
+
+    /** Гак: хто не ухилився, того підтягує впритул, а там уже чекає помах. */
+    private void hook(ServerWorld w, ServerPlayerEntity p, float more) {
+        ShadowLogic.act(this, Act.CHAIN_CAST);
+        ShadowLogic.sound(this, ModSounds.HOOK, 0.6f);
+        double far = distanceTo(p);
+        int fly = Chains.flight(far);
+        busy = fly + 14;
+        ShadowLogic.fx(this, new Net.Fx(Net.FX_CHAIN, getId(), p.getX(), p.getY() + 1, p.getZ(), p.getId(), fly + 9, fly + 16));
+        boolean[] caught = {false};
+        ShadowTasks.run(t -> {
+            if (!isAlive() || !p.isAlive() || p.getWorld() != w) return false;
+            if (t < fly) return true;
+            if (t == fly) {
+                ShadowData d = ShadowData.get(p);
+                caught[0] = p.canSee(this) && w.getTime() > d.dodgeUntil && p.squaredDistanceTo(this) < 26 * 26 && p.damage(getDamageSources().mobAttack(this), 6 * more);
+                if (!caught[0]) return false;
+                ShadowLogic.act(this, Act.CHAIN_HAUL);
+                ShadowLogic.sound(p, ModSounds.BIND, 0.8f);
+            }
+            Vec3d way = getPos().subtract(p.getPos());
+            double left = way.horizontalLength();
+            if (left < 3.6) return false;
+            p.setVelocity(way.x / left * 0.95, t == fly ? 0.3 : p.getVelocity().y, way.z / left * 0.95);
+            p.velocityModified = true;
+            p.fallDistance = 0;
+            return t < fly + 10;
+        });
+        trick = Trick.SWEEP;
+        later(fly + 13, () -> {
+            if (caught[0]) dataTracker.set(WINDUP, 10);
+        });
+    }
+
+    /** Земля темніє під ногами й довкола, а за мить звідти вибиває шипи. */
+    private void holes(ServerWorld w, ServerPlayerEntity p) {
+        int count = phase() == 3 ? 7 : 5, wait = 24;
+        List<Vec3d> spots = new ArrayList<>();
+        Vec3d lead = p.getPos().add(p.getVelocity().multiply(6, 0, 6));
+        for (int i = 0; i < count; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 2.8 + random.nextDouble() * 3.4;
+            Vec3d at = Skills.ground(w, (i == 1 ? lead : p.getPos()).add(Math.cos(a) * r, 0, Math.sin(a) * r));
+            spots.add(at);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 2.1f, 3, wait + 14));
+        }
+        later(wait, () -> {
+            boolean hit = false;
+            for (Vec3d at : spots) {
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 1.9f, 3, 20));
+                if (!hit && Math.abs(p.getY() - at.y) < 2.2 && p.getPos().subtract(at).horizontalLength() < 2.2) {
+                    hit = true;
+                    hurt(p, 13, 0.2);
+                    p.addVelocity(0, 0.5, 0);
+                    p.velocityModified = true;
+                }
+            }
+            ShadowLogic.sound(p, ModSounds.SPIKES, 0.7f);
+        });
+    }
+
+    /** Безодня: усе тягне до грудей Володаря, а насамкінець розривається. Рятує відстань, ривок або стіна. */
+    private void abyss(ServerWorld w, ServerPlayerEntity p) {
+        int lasts = 58;
+        busy = lasts + 8;
+        ShadowLogic.act(this, Act.ROAR);
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 8, 3, lasts + 10));
+        ShadowLogic.sound(this, ModSounds.RIFT, 0.4f);
+        ShadowTasks.run(t -> {
+            if (!isAlive() || p.getWorld() != w) return false;
+            dataTracker.set(WINDUP, Math.max(1, lasts - t));
+            double far = distanceTo(p);
+            if (t < lasts) {
+                if (far < 24 && far > 2 && w.getTime() > ShadowData.get(p).dodgeUntil && !p.isCreative()) {
+                    Vec3d way = getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize().multiply(0.075 + 0.05 * t / lasts);
+                    p.addVelocity(way.x, 0, way.z);
+                    p.velocityModified = true;
+                }
+                if (t % 14 == 0) ShadowLogic.sound(this, ModSounds.HEARTBEAT, 0.7f);
+                return true;
+            }
+            dataTracker.set(WINDUP, 0);
+            if (far < 8.5) hurt(p, 26, 1.8);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1.8, 0), 8.5f, 3, 18));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 9, 3, 16));
+            ShadowLogic.sound(this, ModSounds.BURST, 0.4f);
+            return false;
+        });
+    }
+
+    /** Пірнає у власну калюжу й виходить поруч із гравцем. */
+    private void step(ServerWorld w, ServerPlayerEntity p) {
+        for (int i = 0; i < 12; i++) {
+            double a = random.nextDouble() * Math.PI * 2;
+            Vec3d at = Skills.ground(w, p.getPos().add(Math.cos(a) * 6, 0, Math.sin(a) * 6));
+            if (!w.isSpaceEmpty(this, getBoundingBox().offset(at.subtract(getPos())))) continue;
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 3, 3, 24));
+            refreshPositionAndAngles(at.x, at.y, at.z, getYaw(), 0);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 3, 3, 30));
+            ShadowLogic.sound(this, ModSounds.STEP, 0.5f);
+            rest = 16;
+            return;
+        }
+    }
+
+    private void turn(ServerWorld w, ServerPlayerEntity p, int phase) {
+        dataTracker.set(PHASE, phase);
+        dataTracker.set(WINDUP, 0);
+        turning = TURN;
+        rest = 12;
+        step = phase == 3 ? 2 : 1; // нова фаза починається зі свого нового прийому
+        getNavigation().stop();
+        p.sendMessage(Text.translatable("msg.shadowself.lord_phase" + phase).formatted(Formatting.AQUA), true);
+        ShadowLogic.act(this, Act.ROAR);
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 7, 3, 18));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 10, 3, 20));
+        ShadowLogic.sound(this, SoundEvents.ENTITY_WITHER_AMBIENT, 0.5f);
+        if (distanceTo(p) < 8) {
+            Vec3d out = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
+            p.addVelocity(out.x * 1.3, 0.45, out.z * 1.3);
+            p.velocityModified = true;
+        }
+        if (phase == 3) p.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 80, 0, false, false));
+    }
+
+    /** Гравець упав чи втік: Володар іде, а печатка повертається до господаря. */
+    private void leave(ServerWorld w) {
+        ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
+        if (p != null) {
+            refund(p);
+            ShadowLogic.say(p, "lord_left");
+        }
+        for (RiftShade s : w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(48), e -> true)) s.discard();
+        ShadowLogic.puff(this, 40);
+        discard();
+    }
+
+    static void refund(ServerPlayerEntity p) {
+        ShadowData d = ShadowData.get(p);
+        if (d.lord == null) return;
+        d.lord = null;
+        ItemStack seal = new ItemStack(ModItems.LORD_SEAL);
+        if (p.isAlive() && p.getInventory().insertStack(seal)) return;
+        for (int i = 0; i < d.pocket.size(); i++) if (d.pocket.getStack(i).isEmpty()) { // у кишені тіні воно не згубиться навіть після смерті
+            d.pocket.setStack(i, seal);
+            return;
+        }
+        p.dropItem(seal, false);
+    }
+
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        if (turning > 0 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (source.isIn(DamageTypeTags.IS_FALL) || source.isIn(DamageTypeTags.IS_FIRE) || source.isIn(DamageTypeTags.IS_DROWNING)) return false;
+        if (!source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) amount = Math.min(MOST, amount);
+        return super.damage(source, amount);
+    }
+
+    @Override
+    public boolean handleFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        super.onDeath(source);
+        bar.clearPlayers();
+        if (!(getWorld() instanceof ServerWorld w)) return;
+        for (RiftShade s : w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(48), e -> true)) s.kill();
+        dropStack(new ItemStack(ModItems.DARK_MATTER, 6));
+        dropStack(new ItemStack(ModItems.CORE, 9));
+        dropStack(new ItemStack(ModItems.ESSENCE, 16));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 9, 3, 26));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 14, 3, 30));
+        ShadowLogic.sound(this, SoundEvents.ENTITY_WITHER_DEATH, 0.6f);
+        ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
+        if (p == null) return;
+        ShadowData d = ShadowData.get(p);
+        d.lord = null;
+        d.energy = d.maxEnergy();
+        p.sendMessage(Text.translatable("msg.shadowself.lord_won").formatted(Formatting.AQUA), false);
+        Trophies.win(p, Path.LORD);
+        ShadowLogic.addXp(p, d, 400);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        bar.clearPlayers();
+    }
+
+    @Override
+    public void onStartedTrackingBy(ServerPlayerEntity player) {
+        super.onStartedTrackingBy(player);
+        bar.addPlayer(player);
+    }
+
+    @Override
+    public void onStoppedTrackingBy(ServerPlayerEntity player) {
+        super.onStoppedTrackingBy(player);
+        bar.removePlayer(player);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canImmediatelyDespawn(double distanceSquared) {
+        return false;
+    }
+
+    @Override
+    public boolean canTarget(LivingEntity target) {
+        return target instanceof PlayerEntity && super.canTarget(target);
+    }
+}

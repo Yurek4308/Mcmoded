@@ -60,7 +60,7 @@ public final class Special {
         return Math.min(15, d.souls) | (marked(p, d, now) ? 16 : 0) | (stuck(p, d) ? 32 : 0) | (now <= d.riposteUntil ? 64 : 0) | ShadowLogic.other(d) + 1 << 8;
     }
 
-    private static void rest(ServerPlayerEntity p, ShadowData d, ShadowWeapon w, int ticks) {
+    static void rest(ServerPlayerEntity p, ShadowData d, ShadowWeapon w, int ticks) {
         p.getItemCooldownManager().set(ModItems.WEAPONS[w.ordinal()], Math.max(4, Math.round(ticks * (1 - d.level * 0.005f) * (d.rank(w) >= 1 ? 0.8f : 1))));
     }
 
@@ -125,7 +125,7 @@ public final class Special {
         if (target.isAlive()) ShadowWeaponItem.weigh(p, d, target, true);
     }
 
-    private static void stun(ServerPlayerEntity p, LivingEntity e, int ticks) {
+    static void stun(ServerPlayerEntity p, LivingEntity e, int ticks) {
         if (e.getMaxHealth() >= 100) ticks /= 3;
         e.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks, 0, false, false, false), p);
         if (e instanceof RiftShade s) s.stagger(ticks);
@@ -331,6 +331,7 @@ public final class Special {
     static void holding(ServerPlayerEntity p, ShadowWeapon w, int used) {
         ShadowData d = ShadowData.get(p);
         d.set(ShadowData.MEDITATE, false);
+        if (w == ShadowWeapon.CHAIN) Chains.spin(p, d, used);
         int full = w == ShadowWeapon.BOW ? OVERDRAW : ShadowWeaponItem.CHARGE;
         if (used == 2 && w == ShadowWeapon.GAUNTLETS || used == 16 && w == ShadowWeapon.BOW) ShadowLogic.sound(p, ModSounds.CHARGE, w == ShadowWeapon.BOW ? 1.25f : 1);
         if (used == full) {
@@ -487,7 +488,7 @@ public final class Special {
         ShadowLogic.fx(p, Net.Fx.on(Net.FX_MORPH, p, ShadowData.stage(d.level), to.ordinal(), 12));
         ShadowLogic.sound(p, ModSounds.MORPH, 0.95f + p.getRandom().nextFloat() * 0.15f);
         // Удар приходить тоді, коли нова форма вже витекла в руку
-        int delay = to == ShadowWeapon.SCYTHE || to == ShadowWeapon.SWORD ? 4 : to == ShadowWeapon.SPEAR || to == ShadowWeapon.GAUNTLETS ? 3 : 2;
+        int delay = to == ShadowWeapon.SCYTHE || to == ShadowWeapon.SWORD || to == ShadowWeapon.CHAIN ? 4 : to == ShadowWeapon.SPEAR || to == ShadowWeapon.GAUNTLETS ? 3 : 2;
         LivingEntity prey = to == ShadowWeapon.SWORD ? ShadowLogic.lookTarget(p, p, 9) : null;
         if (to == ShadowWeapon.BOW) {
             p.setVelocity(-flat.x * 0.75, 0.42, -flat.z * 0.75);
@@ -540,6 +541,7 @@ public final class Special {
                     }
                 }
                 case SPEAR -> hit = Skills.cone(p, 6.5, 0.8);
+                case CHAIN -> hit = Skills.cone(p, 6, 0.1);
                 case GAUNTLETS -> Skills.slam(p, 4.8, damage * 0.9f);
                 case JAVELIN -> {
                     ShadowBolt b = new ShadowBolt(p, w, damage + 3, 20);

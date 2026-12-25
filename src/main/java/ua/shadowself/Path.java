@@ -46,7 +46,13 @@ public enum Path {
     SHIELD("gui/shield", 22, ARMOR, "key.shadowself.shield"),
     REBEL("gui/rebel", 25, PREDATOR, "key.shadowself.menu"),
     SHARDS("item/shadow_javelin", 40, REBEL),
-    MAX("item/dark_matter", 50, SHARDS),
+    HEART("item/rift_heart", 40, SHARDS),
+    LORD("item/lord_seal", 49, HEART),
+    MAX("item/dark_matter", 50, LORD),
+    WITHER("gui/skill/skulls", 1, WEAPON),
+    DRAGON("gui/skill/breath", 1, WITHER),
+    WARDEN("gui/skill/heartbeat", 1, WITHER),
+    GUARDIAN("gui/skill/curse", 1, WITHER),
     ALL_COMBOS("gui/skill/stars", 5, COMBO),
     ALL_AWAKE("item/rift_key", 5, AWAKEN);
 
@@ -74,7 +80,12 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE;
+        return this == ALL_COMBOS || this == ALL_AWAKE || trophy();
+    }
+
+    /** Перемога над босом: лишає його тінь. */
+    public boolean trophy() {
+        return this == WITHER || this == DRAGON || this == WARDEN || this == GUARDIAN;
     }
 
     public MutableText title() {
@@ -123,12 +134,14 @@ public enum Path {
             if (d.level > 4) for (Path s : values()) if (s.level < d.level - 1 && !s.extra() && !s.proven()) grant(p, d, s);
             check(p, d);
         }
+        for (Path s : values()) if (s.trophy() && !s.in(d.path) && Trophies.before(p, s)) grant(p, d, s);
+        if (d.level >= ShadowData.MAX_LEVEL && !LORD.in(d.path)) grant(p, d, LORD); // пʼятдесятий узято ще до появи Володаря
         send(p, d);
     }
 
     /** Про ці кроки гра памʼятає сама, тож здогадуватись не треба. */
     private boolean proven() {
-        return this == RIFT || this == AWAKEN || this == REBEL || this == COMBO || grows();
+        return this == RIFT || this == AWAKEN || this == REBEL || this == COMBO || this == HEART || this == LORD || trophy() || grows();
     }
 
     static void tick(ServerPlayerEntity p, ShadowData d) {
@@ -188,7 +201,7 @@ public enum Path {
         ShadowData d = ShadowData.get(p);
         if (s.in(d.path) || !grant(p, d, s)) return;
         send(p, d);
-        if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.extra() ? 200 : 8 + s.level);
+        if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.extra() || s == LORD ? 200 : 8 + s.level);
     }
 
     private static boolean grant(ServerPlayerEntity p, ShadowData d, Path s) {

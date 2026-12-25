@@ -230,7 +230,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
             if (w == ShadowWeapon.BOW) {
                 pull = Math.min(1, used / 13);
                 charge = MathHelper.clamp((used - 18) / 22, 0, 1);
-            } else if (w == ShadowWeapon.GAUNTLETS) charge = Math.min(1, used / ShadowWeaponItem.CHARGE);
+            } else if (w == ShadowWeapon.GAUNTLETS || w == ShadowWeapon.CHAIN) charge = Math.min(1, used / ShadowWeaponItem.CHARGE);
         }
         Form f = FORMS.get(e.getId());
         if (f != null && f.prey != null && f.prey.isAlive() && ShadowWeaponItem.stage(stack) == 1) {
@@ -283,6 +283,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         if (weapon == ShadowWeapon.GAUNTLETS && mode != ModelTransformationMode.GROUND) return;
         matrices.push();
         ShadowPose.multiply(matrices, Steel.ITEM);
+        if (weapon == ShadowWeapon.CHAIN && e != null && mode != ModelTransformationMode.GROUND) Whip.grip(e, matrices, mode.isFirstPerson());
         draw(e, stack, weapon, matrices, buffers, light);
         matrices.pop();
     }

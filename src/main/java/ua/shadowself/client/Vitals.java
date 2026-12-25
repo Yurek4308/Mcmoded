@@ -39,7 +39,7 @@ final class Vitals {
         return ALL.computeIfAbsent(e.getId(), k -> new Vitals());
     }
 
-    private static float[] stand() {
+    static float[] stand() {
         float[] p = new float[Moves.SIZE];
         p[Moves.RIGHT_ARM] = -5;
         p[Moves.LEFT_ARM] = 5;
@@ -55,6 +55,7 @@ final class Vitals {
         for (Entity e : world.getEntities()) {
             if (e instanceof RiftShade s) of(s).tick(s, ShadeRenderer.look(s), s.windup() > 0);
             else if (e instanceof RebelShadow s) of(s).tick(s, RebelRenderer.look(s), false);
+            else if (e instanceof ua.shadowself.RiftLord s) of(s).tick(s, LordRenderer.look(s), s.windup() > 0);
         }
     }
 

@@ -33,6 +33,10 @@ public class Skills {
             ShadowLogic.say(p, "locked", s.level);
             return false;
         }
+        if (s.trophy() != null && !s.trophy().in(d.path)) {
+            p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.trophy_locked", s.trophy().title()).formatted(net.minecraft.util.Formatting.LIGHT_PURPLE), true);
+            return false;
+        }
         if (!allowed(d, s)) return false;
         if (now < d.readyAt[s.ordinal()]) { // клієнт поспішив: нагадати, скільки ще чекати
             ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), (int) (d.readyAt[s.ordinal()] - now)));
@@ -530,6 +534,25 @@ public class Skills {
                     hit(p, e, 3 + k * 0.1f);
                     ShadowLogic.fx(e, new Net.Fx(Net.FX_BIND, e.getId(), p.getX(), p.getY() + 1, p.getZ(), 0, 0, 20));
                 }
+            }
+            // ---- Тіні босів ----
+            case SKULLS -> Trophies.skulls(p, d);
+            case BREATH -> Trophies.breath(p, d);
+            case HEARTBEAT -> Trophies.heartbeat(p, d);
+            case CURSE -> {
+                if (!Trophies.curse(p, d)) return false;
+            }
+            case ABYSS -> Trophies.abyss(p, d);
+            // ---- Ланцюг ----
+            case LASSO -> {
+                if (!Chains.lasso(p, d)) return false;
+            }
+            case MILL -> Chains.mill(p, d);
+            case ANCHOR -> {
+                if (!Chains.anchor(p, d)) return false;
+            }
+            case GALLOWS -> {
+                if (!Chains.gallows(p, d)) return false;
             }
             case REAPER -> after(p, 4, () -> {
                 float healed = 0;

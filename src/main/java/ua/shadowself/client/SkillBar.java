@@ -56,6 +56,11 @@ public class SkillBar {
         return KEYS[slot].getBoundKeyLocalizedText();
     }
 
+    /** Чи вже можна: рівень дозволяє, а для тіней босів сам бос переможений. */
+    static boolean open(Skill k, int level) {
+        return level >= k.level && (k.trophy() == null || Guide.isDone(k.trophy()));
+    }
+
     static void clear() {
         current = Skill.Set.SHADOW;
         seenFlags = 0;
@@ -118,7 +123,7 @@ public class SkillBar {
         } else if (!list.contains(current)) {
             Skill.Set back = current == Skill.Set.CONTROL ? beforeControl : current == Skill.Set.STEED ? beforeRide : null;
             // Зграя чекає наказів завжди, та сама на кнопки не лізе
-            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK) back = set;
+            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK && set != Skill.Set.BOSSES) back = set;
             choose(back);
         }
 
@@ -218,7 +223,7 @@ public class SkillBar {
         for (int i = 0; i < SLOTS; i++) {
             Skill k = current.skills[i];
             int x = x0 + i * 20 + Math.round(flash * flash * 14), left = READY[k.ordinal()] - clock;
-            boolean open = s.level() >= k.level;
+            boolean open = open(k, s.level());
             boolean poor = !max && s.energy() < k.cost * (1 - s.level() * 0.012f);
             int edge = !open ? 0xFF2A2433 : left > 0 ? 0xFF4A3170 : poor ? 0xFF7A2A48 : 0xFFA878F0;
             // Золота рамка підказує, чим продовжити комбо
@@ -239,7 +244,7 @@ public class SkillBar {
             ctx.getMatrices().push();
             ctx.getMatrices().translate(0, 0, 200);
             if (!open) {
-                String need = String.valueOf(k.level);
+                String need = k.trophy() != null ? "?" : String.valueOf(k.level);
                 ctx.drawText(font, need, x + 10 - font.getWidth(need) / 2, y + 6, 0xFFB08A9A, true);
             } else if (left > 0) {
                 float part = MathHelper.clamp((left - delta) / TOTAL[k.ordinal()], 0, 1);

@@ -98,6 +98,22 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/skulls"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/breath"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/heartbeat"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/curse"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "shadowself:gui/skill/stars"
     }
   ]

@@ -17,7 +17,7 @@ public final class Rifts {
 
     static void tick(ServerPlayerEntity p, ShadowData d) {
         if (d.rift != null && d.rift.isRemoved()) d.rift = null;
-        if (p.age % 20 != 0 || d.rift != null || d.level < ShadowData.LV_RIFT || p.isCreative() || d.fighting()) return;
+        if (p.age % 20 != 0 || d.rift != null || d.level < ShadowData.LV_RIFT || p.isCreative() || d.fighting() || d.dueling()) return;
         ServerWorld w = p.getServerWorld();
         if (w.getRegistryKey() != World.OVERWORLD || w.getDifficulty() == Difficulty.PEACEFUL || !night(w) || d.riftDay == day(w)) return;
         if (p.getRandom().nextInt(45) != 0) return; // у середньому за хвилину після настання темряви
@@ -55,6 +55,36 @@ public final class Rifts {
         return r;
     }
 
+    /** Печатка кличе самого Володаря. */
+    public static boolean summon(ServerPlayerEntity p) {
+        ShadowData d = ShadowData.get(p);
+        if (d.level < ShadowData.LV_DEEP) {
+            ShadowLogic.say(p, "locked", ShadowData.LV_DEEP);
+            return false;
+        }
+        if (d.rift != null && !d.rift.isRemoved() || d.fighting() || d.dueling()) {
+            ShadowLogic.say(p, "rift_already");
+            return false;
+        }
+        if (p.getWorld().getDifficulty() == Difficulty.PEACEFUL) {
+            ShadowLogic.say(p, "rebel_peaceful");
+            return false;
+        }
+        ServerWorld w = p.getServerWorld();
+        for (int i = 0; i < 9; i++) { // просто перед гравцем, а як там стіна - трохи вбік
+            float turn = (i + 1) / 2 * 40 * (i % 2 == 0 ? 1 : -1);
+            Vec3d at = Skills.ground(w, p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + turn).multiply(9)));
+            if (Math.abs(at.y - p.getY()) > 6 || !w.isSpaceEmpty(new net.minecraft.util.math.Box(at.x - 1.2, at.y + 0.1, at.z - 1.2, at.x + 1.2, at.y + 5, at.z + 1.2))) continue;
+            for (ShadowEntity s : d.shadows) if (s.mode == ShadowEntity.Mode.SCOUT) s.mode = ShadowEntity.Mode.RETURN;
+            d.lord = RiftLord.rise(p, at);
+            p.sendMessage(Text.translatable("msg.shadowself.lord_start").formatted(Formatting.AQUA), false);
+            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DARKNESS, 70, 0, false, false));
+            return true;
+        }
+        ShadowLogic.say(p, "no_space");
+        return false;
+    }
+
     /** Осколок розлому відкриває його просто зараз. */
     public static boolean call(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
@@ -62,7 +92,7 @@ public final class Rifts {
             ShadowLogic.say(p, "locked", ShadowData.LV_RIFT);
             return false;
         }
-        if (d.rift != null && !d.rift.isRemoved() || d.fighting()) {
+        if (d.rift != null && !d.rift.isRemoved() || d.fighting() || d.dueling()) {
             ShadowLogic.say(p, "rift_already");
             return false;
         }

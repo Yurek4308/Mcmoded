@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/heart",
+  "display": {
+    "icon": {
+      "id": "shadowself:lord_seal"
+    },
+    "title": {
+      "translate": "path.shadowself.lord"
+    },
+    "description": {
+      "translate": "path.shadowself.lord.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

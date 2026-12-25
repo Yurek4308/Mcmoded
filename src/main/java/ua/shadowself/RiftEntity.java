@@ -29,6 +29,8 @@ import net.minecraft.world.World;
 public class RiftEntity extends Entity {
     private static final TrackedData<Integer> WAVE = DataTracker.registerData(RiftEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> CLOSING = DataTracker.registerData(RiftEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Глибокий розлом: темніший, довший, із серцем усередині. */
+    private static final TrackedData<Boolean> DEEP = DataTracker.registerData(RiftEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     public static final int CLOSE = 34;
 
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.rift"), BossBar.Color.GREEN, BossBar.Style.PROGRESS);
@@ -54,6 +56,11 @@ public class RiftEntity extends Entity {
         r.owner = p.getUuid();
         r.level = d.level;
         r.waves = d.level < 15 ? 2 : d.level < 32 ? 3 : 4;
+        if (d.level >= ShadowData.LV_DEEP) {
+            r.dataTracker.set(DEEP, true);
+            r.waves = 5;
+            r.bar.setColor(BossBar.Color.BLUE);
+        }
         r.called = called;
         Vec3d face = p.getPos().subtract(at);
         r.refreshPositionAndAngles(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-face.x, face.z)), 0);
@@ -66,10 +73,15 @@ public class RiftEntity extends Entity {
     protected void initDataTracker(DataTracker.Builder b) {
         b.add(WAVE, 0);
         b.add(CLOSING, false);
+        b.add(DEEP, false);
     }
 
     public int wave() {
         return dataTracker.get(WAVE);
+    }
+
+    public boolean isDeep() {
+        return dataTracker.get(DEEP);
     }
 
     public boolean isClosing() {
@@ -154,7 +166,8 @@ public class RiftEntity extends Entity {
         int count = Math.min(9, 2 + n + level / 11) - (last ? 1 : 0), brutes = n >= 2 ? 1 + level / 26 : level >= 24 ? 1 : 0, archers = level >= 8 || n >= 2 ? 1 + level / 22 : 0;
         for (int i = 0; i < count; i++) coming.add(i < archers ? RiftShade.Kind.ARCHER : i < archers + brutes ? RiftShade.Kind.BRUTE : RiftShade.Kind.STALKER);
         java.util.Collections.reverse(coming); // першими вибігають швидкі
-        if (last) coming.add(RiftShade.Kind.GUARDIAN);
+        if (last || isDeep() && n == waves - 1) coming.add(RiftShade.Kind.GUARDIAN);
+        if (last && isDeep()) coming.add(RiftShade.Kind.GUARDIAN);
         total = 0.01f;
         for (RiftShade.Kind k : coming) total += k.health(level);
         next = 12;
@@ -171,6 +184,10 @@ public class RiftEntity extends Entity {
         d.rifts++;
         int cores = level < 15 ? 1 : level < 32 ? 2 : 3;
         drop(w, ModItems.CORE, cores);
+        if (isDeep()) {
+            drop(w, ModItems.HEART, 1);
+            Path.done(p, Path.HEART);
+        }
         drop(w, ModItems.ESSENCE, 2 + waves);
         if (random.nextFloat() < 0.35f) drop(w, ModItems.DARK_MATTER, 1);
         d.energy = d.maxEnergy();

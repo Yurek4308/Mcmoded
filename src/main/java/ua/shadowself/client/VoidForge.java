@@ -242,6 +242,71 @@ final class VoidForge extends Forge {
     }
 
     @Override
+    void kama() {
+        root = 0.05f;
+        pole(-0.5f, 0.2f, 0.021f, new float[]{-0.44f, 0.0f, 0.12f}, new float[]{-0.38f, -0.06f});
+        int n = 17;
+        float[][] back = new float[n][], front = new float[n][];
+        float[] thick = new float[n], deep = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), w = 0.1f * (float) Math.pow(1 - Math.pow(t, 2.6), 0.8) * Math.min(1, 0.6f + t * 2.4f);
+            float[] v = kama(t);
+            back[i] = p(v[0] + v[2] * w * 0.45f, v[1] + v[3] * w * 0.45f);
+            front[i] = p(v[0] - v[2] * w * 0.75f, v[1] - v[3] * w * 0.75f);
+            thick[i] = i == n - 1 ? 0 : 0.027f * (1 - 0.68f * t);
+            deep[i] = i < 2 || i > n - 4 ? 0 : 1;
+        }
+        loft(back, front, thick, deep, single, STEEL);
+        edge(front, 0.05f, 1.1f);
+        for (int i = 2; i < n - 4; i++) out.beam(q(mix(back[i], front[i], 0.335f), 0), q(mix(back[i + 1], front[i + 1], 0.335f), 0), 0.055f, skin.glow(), 0.7f);
+        if (s.rich()) for (int i = 0; i < 4; i++) { // руни вздовж вигину
+            float t = 0.2f + i * 0.14f, wave = Math.max(0, sin(time * 0.09f - i * 0.8f));
+            float[] v = kama(t);
+            int j = Math.round(t * (n - 1));
+            glyph(mix(back[j], front[j], 0.52f), new float[]{-v[3], v[2]}, 0.034f * (1 - 0.3f * t), i * 3 + 1, thick[j] * 0.86f, 0.25f + 0.75f * wave * wave * wave);
+        }
+        for (int i = 0; i < 3; i++) { // шипи на спинці
+            int j = 3 + i * 3;
+            float[] v = kama(j / (n - 1f));
+            thorn(q(back[j], 0), q(p(back[j][0] + v[2] * 0.05f + v[3] * 0.035f, back[j][1] + v[3] * 0.05f - v[2] * 0.035f), 0), 0.018f, 0.011f);
+        }
+        fumes(front, -0.3f, 5, 0.1f);
+        fumes(back, 1, 4, 0.11f);
+        // Протилежний бік: короткий гак-противага
+        wing(1, new float[][]{{0.24f, 0.01f}, {0.25f, 0.07f}, {0.22f, 0.13f}, {0.15f, 0.18f}}, new float[][]{{0.15f, 0.01f}, {0.17f, 0.06f}, {0.17f, 0.1f}, {0.15f, 0.18f}}, 0.024f, 7);
+        thorn(new float[]{0.24f, 0, 0}, new float[]{0.35f, 0.01f, 0}, 0.02f, 0.016f);
+        jewel(0.2f, 0, 0.05f, 0.036f, 0.042f);
+        eyelet(-0.55f, 0.034f, 0.01f);
+    }
+
+    @Override
+    void weight() {
+        eyelet(-0.005f, 0.036f, 0.0105f);
+        moulding(0.03f, 0.11f, 0.018f, 0.034f, 0.026f, 0.04f, 0.03f);
+        straight(0.1f, 0.5f, 0.078f, 0.036f, new float[]{0, 0.1f, 0.22f, 0.45f, 0.7f, 0.9f, 1}, new float[]{0.4f, 0.85f, 1, 0.72f, 0.42f, 0.18f, 0}, new float[]{0, 0.4f, 1, 1, 0.8f, 0.2f, 0});
+        for (int side = -1; side <= 1; side += 2) // зазублини назад: тримають того, кого зачепили
+            wing(side, new float[][]{{0.17f, 0.05f}, {0.17f, 0.11f}, {0.1f, 0.16f}, {-0.01f, 0.17f}}, new float[][]{{0.09f, 0.03f}, {0.1f, 0.075f}, {0.07f, 0.115f}, {-0.01f, 0.17f}}, 0.022f, 7);
+        jewel(0.15f, 0, 0.036f, 0.028f, 0.04f);
+    }
+
+    @Override
+    void link(int i, float size) {
+        int n = s.rich() ? 8 : 5;
+        boolean flat = i % 2 == 0, rune = i % 7 == 3;
+        float[][] c = new float[n + 1][];
+        float[] r = new float[n + 1];
+        int[] color = new int[n + 1];
+        for (int k = 0; k <= n; k++) { // овальне кільце; сусідні стоять навхрест
+            float t = k * TAU / n, u = cos(t) * size * 0.74f, v = sin(t) * size * 0.4f;
+            c[k] = new float[]{u, flat ? v : 0, flat ? 0 : v};
+            r[k] = size * (0.125f + 0.04f * Math.abs(cos(t)));
+            color[k] = rune ? k % 2 == 0 ? skin.edge() : skin.glow() : k % 2 == 0 ? skin.lite() : skin.mid();
+        }
+        tube(c, r, s.rich() ? 5 : 4, color, rune ? 0.85f : 0, rune ? 0 : 0.2f, STEEL);
+        if (rune) out.spot(new float[]{0, 0, 0}, size * 3.2f, skin.glow(), 0.6f);
+    }
+
+    @Override
     void bow() {
         root = 0;
         int n = 13;

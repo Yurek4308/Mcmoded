@@ -8,7 +8,7 @@ import static ua.shadowself.Skill.*;
 public enum Combo {
     EXECUTION(BIND, BACKSTAB),
     DEVOUR(BIND, Skill.ABSORB),
-    AMBUSH(STEP, BACKSTAB, DASH, SLAM, LUNGE, THROW, RAPID, REAP),
+    AMBUSH(STEP, BACKSTAB, DASH, SLAM, LUNGE, THROW, RAPID, REAP, LASSO),
     PLAGUE(ROT, DANCE),
     VERDICT(DASH, SKY_CLEAVE),
     BLADE_STORM(BLADE_WAVE, WHIRL),
@@ -27,7 +27,9 @@ public enum Combo {
     HURRICANE(VORTEX, FEATHERS),
     NIGHTMARE(GLOOM, FEAR),
     TRAP(DECOY, BURST),
-    TROJAN(SWAP, SHADOW_BOOM);
+    TROJAN(SWAP, SHADOW_BOOM),
+    MAELSTROM(LASSO, MILL),
+    SENTENCE(ANCHOR, GALLOWS);
 
     /** Скільки тіків після першої навички чекає комбо. */
     public static final int WINDOW = 80;

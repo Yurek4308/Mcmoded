@@ -33,6 +33,11 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
         float time = e.age + tickDelta;
         matrices.push();
         matrices.translate(0, 0.17f, 0);
+        if (e.isSkull()) {
+            Apparition.skull(v, time, matrices, buffers, dispatcher.camera.getPos(), light);
+            matrices.pop();
+            return;
+        }
         if (e.isSoul()) {
             SpecialFx.soul(matrices, buffers, new Vector3f(), dir, stage, time, 1.15f);
             matrices.pop();

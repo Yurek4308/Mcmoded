@@ -16,6 +16,7 @@
     "client.BipedEntityModelMixin",
     "client.CameraMixin",
     "client.ClientPlayerEntityMixin",
+    "client.GameRendererAccessor",
     "client.HeldItemRendererMixin",
     "client.IllagerEntityModelMixin",
     "client.LivingEntityRendererMixin",

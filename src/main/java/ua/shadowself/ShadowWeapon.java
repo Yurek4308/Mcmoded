@@ -8,7 +8,8 @@ public enum ShadowWeapon {
     SPEAR("spear", 10, 7, 1.3, 2.0, 0.032, 0.55, 0.15),
     JAVELIN("javelin", 13, 6, 1.2, 1.0, 0.032, 0.5, 0.15),
     BOW("bow", 16, 2, 2.0, 0, 0.016, 0.35, 0.15),
-    SCYTHE("scythe", 20, 11, 1.0, 1.0, 0.095, 0.6, 0.55);
+    SCYTHE("scythe", 20, 11, 1.0, 1.0, 0.095, 0.6, 0.55),
+    CHAIN("chain", 23, 8, 1.3, 2.2, 0.045, 0.5, 0.35);
 
     public final String id;
     public final int level;
@@ -31,7 +32,7 @@ public enum ShadowWeapon {
     public int contact() {
         return switch (this) {
             case DAGGER, GAUNTLETS -> 2;
-            case SCYTHE -> 4;
+            case SCYTHE, CHAIN -> 4;
             default -> 3;
         };
     }

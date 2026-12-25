@@ -175,7 +175,7 @@ public final class Guide {
 
     // ---- Сторінка меню ----
 
-    private static final int COLS = 9;
+    private static final int COLS = 10;
 
     private static float cell(int width) {
         return Math.min(46, (width - 16f) / COLS);

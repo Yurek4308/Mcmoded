@@ -150,7 +150,31 @@
     },
     {
       "predicate": {
-        "custom_model_data": 31
+        "custom_model_data": 33
+      },
+      "model": "shadowself:item/path/wither"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 34
+      },
+      "model": "shadowself:item/path/dragon"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 35
+      },
+      "model": "shadowself:item/path/warden"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 36
+      },
+      "model": "shadowself:item/path/guardian"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 37
       },
       "model": "shadowself:item/path/all_combos"
     }

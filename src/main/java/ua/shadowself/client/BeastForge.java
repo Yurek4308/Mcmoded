@@ -306,6 +306,75 @@ final class BeastForge extends Forge {
     }
 
     @Override
+    void kama() {
+        root = 0.05f;
+        spine(-0.52f, 0.18f, 0.0215f, 8, 1, 5);
+        int n = 20;
+        maw(i -> {
+            float t = i / (n - 1f), w = 0.074f * (float) Math.pow(1 - Math.pow(t, 2.7), 0.75) * Math.min(1, 0.66f + t * 2.2f);
+            float[] v = kama(t);
+            return new float[]{v[0], v[1], v[2], v[3], w + 0.001f, i == n - 1 ? 0 : 0.028f * (1 - 0.68f * t)};
+        }, n, 13, 0.06f, 7);
+        float open = 0.02f * breath + 0.04f * s.spread();
+        float[] v = kama(0.38f);
+        spot(v[0] + v[2] * 0.02f, v[1] + v[3] * 0.02f, 0.02f, 0.026f, 9);
+        talon(new float[][]{{0.2f, 0.03f, 0}, {0.23f, 0.1f + open, 0}, {0.18f, 0.16f + open, 0}, {0.08f, 0.18f, 0}}, 0.03f, 2);
+        talon(new float[][]{{0.22f, 0.0f, 0}, {0.29f, 0.03f + open, 0}, {0.34f, 0.02f, 0}, {0.4f, -0.03f, 0}}, 0.024f, 1);
+        eye(0.2f, 0, 0.05f, 0.036f, s.lids(), 2);
+        eyelet(-0.555f, 0.032f, 0.011f);
+    }
+
+    /** Голова хижака: дві щелепи, роззявлені в польоті. */
+    @Override
+    void weight() {
+        float open = 0.055f + 0.02f * breath + 0.15f * s.spread();
+        eyelet(-0.01f, 0.034f, 0.011f);
+        tube(new float[][]{{0.02f, 0, 0}, {0.06f, 0, 0}, {0.11f, 0, 0}, {0.17f, 0, 0}}, new float[]{0.024f, 0.045f, 0.058f, 0.03f}, 9, new int[]{skin.dark(), skin.mid(), skin.dark(), BLACK}, 0, 0.7f, HIDE);
+        int n = 13;
+        for (int k = -1; k <= 1; k += 2) { // верхня щелепа довша й гачкувата
+            float side = k, reach = k > 0 ? 0.36f : 0.3f;
+            maw(i -> {
+                float t = i / (n - 1f), w = 0.05f * (float) Math.pow(1 - Math.pow(t, 3), 0.8) * (0.75f + 0.5f * t * (1 - t));
+                float b = side * (0.05f + open * t - 0.07f * t * t * t);
+                return new float[]{0.09f + reach * t, b, -side * (open - 0.21f * t * t) / reach * 0.7f, side, w + 0.001f, 0.036f * (1 - 0.72f * t)};
+            }, n, 7, 0.055f, k > 0 ? 4 : 0);
+            talon(new float[][]{{0.08f, 0.04f * k, 0}, {0.03f, 0.1f * k, 0}, {-0.05f, 0.13f * k, 0}, {-0.14f, 0.12f * k, 0}}, 0.022f, 1); // роги назад
+        }
+        if (s.grow() > 0.9f) eye(0.16f, 0.055f, 0.03f, 0.037f, s.lids(), 2);
+    }
+
+    /** Хребець із двома відростками. */
+    @Override
+    void link(int i, float size) {
+        float r = size * 0.27f;
+        int c = i % 2 == 0 ? skin.mid() : blend(skin.mid(), skin.lite(), 0.45f);
+        tube(new float[][]{{-size * 0.42f, 0, 0}, {-size * 0.2f, 0, 0}, {size * 0.12f, 0, 0}, {size * 0.4f, 0, 0}}, new float[]{r * 0.7f, r * 1.25f, r * 0.85f, r * 1.1f}, s.rich() ? 7 : 4, new int[]{shade(c, 0.6f), blend(c, BONE, 0.35f), c, shade(c, 0.7f)}, 0, 0.35f, HIDE);
+        if (!s.rich() && i % 2 == 1) return;
+        float turn = i * 1.1f, up = 0.8f + 0.35f * sin(i * 1.7f);
+        for (int k = 0; k < 2; k++) {
+            float w = turn + k * PI, y = cos(w), z = sin(w);
+            float[] a = {0, y * r, z * r}, b = {-size * 0.5f, y * r * 3f * up, z * r * 3f * up}, l = {size * 0.2f, y * r * 0.9f, z * r * 0.9f}, m = {-size * 0.2f, y * r * 0.9f, z * r * 0.9f};
+            float[] e = {0, -z * r * 0.3f + a[1], y * r * 0.3f + a[2]};
+            out.face(l, e, b, b, skin.mid(), skin.mid(), skin.edge(), skin.edge(), 0.1f, 0.2f, HIDE, null);
+            out.face(m, e, b, b, skin.dark(), skin.dark(), skin.edge(), skin.edge(), 0.1f, 0.2f, HIDE, null);
+        }
+        if (i % 2 == 0) out.spot(new float[]{size * 0.45f, 0, 0}, r * 4.5f, skin.glow(), 0.4f + 0.4f * Math.max(0, sin(time * 0.3f - i * 0.5f)));
+    }
+
+    /** Крізь хребці тягнеться жива жила. */
+    @Override
+    void cord(float[][] path, float whole) {
+        float[] r = new float[path.length];
+        int[] color = new int[path.length];
+        for (int i = 0; i < r.length; i++) {
+            r[i] = 0.0125f * (1 + 0.35f * Math.max(0, sin(time * 0.35f - i * 0.9f)));
+            color[i] = blend(0x5A0E1C, skin.glow(), Math.max(0, sin(time * 0.35f - i * 0.9f)));
+        }
+        tube(path, r, 5, color, 0.35f, 0.8f, HIDE);
+        super.cord(path, whole);
+    }
+
+    @Override
     void bow() {
         root = 0;
         int n = 16;

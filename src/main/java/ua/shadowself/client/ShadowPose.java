@@ -44,6 +44,8 @@ public class ShadowPose {
         int chain, lastSwing = -100, lastAct = -100, struck = -100;
         /** Завмирання в мить влучання: скільки тіків ще стояти й на якій частці тіка застигли. */
         int freeze;
+        /** До якого тіка кружляє ланцюг. */
+        int mill;
         float held;
         float run, lastRun, fly, lastFly, guard, lastGuard;
         /** Зброю тримають у стійці, а не як звичайний предмет; haste - на бігу. */
@@ -135,6 +137,11 @@ public class ShadowPose {
                 if (s.act != Moves.CHARGE) play(p.getId(), Moves.CHARGE);
                 else if (clock - s.start > 5) s.start = clock - 5;
             }
+            if (player && w == ShadowWeapon.CHAIN && p.isUsingItem()) s.mill = clock + 2;
+            if (s.mill > clock && w == ShadowWeapon.CHAIN) { // млин: рука малює коло за колом
+                if (s.act != Moves.CHAIN_SPIN) play(p.getId(), Moves.CHAIN_SPIN);
+                else if (clock - s.start >= 15) s.start += 12;
+            } else if (s.act == Moves.CHAIN_SPIN && clock - s.start < 15) s.start = clock - 15;
             s.lastRun = s.run;
             s.run = MathHelper.lerp(0.25f, s.run, form && speed > 0.2f && !p.isClimbing() && !p.hasVehicle() ? 1 : 0);
             s.lastFly = s.fly;
@@ -285,6 +292,7 @@ public class ShadowPose {
             case GAUNTLETS -> pick(i, Moves.FIST_1, Moves.FIST_2, Moves.FIST_3, Moves.SLAM);
             case SPEAR, JAVELIN -> pick(i, Moves.SPEAR_1, Moves.SPEAR_2, Moves.SCYTHE_1, Moves.SCYTHE_2);
             case DAGGER -> pick(i, Moves.DAGGER_1, Moves.DAGGER_2, Moves.DAGGER_3, Moves.DAGGER_4);
+            case CHAIN -> pick(i, Moves.CHAIN_1, Moves.CHAIN_2, Moves.CHAIN_3, Moves.CHAIN_4);
             case SCYTHE -> pick(i, Moves.SCYTHE_1, Moves.SCYTHE_2, Moves.SCYTHE_3, Moves.SCYTHE_4);
             case BOW -> Moves.SWIPE;
             case SWORD -> pick(i, Moves.SWORD_1, Moves.SWORD_2, Moves.SWORD_3, Moves.SWORD_4);
@@ -303,7 +311,7 @@ public class ShadowPose {
         if (s.act != null && s.act.cutTo < 9 && clock - s.start < s.act.cutTo - 0.5f && clock - s.lastSwing < 9) return false;
         s.chain = clock - s.lastSwing < 26 ? s.chain + 1 : 0;
         s.lastSwing = s.struck = clock;
-        play(e.getId(), Moves.valueOf(FROM[from - 1] + (w == ShadowWeapon.SCYTHE ? "_SCYTHE" : w == ShadowWeapon.SPEAR || w == ShadowWeapon.JAVELIN ? "_POLE" : w == ShadowWeapon.GAUNTLETS ? "_FIST" : "_ONE")));
+        play(e.getId(), Moves.valueOf(FROM[from - 1] + (w == ShadowWeapon.SCYTHE || w == ShadowWeapon.CHAIN ? "_SCYTHE" : w == ShadowWeapon.SPEAR || w == ShadowWeapon.JAVELIN ? "_POLE" : w == ShadowWeapon.GAUNTLETS ? "_FIST" : "_ONE")));
         e.getWorld().playSound(e.getX(), e.getY() + 1, e.getZ(), ua.shadowself.ModSounds.SWING, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, from == 2 ? 0.7f : 0.95f, false);
         if (e instanceof net.minecraft.client.network.ClientPlayerEntity p) Blow.begin(p, s.act, s.start);
         return true;
@@ -313,7 +321,7 @@ public class ShadowPose {
     static void draw(LivingEntity e, ShadowWeapon w) {
         if (!tracks(e) || current(e.getId()) != null || e.hasVehicle() || e.isInSwimmingPose()) return;
         play(e.getId(), switch (w) {
-            case SWORD, DAGGER -> Moves.DRAW_BLADE;
+            case SWORD, DAGGER, CHAIN -> Moves.DRAW_BLADE;
             case SPEAR, JAVELIN, SCYTHE -> Moves.DRAW_POLE;
             case GAUNTLETS -> Moves.DRAW_FIST;
             case BOW -> Moves.DRAW_BOW;
@@ -348,8 +356,16 @@ public class ShadowPose {
             case MORPH_SPEAR -> Moves.MORPH_SPEAR;
             case MORPH_BOW -> Moves.MORPH_BOW;
             case MORPH_SCYTHE -> Moves.MORPH_SCYTHE;
+            case MORPH_CHAIN, CHAIN_CAST -> a == Act.CHAIN_CAST ? Moves.CHAIN_CAST : Moves.CHAIN_1;
+            case CHAIN_HAUL -> Moves.CHAIN_HAUL;
+            case CHAIN_SWEEP -> Moves.CHAIN_1;
+            case CHAIN_BACK -> Moves.CHAIN_2;
+            case CHAIN_SLAM -> Moves.CHAIN_3;
+            case CHAIN_ROUND -> Moves.CHAIN_4;
+            case CHAIN_MILL -> Moves.CHAIN_SPIN;
             default -> Moves.RUSH;
         });
+        if (a == Act.CHAIN_MILL) s.mill = clock + 48;
         if (a.morph()) {
             s.chain = Math.max(0, s.chain) + 1;
             s.lastSwing = clock;
@@ -383,6 +399,10 @@ public class ShadowPose {
             case BLADE_WAVE -> Moves.SWORD_2;
             case WHIRL -> Moves.SWORD_4;
             case SKY_CLEAVE -> Moves.SWORD_3;
+            case LASSO -> Moves.CHAIN_CAST;
+            case MILL -> Moves.CHAIN_SPIN;
+            case ANCHOR -> Moves.CHAIN_3;
+            case GALLOWS -> Moves.CHAIN_CAST;
             case HARVEST -> Moves.SCYTHE_1;
             case REAP -> Moves.SCYTHE_4;
             case REAPER -> Moves.SCYTHE_3;
@@ -412,6 +432,18 @@ public class ShadowPose {
     static float time(int entity, float tickDelta) {
         State s = STATES.get(entity);
         return s == null ? 0 : now(s, tickDelta);
+    }
+
+    /** Коли почався теперішній рух. */
+    static int begun(int entity) {
+        State s = STATES.get(entity);
+        return s == null ? 0 : s.changes;
+    }
+
+    /** Наскільки тіло напоготові: щойно билось. */
+    static float guard(int entity, float tickDelta) {
+        State s = STATES.get(entity);
+        return s == null ? 0 : MathHelper.lerp(tickDelta, s.lastGuard, s.guard);
     }
 
     static Moves previous(int entity) {
@@ -746,7 +778,7 @@ public class ShadowPose {
     }
 
     public static boolean tracks(LivingEntity e) {
-        return e instanceof PlayerEntity || e instanceof ShadowEntity || e instanceof RebelShadow || e instanceof RiftShade;
+        return e instanceof PlayerEntity || e instanceof ShadowEntity || e instanceof RebelShadow || e instanceof RiftShade || e instanceof ua.shadowself.RiftLord;
     }
 
     private static Matrix4f joml(float[] m) {

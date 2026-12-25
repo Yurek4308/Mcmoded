@@ -23,9 +23,11 @@ public class ShadowData {
             /** Пози руху: підкат, лежачи, біг стіною ліворуч і праворуч. Не зберігаються. */
             LOW = 1024, PRONE = 2048, WALL_LEFT = 4096, WALL_RIGHT = 8192,
             /** Є зграя охоронців; сидить на власному скакуні. */
-            PACK = 16384, STEED = 32768;
+            PACK = 16384, STEED = 32768,
+            /** Має бодай одну тінь боса. */
+            TROPHY = 65536;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
     public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15;
@@ -35,6 +37,8 @@ public class ShadowData {
     public static final int LV_PREDATOR = 20, LV_SHARDS = 40;
     /** Відколи вночі відкриваються розломи. */
     public static final int LV_RIFT = 5;
+    /** Глибокі розломи, з яких випадають серця, і рівень, вище за який пускає лише перемога над Володарем. */
+    public static final int LV_DEEP = 40, LV_LORD = 49;
     public static final int MAX_RANK = 3;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -129,6 +133,8 @@ public class ShadowData {
     public int slamTicks;
     public boolean slamAirborne;
     public RebelShadow boss;
+    /** Володар розломів, поки з ним бʼються. */
+    public RiftLord lord;
     public Vec3d meditatePos = Vec3d.ZERO;
     public ShadowEntity controlled;
     public final List<ShadowEntity> shadows = new ArrayList<>();
@@ -227,6 +233,10 @@ public class ShadowData {
         return MathHelper.clamp(1 + (level - LV_POCKET) / 8, 1, 6);
     }
 
+    public boolean dueling() {
+        return lord != null && !lord.isRemoved() && lord.isAlive();
+    }
+
     public boolean fighting() {
         return boss != null && !boss.isRemoved() && boss.isAlive();
     }
@@ -244,8 +254,13 @@ public class ShadowData {
         return rank(awakened, w);
     }
 
+    /** Біт, де записано, що про цю зброю вже підказано; 23-й зайнятий підказкою про рухи. */
+    static int hint(ShadowWeapon w) {
+        return 1 << (w.ordinal() < 7 ? 16 + w.ordinal() : 21 + w.ordinal());
+    }
+
     boolean hinted(ShadowWeapon w) {
-        return (awakened >> 16 + w.ordinal() & 1) != 0;
+        return (awakened & hint(w)) != 0;
     }
 
     /** Скільки ядер треба на наступний ранг. */

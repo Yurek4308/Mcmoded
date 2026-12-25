@@ -101,7 +101,7 @@ public class ShadowEntity extends MobEntity {
         if (mode == Mode.GUARD) {
             // Охоронець приходить зі зброєю, яку вже знає його власник
             java.util.List<ShadowWeapon> known = new ArrayList<>();
-            for (ShadowWeapon k : ShadowWeapon.values()) if (k.level <= d.level && k != ShadowWeapon.BOW && k != ShadowWeapon.GAUNTLETS) known.add(k);
+            for (ShadowWeapon k : ShadowWeapon.values()) if (k.level <= d.level && k != ShadowWeapon.BOW && k != ShadowWeapon.GAUNTLETS && k != ShadowWeapon.CHAIN) known.add(k);
             ShadowWeapon k = known.get(d.shadows.size() % known.size());
             s.equipStack(EquipmentSlot.MAINHAND, new ItemStack(ModItems.WEAPONS[k.ordinal()]));
         }

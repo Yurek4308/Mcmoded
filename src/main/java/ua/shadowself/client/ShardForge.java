@@ -296,6 +296,72 @@ final class ShardForge extends Forge {
     }
 
     @Override
+    void kama() {
+        root = 0.05f;
+        staff(-0.5f, 0.18f, 0.0205f, 6, 1, 3);
+        int n = 13;
+        float[][] back = new float[n][], front = new float[n][], path = new float[6][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), w = 0.105f * (float) Math.pow(1 - Math.pow(t, 2.6), 0.8) * Math.min(1, 0.62f + t * 2.6f);
+            float[] v = kama(t);
+            back[i] = new float[]{v[0] + v[2] * w * 0.42f, v[1] + v[3] * w * 0.42f};
+            front[i] = new float[]{v[0] - v[2] * w * 0.72f, v[1] - v[3] * w * 0.72f};
+        }
+        for (int i = 0; i < 6; i++) {
+            float[] v = kama(i / 5f);
+            path[i] = new float[]{v[0], v[1]};
+        }
+        for (int k = 0; k < 6; k++) {
+            int i = k * 2, j = i + 2, m = i + 1;
+            float gap = 0.13f, along = k / 5f;
+            float[][] o = k == 5 ? new float[][]{mix(back[i], back[j], gap), back[m], back[j], front[m], mix(front[i], front[j], gap)}
+                    : new float[][]{mix(back[i], back[j], gap), back[m], mix(back[j], back[i], gap * 0.4f), mix(front[j], front[i], gap), front[m], mix(front[i], front[j], gap * 0.4f)};
+            shard(o, 0.028f - k * 0.0028f, 320 + k * 3, along, 0.4f + 0.7f * along);
+        }
+        shard(new float[][]{{0.285f, 0}, {0.2f, 0.05f}, {0.12f, 0}, {0.2f, -0.05f}}, 0.04f, 340, 0, 0.25f);
+        shard(new float[][]{{0.23f, 0.05f}, {0.25f, 0.12f}, {0.13f, 0.2f}, {0.16f, 0.1f}}, 0.02f, 341, 0.1f, 0.8f);
+        thread(path, 0.11f);
+        swarm(path, 0.1f, 34, 0.02f);
+        wander(0.25f, -0.15f, 0.26f, 4);
+        out.spot(new float[]{-0.55f, 0, 0}, 0.16f, skin.edge(), 0.7f * s.grow());
+    }
+
+    /** Зірка з уламків: довге вістря, довкола якого кружляють решта. */
+    @Override
+    void weight() {
+        hold = 0;
+        shard(new float[][]{{0.05f, 0}, {0.17f, 0.06f}, {0.52f, 0}, {0.17f, -0.06f}}, 0.045f, 350, 0.1f, 0.2f);
+        for (int k = 0; k < 5; k++) {
+            float w = k * TAU / 5 + time * 0.09f;
+            moved(Rig.rotX((float) Math.toDegrees(w)), () -> {
+                float open = 0.02f * sin(time * 0.11f) + 0.05f * s.spread();
+                float[][] o = {{0.2f, 0.07f + open}, {0.13f, 0.14f + open}, {-0.06f, 0.2f + open * 1.5f}, {0.08f, 0.075f + open}};
+                shard(o, 0.02f, 360, 0.2f, 0.3f);
+            });
+        }
+        float[][] path = {{0, 0}, {0.2f, 0}, {0.42f, 0}};
+        thread(path, 0.1f);
+        swarm(path, 0.13f, 16, 0.02f);
+    }
+
+    /** Кристали пливуть один за одним і не торкаються. */
+    @Override
+    void link(int i, float size) {
+        float bob = size * 0.22f, w = time * 0.13f + i * 0.9f, big = i % 4 == 0 ? 1.35f : 0.85f + 0.25f * Math.abs(wild(i));
+        crystal(new float[]{0, bob * sin(w), bob * cos(w * 0.8f)}, new float[]{1, 0.25f * sin(w * 0.7f), 0.25f * cos(w)}, size * 0.52f * big, size * 0.24f * big, i, time * 0.12f * (i % 2 == 0 ? 1 : -1) + i, i % 4 == 0 ? 0.6f : 0.2f);
+        if (i % 4 == 0) out.spot(new float[]{0, 0, 0}, size * 2.6f, skin.edge(), 0.45f);
+    }
+
+    @Override
+    void cord(float[][] path, float whole) {
+        for (int i = 0; i + 1 < path.length; i++) {
+            float run = Math.max(0, sin(time * 0.35f - i * 0.9f));
+            out.beam(path[i], path[i + 1], 0.1f, skin.glow(), 0.4f + 0.5f * run);
+            out.beam(path[i], path[i + 1], 0.024f, skin.core(), 0.8f);
+        }
+    }
+
+    @Override
     void bow() {
         root = hold = 0;
         int n = 9;

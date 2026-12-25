@@ -191,6 +191,12 @@ public class ShadowWeaponItem extends Item {
                 dot = -0.1;
                 part = 0.75f;
             }
+            case CHAIN -> { // вантаж летить далеко, а серп косить поруч
+                double[] a = Chains.arc(d.hits);
+                reach = a[0];
+                dot = a[1];
+                part = 0.7f;
+            }
             case SPEAR, JAVELIN -> {
                 reach = weapon == ShadowWeapon.SPEAR ? 5 : 4.2;
                 dot = 0.86;
@@ -242,7 +248,7 @@ public class ShadowWeaponItem extends Item {
 
     /** Кнопку тримають, а дія стається, коли її відпустять. */
     public boolean holds() {
-        return weapon == ShadowWeapon.BOW || weapon == ShadowWeapon.GAUNTLETS;
+        return weapon == ShadowWeapon.BOW || weapon == ShadowWeapon.GAUNTLETS || weapon == ShadowWeapon.CHAIN;
     }
 
     @Override
@@ -274,6 +280,7 @@ public class ShadowWeaponItem extends Item {
         if (!(user instanceof ServerPlayerEntity p) || !holds()) return;
         Path.done(p, Path.SPECIAL);
         if (weapon == ShadowWeapon.BOW) Special.shoot(p, 72000 - left);
+        else if (weapon == ShadowWeapon.CHAIN) Chains.cast(p, 72000 - left);
         else Special.punch(p, 72000 - left);
     }
 
