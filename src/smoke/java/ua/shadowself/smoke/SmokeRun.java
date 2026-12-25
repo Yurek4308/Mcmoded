@@ -1669,6 +1669,7 @@ public class SmokeRun extends Fury implements ClientModInitializer {
         else {
             failures++;
             LOG.error("SMOKE FAIL: {}", s.name);
+            if (mc.currentScreen != null) LOG.info("SMOKE behind {}", mc.currentScreen);
         }
         next(server);
     }

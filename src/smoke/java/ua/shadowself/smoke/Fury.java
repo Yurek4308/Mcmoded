@@ -73,7 +73,7 @@ public class Fury extends Summit {
     /** Запамʼятовує найгіршу мить і не дає впасти. */
     private void nurse(ServerPlayerEntity p) {
         low = Math.min(low, p.getHealth());
-        if (p.getHealth() < 9) p.setHealth(p.getMaxHealth());
+        if (p.getHealth() < 14) p.setHealth(p.getMaxHealth());
     }
 
     private static void sturdy(ServerPlayerEntity p, int amplifier) {
@@ -198,7 +198,7 @@ public class Fury extends Summit {
                 p.teleport(p.getServerWorld(), PIT, GROUND, 0.5, 0, 0);
                 RiftLord l = data(p).lord;
                 l.setHealth(l.getMaxHealth() * 0.6f);
-                l.refreshPositionAndAngles(PIT, GROUND, t.equals("SWEEP") || t.equals("ROUND") ? 6.5 : 8.5, 180, 0);
+                l.refreshPositionAndAngles(PIT, GROUND, t.equals("SWEEP") || t.equals("ROUND") || t.equals("STAR") ? 6 : 8.5, 180, 0);
                 l.wish(t);
                 low = p.getHealth();
             }).each(this::nurse, () -> {

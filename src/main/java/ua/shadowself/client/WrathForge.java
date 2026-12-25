@@ -470,7 +470,7 @@ final class WrathForge extends BeastForge {
             float[] at = Rig.at(home, 0.03f, cos(w) * 0.055f, sin(w) * 0.055f), to = sub(Rig.at(home, -1, cos(w) * 0.8f, sin(w) * 0.8f), Rig.at(home, 0, 0, 0));
             flame(at, to, size * (0.3f + 0.12f * (i % 3)), size * 0.027f, w, 700 + i, 0);
         }
-        out.spot(Rig.at(home, 0.2f, 0, 0), size * 0.75f, skin.glow(), 0.5f * s.grow());
+        out.spot(Rig.at(home, 0.2f, 0, 0), size * 0.75f, skin.glow(), 0.5f * s.grow() * Math.min(1, len(sub(neck[n - 1], neck[0])) / 1.6f));
     }
 
     /** Тіло в чорному вогні: язики від ніг до плечей і жарини, що здіймаються вгору. */

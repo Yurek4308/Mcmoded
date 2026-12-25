@@ -360,7 +360,7 @@ public class ShadowFx {
                 }
                 case Net.FX_WAVE -> {
                     float yaw = (float) Math.toRadians(d.a()), size = d.b(), go = age * (float) ua.shadowself.Skills.WAVE_SPEED;
-                    float fade = Math.min(1, age / 2) * Math.min(1, left / 5), fx = -MathHelper.sin(yaw), fz = MathHelper.cos(yaw);
+                    float fade = MathHelper.clamp((age - 0.8f) / 2.4f, 0, 1) * Math.min(1, left / 5), fx = -MathHelper.sin(yaw), fz = MathHelper.cos(yaw);
                     Liquid.draw(m, buffers, light, time, 1.3f * fade, color, 1, q -> {
                         for (int k = -1; k <= 1; k += 2) {
                             int tilt = k;

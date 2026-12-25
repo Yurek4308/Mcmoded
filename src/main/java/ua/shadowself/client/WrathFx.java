@@ -96,13 +96,15 @@ final class WrathFx {
         if (gone >= 1) return;
         float reach = 0.24f * size;
         float[] head = {at[0] - dir[0] * reach, at[1] - dir[1] * reach, at[2] - dir[2] * reach};
+        // Своїми очима: шия здіймається знизу, а не стоїть стовпом просто перед обличчям
+        float low = Metal.far(m) < 1.7f ? 0.75f : 0;
         int n = 12;
         float[][] neck = new float[n][];
         for (int i = 0; i < n; i++) {
             float u = i / (n - 1f), v = gone * 0.9f + (1 - gone * 0.9f) * u; // шия тане від зброї до голови
             float[] p = arc(to, t * v, side, high);
             float w = 0.11f * MathHelper.sin(u * 9 - time * 0.5f) * MathHelper.sin(u * MathHelper.PI);
-            neck[i] = new float[]{p[0] + (head[0] - at[0]) * u + w * dir[2], p[1] + (head[1] - at[1]) * u + w * 0.6f, p[2] + (head[2] - at[2]) * u - w * dir[0]};
+            neck[i] = new float[]{p[0] + (head[0] - at[0]) * u + w * dir[2], p[1] + (head[1] - at[1]) * u + w * 0.6f - low * (1 - u) * (1 - u), p[2] + (head[2] - at[2]) * u - w * dir[0]};
         }
         Metal.draw(m, buffers, light, 1 - gone, WeaponRenderer.COLORS[2], time, o -> {
             Forge.bite(o, new Forge.State(time, Math.max(0.05f, 1 - gone), 1.75f * (1 - shut) - 0.3f * shut, 0, 0, 0.6f, 0, 0, 0, true, null), axes(head, dir, size * (1 - gone), MathHelper.HALF_PI * 0.12f), neck);

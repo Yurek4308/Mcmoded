@@ -259,7 +259,14 @@ public class Motion {
             }
             p.fallDistance = 0;
             p.teleport(p.getServerWorld(), x, GROUND, z, 0, 0);
-        }).client(this::hold);
+        }).client(() -> {
+            // Чуже вікно (меню сусіднього мода) з'їло б усі клавіші
+            if (mc.currentScreen != null) {
+                LOG.info("SMOKE closes {}", mc.currentScreen);
+                mc.setScreen(null);
+            }
+            hold();
+        });
     }
 
     private void foe(ServerPlayerEntity p, double ahead) {
