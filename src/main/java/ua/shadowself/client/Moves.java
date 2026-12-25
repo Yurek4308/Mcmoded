@@ -424,7 +424,12 @@ public enum Moves {
             SINK = 16, ELBOW = 17, OFF_ELBOW = 18, KNEE_R = 19, KNEE_L = 20, TUMBLE = 21, COLUMNS = 22;
 
     /** Частини скелета в масиві пози: по шість чисел - опорна точка й кути. */
-    static final int HEAD = 0, BODY = 6, RIGHT_ARM = 12, LEFT_ARM = 18, RIGHT_LEG = 24, LEFT_LEG = 30, BEND_RIGHT = 36, BEND_LEFT = 37, KNEE_RIGHT = 38, KNEE_LEFT = 39, SIZE = 40;
+    static final int HEAD = 0, BODY = 6, RIGHT_ARM = 12, LEFT_ARM = 18, RIGHT_LEG = 24, LEFT_LEG = 30, BEND_RIGHT = 36, BEND_LEFT = 37, KNEE_RIGHT = 38, KNEE_LEFT = 39,
+            /** Кути таза в осях моделі й згин хребта, який із них виходить: див. Spine. */
+            PELVIS = 40, SPINE = 43, SIZE = 46;
+
+    /** На скільки тіків таз випереджає плечі, а вільна рука відстає від них. */
+    private static final float LEAD = 0.55f, LAG = 0.45f;
 
     final float tilt;
     /** Скільки триває рух, коли лезо в русі, і мить, коли воно торкається ворога; -1 - це не удар. */
@@ -616,12 +621,21 @@ public enum Moves {
         aim = level(k, aim);
         float yaw = rad(k[YAW]), pitch = rad(k[PITCH]), roll = rad(k[ROLL]);
         torso(pose, base, weight, pitch, yaw, roll);
+        // Удар починається зі стегон: таз повертається раніше за плечі, а ті вже тягнуть руку
+        float[] lead = sample(Math.min(ticks, tick + LEAD));
+        pose[PELVIS] += rad(lead[PITCH] - k[PITCH]) * 0.3f * weight;
+        pose[PELVIS + 1] += rad(lead[YAW] - k[YAW]) * 0.6f * weight;
+        // Голова хилиться за тілом, але очі тримають ціль
+        pose[HEAD + 3] += pitch * 0.16f * weight;
+        pose[HEAD + 5] += (roll * 0.5f - yaw * 0.1f) * weight;
 
         float[] arm = angles(direction(k[ARM], k[LIFT], tilt, aim), tilt > 1);
         arm(pose, RIGHT_ARM, weight, arm[0], arm[1], 0, rad(k[ELBOW]));
         if (!both) {
-            float[] off = angles(direction(k[OFF], k[OFF_LIFT], 0, aim * 0.5f), Math.abs(k[OFF_LIFT]) > 60);
-            arm(pose, LEFT_ARM, weight, off[0], off[1], 0, rad(k[OFF_ELBOW]));
+            // Вільна рука не робить нічого сама: її тягне за собою тіло, тому вона завжди трохи спізнюється, а передпліччя - ще більше
+            float[] late = fists() || edge == Edge.FREE ? k : sample(Math.max(0, tick - LAG)), loose = fists() || edge == Edge.FREE ? k : sample(Math.max(0, tick - 2 * LAG));
+            float[] off = angles(direction(late[OFF], late[OFF_LIFT], 0, aim * 0.5f), Math.abs(late[OFF_LIFT]) > 60);
+            arm(pose, LEFT_ARM, weight, off[0], off[1], 0, rad(loose[OFF_ELBOW]));
         }
         pose[KNEE_RIGHT] += (rad(k[KNEE_R]) - pose[KNEE_RIGHT]) * weight * legs;
         pose[KNEE_LEFT] += (rad(k[KNEE_L]) - pose[KNEE_LEFT]) * weight * legs;
@@ -641,6 +655,9 @@ public enum Moves {
         float[] rs = mul(r, -5, 2, 0), ls = mul(r, 5, 2, 0);
         pivot(pose, base, BODY, w, nx, ny, nz);
         angle(pose, BODY, w, pitch, yaw, roll);
+        pose[PELVIS] += (pitch * Spine.PITCH - pose[PELVIS]) * w;
+        pose[PELVIS + 1] += (yaw * Spine.YAW - pose[PELVIS + 1]) * w;
+        pose[PELVIS + 2] += (roll * Spine.ROLL - pose[PELVIS + 2]) * w;
         pivot(pose, base, HEAD, w, nx, ny, nz);
         pivot(pose, base, RIGHT_ARM, w, nx + rs[0], ny + rs[1], nz + rs[2]);
         pivot(pose, base, LEFT_ARM, w, nx + ls[0], ny + ls[1], nz + ls[2]);
@@ -661,6 +678,21 @@ public enum Moves {
         angle(pose, arm, w, pitch, yaw, roll);
         pose[bend] += (-flex - pose[bend]) * w;
         pose[arm + 3] += drop(-pose[bend]);
+    }
+
+    /**
+     * Кінцівка за двома напрямами: near - плече чи стегно, far - передпліччя чи гомілка. Повертає {нахил, поворот, крен, згин}.
+     * Коліно гнеться назад, лікоть - уперед, тож far лягає саме туди, куди показано.
+     */
+    static float[] limb(float[] near, float[] far, boolean arm) {
+        float[] y = near.clone(), z = far.clone();
+        normalize(y);
+        normalize(z);
+        float dot = clamp(y[0] * z[0] + y[1] * z[1] + y[2] * z[2], -1, 1), bend = (float) Math.acos(dot);
+        for (int i = 0; i < 3; i++) z[i] = (z[i] - y[i] * dot) * (arm ? -1 : 1);
+        normalize(z);
+        float[] x = cross(y, z);
+        return new float[]{(float) Math.atan2(y[2], z[2]), (float) Math.asin(clamp(-x[2], -1, 1)), (float) Math.atan2(x[1], x[0]), arm ? -bend : bend};
     }
 
     /** Друга рука тягнеться до держака: point - де його тримати, у пікселях моделі. Лікоть згинається рівно на стільки, щоб дістати. */
@@ -777,7 +809,7 @@ public enum Moves {
     static void mirror(float[] p) {
         swap(p, RIGHT_ARM, LEFT_ARM);
         swap(p, RIGHT_LEG, LEFT_LEG);
-        for (int i = BEND_RIGHT; i < SIZE; i += 2) {
+        for (int i = BEND_RIGHT; i < PELVIS; i += 2) {
             float t = p[i];
             p[i] = p[i + 1];
             p[i + 1] = t;
@@ -787,6 +819,7 @@ public enum Moves {
             p[i + 4] = -p[i + 4];
             p[i + 5] = -p[i + 5];
         }
+        for (int i = PELVIS; i < SIZE; i++) if ((i - PELVIS) % 3 != 0) p[i] = -p[i];
     }
 
     private static void swap(float[] p, int a, int b) {

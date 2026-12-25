@@ -76,7 +76,7 @@ public class ShadeRenderer extends BipedEntityRenderer<RiftShade, PlayerEntityMo
             });
             matrices.push();
             model.body.rotate(matrices);
-            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.6f, TEAL, -1, q -> ShadowGearFeature.cloak(q, kind == RiftShade.Kind.GUARDIAN ? 1.1f : kind == RiftShade.Kind.STALKER ? 0.55f : 0.8f, run, 1));
+            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.6f, TEAL, -1, q -> ShadowGearFeature.cloak(q, kind == RiftShade.Kind.GUARDIAN ? 1.1f : kind == RiftShade.Kind.STALKER ? 0.55f : 0.8f, Drape.of(e.getId(), tickDelta), 1));
             matrices.pop();
             if (kind == RiftShade.Kind.GUARDIAN) { // корона з рогів
                 matrices.push();

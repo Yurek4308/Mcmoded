@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.client.Bones;
+import ua.shadowself.client.Spine;
 import ua.shadowself.client.Stumps;
 
 /** Рука й нога вміють згинатися посередині. Раніше за інші моди, що малюють частини по-своєму. */
@@ -32,7 +33,11 @@ public abstract class ModelPartMixin implements Bones.Limb {
     @Unique
     private float shadowself$angle, shadowself$at;
     @Unique
-    private float[] shadowself$mesh;
+    private float[] shadowself$mesh, shadowself$rows;
+    @Unique
+    private Spine shadowself$spine;
+    @Unique
+    private boolean shadowself$arched;
     @Unique
     private int shadowself$limb;
 
@@ -63,10 +68,25 @@ public abstract class ModelPartMixin implements Bones.Limb {
         shadowself$at = at;
     }
 
+    @Override
+    public Spine shadowself$spine() {
+        return shadowself$arched ? shadowself$spine : null;
+    }
+
+    @Override
+    public void shadowself$spine(float x, float y, float z) {
+        shadowself$arched = x != 0 || y != 0 || z != 0;
+        if (!shadowself$arched) return;
+        if (shadowself$spine == null) shadowself$spine = new Spine();
+        shadowself$spine.set(x, y, z);
+    }
+
     @Inject(method = "copyTransform", at = @At("TAIL"))
     private void shadowself$copy(ModelPart from, CallbackInfo ci) {
         Bones.Limb l = (Bones.Limb) (Object) from;
         shadowself$bend(l.shadowself$bend(), l.shadowself$joint());
+        Spine s = l.shadowself$spine();
+        shadowself$spine(s == null ? 0 : s.x(), s == null ? 0 : s.y(), s == null ? 0 : s.z());
     }
 
     @Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V", at = @At("HEAD"), cancellable = true)
@@ -89,11 +109,14 @@ public abstract class ModelPartMixin implements Bones.Limb {
             ci.cancel();
             return;
         }
-        if (shadowself$angle == 0 || !visible || hidden || cuboids.isEmpty() || !children.isEmpty()) return;
+        if (shadowself$angle == 0 && !shadowself$arched || !visible || hidden || cuboids.isEmpty() || !children.isEmpty()) return;
         if (shadowself$mesh == null) shadowself$mesh = Bones.mesh(cuboids);
         matrices.push();
         ((ModelPart) (Object) this).rotate(matrices);
-        Bones.draw(shadowself$mesh, shadowself$angle, shadowself$at, matrices.peek(), out, light, overlay, color);
+        if (shadowself$arched) {
+            if (shadowself$rows == null) shadowself$rows = Bones.rows(shadowself$mesh);
+            Bones.arch(shadowself$rows, shadowself$spine, matrices.peek(), out, light, overlay, color);
+        } else Bones.draw(shadowself$mesh, shadowself$angle, shadowself$at, matrices.peek(), out, light, overlay, color);
         matrices.pop();
         ci.cancel();
     }

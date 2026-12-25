@@ -139,6 +139,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             MarkRenderer.clear();
             ShadowFx.clear();
             ShadowPose.clear();
+            Drape.clear();
+            Shroud.clear();
             WeaponRenderer.clear();
             ShadowHud.rift(null);
             ShadowAnim.clear();
@@ -190,6 +192,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         Ghosts.tick();
         SteedLife.tick(client.world);
         SteedRide.tick(client);
+        Drape.tick(client.world);
+        Shroud.tick(client.world);
         ShadowPose.tick(client.world);
         ShadowFx.tick(client.world);
         Blow.tick(client, ShadowPose.clock());

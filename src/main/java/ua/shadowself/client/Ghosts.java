@@ -51,11 +51,28 @@ final class Ghosts {
     /** Силует із брусків: ті самі частини тіла, але з туші. swell - наскільки він розплився, у пікселях. */
     static void figure(Forge.Out o, float[] p, int color, float alpha, float swell, int glow, float light) {
         box(o, Rig.part(p, Moves.HEAD), null, 0, -4, -8, -4, 8, 8, 8, color, alpha, swell, glow, light);
-        box(o, Rig.part(p, Moves.BODY), null, 0, -4, 0, -2, 8, 12, 4, color, alpha, swell, glow, light);
+        torso(o, p, color, alpha, swell, glow, light);
         limb(o, p, Moves.RIGHT_ARM, p[Moves.BEND_RIGHT], Moves.UPPER, -3, -2, color, alpha, swell, glow, light);
         limb(o, p, Moves.LEFT_ARM, p[Moves.BEND_LEFT], Moves.UPPER, -1, -2, color, alpha, swell, glow, light);
         limb(o, p, Moves.RIGHT_LEG, p[Moves.KNEE_RIGHT], Moves.THIGH, -2, 0, color, alpha, swell, glow, light);
         limb(o, p, Moves.LEFT_LEG, p[Moves.KNEE_LEFT], Moves.THIGH, -2, 0, color, alpha, swell, glow, light);
+    }
+
+    /** Тулуб гнеться дугою, як і справжній: чотири бруски один над одним. */
+    private static void torso(Forge.Out o, float[] p, int color, float alpha, float s, int glow, float light) {
+        float[] m = Rig.part(p, Moves.BODY), q = new float[3];
+        Spine spine = new Spine().set(p[Moves.SPINE], p[Moves.SPINE + 1], p[Moves.SPINE + 2]);
+        int rows = 4;
+        float[][][] r = new float[rows + 1][4][];
+        for (int i = 0; i <= rows; i++) for (int j = 0; j < 4; j++) {
+            float x = (4 + s) * (j == 0 || j == 3 ? -1 : 1), z = (2 + s) * (j < 2 ? -1 : 1);
+            spine.bend(x, -s + (12 + 2 * s) * i / rows, z, null, q);
+            r[i][j] = Rig.at(m, q[0] / 16, q[1] / 16, q[2] / 16);
+        }
+        for (int i = 0; i < rows; i++) for (int j = 0; j < 4; j++) {
+            o.ink(r[i][j], r[i][(j + 1) % 4], r[i + 1][(j + 1) % 4], r[i + 1][j], 0.04f, 0.08f, 0.3f, 0.5f, color, alpha * 0.55f, alpha * 0.55f);
+            if (j == 0 && light > 0.02f) o.beam(Forge.lerp(r[i][0], r[i][2], 0.5f), Forge.lerp(r[i + 1][0], r[i + 1][2], 0.5f), 0.035f, glow, light);
+        }
     }
 
     private static void limb(Forge.Out o, float[] p, int part, float bend, float at, float x, float y, int color, float alpha, float swell, int glow, float light) {

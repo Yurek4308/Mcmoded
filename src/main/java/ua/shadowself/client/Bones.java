@@ -22,6 +22,11 @@ public final class Bones {
 
         void shadowself$bend(float angle, float at);
 
+        /** Згин тулуба, див. Spine; null - рівний. */
+        Spine shadowself$spine();
+
+        void shadowself$spine(float x, float y, float z);
+
         /** Яка це частина тіла, див. Limbs. */
         void shadowself$limb(int bit);
     }
@@ -32,6 +37,16 @@ public final class Bones {
     /** angle - згин у радіанах, at - на скільки пікселів нижче від опори суглоб. */
     static void set(ModelPart part, float angle, float at) {
         ((Limb) (Object) part).shadowself$bend(Math.abs(angle) < 0.01f ? 0 : angle, at);
+    }
+
+    /** Дуга хребта: вісь, помножена на кут попереку відносно грудей. */
+    static void spine(ModelPart body, float x, float y, float z) {
+        ((Limb) (Object) body).shadowself$spine(x, y, z);
+    }
+
+    /** Тулуб рівний, як у самій грі. */
+    public static void upright(ModelPart body) {
+        spine(body, 0, 0, 0);
     }
 
     public static void straighten(ModelPart... parts) {
@@ -101,6 +116,61 @@ public final class Bones {
         float[] mesh = new float[out.size() * V];
         for (int i = 0; i < out.size(); i++) System.arraycopy(out.get(i), 0, mesh, i * V, V);
         return mesh;
+    }
+
+    /** Ділить високі грані на смуги, щоб тулуб гнувся плавно, а не ламався. */
+    public static float[] rows(float[] mesh) {
+        List<float[]> out = new ArrayList<>();
+        for (int q = 0; q + 4 * V <= mesh.length; q += 4 * V) {
+            boolean side = Math.abs(mesh[q + 1] - mesh[q + 3 * V + 1]) > Math.abs(mesh[q + 1] - mesh[q + V + 1]); // де висота: між 0 і 3 чи між 0 і 1
+            float tall = Math.abs(mesh[q + 1] - mesh[q + 2 * V + 1]) * 16;
+            int n = Math.max(1, Math.round(tall / 1.5f));
+            for (int i = 0; i < n; i++) {
+                float a = i / (float) n, b = (i + 1f) / n;
+                if (side) {
+                    out.add(between(mesh, q, q + 3 * V, a));
+                    out.add(between(mesh, q + V, q + 2 * V, a));
+                    out.add(between(mesh, q + V, q + 2 * V, b));
+                    out.add(between(mesh, q, q + 3 * V, b));
+                } else {
+                    out.add(between(mesh, q, q + V, a));
+                    out.add(between(mesh, q, q + V, b));
+                    out.add(between(mesh, q + 3 * V, q + 2 * V, b));
+                    out.add(between(mesh, q + 3 * V, q + 2 * V, a));
+                }
+            }
+        }
+        float[] r = new float[out.size() * V];
+        for (int i = 0; i < out.size(); i++) System.arraycopy(out.get(i), 0, r, i * V, V);
+        return r;
+    }
+
+    private static float[] between(float[] mesh, int a, int b, float t) {
+        float[] v = new float[V];
+        for (int k = 0; k < V; k++) v[k] = mesh[a + k] + (mesh[b + k] - mesh[a + k]) * t;
+        return v;
+    }
+
+    private static final float[] NORMAL = new float[3], BENT = new float[6];
+
+    /** Малює тулуб, вигнутий дугою. Матриця - уже в осях грудей. */
+    public static void arch(float[] rows, Spine spine, MatrixStack.Entry entry, VertexConsumer out, int light, int overlay, int color) {
+        Matrix4f m = entry.getPositionMatrix();
+        Matrix3f n = entry.getNormalMatrix();
+        for (int i = 0; i + 4 * V <= rows.length; i += 4 * V) {
+            for (int j = 0; j < 4; j++) {
+                int a = i + j * V;
+                System.arraycopy(rows, a + 5, NORMAL, 0, 3);
+                spine.bend(rows[a] * 16, rows[a + 1] * 16, rows[a + 2] * 16, NORMAL, BENT);
+                for (int k = 0; k < 3; k++) {
+                    UP[j * V + k] = BENT[k] / 16;
+                    UP[j * V + 5 + k] = BENT[k + 3];
+                }
+                UP[j * V + 3] = rows[a + 3];
+                UP[j * V + 4] = rows[a + 4];
+            }
+            put(UP, 4, m, n, out, light, overlay, color);
+        }
     }
 
     private static final float[] UP = new float[8 * V], LOW = new float[8 * V], P = new float[V];

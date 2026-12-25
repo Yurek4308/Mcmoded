@@ -92,14 +92,14 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         }
         float out = wings * (1 - swim);
         if (out > 0.01f) {
-            float lift = MathHelper.clamp((float) (player.getY() - player.prevY) * 2, -1, 1);
             float air = ShadowAnim.air(id, tickDelta), speed = ShadowAnim.speed(id, tickDelta), open = MathHelper.lerp(air, 0.34f + 0.035f * MathHelper.sin(age * 0.07f) - 0.1f * speed, 1);
-            float flap = MathHelper.lerp(air, MathHelper.sin(age * 0.07f) * 0.06f + 0.1f + 0.05f * speed * MathHelper.sin(age * 0.6f), MathHelper.sin(age * 0.45f) * (0.28f + 0.35f * Math.max(0, lift)));
+            Drape.View drape = Drape.of(id, tickDelta);
+            float rest = MathHelper.lerp(air, 0.1f + 0.05f * speed * MathHelper.sin(age * 0.6f), -0.06f);
             matrices.push();
             getContextModel().body.rotate(matrices);
             Liquid.draw(matrices, buffers, light, age, 0.8f, -1, q -> {
-                wing(q, 1, out, open, flap);
-                wing(q, -1, out, open, flap);
+                wing(q, 1, out, open, rest, drape);
+                wing(q, -1, out, open, rest, drape);
             });
             matrices.pop();
         }
@@ -138,10 +138,13 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
     private static final float[] FOLDED = {0.95f, 1.12f, 1.28f, 1.42f, 1.54f};
     private static final float[] LENGTH = {1.45f, 1.85f, 1.8f, 1.5f, 1.05f};
 
-    private static Vector3f finger(float i, float t, int side, float open, float flap, float grow, float time) {
+    private static Vector3f finger(float i, float t, int side, float open, float rest, Drape.View d, float grow, float time) {
         int a = MathHelper.clamp((int) i, 0, 3);
         float f = i - a;
         float angle = MathHelper.lerp(open, MathHelper.lerp(f, FOLDED[a], FOLDED[a + 1]), MathHelper.lerp(f, SPREAD[a], SPREAD[a + 1]));
+        // Помах іде від плеча до кінчиків хвилею: вниз різко, вгору м'яко, а кінчики завжди спізнюються
+        float swing = d.beat() - 1.25f * t - 0.14f * i, flap = rest + d.power() * MathHelper.sin(swing + 0.5f * MathHelper.sin(swing)) - side * d.bank() * 0.3f - 0.3f * Math.max(0, d.lift()) * t;
+        open = MathHelper.clamp(open - Math.max(0, -side * d.bank()) * 0.22f, 0, 1);
         float length = MathHelper.lerp(f, LENGTH[a], LENGTH[a + 1]) * grow * MathHelper.lerp(open, 0.86f, 1);
         // Спершу вгору й назад, далі вигин униз під власною вагою
         float beat = flap * (0.35f + 0.9f * t);
@@ -154,14 +157,14 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         return new Vector3f(side * (x * MathHelper.cos(turn)), y + ripple, 0.19f + 0.07f * Math.min(1, t * 5) + x * MathHelper.sin(turn) + Math.abs(ripple) * 0.7f);
     }
 
-    static void wing(Liquid q, int side, float grow, float open, float flap) {
+    static void wing(Liquid q, int side, float grow, float open, float rest, Drape.View d) {
         for (int i = 0; i < 5; i++) {
             int n = 10;
             Vector3f[] p = new Vector3f[n];
             float[] r = new float[n];
             for (int k = 0; k < n; k++) {
                 float t = k / (n - 1f);
-                p[k] = finger(i, t, side, open, flap, grow, q.time);
+                p[k] = finger(i, t, side, open, rest, d, grow, q.time);
                 float pulse = Math.max(0, MathHelper.sin(t * 9 - q.time * 0.3f + i * 1.9f));
                 r[k] = (0.062f * (1 - t * 0.8f) + 0.022f * pulse + (k == n - 2 ? 0.022f : 0)) * grow;
             }
@@ -178,7 +181,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             int base = i;
             q.sheet(9, 5, 0.45f, 1.5f, 0.02f, (s, t, o) -> {
                 float hang = 1 - (0.26f + 0.05f * MathHelper.sin(q.time * 0.11f + base * 2)) * MathHelper.sin(t * MathHelper.PI);
-                o.set(finger(base + t, s * hang, side, open, flap, grow, q.time));
+                o.set(finger(base + t, s * hang, side, open, rest, d, grow, q.time));
                 o.z += 0.05f * MathHelper.sin(t * MathHelper.PI) * MathHelper.sin(s * 6 - q.time * 0.18f + base);
             }, (s, t) -> 0.99f - 0.1f * s * s);
         }
@@ -356,8 +359,9 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         if (tier >= 3 && cloak && !player.isTouchingWater()) {
             matrices.push();
             getContextModel().body.rotate(matrices);
-            float speed = ShadowAnim.speed(player.getId(), MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)), open = stage(grow, 0.45f, 1);
-            Liquid.draw(matrices, buffers, light, age, 0.55f, -1, q -> cloak(q, 0.62f + tier * 0.1f, speed, open));
+            float open = stage(grow, 0.45f, 1);
+            Drape.View drape = Drape.of(player.getId(), MathHelper.clamp(age - player.age, 0, 1));
+            Liquid.draw(matrices, buffers, light, age, 0.55f, -1, q -> cloak(q, 0.62f + tier * 0.1f, drape, open));
             matrices.pop();
         }
     }
@@ -376,15 +380,20 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         q.tube(p, r, 6, 0.98f, 0.98f, 0.02f);
     }
 
-    /** Рваний плащ із рідини, що тягнеться за рухом. */
-    static void cloak(Liquid q, float length, float speed, float open) {
+    /** Рваний плащ із рідини: відстає від руху, заноситься в поворотах, здіймається на падінні й тріпоче на вітрі. */
+    static void cloak(Liquid q, float length, Drape.View d, float open) {
         if (open <= 0.02f) return;
-        q.sheet(12, 12, 1.1f, 1.4f, 0.01f, (s, t, o) -> {
-            float side = (t - 0.5f) * 2, wide = 0.29f + 0.3f * s - 0.06f * s * s;
+        float back = Math.max(-0.06f, d.back()), lift = d.lift(), wind = d.wind();
+        q.sheet(13, 14, 1.1f, 1.4f, 0.01f, (s, t, o) -> {
+            float side = (t - 0.5f) * 2, wide = 0.29f + (0.3f + 0.12f * Math.max(0, lift)) * s - 0.06f * s * s;
             float rag = 1 - 0.2f * Math.abs(MathHelper.sin(t * MathHelper.PI * 4.5f + 0.6f)) - 0.06f * MathHelper.sin(q.time * 0.1f + t * 17);
-            float down = s * length * rag * open, swing = speed * 0.85f * s * s;
-            float wave = 0.05f * s * MathHelper.sin(q.time * 0.13f + s * 5 + side * 1.6f) + 0.03f * s * MathHelper.sin(q.time * 0.21f - s * 8 + side * 3);
-            o.set(side * wide, 0.02f + down * (1 - 0.35f * speed * s), 0.17f + 0.07f * s - 0.09f * side * side * (1 - s) + swing * length + wave);
+            float run = s * length * rag * open;
+            // Кут, на який тканину віднесло від тіла: біля плечей майже нічого, а край летить найдалі
+            float angle = MathHelper.clamp((0.95f * back + 1.5f * Math.max(0, lift)) * (0.35f + 0.65f * s), -0.05f, 2.2f);
+            float slow = 0.05f * s * MathHelper.sin(q.time * 0.13f + s * 5 + side * 1.6f) + 0.03f * s * MathHelper.sin(q.time * 0.21f - s * 8 + side * 3);
+            float whip = wind * 0.11f * s * MathHelper.sin(q.time * 0.95f - s * 6.5f + side * 1.1f) + wind * 0.05f * s * MathHelper.sin(q.time * 1.37f - s * 11 - side * 2.3f);
+            float fold = 0.035f * (0.4f + 0.6f * s) * MathHelper.cos(side * 8.5f + 0.6f * MathHelper.sin(q.time * 0.07f)) * (1 - 0.5f * wind); // складки
+            o.set(side * wide + d.side() * 0.55f * s * s * length, 0.02f + run * MathHelper.cos(angle), 0.17f + 0.07f * s - 0.09f * side * side * (1 - s) + run * MathHelper.sin(angle) + slow + whip + fold);
         }, (s, t) -> 0.99f - 0.16f * s * s);
         for (int i = 0; i < 2; i++) { // застібки на плечах
             float x = (i * 2 - 1) * 0.24f;

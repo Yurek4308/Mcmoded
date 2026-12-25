@@ -43,9 +43,9 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         return owner != null && (Net.flags(owner) & ShadowData.TAMED) != 0;
     }
 
-    private static float speed(ShadowEntity e) {
-        double x = e.getX() - e.prevX, z = e.getZ() - e.prevZ;
-        return (float) Math.min(1, Math.sqrt(x * x + z * z) * 1.6);
+    /** Нахил усієї тіні: уперед за рухом і вбік у повороті. */
+    static org.joml.Quaternionf lean(Drape.View d) {
+        return RotationAxis.NEGATIVE_X.rotationDegrees(d.back() * 24).mul(RotationAxis.POSITIVE_Z.rotationDegrees(d.side() * 9 + d.bank() * 16));
     }
 
     @Override
@@ -54,7 +54,7 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         rise = 1 - (1 - rise) * (1 - rise);
         m.translate(0, (rise - 1) * 2.2f + MathHelper.sin(age * 0.09f + e.getId()) * 0.05f, 0);
         super.setupTransforms(e, m, age, bodyYaw, tickDelta, scale);
-        m.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(speed(e) * 32));
+        m.multiply(lean(Drape.of(e.getId(), tickDelta)));
         ShadowPose.root(e, m, tickDelta);
     }
 
@@ -66,15 +66,6 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         @Override
         public void setAngles(ShadowEntity e, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
             super.setAngles(e, 0, 0, age, headYaw, headPitch);
-            float back = speed(e) * 0.9f, sway = MathHelper.sin(age * 0.08f + e.getId()) * 0.08f;
-            if (ShadowPose.current(e.getId()) == null) {
-                if (e.getMainHandStack().isEmpty()) rightArm.pitch = back - 0.15f + sway;
-                rightArm.roll = 0.22f + sway;
-                leftArm.pitch = back - 0.15f - sway;
-                leftArm.roll = -0.22f + sway;
-            }
-            rightSleeve.copyTransform(rightArm);
-            leftSleeve.copyTransform(leftArm);
             rightLeg.visible = leftLeg.visible = rightPants.visible = leftPants.visible = false;
         }
     }
@@ -88,30 +79,27 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, ShadowEntity e,
                            float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
             getContextModel().render(matrices, buffers.getBuffer(tamed(e) ? TAMED_EYES : ShadowGearFeature.EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
-            float drag = speed(e) * 0.75f;
+            Drape.View drape = Drape.of(e.getId(), tickDelta);
             // Здалеку подробиць не видно, а на максимумі тіней десятки
             boolean far = e.squaredDistanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos()) > 15 * 15;
-            int tails = far ? 5 : 9, bits = far ? 5 : 8;
+            float[][][] tails = Shroud.of(e).local(e, tickDelta);
             Liquid.draw(matrices, buffers, light, age + e.getId() * 13, far ? 0 : 0.55f, -1, q -> {
-                for (int j = 0; j < tails; j++) {
-                    float w = j * MathHelper.TAU / tails, len = 0.62f + 0.22f * ((j * 5 % 9) / 9f);
+                for (int j = 0; j < tails.length; j += far ? 2 : 1) {
+                    int bits = tails[j].length;
                     Vector3f[] p = new Vector3f[bits];
                     float[] r = new float[bits];
                     for (int i = 0; i < bits; i++) {
-                        float t = i / (bits - 1f), in = 1 - 0.45f * t;
-                        p[i] = new Vector3f(MathHelper.cos(w) * 0.17f * in + MathHelper.sin(q.time * 0.13f + j * 1.9f - t * 3) * 0.13f * t,
-                                0.62f + t * len,
-                                MathHelper.sin(w) * 0.08f * in + MathHelper.cos(q.time * 0.11f + j - t * 2) * 0.08f * t + drag * t * t);
-                        r[i] = 0.115f * (1 - t * 0.93f) + 0.012f * MathHelper.sin(t * 9 - q.time * 0.3f + j);
-                        r[i] = Math.max(0.006f, r[i]);
+                        float t = i / (bits - 1f);
+                        p[i] = new Vector3f(tails[j][i][0], tails[j][i][1], tails[j][i][2]);
+                        r[i] = Math.max(0.006f, (far ? 0.15f : 0.115f) * (1 - t * 0.93f) + 0.012f * MathHelper.sin(t * 9 - q.time * 0.3f + j));
                     }
                     q.tube(p, r, far ? 4 : 5, 0.97f, 0.35f, 0.045f);
                 }
-                if (!far) ShadowGearFeature.flames(q, -0.42f, 0.2f);
+                if (!far) ShadowGearFeature.flames(q, -0.42f, 0.12f + 0.35f * Math.max(0, drape.back()));
             });
             matrices.push();
             getContextModel().body.rotate(matrices);
-            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.45f, -1, q -> ShadowGearFeature.cloak(q, 0.95f, speed(e), MathHelper.clamp((age - 4) / 14, 0, 1)));
+            Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.45f, -1, q -> ShadowGearFeature.cloak(q, 0.95f, drape, MathHelper.clamp((age - 4) / 14, 0, 1)));
             matrices.pop();
             for (int side = 0; side < 2; side++) {
                 if (far || side == 0 && !e.getMainHandStack().isEmpty()) continue;

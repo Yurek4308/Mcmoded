@@ -58,8 +58,8 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
             });
             matrices.push();
             getContextModel().body.rotate(matrices);
-            float run = (float) Math.min(1, e.getVelocity().horizontalLength() * 4);
-            if (e.phase() < 3) Liquid.draw(matrices, buffers, light, age, 0.6f, RED, -1, q -> ShadowGearFeature.cloak(q, 1.05f, run, 1));
+            Drape.View drape = Drape.of(e.getId(), tickDelta);
+            if (e.phase() < 3) Liquid.draw(matrices, buffers, light, age, 0.6f, RED, -1, q -> ShadowGearFeature.cloak(q, 1.05f, drape, 1));
             matrices.pop();
             if (!e.isClone()) {
                 matrices.push();
@@ -74,12 +74,11 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
             }
             if (e.isClone() || e.phase() < 3) return;
             boolean air = !e.isOnGround();
-            float flap = MathHelper.sin(age * (air ? 0.5f : 0.1f)) * (air ? 0.4f : 0.1f);
             matrices.push();
             getContextModel().body.rotate(matrices);
             Liquid.draw(matrices, buffers, light, age, 0.9f, RED, -1, q -> {
-                ShadowGearFeature.wing(q, 1, 1, air ? 1 : 0.55f, flap);
-                ShadowGearFeature.wing(q, -1, 1, air ? 1 : 0.55f, flap);
+                ShadowGearFeature.wing(q, 1, 1, air ? 1 : 0.55f, 0, drape);
+                ShadowGearFeature.wing(q, -1, 1, air ? 1 : 0.55f, 0, drape);
             });
             matrices.pop();
         }
