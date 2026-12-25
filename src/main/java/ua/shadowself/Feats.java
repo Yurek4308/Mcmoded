@@ -12,11 +12,11 @@ import java.util.List;
  * Прийоми зграї. Кожна тінь б'ється так, як велить її зброя, а замкнене коло має ще й спільні:
  * ножиці, підкид і карусель.
  */
-final class Feats {
+public final class Feats {
     enum Group {SCISSORS, TOSS, CAROUSEL}
 
     /** Скільки разів тіні показали прийоми: для перевірки в грі. */
-    static int solo, together;
+    public static int solo, together;
 
     private Feats() {
     }

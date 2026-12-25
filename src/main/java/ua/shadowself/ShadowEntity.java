@@ -242,6 +242,11 @@ public class ShadowEntity extends MobEntity {
     /** Коли тінь знову покаже власний прийом. */
     int featRest = 40;
 
+    /** Без перепочинку: для перевірки в грі. */
+    public void eager() {
+        featRest = 0;
+    }
+
     private void guard(ServerPlayerEntity owner) {
         if (attackCooldown > 0) attackCooldown--;
         if (shieldRest > 0) shieldRest--;

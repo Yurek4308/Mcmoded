@@ -45,7 +45,11 @@ public final class Pack {
     private int ringed, whirl;
     private long featAt = -100, groupAt = -200;
     /** Прийом на замовлення: для перевірки в грі. */
-    Feats.Group wish;
+    private Feats.Group wish;
+
+    public void wish(String name) {
+        wish = Feats.Group.valueOf(name);
+    }
     private float ringTurn;
     private Vec3d preyAt;
     /** Скільки разів тіні вдарили разом із гравцем і скільки їх було останнього разу: для перевірки в грі. */
