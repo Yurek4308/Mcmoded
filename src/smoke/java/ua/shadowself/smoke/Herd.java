@@ -220,7 +220,7 @@ public class Herd extends Severing {
     }
 
     /** Модель одна на всіх гравців: розведені в сідлі ноги не мають ні розходитись далі з кожним кадром, ні лишатися такими потім. */
-    private static boolean legs(float most) {
+    private boolean legs(float most) {
         float x = mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerEntityRenderer r ? Math.abs(r.getModel().rightLeg.pivotX) : 99;
         LOG.info("SMOKE rider's leg stands {} px aside", x);
         return x <= most;
