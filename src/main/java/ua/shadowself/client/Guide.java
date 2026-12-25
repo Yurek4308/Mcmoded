@@ -150,7 +150,7 @@ public final class Guide {
         // Прилади з «Живих пір року» малюються в тому ж кутку, поки вони в руці
         for (var stack : client.player.getHandItems()) if (Registries.ITEM.getId(stack.getItem()).getNamespace().equals("livingseasons")) y = 92;
 
-        drop(ctx, x, y, w, h, time);
+        Shapes.pane(ctx, x, y, w, h, time);
         ctx.drawItem(now.stack(), x + 5, y + 3);
         ctx.enableScissor(x, y, x + w, y + h);
         if (wide > 0.05f) {
@@ -171,24 +171,6 @@ public final class Guide {
         ctx.fill(x + 1, y, x + w - 1, y + 13, alpha | 0x8F62DC);
         ctx.fill(x, y + 1, x + w, y + 12, alpha | 0x8F62DC);
         ctx.fill(x + 1, y + 1, x + w - 1, y + 11, alpha | 0x24123F);
-    }
-
-    /** Темна пляма з мокрим краєм: лівий бік світиться, правий ледь хлюпає. */
-    private static void drop(DrawContext ctx, int x, int y, int w, int h, float time) {
-        for (int i = 0; i < h; i++) {
-            int cut = Math.min(i, h - 1 - i), in = cut == 0 ? 3 : cut == 1 ? 1 : 0;
-            float wave = 1.6f * MathHelper.sin(time * 0.09f + i * 0.55f) + 1.1f * MathHelper.sin(time * 0.053f - i * 0.31f);
-            int right = x + w + Math.round(wave) - in;
-            ctx.fill(x + in, y + i, right, y + i + 1, 0xC40B0616);
-            ctx.fill(right, y + i, right + 1, y + i + 1, 0x9050308A);
-            ctx.fill(x + in, y + i, x + in + (cut == 0 ? 3 : 2), y + i + 1, 0xFF000000 | mix(0x6A35B8, 0xC9A0FF, 0.5f + 0.5f * MathHelper.sin(time * 0.12f + i * 0.4f)));
-        }
-    }
-
-    private static int mix(int a, int b, float t) {
-        int r = 0;
-        for (int i = 0; i <= 16; i += 8) r |= Math.round(MathHelper.lerp(t, a >> i & 255, b >> i & 255)) << i;
-        return r;
     }
 
     // ---- Сторінка меню ----

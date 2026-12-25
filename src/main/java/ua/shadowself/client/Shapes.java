@@ -35,6 +35,42 @@ class Shapes {
         RenderSystem.enableCull();
     }
 
+    /** Темна крапля-табличка: ліворуч світна цівка, праворуч край плавно хлюпає. */
+    static void pane(DrawContext ctx, float x, float y, float w, float h, float time) {
+        ctx.draw();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        int n = 40;
+        float[][] at = new float[n + 1][];
+        for (int i = 0; i <= n; i++) {
+            float t = 0.5f - 0.5f * MathHelper.cos(i * MathHelper.PI / n), v = Math.abs(2 * t - 1), near = 5 / h * 2; // закруглені роги
+            float round = v > 1 - near ? 5 * (1 - MathHelper.sqrt(Math.max(0, 1 - MathHelper.square((v - 1 + near) / near)))) : 0;
+            float wave = 1.3f * MathHelper.sin(time * 0.08f + t * h * 0.21f) + 0.9f * MathHelper.sin(time * 0.05f - t * h * 0.13f);
+            at[i] = new float[]{x + round, x + w + wave - round, y + t * h, 0.5f + 0.5f * MathHelper.sin(time * 0.11f + t * h * 0.2f)};
+        }
+        // Тіло, мокрий край праворуч, цівка ліворуч: {звідки, куди, кольори}
+        for (int part = 0; part < 3; part++) {
+            BufferBuilder buf = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+            for (float[] p : at) {
+                float a = part == 1 ? p[1] - 2.2f : p[0], b = part == 2 ? p[0] + 2.4f : p[1] + (part == 1 ? 0.6f : 0);
+                int left = part == 0 ? 0xD0120A22 : part == 1 ? 0x006A3FB0 : mix(0xFF6A35B8, 0xFFCFA8FF, p[3]), right = part == 0 ? 0xB0090512 : part == 1 ? 0xC07A4CC8 : mix(0x606A35B8, 0xA0CFA8FF, p[3]);
+                buf.vertex(m, a, p[2], 0).color(left);
+                buf.vertex(m, b, p[2], 0).color(right);
+            }
+            BufferRenderer.drawWithGlobalProgram(buf.end());
+        }
+        RenderSystem.enableCull();
+    }
+
+    private static int mix(int a, int b, float t) {
+        int r = 0;
+        for (int i = 0; i < 32; i += 8) r |= Math.round(MathHelper.lerp(t, a >>> i & 255, b >>> i & 255)) << i;
+        return r;
+    }
+
     static void ring(DrawContext ctx, float x, float y, float r0, float r1, int color) {
         ring(ctx, x, y, r0, r1, color, color);
     }

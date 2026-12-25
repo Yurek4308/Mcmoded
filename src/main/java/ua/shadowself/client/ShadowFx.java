@@ -30,6 +30,8 @@ public class ShadowFx {
         int age;
         /** Шлях сутності для сліду. */
         final List<Vec3d> path = new ArrayList<>();
+        /** Поверхня калюжі цього ефекту. */
+        Pool pool;
 
         Fx(Net.Fx data) {
             this.data = data;
@@ -185,6 +187,7 @@ public class ShadowFx {
                 world.playSound(l.getX(), l.getY() + 1, l.getZ(), ModSounds.SWING, SoundCategory.PLAYERS, 0.45f, (w.weapon == ShadowWeapon.SCYTHE ? 0.7f : w.weapon == ShadowWeapon.DAGGER ? 1.3f : 1) + chain * 0.05f, false);
             }
         }
+        waters(world);
         for (Fx f : LIST) {
             if (f.data.kind() != Net.FX_TRAIL) continue;
             Entity e = world.getEntityById(f.data.entity());
@@ -192,6 +195,44 @@ public class ShadowFx {
             else if (!f.path.isEmpty()) f.path.remove(0);
         }
         LIST.removeIf(f -> f.data.kind() == Net.FX_MARK && f.data.entity() != 0 && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()) || ++f.age > f.data.ticks() + (f.data.kind() == Net.FX_TRAIL ? 9 : 0) || f.data.kind() == Net.FX_BIND && (world.getEntityById(f.data.entity()) == null || !world.getEntityById(f.data.entity()).isAlive()));
+    }
+
+    /** Справжні хвилі мають лише найближчі калюжі: решті досить малюнка. */
+    private static final int WATERS = 9;
+
+    private static void waters(ClientWorld world) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        int living = 0;
+        for (Fx f : LIST) if (f.pool != null) living++;
+        for (Fx f : LIST) {
+            int kind = f.data.kind();
+            if (kind != Net.FX_PUDDLE && kind != Net.FX_BIND && kind != Net.FX_SPIKES && kind != Net.FX_TORNADO && kind != Net.FX_JAWS) continue;
+            if (f.pool == null) {
+                if (f.age > 1 || living >= WATERS || mc.player == null || mc.player.squaredDistanceTo(f.data.x(), f.data.y(), f.data.z()) > 900) continue;
+                living++;
+                f.pool = new Pool();
+                f.pool.touch(0, 0, -0.075f, 0.3f); // щось вирвалось чи впало: перше коло
+            }
+            float w = f.age * 0.9f + (float) (f.data.x() * 3 + f.data.z() * 7);
+            if (kind == Net.FX_TORNADO) f.pool.touch(0.6f * MathHelper.cos(w), 0.6f * MathHelper.sin(w), 0.02f, 0.2f);
+            else if (kind == Net.FX_JAWS && f.age % 4 == 0) f.pool.touch(0, 0, f.age < 14 ? 0.05f : -0.04f, 0.35f);
+            else if (f.age % 6 == 3) f.pool.touch(0.65f * MathHelper.cos(w * 2.3f), 0.65f * MathHelper.sin(w * 2.3f), kind == Net.FX_SPIKES ? 0.045f : -0.028f, 0.14f);
+            f.pool.tick(f.age, 0, kind == Net.FX_TORNADO ? 0.16f : 0, 1);
+        }
+    }
+
+    /** radius - уже з урахуванням того, наскільки калюжа розлилась. */
+    private static void water(Fx f, MatrixStack m, VertexConsumerProvider buffers, int light, float time, float glow, int color, float radius, float alpha, float delta) {
+        if (radius < 0.02f) return;
+        if (f.pool == null) {
+            Liquid.draw(m, buffers, light, time, glow, color, 1, q -> q.puddle(0, 0.02f, 0, radius, alpha));
+            return;
+        }
+        float tall = MathHelper.clamp(radius, 0.5f, 1.4f);
+        m.push();
+        m.scale(radius, tall, radius);
+        Liquid.draw(m, buffers, light, time, glow, color, 1, q -> q.pool(f.pool, 0.008f / tall, f.age + delta, delta, alpha));
+        m.pop();
     }
 
     /** Відхилення камери в градусах: {вбік, вгору}. */
@@ -246,13 +287,13 @@ public class ShadowFx {
             switch (d.kind()) {
                 case Net.FX_PUDDLE -> {
                     float k = Math.min(1, age / 6) * Math.min(1, left / 10);
-                    Liquid.draw(m, buffers, light, time, 0.5f, color, 1, q -> q.puddle(0, 0.02f, 0, d.a() * ease(k), 0.95f));
+                    water(f, m, buffers, light, time, 0.5f, color, d.a() * ease(k), 0.95f, delta);
                 }
                 case Net.FX_BIND -> {
                     float k = ease(Math.min(1, age / 9) * Math.min(1, left / 7));
                     float w = e.getWidth(), h = e.getHeight();
+                    water(f, m, buffers, light, time, 0.75f, Liquid.VIOLET, (w * 0.8f + 0.35f) * k, 0.95f, delta);
                     Liquid.draw(m, buffers, light, time, 0.75f, 1, q -> {
-                        q.puddle(0, 0.02f, 0, (w * 0.8f + 0.35f) * k, 0.95f);
                         q.tendrils(0, 0, 0, w * 0.72f + 0.12f, h * 0.95f, 6, 4.2f, 0.075f, k);
                         // Перші миті по землі мчить струмінь від того, хто сковує
                         if (age < 14) stream(q, new Vec3d(d.x(), d.y(), d.z()).subtract(base), age);
@@ -282,25 +323,27 @@ public class ShadowFx {
                     }
                     if (head > 0.1f) Metal.draw(m, buffers, light, 1, o -> BladeTrail.draw(o, time, skin(color), 1, in, out, fresh, false, true));
                 }
-                case Net.FX_SPIKES -> Liquid.draw(m, buffers, light, time, 0.8f, color, 1, q -> {
-                    int n = 6 + (int) (d.a() * d.a() * 1.6f);
-                    q.puddle(0, 0.02f, 0, d.a() * ease(Math.min(1, age / 4) * Math.min(1, left / 8)), 0.9f);
-                    for (int i = 0; i < n; i++) {
-                        float dist = MathHelper.sqrt((i + 0.5f) / n), w = i * 2.39996f + (float) (d.x() * 7 + d.z() * 3);
-                        float grow = ease(Math.min(1, (age - dist * d.a() * 0.7f) / 3) * Math.min(1, left / 7));
-                        if (grow <= 0) continue;
-                        float h = (1.0f + 0.9f * Math.abs(MathHelper.sin(i * 12.99f))) * (1.15f - 0.4f * dist) * grow, lean = 0.45f * dist;
-                        float cx = MathHelper.cos(w), cz = MathHelper.sin(w), at = dist * d.a() * 0.92f;
-                        Vector3f[] p = new Vector3f[5];
-                        float[] r = new float[5];
-                        for (int j = 0; j < 5; j++) {
-                            float t = j / 4f;
-                            p[j] = new Vector3f(cx * (at + lean * t * t), t * h, cz * (at + lean * t * t));
-                            r[j] = 0.15f * (1 - t) * (0.6f + 0.4f * grow) + 0.004f;
+                case Net.FX_SPIKES -> {
+                    water(f, m, buffers, light, time, 0.8f, color, d.a() * ease(Math.min(1, age / 4) * Math.min(1, left / 8)), 0.9f, delta);
+                    Liquid.draw(m, buffers, light, time, 0.8f, color, 1, q -> {
+                        int n = 6 + (int) (d.a() * d.a() * 1.6f);
+                        for (int i = 0; i < n; i++) {
+                            float dist = MathHelper.sqrt((i + 0.5f) / n), w = i * 2.39996f + (float) (d.x() * 7 + d.z() * 3);
+                            float grow = ease(Math.min(1, (age - dist * d.a() * 0.7f) / 3) * Math.min(1, left / 7));
+                            if (grow <= 0) continue;
+                            float h = (1.0f + 0.9f * Math.abs(MathHelper.sin(i * 12.99f))) * (1.15f - 0.4f * dist) * grow, lean = 0.45f * dist;
+                            float cx = MathHelper.cos(w), cz = MathHelper.sin(w), at = dist * d.a() * 0.92f;
+                            Vector3f[] p = new Vector3f[5];
+                            float[] r = new float[5];
+                            for (int j = 0; j < 5; j++) {
+                                float t = j / 4f;
+                                p[j] = new Vector3f(cx * (at + lean * t * t), t * h, cz * (at + lean * t * t));
+                                r[j] = 0.15f * (1 - t) * (0.6f + 0.4f * grow) + 0.004f;
+                            }
+                            q.tube(p, r, 5, 0.98f, 0.98f, 0.03f);
                         }
-                        q.tube(p, r, 5, 0.98f, 0.98f, 0.03f);
-                    }
-                });
+                    });
+                }
                 case Net.FX_WAVE -> {
                     float yaw = (float) Math.toRadians(d.a()), size = d.b(), go = age * (float) ua.shadowself.Skills.WAVE_SPEED;
                     float fade = Math.min(1, age / 2) * Math.min(1, left / 5), fx = -MathHelper.sin(yaw), fz = MathHelper.cos(yaw);
@@ -353,8 +396,8 @@ public class ShadowFx {
                 }
                 case Net.FX_TORNADO -> {
                     float grow = ease(Math.min(1, age / 10) * Math.min(1, left / 10)), size = d.a();
+                    water(f, m, buffers, light, time, 0.9f, Liquid.VIOLET, size * 0.9f * grow, 0.95f, delta);
                     Liquid.draw(m, buffers, light, time, 0.9f, 1, q -> {
-                        q.puddle(0, 0.02f, 0, size * 0.9f * grow, 0.95f);
                         for (int j = 0; j < 8; j++) {
                             int n = 16;
                             Vector3f[] p = new Vector3f[n];
@@ -518,8 +561,8 @@ public class ShadowFx {
                 case Net.FX_JAWS -> {
                     float rise = ease(Math.min(1, age / 6)), shut = ease(MathHelper.clamp((age - 7) / 6, 0, 1)), sink = ease(MathHelper.clamp((age - 20) / 16, 0, 1));
                     float wide = d.a(), tall = d.b() + 0.75f;
+                    water(f, m, buffers, light, time, 1, Liquid.VIOLET, wide * 1.7f * rise * (1 - 0.6f * sink), 0.97f, delta);
                     Liquid.draw(m, buffers, light, time, 1.0f, 1, q -> {
-                        q.puddle(0, 0.025f, 0, wide * 1.7f * rise * (1 - 0.6f * sink), 0.97f);
                         for (int i = 0; i < 16; i++) {
                             float w = i * MathHelper.TAU / 16, big = i % 2 == 0 ? 1 : 0.68f, c = MathHelper.cos(w), z = MathHelper.sin(w);
                             Vector3f[] p = new Vector3f[7];
