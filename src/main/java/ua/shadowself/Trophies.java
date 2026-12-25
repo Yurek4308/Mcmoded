@@ -13,6 +13,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -82,13 +83,13 @@ public final class Trophies {
         };
     }
 
-    /** Кого вже здолано до цієї версії, знає ванільне досягнення про всіх чудовиськ. */
+    /** Кого вже здолано до цієї версії, знають статистика гри й ванільне досягнення про всіх чудовиськ. */
     static boolean before(ServerPlayerEntity p, Path trophy) {
         AdvancementEntry all = p.server.getAdvancementLoader().get(Identifier.ofVanilla("adventure/kill_all_mobs"));
-        if (all == null) return false;
         for (EntityType<?> t : new EntityType<?>[]{EntityType.WITHER, EntityType.ENDER_DRAGON, EntityType.WARDEN, EntityType.ELDER_GUARDIAN}) {
             if (of(t) != trophy) continue;
-            CriterionProgress c = p.getAdvancementTracker().getProgress(all).getCriterionProgress(Registries.ENTITY_TYPE.getId(t).toString());
+            if (p.getStatHandler().getStat(Stats.KILLED.getOrCreateStat(t)) > 0) return true;
+            CriterionProgress c = all == null ? null : p.getAdvancementTracker().getProgress(all).getCriterionProgress(Registries.ENTITY_TYPE.getId(t).toString());
             return c != null && c.isObtained();
         }
         return false;
