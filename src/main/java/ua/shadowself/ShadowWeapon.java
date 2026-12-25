@@ -9,7 +9,7 @@ public enum ShadowWeapon {
     JAVELIN("javelin", 13, 6, 1.2, 1.0, 0.032, 0.5, 0.15),
     BOW("bow", 16, 2, 2.0, 0, 0.016, 0.35, 0.15),
     SCYTHE("scythe", 20, 11, 1.0, 1.0, 0.095, 0.6, 0.55),
-    CHAIN("chain", 23, 8, 1.3, 2.2, 0.045, 0.5, 0.35);
+    CHAIN("chain", 18, 8, 1.3, 2.2, 0.045, 0.5, 0.35);
 
     public final String id;
     public final int level;

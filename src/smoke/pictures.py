@@ -53,9 +53,9 @@ def gif(name, parts, crop):
     frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
     frames[0].save('docs/' + name + '.gif', save_all=True, append_images=frames[1:], duration=50, loop=0, optimize=True)
 # Зброя: рядок на вид, стовпчик на покоління
-kinds = ['dagger', 'sword', 'gauntlets', 'spear', 'javelin', 'bow', 'scythe']
+kinds = ['dagger', 'sword', 'gauntlets', 'spear', 'javelin', 'bow', 'scythe', 'chain']
 fonts = [f for f in glob.glob('/usr/share/fonts/**/*.ttf', recursive=True) if 'DejaVuSans-Bold.' in f or 'LiberationSans-Bold.' in f]
-sheet, any_look = Image.new('RGB', (3 * 322, 30 + 7 * 202), (14, 8, 24)), False
+sheet, any_look = Image.new('RGB', (3 * 322, 30 + len(kinds) * 202), (14, 8, 24)), False
 if fonts:
     from PIL import ImageFont
     for col, (text, tint) in enumerate((('Чорне вістря', (181, 138, 255)), ('Хижак, з 20 рівня', (255, 116, 128)), ('Уламки, з 40 рівня', (169, 222, 255)))):
