@@ -35,6 +35,11 @@ public final class SteedRide {
         return SteedLife.steps;
     }
 
+    /** Найвища хвиля в калюжі: для перевірки в грі. */
+    public static float wave() {
+        return SteedLife.wave;
+    }
+
     static void tick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
         lastRoll = roll;

@@ -39,9 +39,8 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         m.translate(shift.x, shift.y, shift.z);
         m.multiply(SteedLife.turn(e, delta));
         // Калюжа, з якої він виріс, іде під копитами
-        float pool = ShadowSteed.SIZE * (1 - p.air) * (0.55f + 0.35f * (1 - Math.min(1, p.speed * 2.5f)) + 1.1f * (1 - grown) + 0.8f * gone) * Math.min(1, (e.age + delta) / 5);
-        if (pool > 0.05f) Liquid.draw(m, buffers, light, p.time, 0.5f, color, 1, q -> {
-            q.puddle(0, 0.018f, 0, pool, 0.95f);
+        if (p.air < 0.97f) Liquid.draw(m, buffers, light, p.time, 0.5f, color, 1, q -> {
+            q.pool(life.pool, 0.006f, p.time, delta, 0.95f);
             if (grown < 1) q.tendrils(0, 0, 0, 1.15f, 1.9f, 9, 2.6f, 0.07f, MathHelper.sin(grown * MathHelper.PI));
         });
         m.multiply(RotationAxis.POSITIVE_Z.rotation(-p.lean * 0.55f));

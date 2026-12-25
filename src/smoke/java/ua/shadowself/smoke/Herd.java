@@ -239,7 +239,10 @@ public class Herd extends Severing {
             LOG.info("SMOKE gallop: {} blocks in 76 ticks, wet {}, lowest {}, steps {}", p.getPos().distanceTo(place), wet, low, SteedRide.steps() - hooves);
             return p.getPos().distanceTo(place) > 32 && wet && low > GROUND - 0.3 && SteedRide.steps() - hooves > 20 && !p.isTouchingWater();
         }).clientCheck(() -> legs(3.2f)).photo();
-        step("steed stands on water").ticks(20).client(this::hold);
+        step("steed stands on water").ticks(20).client(this::hold).clientCheck(() -> { // калюжа ворушиться, хоч він і стоїть
+            LOG.info("SMOKE pool: highest wave {} blocks", SteedRide.wave());
+            return SteedRide.wave() > 0.004 && SteedRide.wave() < 0.12;
+        });
 
         mounted("steed jump", ShadowWeapon.SWORD, 15, RUN, -14.5, 0);
         step("steed leaps").ticks(46).server(p -> begin(p, true)).each(this::follow, () -> {
@@ -343,6 +346,8 @@ public class Herd extends Severing {
             step("reel hr-rise-" + stage).ticks(stage == 1 ? 60 : 34).reel("hr-rise-" + stage, 2).at(2, () -> press(GLFW.GLFW_KEY_SEMICOLON));
             cut("hr-rise-" + stage);
         }
+        ride("hr-pool", ShadowWeapon.SWORD, 15, RUN, -16.5, 0, 60, 52, 24, 3.3f, 0.35f).reel("hr-pool", 2);
+        cut("hr-pool");
         ride("hr-trot", ShadowWeapon.SWORD, 15, RUN, -16.5, 0, 44, 88, 7, 4.9f, 0.6f).reel("hr-trot", 3).at(1, () -> hold("w"));
         cut("hr-trot");
         ride("hr-run", ShadowWeapon.SWORD, 24, RUN, -16.5, 0, 48, 80, 8, 5.2f, 0.6f).reel("hr-run", 3).at(1, () -> hold("wr"));

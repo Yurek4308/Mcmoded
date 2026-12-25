@@ -892,24 +892,32 @@ final class Steed {
 
     // ---- Краплі, що відриваються ----
 
+    static final int DRIPS = 14;
+
+    /** Крапля номер k під черевом: {x, y, z, скільки тіків падає, розмір, висота черева над нею, наскільки набрякла}. */
+    float[] drip(int k) {
+        float cycle = s.time * (0.022f + 0.012f * hash(k, 1, 51)) + hash(k, 2, 51), f = wrap(cycle);
+        int turn = (int) Math.floor(cycle);
+        float x = (hash(k, turn, 52) - 0.5f) * 9 * P, z = (-9 + 20 * hash(k, turn, 53)) * P, size = 0.6f + 0.5f * hash(k, turn, 54), hang = clamp(f / 0.45f), fall = Math.max(0, f - 0.45f) * 40;
+        float[] p = at(spine(z), x, 11 * P, z);
+        return new float[]{p[0], p[1] - (hang * hang * 1.7f + 0.2f) * size * P - fall * fall * 0.0055f, p[2] - s.speed * fall * 0.8f, fall, size, p[1], hang};
+    }
+
     /** З черева капає, а на швидкості з крупа зриває цілі жмені. */
     private void loose() {
-        int n = many(11);
+        int n = many(DRIPS);
         for (int k = 0; k < n; k++) {
-            float cycle = s.time * (0.022f + 0.012f * hash(k, 1, 51)) + hash(k, 2, 51), f = wrap(cycle);
-            int turn = (int) Math.floor(cycle);
-            float x = (hash(k, turn, 52) - 0.5f) * 9 * P, z = (-9 + 20 * hash(k, turn, 53)) * P, size = 0.6f + 0.5f * hash(k, turn, 54);
-            float[] p = at(spine(z), x, 11 * P, z);
-            float hang = clamp(f / 0.45f), fall = Math.max(0, f - 0.45f) * 40, y = p[1] - (hang * hang * 1.7f + 0.2f) * size * P - fall * fall * 0.0055f;
+            float[] d = drip(k);
+            float x = d[0], y = d[1], z = d[2], fall = d[3], size = d[4], top = d[5], hang = d[6];
             boolean shine = k % 4 == 0;
             if (y > 0.04f) { // спершу тягнеться з черева, потім зривається
-                float tail = fall > 0 ? Math.min(0.14f, 0.012f * fall + 0.03f) : p[1] - y + 0.02f;
-                drop(p[0], y, p[2] - s.speed * fall * 0.8f, 0, tail, fall > 0 ? -s.speed * 0.2f : 0, size * smooth(hang * 1.6f), shine);
+                float tail = fall > 0 ? Math.min(0.14f, 0.012f * fall + 0.03f) : top - y + 0.02f;
+                drop(x, y, z, 0, tail, fall > 0 ? -s.speed * 0.2f : 0, size * smooth(hang * 1.6f), shine);
             } else if (s.air < 0.3f && s.rear < 0.3f && s.near) { // розбилась об калюжу
-                float late = fall - (float) Math.sqrt(Math.max(0, p[1]) / 0.0055f);
+                float late = fall - (float) Math.sqrt(Math.max(0, top) / 0.0055f);
                 if (late < 6) for (int j = 0; j < 5; j++) {
                     float w = j * TAU / 5 + k, rise = 0.05f - 0.018f * late;
-                    drop(p[0] + cos(w) * late * 0.035f, 0.02f + Math.max(0, late * (0.05f - 0.009f * late)), p[2] - s.speed * fall * 0.8f + sin(w) * late * 0.035f, -cos(w) * 0.05f, -rise, -sin(w) * 0.05f, size * 0.42f * (1 - late / 6), shine);
+                    drop(x + cos(w) * late * 0.035f, 0.02f + Math.max(0, late * (0.05f - 0.009f * late)), z + sin(w) * late * 0.035f, -cos(w) * 0.05f, -rise, -sin(w) * 0.05f, size * 0.42f * (1 - late / 6), shine);
                 }
             }
         }

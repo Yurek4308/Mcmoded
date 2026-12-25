@@ -229,12 +229,45 @@ public final class Liquid {
     /** Калюжа з живим краєм на площині y. */
     public void puddle(float x, float y, float z, float radius, float alpha) {
         if (radius < 0.03f) return;
-        sheet(4, 20, 2, radius * 0.8f, 0.006f, (s, t, o) -> {
+        boolean wide = radius > 0.55f;
+        sheet(wide ? 8 : 4, wide ? 28 : 18, 2, radius * 0.8f, 0.013f, (s, t, o) -> {
             float w = t * MathHelper.TAU;
             float edge = 1 + 0.09f * MathHelper.sin(w * 3 + time * 0.09f) + 0.06f * MathHelper.sin(w * 5 - time * 0.13f);
             float q = s * radius * edge;
-            o.set(x + MathHelper.cos(w) * q, y + up * 0.012f * (1 - s) * (1 + MathHelper.sin(s * 9 - time * 0.2f)), z + MathHelper.sin(w) * q);
+            // Кола від середини й друга хвиля навскіс до них: разом вони не дають поверхні завмерти
+            float wave = 1 + 0.6f * MathHelper.sin(s * 11 - time * 0.26f) + 0.55f * MathHelper.sin(w * 2 + s * 6 + time * 0.19f);
+            o.set(x + MathHelper.cos(w) * q, y + up * 0.014f * (1 - s * s) * Math.max(0, wave), z + MathHelper.sin(w) * q);
         }, (s, t) -> alpha * (s > 0.99f ? 0.35f : 0.95f));
+    }
+
+    /** Калюжа, у якої поверхня рахується окремо: з хвилями, власною течією й живим краєм; див. {@link Pool}. */
+    void pool(Pool pool, float ground, float time, float delta, float alpha) {
+        int rows = 16, cols = 46;
+        Vector3f[][] p = scratch(RING, rows + 1, cols + 1), n = scratch(NORMAL, rows + 1, cols + 1);
+        float[][][] at = new float[rows + 1][cols + 1][];
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            float[] q = at[i][j] = j == cols ? at[i][0] : pool.point((float) Math.pow(i / (float) rows, 0.8), j * MathHelper.TAU / cols, time, delta);
+            p[i][j].set(q[0], ground + up * q[1], q[2]);
+        }
+        Vector3f du = new Vector3f(), dv = new Vector3f();
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            du.set(p[Math.min(rows, i + 1)][j]).sub(p[Math.max(0, i - 1)][j]);
+            dv.set(p[i][(j + 1) % cols]).sub(p[i][(j + cols - 1) % cols]);
+            if (du.cross(dv, n[i][j]).lengthSquared() < 1e-10f) n[i][j].set(0, up, 0);
+            n[i][j].normalize();
+            if (n[i][j].y * up < 0) n[i][j].negate();
+        }
+        for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) for (int k = 0; k < 4; k++) {
+            int a = i + (k >> 1), b = j + (k == 1 || k == 2 ? 1 : 0);
+            float[] q = at[a][b];
+            // Гребені хвиль світяться сильніше, край тане
+            float crest = glowing ? 1 + MathHelper.clamp(q[5] * 26, -0.7f, 1.6f) : 0.97f;
+            vertex(p[a][b], q[3], q[4], n[a][b], alpha * crest * (a == rows ? 0.3f : 1));
+        }
+        for (int k = 0; k < Pool.BUBBLES; k++) {
+            float[] b = pool.bubble(k, time);
+            if (b[2] > 0) drop(b[0], ground + up * 0.02f, b[1], b[2], 1);
+        }
     }
 
     /** Щупальця, що піднімаються з калюжі й закручуються навколо осі. */

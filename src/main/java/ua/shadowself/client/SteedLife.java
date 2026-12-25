@@ -51,11 +51,14 @@ final class SteedLife {
 
     private Steed.Pose last = new Steed.Pose(), now = new Steed.Pose();
     final Strands mane = Steed.mane(), tail = Steed.tail();
-    private final boolean[] down = {true, true, true, true};
+    final Pool pool = new Pool();
+    private final boolean[] down = {true, true, true, true}, wet = new boolean[Steed.DRIPS];
     private float fall, melt, lastMelt, yaw;
     private int births = -1;
     /** Скільки разів копита торкнулись землі й найбільша ширина гриви: для перевірки в грі. */
     static int steps;
+    /** Найвища хвиля в калюжі під скакуном, у блоках. */
+    static float wave;
 
     static SteedLife of(int id) {
         return ALL.computeIfAbsent(id, k -> new SteedLife());
@@ -132,9 +135,33 @@ final class SteedLife {
         mane.tick(s.maneRest(), frame, p.time, p.speed);
         tail.tick(s.tailRest(), frame, p.time, p.speed);
         for (int i = 0; i < 4; i++) {
-            if (s.down[i] && !down[i] && footed && !e.melting()) step(world, e, frame.at(s.hooves[i]), i, p);
+            boolean stepped = s.down[i] && !down[i] && footed;
+            if (stepped && !e.melting()) step(world, e, frame.at(s.hooves[i]), i, p);
+            // Стоїть - рідина збігає ногою поштовхами, щойно ступила - від копита йде коло
+            float[] h = s.hooves[i];
+            if (h[1] < 0.1f) pool.touch(h[0] * ShadowSteed.SIZE, h[2] * ShadowSteed.SIZE, stepped ? -0.02f - 0.016f * Math.min(1, p.speed * 2) : 0.0034f * MathHelper.sin(p.time * 0.42f + i * 1.7f), 0.15f);
             down[i] = s.down[i];
         }
+        stir(s, e, (float) (wall ? speed : moved.x * -Math.sin(Math.toRadians(e.getYaw())) + moved.z * Math.cos(Math.toRadians(e.getYaw()))), turned);
+    }
+
+    /** Калюжа живе від того, що в неї потрапляє: краплі з черева, приземлення, сам скакун, коли росте з неї чи тане. */
+    private void stir(Steed s, ShadowSteed e, float moved, float turned) {
+        Steed.Pose p = now;
+        float k = ShadowSteed.SIZE;
+        for (int i = 0; i < wet.length; i++) {
+            float[] d = s.drip(i);
+            boolean hit = d[1] < 0.04f;
+            if (hit && !wet[i]) pool.touch(d[0] * k, d[2] * k, -0.026f * d[4], 0.11f);
+            wet[i] = hit;
+        }
+        if (p.land > 0.3f && p.since < 2) pool.touch(0, 0, -0.14f * p.burst, 0.5f);
+        float grown = e.grown(1), gone = melt * melt * (3 - 2 * melt);
+        if (grown < 1) for (int i = 0; i < 3; i++) pool.touch(0.7f * MathHelper.sin(p.time * 1.7f + i * 2.1f), 0.7f * MathHelper.cos(p.time * 1.3f + i * 2.1f), 0.03f * MathHelper.sin(p.time * 0.9f + i), 0.25f);
+        if (gone > 0) pool.touch(0, 0, 0.03f * MathHelper.sin(p.time * 0.8f), 0.4f);
+        wave = 0;
+        for (int i = 0; i < 48; i++) wave = Math.max(wave, Math.abs(pool.height(0.12f * (i % 12 - 6), 0.2f * (i / 12 - 2), 1)));
+        pool.tick(p.time, moved, turned * MathHelper.RADIANS_PER_DEGREE, k * (1 - p.air) * (0.72f + 0.4f * (1 - Math.min(1, p.speed * 2.5f)) + 1.1f * (1 - grown) + 0.8f * gone) * Math.min(1, e.age / 5f));
     }
 
     private static Steed.Pose copy(Steed.Pose a, Steed.Pose to) {
