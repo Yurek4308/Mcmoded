@@ -30,6 +30,7 @@ loom {
             if (project.hasProperty('limbs')) property 'smoke.limbs', 'true'
             if (project.hasProperty('life')) property 'smoke.life', 'true'
             if (project.hasProperty('herd')) property 'smoke.herd', 'true'
+            if (project.hasProperty('part')) property 'smoke.part', project.property('part')
             if (project.hasProperty('motion')) property 'smoke.motion', 'true'
             if (project.hasProperty('seed')) property 'smoke.seed', project.property('seed')
         }
