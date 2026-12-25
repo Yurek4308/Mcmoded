@@ -4,6 +4,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
@@ -443,6 +444,10 @@ public class ShadowPose {
         // Модель спільна для всіх гравців, а гра сама скидає не все
         m.body.pivotX = m.body.pivotZ = m.body.roll = 0;
         m.head.pivotX = m.head.pivotZ = m.head.roll = 0;
+        if (m instanceof PlayerEntityModel<?>) { // верхи стегна розведені
+            m.rightLeg.pivotX = -1.9f;
+            m.leftLeg.pivotX = 1.9f;
+        }
         State s = STATES.get(e.getId());
         if (s == null) {
             m.hat.copyTransform(m.head);

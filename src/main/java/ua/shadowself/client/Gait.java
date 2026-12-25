@@ -232,7 +232,7 @@ final class Gait {
             float hip = -1.12f + 0.34f * stand - 0.35f * dn + 0.3f * s.brake - 0.2f * s.land, knee = 1.2f + 0.24f * s.gallop + 0.3f * up - 0.55f * dn - 0.45f * s.brake + 0.45f * s.land - 0.3f * stand;
             // Кінь широкий: стегна розведені й лежать на сідлі, а гомілки звисають обабіч
             Moves.angle(p, LEGS[i], 1, hip, 0.92f * side, 0.24f * side + 0.06f * s.lean);
-            p[LEGS[i]] -= 1.1f * side;
+            p[LEGS[i]] = -3 * side;
             p[i == 0 ? Moves.KNEE_RIGHT : Moves.KNEE_LEFT] = Math.max(0.15f, knee);
         }
         for (int i = 0; i < 2; i++) {

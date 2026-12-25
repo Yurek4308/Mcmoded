@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -218,6 +219,13 @@ public class Herd extends Severing {
         hooves = SteedRide.steps();
     }
 
+    /** Модель одна на всіх гравців: розведені в сідлі ноги не мають ні розходитись далі з кожним кадром, ні лишатися такими потім. */
+    private static boolean legs(float most) {
+        float x = mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerEntityRenderer r ? Math.abs(r.getModel().rightLeg.pivotX) : 99;
+        LOG.info("SMOKE rider's leg stands {} px aside", x);
+        return x <= most;
+    }
+
     void rides() {
         mounted("steed", ShadowWeapon.SWORD, 15, RUN, -14.5, 0).check(p -> {
             ShadowSteed s = steed(p);
@@ -230,7 +238,7 @@ public class Herd extends Severing {
         }).check(p -> {
             LOG.info("SMOKE gallop: {} blocks in 76 ticks, wet {}, lowest {}, steps {}", p.getPos().distanceTo(place), wet, low, SteedRide.steps() - hooves);
             return p.getPos().distanceTo(place) > 32 && wet && low > GROUND - 0.3 && SteedRide.steps() - hooves > 20 && !p.isTouchingWater();
-        }).photo();
+        }).clientCheck(() -> legs(3.2f)).photo();
         step("steed stands on water").ticks(20).client(this::hold);
 
         mounted("steed jump", ShadowWeapon.SWORD, 15, RUN, -14.5, 0);
@@ -307,7 +315,7 @@ public class Herd extends Severing {
             LOG.info("SMOKE steed flies: {} high", high - GROUND);
             return high - GROUND > 5 && steed(p) != null;
         }).photo();
-        step("steed off").ticks(20).server(p -> act(p, Net.WINGS)).at(2, () -> hold("c")).at(5, this::hold).check(p -> steed(p) == null && data(p).steed != null);
+        step("steed off").ticks(20).server(p -> act(p, Net.WINGS)).at(2, () -> hold("c")).at(5, this::hold).check(p -> steed(p) == null && data(p).steed != null).clientCheck(() -> legs(2));
         step("steed melts").ticks(150).check(p -> data(p).steed == null && p.getServerWorld().getEntitiesByClass(ShadowSteed.class, p.getBoundingBox().expand(60), e -> true).isEmpty());
     }
 

@@ -677,7 +677,7 @@ final class Steed {
                     p = at(bones[HEAD], 0, (11 + 1.6f * sin(q * PI * 0.9f)) * P, (-2.6f + 4.2f * q) * P);
                     p[1] -= 0.02f * q;
                 } else {
-                    p = at(neck(y), x * (1 + 1.4f * q) * P, (y + 0.12f * far) * P, (-5.6f - far) * P);
+                    p = at(neck(y), x * (1 + 3.4f * q) * P, (y + 0.12f * far) * P, (-5.6f - far) * P);
                     p[1] -= 0.075f * far * far * P * (1 - 0.6f * run);
                 }
                 r[i][j] = p;
@@ -740,8 +740,8 @@ final class Steed {
         int n = Math.max(4, Math.round((p.length - 1) * cut) + 1), last = -1, dark = SteedSkin.FUR[s.stage][0], mid = SteedSkin.FUR[s.stage][3], glow = SteedSkin.LIGHT[s.stage][1], tip = SteedSkin.LIGHT[s.stage][2];
         p = Arrays.copyOf(p, n);
         for (int j = 0; j < n; j++) { // пасмо в'ється: хвиля біжить від кореня й росте до кінчика
-            float t = j / (n - 1f), curl = 0.05f * t * (1 + 0.5f * s.speed);
-            p[j] = new float[]{p[j][0] + curl * sin(s.time * 0.13f + seed * 2 - t * 5), p[j][1] + curl * 0.8f * cos(s.time * 0.11f + seed * 3 - t * 4), p[j][2] + curl * 0.6f * sin(s.time * 0.09f + seed - t * 5)};
+            float t = j / (n - 1f), curl = 0.03f * t * (1 + 0.6f * s.speed);
+            p[j] = new float[]{p[j][0] + curl * sin(s.time * 0.13f + seed * 2 - t * 3.4f), p[j][1] + curl * 0.8f * cos(s.time * 0.11f + seed * 3 - t * 3), p[j][2] + curl * 0.6f * sin(s.time * 0.09f + seed - t * 3.2f)};
         }
         float[][] f = frames(p);
         float least = s.far * 0.0021f / P;
