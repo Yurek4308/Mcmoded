@@ -120,7 +120,10 @@ public class Herd extends Severing {
         step("pack surrounds").ticks(50).server(p -> foe(p, RUN, 9.5, 900, false).getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(40)).client(() -> {
             mc.player.setYaw(0);
             mc.player.setPitch(4);
-        }).at(4, () -> click(2)).check(p -> {
+        }).at(4, () -> click(2)).each(p -> {
+            if (p.age % 6 == 0 && !foes.isEmpty()) LOG.info("SMOKE ring: husk {} at {} going {}, shadows {}", foes.get(0).getTarget() == null ? "calm" : foes.get(0).getTarget().getName().getString(), foes.get(0).getPos(), foes.get(0).getVelocity(), guards(p).stream().map(q -> String.format("%.1f/%.1f", q.distanceTo(foes.get(0)), q.spot() == null ? -1 : Math.sqrt(q.squaredDistanceTo(q.spot())))).toList());
+        }, () -> {
+        }).check(p -> {
             Pack k = data(p).pack;
             HuskEntity h = foes.get(0);
             List<Double> turns = new ArrayList<>();

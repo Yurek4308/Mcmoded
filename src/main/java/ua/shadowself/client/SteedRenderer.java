@@ -71,6 +71,16 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         CAST.clear();
         s.body(mesh, CAST);
         Metal.skin(CAST, m, buffers, light, 0.85f);
+        float bow = life.rush(delta);
+        if (bow > 0.02f) Liquid.draw(m, buffers, light, p.time, 0.9f * bow, color, 1, q -> { // розтинає повітря, мов ніс корабля воду
+            for (int side = -1; side <= 1; side += 2) {
+                int k = side;
+                q.sheet(11, 6, 0.8f, 1.6f, 0.16f, (u, v, o) -> {
+                    float w = v * 5 + u * 9 - p.time * 0.9f + k, open = (float) Math.pow(u, 0.7) * 0.82f;
+                    o.set(k * (0.05f + open + 0.05f * MathHelper.sin(w) * u), 0.45f + v * (1.2f - 0.55f * u) - 0.28f * u + 0.06f * MathHelper.cos(w) * u, 1.72f - 0.4f * (v - 0.55f) * (v - 0.55f) - 2.5f * u * bow);
+                }, (u, v) -> bow * (0.9f - 0.8f * u) * MathHelper.sin(MathHelper.PI * (0.12f + 0.76f * v)) * (0.65f + 0.35f * MathHelper.sin(v * 17 + u * 11 - p.time)));
+            }
+        });
         CAST.clear();
         float[][][] mane = life.local(life.mane, s.maneRest(), e, delta), tail = life.local(life.tail, s.tailRest(), e, delta);
         Metal.draw(m, buffers, light, 1 - gone, o -> {

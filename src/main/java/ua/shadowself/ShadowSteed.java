@@ -574,7 +574,8 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         float want = 0;
         if (wall() == null) {
             double eye = getY() + SADDLE * grown(1) + 1.02 * p.getStandingEyeHeight() / 1.62;
-            Vec3d ahead = new Vec3d(getX() - prevX, 0, getZ() - prevZ).multiply(4); // пригинається ще перед стелею
+            // Пригинається ще перед стелею; на сервері рух приходить пакетами між тіками, тому prevX там мовчить
+            Vec3d was = getWorld().isClient ? new Vec3d(prevX, 0, prevZ) : before == null ? getPos() : before, ahead = getPos().subtract(was).multiply(5, 0, 5);
             if (ahead.lengthSquared() > 16) ahead = Vec3d.ZERO;
             for (want = 0; want < 0.9f; want += 0.3f) {
                 if (getWorld().isSpaceEmpty(p, new Box(getX() - 0.2, eye - want - 0.15, getZ() - 0.2, getX() + 0.2, eye - want + 0.18, getZ() + 0.2).stretch(ahead))) break;

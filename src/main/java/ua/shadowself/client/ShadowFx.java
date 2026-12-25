@@ -377,28 +377,28 @@ public class ShadowFx {
                         o.set(MathHelper.sin(v) * MathHelper.cos(w) * r, e.getHeight() * 0.52f + MathHelper.cos(v) * r * 1.05f, MathHelper.sin(v) * MathHelper.sin(w) * r);
                     }, (s, t) -> grow * (d.b() == 1 ? 0.3f : 0.5f)));
                 }
-                case Net.FX_TRAIL -> {
+                case Net.FX_TRAIL -> { // шлейф ривка: рвані пасма рідини, що відстають від тіла, розходяться й тоншають
                     int n = f.path.size();
                     if (n >= 2) {
                         Vec3d from = pos;
-                        float tall = 1.7f * Math.min(1.2f, d.a());
+                        float head = age < d.ticks() ? n - 2 + delta : n - 1, back = Math.min(head, 8), size = d.a(), tall = 1.7f * Math.min(1.15f, size);
+                        Vec3d run = f.path.get(n - 1).subtract(f.path.get(Math.max(0, n - 4))).multiply(1, 0, 1);
+                        Vec3d way = run.lengthSquared() < 1e-4 ? new Vec3d(1, 0, 0) : run.normalize();
                         Liquid.draw(m, buffers, light, time, 1.0f, color, 1, q -> {
-                            for (int band = 0; band < 4; band++) {
-                                Vector3f[] p = new Vector3f[n];
-                                float[] r = new float[n];
-                                for (int i = 0; i < n; i++) {
-                                    float t = i / (n - 1f); // 0 - старий кінець, 1 - біля гравця
-                                    Vec3d at = f.path.get(i).subtract(from);
-                                    float sway = 0.16f * (1 - t) * MathHelper.sin(i * 0.9f + time * 0.25f + band * 1.9f);
-                                    p[i] = new Vector3f((float) at.x + sway, (float) at.y + tall * (0.12f + 0.27f * band) + sway * 0.6f, (float) at.z - sway);
-                                    r[i] = 0.14f * d.a() * t * (1 + 0.3f * MathHelper.sin(i * 1.7f - time * 0.5f + band)) + 0.004f;
+                            for (int j = 0; j < 13; j++) {
+                                float a = MathHelper.fractionalPart(j * 0.618f + 0.13f), b = MathHelper.fractionalPart(j * 0.414f + 0.37f), high = 0.05f + 0.9f * (j + 0.5f) / 13, wide = (a - 0.5f) * 0.62f * size, len = back * (0.42f + 0.58f * b);
+                                int bits = 14;
+                                Vector3f[] p = new Vector3f[bits];
+                                float[] r = new float[bits];
+                                for (int i = 0; i < bits; i++) {
+                                    float u = i / (bits - 1f), k = MathHelper.clamp(head - u * len, 0, n - 1), part = k - (int) k; // 0 - біля тіла, 1 - кінчик
+                                    Vec3d at = f.path.get((int) k).lerp(f.path.get(Math.min(n - 1, (int) k + 1)), part).subtract(from);
+                                    float curl = u * (0.1f + 0.3f * u), w = u * 7 - time * 0.55f + j * 2.4f, side = wide * (1 - 0.35f * u) + curl * MathHelper.sin(w);
+                                    p[i] = new Vector3f((float) (at.x - way.z * side), (float) at.y + tall * (high + 0.1f * u * (0.5f - high)) + curl * 0.6f * MathHelper.cos(w * 0.83f), (float) (at.z + way.x * side));
+                                    r[i] = (0.035f + 0.06f * a) * size * Math.min(1, 0.35f + u * 5) * (float) Math.pow(1 - u, 0.8) * (1 + 0.3f * MathHelper.sin(u * 13 - time * 0.7f + j)) + 0.002f;
                                 }
-                                q.tube(p, r, 6, 0.1f, 0.95f, 0.12f);
+                                q.tube(p, r, 5, 0.95f, 0.25f, 0.12f);
                             }
-                            q.sheet(n - 1, 5, 1.2f, n * 0.3f, 0.06f, (s, t, o) -> {
-                                Vec3d at = f.path.get(Math.min(n - 1, Math.round(s * (n - 1)))).subtract(from);
-                                o.set((float) at.x, (float) at.y + tall * (0.1f + 0.85f * t) * (0.45f + 0.55f * s) + 0.08f * MathHelper.sin(s * 9 - time * 0.4f), (float) at.z);
-                            }, (s, t) -> 0.6f * s * s);
                         });
                     }
                 }

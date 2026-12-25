@@ -44,6 +44,7 @@ public final class Pack {
     private boolean closed;
     private int ringed;
     private float ringTurn;
+    private Vec3d preyAt;
     /** Скільки разів тіні вдарили разом із гравцем і скільки їх було останнього разу: для перевірки в грі. */
     public int together, joined;
 
@@ -165,7 +166,9 @@ public final class Pack {
     // ---- Кільце довкола здобичі ----
 
     private void surround(ServerPlayerEntity p, ShadowData d, List<ShadowEntity> team, double pace) {
-        Vec3d c = prey.getPos();
+        // Коло йде разом зі здобиччю, а не наздоганяє її
+        Vec3d drift = preyAt == null || preyAt.squaredDistanceTo(prey.getPos()) > 4 ? Vec3d.ZERO : prey.getPos().subtract(preyAt).multiply(1, 0, 1), c = prey.getPos().add(drift.multiply(3));
+        preyAt = prey.getPos();
         double r = prey.getWidth() / 2 + 1.3;
         int first = MathHelper.clamp((int) (MathHelper.TAU * r / 1.15), 4, CLAWS), i = 0, near = 0;
         Vec3d to = p.getPos().subtract(c).multiply(1, 0, 1);
@@ -291,7 +294,9 @@ public final class Pack {
             if (i < due) return true;
             if (s.distanceTo(t) < 4.4 + t.getWidth() / 2) {
                 t.timeUntilRegen = 0;
+                Vec3d v = t.getVelocity();
                 t.damage(p.getDamageSources().playerAttack(p), amount);
+                t.setVelocity(v.multiply(0.5, 1, 0.5)); // удари зграї тримають здобич на місці, а не виштовхують із кола
             }
             return false;
         });
