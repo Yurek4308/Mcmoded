@@ -144,9 +144,8 @@ public class ShadowBolt extends ThrownItemEntity {
             if (isRemoved()) return;
         }
         super.tick();
-        if (getWorld().isClient) {
-            if (!isSoul() || age % 2 == 0) getWorld().addParticle(isHeavy() || isSoul() ? ModParticles.SPARK : ModParticles.WISP, getX(), getY() + 0.1, getZ(), 0, 0, 0);
-        } else if (age > (anchor ? 60 : 200)) {
+        if (getWorld().isClient) return; // слід малює client/Wakes
+        if (age > (anchor ? 60 : 200)) {
             discard();
         } else if (homing != null && age > (soul ? 7 : 12)) {
             if (!homing.isAlive()) homing = null;

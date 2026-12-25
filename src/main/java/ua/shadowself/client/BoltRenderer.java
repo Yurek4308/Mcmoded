@@ -21,6 +21,13 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
         super(ctx);
     }
 
+    /** Колір рідини снаряда: чужі світяться кольором того, хто їх пустив. */
+    static int color(ShadowBolt e) {
+        if (e.getOwner() instanceof ua.shadowself.RiftLord) return WeaponRenderer.COLORS[4];
+        if (e.isHeavy() && !(e.getOwner() instanceof RiftShade) && !(e.getOwner() instanceof RebelShadow)) return 0xC9A6FF;
+        return e.getOwner() instanceof RiftShade ? ShadeRenderer.TEAL : e.getOwner() instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.COLORS[ShadowWeaponItem.stage(e.getStack())];
+    }
+
     @Override
     public void render(ShadowBolt e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         // Щойно випущений снаряд ще перед самими очима: не малюємо, щоб не затуляв усе
@@ -29,8 +36,9 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
         Vector3f dir = new Vector3f((float) v.x, (float) v.y, (float) v.z);
         Vector3f a = dir.cross(Math.abs(dir.y) > 0.9f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), new Vector3f()).normalize(), b = dir.cross(a, new Vector3f());
         boolean spear = e.getStack().isOf(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]), heavy = e.isHeavy();
-        int stage = ShadowWeaponItem.stage(e.getStack()), color = heavy ? 0xC9A6FF : e.getOwner() instanceof RiftShade ? ShadeRenderer.TEAL : e.getOwner() instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.COLORS[stage];
+        int stage = ShadowWeaponItem.stage(e.getStack()), color = color(e);
         float time = e.age + tickDelta;
+        boolean foe = e.getOwner() instanceof RiftShade || e.getOwner() instanceof RebelShadow || e.getOwner() instanceof ua.shadowself.RiftLord;
         matrices.push();
         matrices.translate(0, 0.17f, 0);
         if (e.isSkull()) {
@@ -39,7 +47,7 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             return;
         }
         if (e.isLump()) {
-            lump(matrices, buffers, dir, a, b, e.getOwner() instanceof ua.shadowself.RiftLord ? WeaponRenderer.COLORS[4] : color, time, light);
+            lump(matrices, buffers, dir, a, b, color, time, light);
             matrices.pop();
             return;
         }
@@ -97,9 +105,9 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
         });
         if (heavy) Metal.draw(matrices, buffers, Liquid.BRIGHT, 1, o -> {
             float[] head = {dir.x * 0.5f, dir.y * 0.5f, dir.z * 0.5f}, tail = {-dir.x * 3, -dir.y * 3, -dir.z * 3};
-            o.beam(tail, head, 0.55f, 0x8E4DFF, 0.8f);
+            o.beam(tail, head, 0.55f, foe ? color : 0x8E4DFF, 0.8f);
             o.beam(tail, head, 0.12f, 0xF1E6FF, 1);
-            o.spot(head, 1.2f, 0xB58AFF, 1);
+            o.spot(head, 1.2f, foe ? color : 0xB58AFF, 1);
         });
         matrices.pop();
     }

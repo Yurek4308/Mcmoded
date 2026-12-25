@@ -171,6 +171,7 @@ public class ShadowFx {
         Wounds.clear();
         Stumps.clear();
         WrathFx.clear();
+        Wakes.clear();
         BLOCKS.clear();
     }
 
@@ -185,6 +186,7 @@ public class ShadowFx {
         arrive(clock);
         Wounds.tick(world);
         Stumps.tick(world);
+        Wakes.tick(world);
         for (Entity e : world.getEntities()) {
             // Кожен удар зброєю з тіні лишає в повітрі мазок рідини
             if (e instanceof LivingEntity l && l.handSwinging && l.handSwingTicks == 0 && l.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
@@ -269,6 +271,7 @@ public class ShadowFx {
         Wounds.render(mc.world, m, buffers, cam, delta);
         Stumps.render(mc.world, m, buffers, cam, delta);
         Ghosts.render(m, buffers, cam, delta);
+        Wakes.render(mc.world, m, buffers, cam, delta);
         SteedLife.prints(mc.world, m, buffers, cam, clock + delta, delta);
         SpecialFx.souls(mc.world, m, buffers, cam, clock + delta, delta);
         for (Fx f : LIST) {
@@ -280,7 +283,7 @@ public class ShadowFx {
             }
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_BLAZE || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_BLAZE || d.kind() == Net.FX_AIM || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
@@ -296,6 +299,7 @@ public class ShadowFx {
                     float k = Math.min(1, age / 6) * Math.min(1, left / 10);
                     water(f, m, buffers, light, time, 0.5f, color, d.a() * ease(k), 0.95f, delta);
                 }
+                case Net.FX_AIM -> SpecialFx.aim(mc.world, e, age, left, time, delta, color, m, buffers);
                 case Net.FX_BOSS -> Apparition.draw(d, mc.world, age, time, m, buffers, cam, light);
                 case Net.FX_FANG -> WrathFx.fang(d, e, pos, age, time, delta, m, buffers, light);
                 case Net.FX_BITE -> WrathFx.bite(d, e, pos, age, time, delta, m, buffers, light);

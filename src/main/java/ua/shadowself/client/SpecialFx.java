@@ -8,8 +8,10 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 import org.joml.Vector3f;
 import ua.shadowself.Net;
+import ua.shadowself.RiftShade;
 import ua.shadowself.ShadowWeapon;
 
 /** Ефекти особливих дій: іскри парирування, линва списа, мітка кинджала, удар рукавиць, душі коси, перетікання. */
@@ -47,6 +49,29 @@ final class SpecialFx {
             default -> {
             }
         }
+    }
+
+    /** Приціл лучника: тонка струна від ока до того місця, куди полетить стріла. Перед самим пострілом вона натягується й спалахує. */
+    static void aim(ClientWorld w, Entity e, float age, float left, float time, float delta, int color, MatrixStack m, VertexConsumerProvider buffers) {
+        if (e instanceof RiftShade s && s.windup() <= 0) return; // збили: приціл гасне
+        Vec3d base = e.getLerpedPos(delta), eye = base.add(0, e.getStandingEyeHeight() - 0.12, 0), dir = Vec3d.fromPolar(e.getPitch(delta), e.getYaw(delta));
+        Vec3d end = w.raycast(new RaycastContext(eye, eye.add(dir.multiply(28)), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, e)).getPos();
+        float grow = ease(age / 8), lock = left < 9 ? 1 - left / 9 : 0, far = (float) end.distanceTo(eye) * grow, shake = (1 - lock) * 0.05f;
+        Vec3d side = new Vec3d(-dir.z, 0, dir.x).normalize(), from = eye.subtract(base).add(dir.multiply(0.6));
+        int n = 24;
+        Vector3f[] p = new Vector3f[n];
+        float[] r = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), wave = sin(t * 17 - time * 0.9f) * shake * sin(t * MathHelper.PI), rise = cos(t * 13 - time * 0.7f) * shake * sin(t * MathHelper.PI);
+            Vec3d at = from.add(dir.multiply(t * Math.max(0.2f, far - 0.6f))).add(side.multiply(wave));
+            p[i] = new Vector3f((float) at.x, (float) at.y + rise, (float) at.z);
+            r[i] = (0.011f + 0.02f * lock * lock) * (1 - 0.5f * t);
+        }
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.2f + 1.5f * lock, color, 1, q -> q.tube(p, r, 5, 0.95f, 0.8f, 0.3f));
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+            for (int i = 0; i + 1 < n; i++) o.beam(v(p[i].x, p[i].y, p[i].z), v(p[i + 1].x, p[i + 1].y, p[i + 1].z), 0.07f + 0.12f * lock, color, 0.45f + 0.5f * lock);
+            o.spot(v(p[n - 1].x, p[n - 1].y, p[n - 1].z), 0.3f + 0.3f * lock, color, 0.8f);
+        });
     }
 
     /** Зірка спалаху й сніп іскор, що відлітають від леза. */

@@ -237,7 +237,7 @@ public class RiftShade extends HostileEntity {
             // Останні миті перед прицільним пострілом чи тараном напрям уже не міняється: саме тоді й відскакують
             if (!(trick == Trick.SNIPE && warn < 9 || trick == Trick.CHARGE && warn < 6)) face(t);
             dataTracker.set(WINDUP, --warn);
-            if (trick == Trick.SNIPE && warn % 3 == 0) aim(w);
+            if (trick == Trick.SNIPE && warn == trick.warn - 1) ShadowLogic.fx(this, Net.Fx.on(Net.FX_AIM, this, 0, 2, warn));
             if (warn == trick.lead) show();
             if (warn == 0) strike(w, t);
             return;
@@ -336,12 +336,6 @@ public class RiftShade extends HostileEntity {
         getNavigation().stop();
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.1f, 2, ticks + 17));
         return true;
-    }
-
-    /** Цівка іскор показує, куди полетить важка стріла. */
-    private void aim(ServerWorld w) {
-        Vec3d from = getEyePos(), dir = Vec3d.fromPolar(getPitch(), getYaw());
-        for (int i = 2; i < 24; i += 2) w.spawnParticles(ModParticles.SPARK, from.x + dir.x * i, from.y - 0.1 + dir.y * i, from.z + dir.z * i, 1, 0.02, 0.02, 0.02, 0);
     }
 
     /** Лучник без руки лука не натягне й кидається врукопаш. */
