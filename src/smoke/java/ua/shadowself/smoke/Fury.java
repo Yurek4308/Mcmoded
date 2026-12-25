@@ -178,13 +178,7 @@ public class Fury extends Summit {
             }).at(34, () -> remote(p -> {
                 low = p.getHealth();
                 ((RebelShadow) prey.get(0)).wish(t);
-            })).at(50, () -> {
-                if (t.equals("MIRROR")) remote(p -> {
-                    was = prey.get(0).getHealth();
-                    prey.get(0).damage(p.getDamageSources().playerAttack(p), 9);
-                    if (prey.get(0).getHealth() == was) count = 1;
-                });
-            }).each(this::nurse, () -> {
+            })).at(50, () -> poke(t)).at(58, () -> poke(t)).at(66, () -> poke(t)).at(74, () -> poke(t)).each(this::nurse, () -> {
             }).check(p -> {
                 int clones = p.getServerWorld().getEntitiesByClass(RebelShadow.class, p.getBoundingBox().expand(40), RebelShadow::isClone).size();
                 LOG.info("SMOKE rebel {}: lowest hearts {}, clones {}, mirrored {}, hidden {}", t, low, clones, count, prey.get(0).isInvisible());
@@ -215,6 +209,17 @@ public class Fury extends Summit {
         }
         step("lord goes").ticks(5).server(this::sweep);
         feats();
+    }
+
+    /** Вдарити по дзеркалу: удар має пропасти. */
+    private void poke(String trick) {
+        if (trick.equals("MIRROR")) remote(p -> {
+            if (count > 0) return;
+            was = prey.get(0).getHealth();
+            prey.get(0).timeUntilRegen = 0;
+            prey.get(0).damage(p.getDamageSources().playerAttack(p), 5);
+            if (prey.get(0).getHealth() == was) count = 1;
+        });
     }
 
     private void pack(ServerPlayerEntity p, int level, ShadowWeapon... arms) {

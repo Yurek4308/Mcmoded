@@ -116,12 +116,12 @@ public final class Pack {
                 s.march(floor(p.getServerWorld(), base.add(spot), base.y, s), yaw[0], pace);
             }
         }
+        feats(p, d, team);
         // Поодинокі удари між спільними
         for (ShadowEntity s : team) {
             LivingEntity t = prey != null ? prey : nearest(p, s.getPos(), 3);
             if (t != null && s.rested() && !s.dashing() && s.distanceTo(t) < 3 + t.getWidth() / 2) strike(p, d, s, t, 0, 0.75f, 1);
         }
-        feats(p, d, team);
     }
 
     /** Поміж звичайних ударів тіні показують, що вміють: кожна своє, а замкнене коло - разом. */

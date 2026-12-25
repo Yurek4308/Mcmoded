@@ -22,7 +22,7 @@ public final class Feats {
     }
 
     private static float amount(ShadowData d, int team, float power) {
-        return (2 + d.level * 0.2f) * power * (float) Math.pow(Math.max(1, team), -0.3);
+        return (2 + d.level * 0.2f) * power * (float) Math.pow(Math.max(1, team), -0.42);
     }
 
     private static void hit(ServerPlayerEntity p, LivingEntity t, float amount) {
