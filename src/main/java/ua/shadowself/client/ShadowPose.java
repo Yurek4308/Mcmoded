@@ -399,6 +399,9 @@ public class ShadowPose {
             case BLADE_WAVE -> Moves.SWORD_2;
             case WHIRL -> Moves.SWORD_4;
             case SKY_CLEAVE -> Moves.SWORD_3;
+            case SKULLS, HEARTBEAT -> Moves.ROAR;
+            case BREATH -> Moves.COMMAND;
+            case CURSE, ABYSS -> Moves.RAISE;
             case LASSO -> Moves.CHAIN_CAST;
             case MILL -> Moves.CHAIN_SPIN;
             case ANCHOR -> Moves.CHAIN_3;
