@@ -669,7 +669,8 @@ public class SmokeRun extends Alive implements ClientModInitializer {
             }
             if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
             act(p, Net.RECALL);
-            if (d.steed != null) act(p, Net.STEED);
+            if (d.steed != null && p.getVehicle() == d.steed) act(p, Net.STEED); // у сідлі клавіша відпускає скакуна, а пішки кличе нового
+            else if (d.steed != null) d.steed.discard();
             act(p, Net.MOVE + ua.shadowself.Agile.STAND);
         }).check(p -> {
             ShadowData d = data(p);
