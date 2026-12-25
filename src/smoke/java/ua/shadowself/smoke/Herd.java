@@ -195,7 +195,7 @@ public class Herd extends Severing {
         }).client(() -> mc.player.setYaw(yaw)).at(2, () -> press(GLFW.GLFW_KEY_SEMICOLON));
     }
 
-    private void track(ServerPlayerEntity p) {
+    private void follow(ServerPlayerEntity p) {
         ShadowSteed s = steed(p);
         if (s == null) return;
         high = Math.max(high, s.getY());
@@ -221,9 +221,9 @@ public class Herd extends Severing {
             LOG.info("SMOKE steed: {}, rider sits {} above it", s, s == null ? 0 : p.getY() - s.getY());
             return s != null && data(p).has(ShadowData.STEED) && Math.abs(p.getY() - s.getY() - 0.83) < 0.05;
         }).clientCheck(() -> mc.player.getVehicle() instanceof ShadowSteed && SkillBar.current() == Skill.Set.STEED).photo();
-        step("steed trots").ticks(40).server(p -> begin(p, true)).client(() -> hold("w")).each(this::track, () -> {
+        step("steed trots").ticks(40).server(p -> begin(p, true)).client(() -> hold("w")).each(this::follow, () -> {
         }).check(p -> p.getPos().distanceTo(place) > 9 && p.getPos().distanceTo(place) < 16);
-        step("steed over water").ticks(76).server(p -> begin(p, true)).client(() -> hold("wr")).each(this::track, () -> {
+        step("steed over water").ticks(76).server(p -> begin(p, true)).client(() -> hold("wr")).each(this::follow, () -> {
         }).check(p -> {
             LOG.info("SMOKE gallop: {} blocks in 76 ticks, wet {}, lowest {}, steps {}", p.getPos().distanceTo(place), wet, low, SteedRide.steps() - hooves);
             return p.getPos().distanceTo(place) > 32 && wet && low > GROUND - 0.3 && SteedRide.steps() - hooves > 20 && !p.isTouchingWater();
@@ -231,7 +231,7 @@ public class Herd extends Severing {
         step("steed stands on water").ticks(20).client(this::hold);
 
         mounted("steed jump", ShadowWeapon.SWORD, 15, RUN, -14.5, 0);
-        step("steed leaps").ticks(46).server(p -> begin(p, true)).each(this::track, () -> {
+        step("steed leaps").ticks(46).server(p -> begin(p, true)).each(this::follow, () -> {
         }).at(1, () -> hold("j")).at(14, this::hold).check(p -> {
             LOG.info("SMOKE leap: {} blocks high", high - GROUND);
             return high - GROUND > 3 && p.getHealth() >= number && steed(p) != null && steed(p).isOnGround();
@@ -239,7 +239,7 @@ public class Herd extends Severing {
 
         mounted("steed wall", ShadowWeapon.SCYTHE, 24, CLIFF + 12.5, 10.5, 90);
         step("steed up the wall").ticks(60).server(p -> begin(p, true)).client(() -> hold("wr")).each(p -> {
-            track(p);
+            follow(p);
             crossed |= p.getX() < CLIFF - 1;
         }, () -> {
         }).check(p -> {
@@ -248,7 +248,7 @@ public class Herd extends Severing {
         });
         step("steed lands behind").ticks(30).client(this::hold).check(p -> steed(p) != null && p.getHealth() >= number);
         mounted("steed along", ShadowWeapon.SPEAR, 40, CLIFF + 12.5, -4.5, 90);
-        step("steed runs along the wall").ticks(70).server(p -> begin(p, true)).client(() -> hold("wr")).each(this::track, () -> {
+        step("steed runs along the wall").ticks(70).server(p -> begin(p, true)).client(() -> hold("wr")).each(this::follow, () -> {
             if (mc.player.getVehicle() instanceof ShadowSteed s && s.wall() != null && s.getY() > GROUND + 5 && mc.player.getYaw() > 60) mc.player.setYaw(0);
         }).check(p -> {
             LOG.info("SMOKE along: {} ticks on the wall, z {} -> {}, y {}", walls, place.z, p.getZ(), p.getY() - GROUND);
@@ -257,7 +257,7 @@ public class Herd extends Severing {
         step("steed jumps off the wall").ticks(40).client(() -> hold("j")).at(8, this::hold).check(p -> steed(p) != null && steed(p).wall() == null && p.getX() > CLIFF + 6);
 
         mounted("steed tunnel", ShadowWeapon.SWORD, 24, RUN, -40.5, 0);
-        step("steed ducks in a tunnel").ticks(46).server(p -> begin(p, true)).client(() -> hold("w")).each(this::track, () -> {
+        step("steed ducks in a tunnel").ticks(46).server(p -> begin(p, true)).client(() -> hold("w")).each(this::follow, () -> {
         }).check(p -> p.getZ() > -30 && !choked && p.getHealth() >= number);
         step("steed out of the tunnel").ticks(40).check(p -> !choked).client(() -> hold("w"));
 
@@ -276,7 +276,7 @@ public class Herd extends Severing {
                 begin(p, true);
                 foe(p, RUN + 0.6, k == Skill.SHADE_LEAP ? -30.5 : k == Skill.MIRE ? -10.5 : k == Skill.STOMP ? -11.5 : -6.5, 300, k != Skill.MIRE);
             }).at(1, () -> SkillBar.press(mc, List.of(tricks).indexOf(k))).at(4, () -> hold(k == Skill.MIRE ? "wr" : "")).each(p -> {
-                track(p);
+                follow(p);
                 climbed |= foes.get(0).hasStatusEffect(ModEffects.BOUND);
             }, () -> {
             }).check(p -> {
@@ -296,7 +296,7 @@ public class Herd extends Severing {
         step("steed flies").ticks(50).server(p -> {
             begin(p, true);
             act(p, Net.WINGS);
-        }).each(this::track, () -> {
+        }).each(this::follow, () -> {
         }).at(8, () -> hold("j")).at(11, () -> hold("")).at(20, () -> hold("j")).at(22, () -> hold("")).at(28, () -> hold("j")).at(30, () -> hold("")).check(p -> {
             LOG.info("SMOKE steed flies: {} high", high - GROUND);
             return high - GROUND > 5 && steed(p) != null;
