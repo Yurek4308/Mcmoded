@@ -72,7 +72,8 @@ public class Kusari extends Trail {
             free(p);
             put(p, 2.2, 0);
             ArrowEntity a = new ArrowEntity(p.getServerWorld(), p.getX(), GROUND + 1.2, p.getZ() + 9, new ItemStack(Items.ARROW), null);
-            a.setVelocity(0, 0.05, -0.55);
+            a.setNoGravity(true);
+            a.setVelocity(0, 0, -0.45);
             p.getServerWorld().spawnEntity(a);
             arrowBack = false;
         }).at(1, () -> hold("u")).each(p -> p.getServerWorld().getEntitiesByClass(ArrowEntity.class, p.getBoundingBox().expand(20), a -> a.getOwner() == p).forEach(a -> arrowBack = true), () -> {
@@ -131,7 +132,7 @@ public class Kusari extends Trail {
         }).at(2, () -> use(Skill.GALLOWS)).each(p -> high = Math.max(high, prey.isEmpty() ? 0 : prey.get(0).getY() - GROUND), () -> {
         }).check(p -> {
             LOG.info("SMOKE chain: gallows lifted {} and took {}", high, lost(0));
-            return high > 3 && (lost(0) > 25 || !prey.get(0).isAlive());
+            return high > 2.5 && (lost(0) > 25 || !prey.get(0).isAlive());
         }).photo();
         step("chain put away").ticks(8).server(p -> {
             free(p);

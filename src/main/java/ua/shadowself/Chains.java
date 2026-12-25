@@ -100,7 +100,7 @@ final class Chains {
             if (i == fly) {
                 Skills.hit(p, t, (6 + d.level * 0.2f + rank(d) * 2) * (0.7f + 0.8f * charge));
                 if (t.isAlive()) ShadowWeaponItem.weigh(p, d, t, charge > 0.6f);
-                Special.stun(p, t, 14 + Math.round(16 * charge));
+                if (heavy(t)) Special.stun(p, t, 30);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, t.getPos().add(0, t.getHeight() * 0.5, 0), 1.3f, 0, 9));
                 ShadowLogic.sound(t, ModSounds.SPLAT, 0.9f);
                 return true;
@@ -117,8 +117,9 @@ final class Chains {
                 }
                 return false;
             }
-            if (far < 2.4) {
-                throwAt(t, way.multiply(0.05));
+            if (far < 2.4 || i == fly + 10) {
+                throwAt(t, way.multiply(0.03));
+                Special.stun(p, t, 12 + Math.round(16 * charge));
                 return false;
             }
             throwAt(t, way.multiply(Math.min(1.15, 0.25 + far * 0.13) / far).add(0, i == fly + 3 ? 0.22 : 0.02, 0));
@@ -147,13 +148,17 @@ final class Chains {
             if (i < fly) return true;
             if (i == fly) for (LivingEntity e : caught) if (e.isAlive()) {
                 Skills.hit(p, e, 5 + k * 0.17f);
-                Special.stun(p, e, 34);
+                if (heavy(e)) Special.stun(p, e, 34);
             }
             if (i == fly + 1) ShadowLogic.act(p, Act.CHAIN_HAUL);
             if (i < fly + 3) return true;
             Vec3d heap = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(2.4));
             for (LivingEntity e : caught) {
                 if (!e.isAlive() || heavy(e)) continue;
+                if (i == fly + 11) {
+                    Special.stun(p, e, 26);
+                    continue;
+                }
                 Vec3d way = heap.subtract(e.getPos());
                 double far = way.length();
                 throwAt(e, far < 0.7 ? Vec3d.ZERO : way.multiply(Math.min(1.1, 0.2 + far * 0.15) / far).add(0, i == fly + 3 ? 0.2 : 0, 0));
@@ -243,7 +248,7 @@ final class Chains {
             if (i < fly) return true;
             if (i == fly) {
                 Skills.hit(p, t, 6 + k * 0.15f);
-                Special.stun(p, t, 40);
+                if (heavy(t)) Special.stun(p, t, 40);
                 ShadowLogic.act(p, Act.CHAIN_HAUL);
             }
             boolean big = heavy(t);
