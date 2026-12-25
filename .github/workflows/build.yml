@@ -94,7 +94,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs
-          git diff --cached --quiet || { git commit -qm 'New reels'; git push; }
+          git diff --cached --quiet || { git commit -qm 'New reels'; git pull -q --rebase origin "$GITHUB_REF_NAME"; git push; }
       - name: Try every ability in the real game
         if: ${{ !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
         timeout-minutes: 50
@@ -142,7 +142,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs
-          git diff --cached --quiet || { git commit -qm 'Refresh the pictures'; git push; }
+          git diff --cached --quiet || { git commit -qm 'Refresh the pictures'; git pull -q --rebase origin "$GITHUB_REF_NAME"; git push; }
       - name: Publish the jar
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

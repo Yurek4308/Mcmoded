@@ -447,7 +447,7 @@ public class Motion {
         for (int i = 0; i < 4; i++) {
             int k = i;
             ready("roll " + k, k == 0 ? null : ShadowWeapon.SWORD, 24, LANE, 0.5);
-            move("roll " + k, 20).at(1, () -> hold(ways[k])).at(2, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(5, this::hold).check(p -> {
+            move("roll " + k, 20).at(1, () -> hold(ways[k])).at(4, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).at(7, this::hold).check(p -> {
                 Vec3d d = p.getPos().subtract(place);
                 double far = k == 0 ? d.z : k == 1 ? -d.z : k == 2 ? d.x : -d.x;
                 return report("roll " + k, p, far > 2.8 && far < 6 && seen.contains(names[k]));
