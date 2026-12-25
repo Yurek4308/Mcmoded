@@ -55,9 +55,13 @@ public class ShadowLogic {
         Trophies.init();
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ShadowTasks.tick();
+            server.getWorlds().forEach(Wrath::tick);
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ShadowTasks.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            ShadowTasks.clear();
+            Wrath.clear();
+        });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayerEntity p = handler.player;

@@ -151,7 +151,7 @@ final class WrathForge extends BeastForge {
     }
 
     /** Одне ікло на своєму місці home; loose - наскільки спізнюється, tail - чи тягне за собою вогонь. */
-    private void fly(float[] home, int seed, float loose, boolean tail) {
+    void fly(float[] home, int seed, float loose, boolean tail) {
         float g = ease(s.grow() * 1.8f - 0.5f - 0.3f * rnd(seed * 17));
         if (g < 0.03f) return;
         if (g < 1) home = Rig.mul(Rig.move((1 - g) * 0.4f * (rnd(seed) - 0.5f), (1 - g) * 0.7f * (rnd(seed * 3) - 0.5f), (1 - g) * 0.7f * (rnd(seed * 5) - 0.5f)), home, Rig.rotZ((1 - g) * 260), Rig.scale(g));
@@ -438,6 +438,55 @@ final class WrathForge extends BeastForge {
         eye(0.2f, 0, 0.052f, 0.036f, s.lids(), 2);
         eyelet(-0.555f, 0.032f, 0.011f);
         embers(i -> spine.apply((i * 7) % n), 0.6f, 0.3f, 10, 0.2f);
+    }
+
+    /** Кидок пащі: голова на шиї з хребців і полум'я. */
+    void lunge(float[] home, float[][] neck) {
+        free = true;
+        hold = 0;
+        moved(home, super::weight);
+        int n = neck.length;
+        float size = (float) Math.sqrt(home[0] * home[0] + home[4] * home[4] + home[8] * home[8]);
+        float[] r = new float[n];
+        int[] color = new int[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f);
+            r[i] = size * (0.012f + 0.048f * t) * (1 + 0.14f * (i % 2)) * s.grow();
+            color[i] = i % 2 == 0 ? skin.mid() : skin.dark();
+        }
+        tube(neck, r, 8, color, 0, 0.8f, HIDE);
+        for (int i = 1; i < n; i++) {
+            float t = i / (n - 1f);
+            float[] d = sub(neck[i - 1], neck[i]);
+            norm(d);
+            out.beam(neck[i - 1], neck[i], r[i] * 5, skin.glow(), 0.3f + 0.3f * t);
+            for (int k = 0; k < 2; k++) {
+                float w = i * 2.4f + k * PI;
+                flame(neck[i], new float[]{d[0] + 0.7f * cos(w) * d[2], d[1] + 0.8f * sin(w) + 0.3f, d[2] - 0.7f * cos(w) * d[0]}, size * (0.12f + 0.2f * t), size * 0.034f, w, 640 + i * 2 + k, 0);
+            }
+        }
+        for (int i = 0; i < 10; i++) { // грива
+            float w = i * TAU / 10;
+            float[] at = Rig.at(home, 0.03f, cos(w) * 0.055f, sin(w) * 0.055f), to = sub(Rig.at(home, -1, cos(w) * 0.8f, sin(w) * 0.8f), Rig.at(home, 0, 0, 0));
+            flame(at, to, size * 0.3f, size * 0.045f, w, 700 + i, 0);
+        }
+        out.spot(Rig.at(home, 0.2f, 0, 0), size * 0.75f, skin.glow(), 0.75f * s.grow());
+    }
+
+    /** Тіло в чорному вогні: язики від ніг до плечей і жарини, що здіймаються вгору. */
+    void blaze(float wide, float tall, float power) {
+        hold = 0;
+        int count = s.rich() ? 20 : 12;
+        for (int i = 0; i < count; i++) {
+            float t = (i + 0.5f) / count, w = i * 2.4f + 0.02f * time * (i % 2 == 0 ? 1 : -1), r = wide * (0.62f - 0.18f * t), c = cos(w), z = sin(w);
+            flame(new float[]{c * r, tall * (0.04f + 0.8f * t * t), z * r}, new float[]{c * 0.32f, 1, z * 0.32f}, (0.34f + 0.28f * wide) * (1.15f - 0.4f * t) * (0.8f + 0.2f * power), 0.055f + 0.045f * wide, w, 740 + i * (s.rich() ? 1 : 2), 0);
+        }
+        for (int i = 0; i < 9; i++) {
+            float life = mod(time * 0.02f * (1 + rnd(i * 5)) + rnd(i * 7)), k = sin(life * PI) * s.grow(), w = i * 2.4f + life * 1.5f, r = wide * (0.5f + 0.35f * life);
+            float[] at = {cos(w) * r, tall * (0.3f + 1.05f * life), sin(w) * r};
+            out.spot(at, 0.09f * k + 0.01f, skin.glow(), k);
+            out.spot(at, 0.03f, skin.core(), k);
+        }
     }
 
     /** Голова на ланцюзі: паща з вогнем усередині, а довкола неї кружляють ікла. */

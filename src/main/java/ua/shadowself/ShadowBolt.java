@@ -214,7 +214,10 @@ public class ShadowBolt extends ThrownItemEntity {
         if (getWorld().isClient) return;
         if (hit.getEntity() instanceof LivingEntity e) e.timeUntilRegen = 0; // щоб віяло влучало всіма снарядами
         hit.getEntity().damage(getDamageSources().thrown(this, getOwner()), damage);
-        if (hit.getEntity() instanceof LivingEntity e && getOwner() instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof ShadowWeaponItem w) Limbs.strike(p, ShadowData.get(p), e, w.weapon, isHeavy(), Agile.NONE, isSoul() ? 0.4f : 1);
+        if (hit.getEntity() instanceof LivingEntity e && getOwner() instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
+            Limbs.strike(p, ShadowData.get(p), e, w.weapon, isHeavy(), Agile.NONE, isSoul() ? 0.4f : 1);
+            if (!isSoul() && !isSkull()) Wrath.struck(p, ShadowData.get(p), e, w.weapon, isHeavy());
+        }
         if (fire) hit.getEntity().setOnFireFor(5);
         if (heal > 0 && getOwner() instanceof ServerPlayerEntity p) p.heal(heal);
         if (bindTicks > 0 && hit.getEntity() instanceof LivingEntity target) {

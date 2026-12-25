@@ -7,6 +7,8 @@ class BeastForge extends Forge {
     /** Подих: повільні груди, що здіймаються; кров б'ється окремо, двома поштовхами. */
     final float breath, pulse;
     private final Cut[] flesh;
+    /** Голова сама по собі, без кільця для ланцюга. */
+    boolean free;
     /** Білок, прожилки, обідок райдужки, її волокна й розжарена середина. */
     int[] iris = {0x3A0812, 0x8A1424, 0x1A0308, 0x6A0C18, 0xD81E34, 0xFF5A3C, 0xFF9A48, 0xFFB45E, 0xFFE9A8};
 
@@ -330,7 +332,7 @@ class BeastForge extends Forge {
     @Override
     void weight() {
         float open = 0.055f + 0.02f * breath + 0.15f * s.spread();
-        eyelet(-0.01f, 0.034f, 0.011f);
+        if (!free) eyelet(-0.01f, 0.034f, 0.011f);
         tube(new float[][]{{0.02f, 0, 0}, {0.06f, 0, 0}, {0.11f, 0, 0}, {0.17f, 0, 0}}, new float[]{0.024f, 0.045f, 0.058f, 0.03f}, 9, new int[]{skin.dark(), skin.mid(), skin.dark(), BLACK}, 0, 0.7f, HIDE);
         int n = 13;
         for (int k = -1; k <= 1; k += 2) { // верхня щелепа довша й гачкувата

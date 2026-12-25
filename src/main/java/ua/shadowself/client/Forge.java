@@ -193,6 +193,24 @@ abstract class Forge {
         f.weight();
     }
 
+    /** Окреме ікло, що летить у ворога: home - де воно й куди дивиться. */
+    static void fang(Out out, State s, float[] home, int seed) {
+        WrathForge f = new WrathForge(out, skin(2), s);
+        f.fly(home, seed, 0, true);
+    }
+
+    /** Паща, що кидається на ворога: s.spread - наскільки роззявлена, neck - шлях від зброї до голови. */
+    static void bite(Out out, State s, float[] home, float[][] neck) {
+        WrathForge f = new WrathForge(out, skin(2), s);
+        f.root = 0;
+        f.lunge(home, neck);
+    }
+
+    /** Чорний вогонь довкола тіла; осі світу, початок біля ніг. */
+    static void blaze(Out out, State s, float wide, float tall, float power) {
+        new WrathForge(out, skin(2), s).blaze(wide, tall, power);
+    }
+
     /** Відстань між ланками в блоках. */
     static final float LINK = 0.098f;
 

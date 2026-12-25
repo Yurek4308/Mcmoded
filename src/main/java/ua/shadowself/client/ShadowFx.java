@@ -94,6 +94,7 @@ public class ShadowFx {
                 return;
             }
         }
+        if (m.kind() == Net.FX_BLAZE) LIST.removeIf(f -> f.data.kind() == Net.FX_BLAZE && f.data.entity() == m.entity());
         if (m.kind() == Net.FX_BIND) LIST.removeIf(f -> f.data.kind() == Net.FX_BIND && f.data.entity() == m.entity());
         if (LIST.size() < 160) LIST.add(new Fx(m));
         // Важкі удари поруч злегка трусять камеру
@@ -169,6 +170,7 @@ public class ShadowFx {
         LATE.clear();
         Wounds.clear();
         Stumps.clear();
+        WrathFx.clear();
         BLOCKS.clear();
     }
 
@@ -278,7 +280,7 @@ public class ShadowFx {
             }
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_BLAZE || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
@@ -295,6 +297,9 @@ public class ShadowFx {
                     water(f, m, buffers, light, time, 0.5f, color, d.a() * ease(k), 0.95f, delta);
                 }
                 case Net.FX_BOSS -> Apparition.draw(d, mc.world, age, time, m, buffers, cam, light);
+                case Net.FX_FANG -> WrathFx.fang(d, e, pos, age, time, delta, m, buffers, light);
+                case Net.FX_BITE -> WrathFx.bite(d, e, pos, age, time, delta, m, buffers, light);
+                case Net.FX_BLAZE -> WrathFx.blaze(d, e, age, left, time, delta, m, buffers, light);
                 case Net.FX_GAZE -> {
                     if (e != null) Apparition.gaze(e.getLerpedPos(delta).add(0, e.getHeight() * 0.55, 0).subtract(pos), age, left, time, m, buffers);
                 }

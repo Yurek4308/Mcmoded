@@ -105,6 +105,7 @@ public class ShadowWeaponItem extends Item {
         if (Agile.power(from) != 1) extraDamage(p, target, Math.max(0, (float) weapon.damage + d.level * 0.15f) * (Agile.power(from) - 1) * (Agile.power(from) > 1 ? 1 : 0));
         weigh(p, d, target);
         Agile.landed(p, d, target, from);
+        Wrath.struck(p, d, target, weapon, d.hits % 4 == 0);
         if (p.getWorld().getTime() <= d.riposteUntil) Special.riposte(p, d, target);
         if (weapon == ShadowWeapon.DAGGER && target.getRotationVector().dotProduct(p.getRotationVector()) > 0.4) { // удар у спину
             extraDamage(p, target, 5 + d.level * 0.2f);
@@ -225,7 +226,10 @@ public class ShadowWeaponItem extends Item {
             Skills.hit(p, e, amount);
             e.takeKnockback(weapon == ShadowWeapon.GAUNTLETS ? 0.9 : 0.35, p.getX() - e.getX(), p.getZ() - e.getZ());
         }
-        if (direct == null) landed(p, d, hit.get(0));
+        if (direct == null) {
+            landed(p, d, hit.get(0));
+            Wrath.struck(p, d, hit.get(0), weapon, d.hits % 4 == 0);
+        } else if (d.rank(weapon) >= 1 && Wrath.has(d, weapon)) for (LivingEntity e : hit) Wrath.ignite(p, e, 60, 1.2f, 0);
         for (LivingEntity e : hit) {
             weigh(p, d, e);
             Agile.landed(p, d, e, from);
