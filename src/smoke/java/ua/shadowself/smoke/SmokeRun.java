@@ -618,6 +618,14 @@ public class SmokeRun extends Alive implements ClientModInitializer {
                 e.refreshPositionAndAngles(0.5, GROUND, 2.5, 0, 0);
                 e.steer(p, 0, 0, 0);
             }
+            if (d.steed != null) {
+                p.stopRiding();
+                d.steed.discard();
+                d.steed = null;
+            }
+            if (set == Skill.Set.PACK) for (int i = 0; i < 4; i++) ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos().add(i - 1.5, 0, -1)).age = ShadowEntity.RISE;
+            if (set == Skill.Set.STEED) act(p, Net.STEED);
+            if (set == Skill.Set.PACK || set == Skill.Set.STEED) d.set(set == Skill.Set.PACK ? ShadowData.PACK : ShadowData.STEED, true);
             worked = Skills.use(p, k);
         }).client(() -> {
             ShadowFx.clear();
