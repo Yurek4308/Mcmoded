@@ -215,6 +215,7 @@ public class ShadowFx {
                 if (f.age > 1 || living >= WATERS || mc.player == null || mc.player.squaredDistanceTo(f.data.x(), f.data.y(), f.data.z()) > 900) continue;
                 living++;
                 f.pool = new Pool();
+                if (kind == Net.FX_PUDDLE) f.pool.tiles = Math.max(1, f.data.a() / 2);
                 f.pool.touch(0, 0, -0.075f, 0.3f); // щось вирвалось чи впало: перше коло
             }
             float w = f.age * 0.9f + (float) (f.data.x() * 3 + f.data.z() * 7);

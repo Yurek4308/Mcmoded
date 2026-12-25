@@ -25,8 +25,10 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import ua.shadowself.Net;
+import ua.shadowself.ShadowSelf;
 import ua.shadowself.Trophies;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -36,7 +38,17 @@ import java.util.function.Consumer;
 final class Apparition {
     private static final RenderLayer DRAGON_EYES = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/enderdragon/dragon_eyes.png")),
             WARDEN_GLOW = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/warden/warden_bioluminescent_layer.png")),
-            WARDEN_HEART = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/warden/warden_heart.png"));
+            WARDEN_HEART = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/warden/warden_heart.png")),
+            WITHER_GLOW = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/wither/wither.png")),
+            GUARDIAN_EYE = RenderLayer.getEyes(ShadowSelf.id("textures/entity/guardian_eye.png"));
+    /** Під рідиною лишається справжня шкура боса, тільки притемнена: ребра, шипи й морду видно. */
+    private static final Skin WITHER = new Skin("wither/wither", 0xB79BE6), DRAGON = new Skin("enderdragon/dragon", 0xC4A8F0), WARDEN = new Skin("warden/warden", 0x8E7CC0), GUARDIAN = new Skin("guardian_elder", 0x6E569C);
+
+    private record Skin(RenderLayer layer, int tint) {
+        Skin(String path, int tint) {
+            this(RenderLayer.getEntityTranslucent(Identifier.ofVanilla("textures/entity/" + path + ".png")), tint);
+        }
+    }
 
     private static ClientWorld world;
     private static WitherEntity wither;
@@ -81,6 +93,8 @@ final class Apparition {
             float grow = rise * (1 - sink);
             Liquid.draw(m, buffers, light, time, 0.6f, Liquid.VIOLET, 1, q -> q.puddle(0, 0.02f, 0, (which == Trophies.LORD ? 2.6f : 1.9f) * grow, 0.95f));
         }
+        if (which == Trophies.WITHER) streams(rise * (1 - sink), time, m, buffers, light);
+        if (which == Trophies.GUARDIAN) drips(rise * (1 - sink), time, m, buffers, light);
         m.push();
         switch (which) {
             case Trophies.WITHER -> {
@@ -89,7 +103,7 @@ final class Apparition {
                 m.scale(1.25f, 1.25f, 1.25f);
                 wither.age = Math.round(age);
                 wither.bodyYaw = wither.prevBodyYaw = wither.headYaw = wither.prevHeadYaw = 0;
-                living(wither, age, 0, 12 * MathHelper.sin(time * 0.17f), m, buffers, cam, light, time, 0.9f, d.y(), null);
+                living(wither, age, 0, 12 * MathHelper.sin(time * 0.17f), m, buffers, cam, light, time, 0.95f, d.y(), WITHER, model -> model.render(m, buffers.getBuffer(WITHER_GLOW), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV, 0xFF8A62D8));
             }
             case Trophies.WARDEN -> {
                 m.translate(0, (rise - 1) * 3 - sink * 3, 0);
@@ -103,7 +117,7 @@ final class Apparition {
                 float beat = 0;
                 for (int t : new int[]{18, 34, 50}) beat = Math.max(beat, 1 - Math.abs(age - t - 2) / 6);
                 float hot = MathHelper.clamp(beat, 0, 1);
-                living(warden, age, 0, 0, m, buffers, cam, light, time, 0.95f, d.y(), model -> {
+                living(warden, age, 0, 0, m, buffers, cam, light, time, 0.95f, d.y(), WARDEN, model -> {
                     int c = 0xFF000000 | Math.round(90 + 165 * hot) * 0x010101;
                     model.render(m, buffers.getBuffer(WARDEN_GLOW), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV, 0xFF9C70E0);
                     model.render(m, buffers.getBuffer(WARDEN_HEART), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV, c);
@@ -116,7 +130,7 @@ final class Apparition {
                 m.scale(1.9f * grow, 1.9f * grow, 1.9f * grow);
                 m.translate(0, -0.95f, 0);
                 guardian.age = Math.round(age);
-                living(guardian, age, 0, 0, m, buffers, cam, light, time, 0.95f, -1e6, null);
+                living(guardian, age, 0, 0, m, buffers, cam, light, time, 0.95f, -1e6, GUARDIAN, model -> model.render(m, buffers.getBuffer(GUARDIAN_EYE), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV, -1));
             }
             case Trophies.DRAGON -> dragon(age, left, yaw, time, m, buffers, cam, light);
             default -> LordRenderer.ghost(age, rise, sink, yaw, time, m, buffers, light);
@@ -125,7 +139,7 @@ final class Apparition {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends LivingEntity> void living(T e, float age, float headYaw, float headPitch, MatrixStack m, VertexConsumerProvider buffers, Vec3d cam, int light, float time, float alpha, double floor,
+    private static <T extends LivingEntity> void living(T e, float age, float headYaw, float headPitch, MatrixStack m, VertexConsumerProvider buffers, Vec3d cam, int light, float time, float alpha, double floor, Skin skin,
                                                         Consumer<EntityModel<T>> extra) {
         if (!(MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(e) instanceof LivingEntityRenderer<?, ?> r)) return;
         EntityModel<T> model = (EntityModel<T>) r.getModel();
@@ -136,15 +150,57 @@ final class Apparition {
         model.riding = model.child = false;
         model.animateModel(e, 0, 0, age - e.age);
         model.setAngles(e, 0, 0, age, headYaw, headPitch);
-        flood(o -> model.render(m, o, light, OverlayTexture.DEFAULT_UV, -1), buffers, cam, light, time, alpha, 0.75f, floor);
+        flood((o, c) -> model.render(m, o, light, OverlayTexture.DEFAULT_UV, c), skin, buffers, cam, light, time, alpha, 0.75f, floor);
         if (extra != null) extra.accept(model);
         m.pop();
     }
 
-    /** Темне тіло й поверх нього світні жили. */
-    private static void flood(Consumer<VertexConsumer> shape, VertexConsumerProvider buffers, Vec3d cam, int light, float time, float alpha, float glow, double floor) {
-        shape.accept(Liquid.soak(buffers, false, light, time, glow, Liquid.VIOLET, cam, alpha, floor));
-        shape.accept(Liquid.soak(buffers, true, light, time, glow, Liquid.VIOLET, cam, alpha, floor));
+    /** Шкура боса, на ній плівка темної рідини, а поверх світні жили. */
+    private static void flood(BiConsumer<VertexConsumer, Integer> shape, Skin skin, VertexConsumerProvider buffers, Vec3d cam, int light, float time, float alpha, float glow, double floor) {
+        shape.accept(buffers.getBuffer(skin.layer), Math.round(255 * Math.min(1, alpha * 1.05f)) << 24 | skin.tint);
+        shape.accept(Liquid.soak(buffers, false, light, time, glow, Liquid.VIOLET, cam, alpha * 0.42f, floor), -1);
+        shape.accept(Liquid.soak(buffers, true, light, time, glow, Liquid.VIOLET, cam, alpha, floor), -1);
+    }
+
+    /** Візера тримає калюжа: струмені здіймаються з неї й обвивають хребет. */
+    private static void streams(float grow, float time, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        if (grow < 0.05f) return;
+        Liquid.draw(m, buffers, light, time, 0.9f, Liquid.VIOLET, 1, q -> {
+            for (int j = 0; j < 6; j++) {
+                int n = 16;
+                Vector3f[] p = new Vector3f[n];
+                float[] r = new float[n];
+                for (int i = 0; i < n; i++) {
+                    float t = i / (n - 1f), w = j * MathHelper.TAU / 6 + t * (j % 2 == 0 ? 3.6f : -3.1f) + time * 0.05f, wide = 0.95f * (1 - t) * (1 - t) + 0.16f + 0.04f * MathHelper.sin(t * 8 - time * 0.2f + j);
+                    p[i] = new Vector3f(MathHelper.cos(w) * wide, 0.03f + 2.1f * grow * t * (0.75f + 0.25f * t), MathHelper.sin(w) * wide);
+                    r[i] = (0.11f * (1 - t) + 0.022f) * (1 + 0.3f * MathHelper.sin(t * 11 - time * 0.45f + j * 2));
+                }
+                q.tube(p, r, 6, 0.96f, 0.2f, 0.12f);
+            }
+        });
+    }
+
+    /** Зі стародавнього вартового стікає: цівки тягнуться донизу, рвуться й падають краплями. */
+    private static void drips(float grow, float time, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        if (grow < 0.3f) return;
+        Liquid.draw(m, buffers, light, time, 0.9f, Liquid.VIOLET, 1, q -> {
+            for (int j = 0; j < 8; j++) {
+                float a = j * 2.4f + 0.3f, wide = 0.2f + 0.36f * (j * 0.618f % 1), beat = (time * 0.021f + j * 0.37f) % 1, x = MathHelper.cos(a) * wide * grow, z = MathHelper.sin(a) * wide * grow, deep = (0.16f + 0.42f * MathHelper.sin(beat * MathHelper.PI)) * grow;
+                int n = 8;
+                Vector3f[] p = new Vector3f[n];
+                float[] r = new float[n];
+                for (int i = 0; i < n; i++) {
+                    float t = i / (n - 1f);
+                    p[i] = new Vector3f(x, -0.62f * grow - deep * t, z);
+                    r[i] = grow * (0.075f * (1 - t) * (1 - t) + 0.016f + 0.034f * (float) Math.pow(t, 6));
+                }
+                q.tube(p, r, 6, 0.96f, 0.3f, 0.1f);
+                if (beat > 0.6f) {
+                    float fall = (beat - 0.6f) * 2.5f, y = -0.62f * grow - 0.52f * grow - 2.4f * fall * fall;
+                    q.tube(new Vector3f[]{new Vector3f(x, y + 0.09f, z), new Vector3f(x, y + 0.03f, z), new Vector3f(x, y - 0.03f, z), new Vector3f(x, y - 0.07f, z)}, new float[]{0.004f, 0.035f, 0.045f, 0.004f}, 6, 0.96f, 0.3f, 0.1f);
+                }
+            }
+        });
     }
 
     /** Летить із-за спини вперед, знижуючись посередині; tick - вік ефекту. Повертає {уперед, угору}. */
@@ -171,7 +227,7 @@ final class Apparition {
         m.translate(0, -1.501f, 0);
         dragon.prevWingPosition = dragon.wingPosition = age * 0.062f;
         wings.animateModel(dragon, 0, 0, 0);
-        flood(o -> wings.render(m, o, light, OverlayTexture.DEFAULT_UV, -1), buffers, cam, light, time, alpha, 0.8f, -1e6);
+        flood((o, c) -> wings.render(m, o, light, OverlayTexture.DEFAULT_UV, c), DRAGON, buffers, cam, light, time, alpha, 0.8f, -1e6);
         wings.render(m, buffers.getBuffer(DRAGON_EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV, -1);
         m.pop();
         // Подих: рідкий вогонь ллється з пащі вперед і вниз
@@ -224,7 +280,8 @@ final class Apparition {
         m.translate(0, -0.3f, 0);
         m.scale(-1.25f, -1.25f, 1.25f);
         skull.setHeadRotation(0, yaw, pitch);
-        flood(o -> skull.render(m, o, light, OverlayTexture.DEFAULT_UV, -1), buffers, cam, light, time, 0.98f, 1.4f, -1e6);
+        flood((o, c) -> skull.render(m, o, light, OverlayTexture.DEFAULT_UV, c), WITHER, buffers, cam, light, time, 0.98f, 1.2f, -1e6);
+        skull.render(m, buffers.getBuffer(WITHER_GLOW), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV, 0xFFB48CFF);
         m.pop();
         Vector3f back = new Vector3f((float) -dir.x, (float) -dir.y, (float) -dir.z);
         Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.2f, Liquid.VIOLET, 1, q -> {

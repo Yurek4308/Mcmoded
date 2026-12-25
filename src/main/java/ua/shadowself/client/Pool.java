@@ -14,6 +14,8 @@ final class Pool {
     private final float[] speed = new float[N * N], rim = new float[RIM], rimSpeed = new float[RIM], lastRim = new float[RIM];
     /** Опуклість посередині, у блоках: у калюжі, що повзе, це спина. */
     float dome;
+    /** Скільки разів малюнок рідини вкладається в калюжу: у велетенській він інакше розтягнувся б на квадрати. */
+    float tiles = 1;
     /** Наскільки малюнок поверхні відстав від скакуна, що біжить. */
     private float drift, lastDrift;
     private boolean fresh = true;

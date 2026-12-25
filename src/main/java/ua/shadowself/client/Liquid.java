@@ -318,7 +318,7 @@ public final class Liquid {
             float[] q = at[a][b];
             // Гребені хвиль світяться сильніше, край тане
             float crest = glowing ? 1 + MathHelper.clamp(q[5] * 26, -0.7f, 1.6f) : 0.97f;
-            vertex(p[a][b], q[3], q[4], n[a][b], alpha * crest * (a == rows ? 0.3f : 1));
+            vertex(p[a][b], q[3] * pool.tiles, q[4] * pool.tiles, n[a][b], alpha * crest * (a == rows ? 0.3f : 1));
         }
     }
 
