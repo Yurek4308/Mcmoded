@@ -41,8 +41,8 @@ public abstract class PlayerEntityRendererMixin {
 
     @Inject(method = "getPositionOffset(Lnet/minecraft/client/network/AbstractClientPlayerEntity;F)Lnet/minecraft/util/math/Vec3d;", at = @At("RETURN"), cancellable = true)
     private void shadowself$hover(AbstractClientPlayerEntity player, float tickDelta, CallbackInfoReturnable<Vec3d> cir) {
-        // Гра опускає присілого гравця цілком, а в нас сідає саме тіло на зігнутих колінах
-        if (player.isInSneakingPose()) cir.setReturnValue(cir.getReturnValue().multiply(1, 1 - ShadowPose.own(player.getId(), tickDelta), 1));
+        // Гра опускає присілого гравця цілком, а в нас сідає саме тіло на зігнутих колінах; калюжа ж мусить лежати на землі, а не під нею
+        if (player.isInSneakingPose()) cir.setReturnValue(cir.getReturnValue().multiply(1, ShadowAnim.get(player.getId(), ShadowData.PUDDLE, tickDelta) > 0 ? 0 : 1 - ShadowPose.own(player.getId(), tickDelta), 1));
         float k = ShadowAnim.get(player.getId(), ShadowData.MEDITATE, tickDelta);
         if (k > 0) cir.setReturnValue(cir.getReturnValue().add(0, k * ShadowGearFeature.meditationOffset(player.age + tickDelta), 0));
     }
