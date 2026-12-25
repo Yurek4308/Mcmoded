@@ -193,8 +193,8 @@ public final class Trophies {
             if (i != 18 && i != 34 && i != 50) return i < 50;
             boolean last = i == 50;
             float r = last ? 15 : 12;
-            ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), r, 3, 18));
-            ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, p.getPos().add(0, 1, 0), 3.5f, 3, 12));
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), r, 4, 18));
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, p.getPos().add(0, 1, 0), 3.5f, 4, 12));
             ShadowLogic.sound(p, last ? SoundEvents.ENTITY_WARDEN_SONIC_BOOM : SoundEvents.ENTITY_WARDEN_HEARTBEAT, last ? 1 : 0.8f);
             for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), r)) {
                 Skills.hit(p, e, (last ? 9 : 5) + k * (last ? 0.3f : 0.15f));
@@ -244,7 +244,7 @@ public final class Trophies {
         net.minecraft.util.hit.HitResult hit = p.raycast(18, 1, false);
         Vec3d at = Skills.ground(w, look != null ? look.getPos() : hit.getPos());
         appear(p, LORD, ahead(p, -2.4), p.getYaw(), 90);
-        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, 5.5f, 3, 84));
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, 5.5f, 4, 84));
         ShadowLogic.sound(p, ModSounds.RIFT, 0.6f);
         for (LivingEntity e : near(p, at, 9, 8)) ShadowLogic.fx(p, new Net.Fx(Net.FX_CHAIN, 0, at.x, at.y + 0.1, at.z, e.getId(), 70, 76));
         float k = d.level;
@@ -271,8 +271,8 @@ public final class Trophies {
                     e.velocityModified = true;
                 }
             }
-            ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, at, 5, 3, 24));
-            ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, at.add(0, 1, 0), 7, 3, 16));
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, at, 5, 4, 24));
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, at.add(0, 1, 0), 7, 4, 16));
             ShadowLogic.sound(p, ModSounds.BURST, 0.5f);
             return false;
         });

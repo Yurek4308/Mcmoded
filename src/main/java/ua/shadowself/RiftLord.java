@@ -91,8 +91,8 @@ public class RiftLord extends HostileEntity {
         s.equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(ShadowWeapon.CHAIN, 3, 0));
         s.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
         w.spawnEntity(s);
-        ShadowLogic.fx(s, Net.Fx.at(Net.FX_PUDDLE, at, 6, 3, RISE + 30));
-        ShadowLogic.fx(s, Net.Fx.at(Net.FX_RING, at, 12, 3, 26));
+        ShadowLogic.fx(s, Net.Fx.at(Net.FX_PUDDLE, at, 6, 4, RISE + 30));
+        ShadowLogic.fx(s, Net.Fx.at(Net.FX_RING, at, 12, 4, 26));
         ShadowLogic.sound(s, ModSounds.RIFT, 0.45f);
         ShadowLogic.sound(s, SoundEvents.ENTITY_WITHER_SPAWN, 0.55f);
         return s;
@@ -267,8 +267,8 @@ public class RiftLord extends HostileEntity {
                 later(5, () -> {
                     if (reaches(p, 11.5, 0.965)) hurt(p, 19 * more, 0.6);
                     Vec3d tip = Skills.ground(w, getPos().add(dir.multiply(9.5)));
-                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, tip, 2.6f, 3, 24));
-                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, tip, 5, 3, 14));
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, tip, 2.6f, 4, 24));
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, tip, 5, 4, 14));
                     ShadowLogic.sound(this, ModSounds.SLAM, 0.6f);
                     // Від удару землею йде хвиля: її перестрибують
                     if (p.isOnGround() && p.getPos().distanceTo(tip) < 5.2) hurt(p, 9 * more, 0.7);
@@ -302,7 +302,7 @@ public class RiftLord extends HostileEntity {
                     RiftShade s = RiftShade.create(w, kinds[i], 34, at);
                     s.setYaw(getYaw());
                     w.spawnEntity(s);
-                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.4f, 3, 30));
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.4f, 4, 30));
                 }
             }
             case ABYSS -> abyss(w, p);
@@ -351,12 +351,12 @@ public class RiftLord extends HostileEntity {
             double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 2.8 + random.nextDouble() * 3.4;
             Vec3d at = Skills.ground(w, (i == 1 ? lead : p.getPos()).add(Math.cos(a) * r, 0, Math.sin(a) * r));
             spots.add(at);
-            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 2.1f, 3, wait + 14));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 2.1f, 4, wait + 14));
         }
         later(wait, () -> {
             boolean hit = false;
             for (Vec3d at : spots) {
-                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 1.9f, 3, 20));
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 1.9f, 4, 20));
                 if (!hit && Math.abs(p.getY() - at.y) < 2.2 && p.getPos().subtract(at).horizontalLength() < 2.2) {
                     hit = true;
                     hurt(p, 13, 0.2);
@@ -373,7 +373,7 @@ public class RiftLord extends HostileEntity {
         int lasts = 58;
         busy = lasts + 8;
         ShadowLogic.act(this, Act.ROAR);
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 8, 3, lasts + 10));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 8, 4, lasts + 10));
         ShadowLogic.sound(this, ModSounds.RIFT, 0.4f);
         ShadowTasks.run(t -> {
             if (!isAlive() || p.getWorld() != w) return false;
@@ -390,8 +390,8 @@ public class RiftLord extends HostileEntity {
             }
             dataTracker.set(WINDUP, 0);
             if (far < 8.5) hurt(p, 26, 1.8);
-            ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1.8, 0), 8.5f, 3, 18));
-            ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 9, 3, 16));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1.8, 0), 8.5f, 4, 18));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 9, 4, 16));
             ShadowLogic.sound(this, ModSounds.BURST, 0.4f);
             return false;
         });
@@ -403,9 +403,9 @@ public class RiftLord extends HostileEntity {
             double a = random.nextDouble() * Math.PI * 2;
             Vec3d at = Skills.ground(w, p.getPos().add(Math.cos(a) * 6, 0, Math.sin(a) * 6));
             if (!w.isSpaceEmpty(this, getBoundingBox().offset(at.subtract(getPos())))) continue;
-            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 3, 3, 24));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 3, 4, 24));
             refreshPositionAndAngles(at.x, at.y, at.z, getYaw(), 0);
-            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 3, 3, 30));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 3, 4, 30));
             ShadowLogic.sound(this, ModSounds.STEP, 0.5f);
             rest = 16;
             return;
@@ -421,8 +421,8 @@ public class RiftLord extends HostileEntity {
         getNavigation().stop();
         p.sendMessage(Text.translatable("msg.shadowself.lord_phase" + phase).formatted(Formatting.AQUA), true);
         ShadowLogic.act(this, Act.ROAR);
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 7, 3, 18));
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 10, 3, 20));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 7, 4, 18));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 10, 4, 20));
         ShadowLogic.sound(this, SoundEvents.ENTITY_WITHER_AMBIENT, 0.5f);
         if (distanceTo(p) < 8) {
             Vec3d out = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
@@ -479,8 +479,8 @@ public class RiftLord extends HostileEntity {
         dropStack(new ItemStack(ModItems.DARK_MATTER, 6));
         dropStack(new ItemStack(ModItems.CORE, 9));
         dropStack(new ItemStack(ModItems.ESSENCE, 16));
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 9, 3, 26));
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 14, 3, 30));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 9, 4, 26));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 14, 4, 30));
         ShadowLogic.sound(this, SoundEvents.ENTITY_WITHER_DEATH, 0.6f);
         ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
         if (p == null) return;

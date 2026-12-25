@@ -48,7 +48,7 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.push();
             ShadowPose.multiply(matrices, new float[]{dir.x * size, a.x * size, b.x * size, -dir.x * back, dir.y * size, a.y * size, b.y * size, -dir.y * back, dir.z * size, a.z * size, b.z * size, -dir.z * back, 0, 0, 0, 1});
             Forge.State s = WeaponRenderer.state(null, e.getStack(), ShadowWeapon.JAVELIN, tickDelta, 1, matrices);
-            // Уламки в польоті тягнуться за вістрям хвостом
+            // Вогонь у польоті тягнеться за вістрям хвостом
             if (stage == 2 && !e.isStuck() && s.rich()) s = new Forge.State(s.time(), 1, 0.35f, 0, 0, 0, 0, 0, s.rank(), true, lag -> Rig.move(-0.11f * lag, 0, 0));
             Metal.weapon(ShadowWeapon.JAVELIN, stage, s, Metal.distant(matrices), matrices, buffers, light);
             matrices.pop();

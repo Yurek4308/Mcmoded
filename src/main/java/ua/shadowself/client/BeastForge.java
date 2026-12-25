@@ -3,10 +3,12 @@ package ua.shadowself.client;
 import java.util.function.IntFunction;
 
 /** Хижак: зброя, що дихає. Луска на спинці, справжні зуби в яснах, вени до кожного з них, і очі, які стежать за здобиччю. */
-final class BeastForge extends Forge {
+class BeastForge extends Forge {
     /** Подих: повільні груди, що здіймаються; кров б'ється окремо, двома поштовхами. */
-    private final float breath, pulse;
+    final float breath, pulse;
     private final Cut[] flesh;
+    /** Білок, прожилки, обідок райдужки, її волокна й розжарена середина. */
+    int[] iris = {0x3A0812, 0x8A1424, 0x1A0308, 0x6A0C18, 0xD81E34, 0xFF5A3C, 0xFF9A48, 0xFFB45E, 0xFFE9A8};
 
     BeastForge(Out out, Skin k, State s) {
         super(out, k, s);
@@ -24,7 +26,7 @@ final class BeastForge extends Forge {
      * Лезо-щелепа: spine повертає {a, b, нормаль a, нормаль b, півширина, товщина} для станції.
      * Нормаль дивиться до спинки, зуби ростуть у протилежний бік.
      */
-    private void maw(IntFunction<float[]> spine, int n, int teeth, float tooth, int plates) {
+    void maw(IntFunction<float[]> spine, int n, int teeth, float tooth, int plates) {
         float[][] back = new float[n][], gum = new float[n][], st = new float[n][];
         float[] th = new float[n];
         for (int i = 0; i < n; i++) {
@@ -87,7 +89,7 @@ final class BeastForge extends Forge {
         }
     }
 
-    private static float[] at(float[][] st, float f) {
+    static float[] at(float[][] st, float f) {
         int i = Math.max(0, Math.min(st.length - 2, (int) f));
         float k = clamp(f - i, 0, 1);
         float[] r = new float[6];
@@ -96,14 +98,14 @@ final class BeastForge extends Forge {
     }
 
     /** Зуб: вигнутий, кістяний при яснах і розжарений на кінчику. */
-    private void fang(float[] a, float[] b, float[] c, float r) {
+    void fang(float[] a, float[] b, float[] c, float r) {
         int root = shade(BONE, 0.42f), mid = shade(BONE, 0.85f);
         tube(new float[][]{a, lerp(a, b, 0.6f), b, lerp(b, c, 0.6f), c}, new float[]{r, r * 0.92f, r * 0.68f, r * 0.34f, 0.0006f}, 6, new int[]{blend(root, skin.glow(), 0.4f), mid, BONE, blend(BONE, skin.edge(), 0.6f), skin.core()}, 0.18f, 0, STEEL);
         out.beam(b, c, r * 1.5f, skin.glow(), 0.45f);
     }
 
     /** Пазур із суглобами: темний, лускатий, з гострим світлим кінчиком. */
-    private void talon(float[][] path, float r, int joints) {
+    void talon(float[][] path, float r, int joints) {
         int n = joints == 0 || !s.rich() ? 6 : 10;
         float[][] c = new float[n][];
         float[] w = new float[n];
@@ -121,7 +123,7 @@ final class BeastForge extends Forge {
     // ---- Око ----
 
     /** Око в лускатих повіках: райдужка з прожилок, щілина зіниці звужується, коли здобич близько. */
-    private void eye(float a, float b, float r, float lift, float lids, int sides) {
+    void eye(float a, float b, float r, float lift, float lids, int sides) {
         for (int z = -1; z <= 1; z += 2) if (sides > 1 || z > 0) look(a, b, r, lift, z, lids);
         out.spot(new float[]{a, b, sides > 1 ? 0 : lift + 0.03f}, r * 6, skin.glow(), 0.6f * (1 - lids) * (0.75f + 0.25f * pulse));
     }
@@ -142,7 +144,7 @@ final class BeastForge extends Forge {
             int c = i % 2 == 0 ? skin.mid() : skin.dark();
             out.face(rim[i], rim[i + 1], lid[i + 1], lid[i], BLACK, BLACK, skin.lite(), skin.lite(), 0, 0, HIDE, null); // повіка
             out.face(lid[i], lid[i + 1], brow[i + 1], brow[i], skin.lite(), skin.lite(), shade(c, 0.7f), shade(c, 0.7f), 0, 0.3f, HIDE, null); // надбрів'я
-            if (open > 0.1f) out.face(rim[i], rim[i + 1], mid, mid, 0x3A0812, 0x3A0812, 0x8A1424, 0x8A1424, 0.6f, 0.9f, STEEL, null); // білок у прожилках
+            if (open > 0.1f) out.face(rim[i], rim[i + 1], mid, mid, iris[0], iris[0], iris[1], iris[1], 0.6f, 0.9f, STEEL, null); // білок у прожилках
         }
         if (open < 0.12f) return;
         float ia = a + clamp(s.gazeA(), -1, 1) * r * 0.15f, ib = b + clamp(s.gazeB(), -1, 1) * r * 0.36f, ir = r * 0.55f, h = lift * 1.13f + 0.002f, sq = Math.min(1, open * 1.1f);
@@ -151,10 +153,10 @@ final class BeastForge extends Forge {
             float w = i * TAU / m, w1 = (i + 1) * TAU / m;
             float[] o0 = {ia + cos(w) * ir * sq, ib + sin(w) * ir, z * h}, o1 = {ia + cos(w1) * ir * sq, ib + sin(w1) * ir, z * h}, d0 = {ia + cos(w) * ir * 0.86f * sq, ib + sin(w) * ir * 0.86f, z * (h + 0.001f)}, d1 = {ia + cos(w1) * ir * 0.86f * sq, ib + sin(w1) * ir * 0.86f, z * (h + 0.001f)};
             float[] i0 = {ia + cos(w) * ir * 0.42f * sq, ib + sin(w) * ir * 0.42f, z * (h + 0.003f)}, i1 = {ia + cos(w1) * ir * 0.42f * sq, ib + sin(w1) * ir * 0.42f, z * (h + 0.003f)}, c = {ia, ib, z * (h + 0.004f)};
-            int fiber = i % 2 == 0 ? 0xD81E34 : 0xFF5A3C;
-            out.face(o0, o1, d1, d0, 0x1A0308, 0x1A0308, 0x6A0C18, 0x6A0C18, 1, 0, STEEL, null);
-            out.face(d0, d1, i1, i0, shade(fiber, 0.7f), shade(fiber, 0.7f), 0xFF9A48, 0xFF9A48, 1, 0, STEEL, null);
-            out.face(i0, i1, c, c, 0xFFB45E, 0xFFB45E, 0xFFE9A8, 0xFFE9A8, 1, 0, STEEL, null);
+            int fiber = iris[i % 2 == 0 ? 4 : 5];
+            out.face(o0, o1, d1, d0, iris[2], iris[2], iris[3], iris[3], 1, 0, STEEL, null);
+            out.face(d0, d1, i1, i0, shade(fiber, 0.7f), shade(fiber, 0.7f), iris[6], iris[6], 1, 0, STEEL, null);
+            out.face(i0, i1, c, c, iris[7], iris[7], iris[8], iris[8], 1, 0, STEEL, null);
         }
         float ph = z * (h + 0.0085f), slit = ir * (s.lids() > 0.15f ? 0.12f : 0.2f + 0.03f * sin(time * 0.09f)) * (1 + 0.8f * s.spread());
         float[] top = {ia + ir * 0.92f * sq, ib, ph}, low = {ia - ir * 0.92f * sq, ib, ph}, l = {ia, ib - slit, ph}, rr = {ia, ib + slit, ph};
@@ -166,7 +168,7 @@ final class BeastForge extends Forge {
     }
 
     /** Мале око на тілі леза: кліпає у власному ритмі. */
-    private void spot(float a, float b, float r, float lift, int seed) {
+    void spot(float a, float b, float r, float lift, int seed) {
         float wink = (time * 0.9f + seed * 41) % 83, lids = wink < 7 ? 1 - Math.abs(wink - 3.5f) / 3.5f : 0.12f;
         float[] v = p(a, b);
         if (s.grow() > 0.9f) eye(v[0], v[1], r, lift, lids, 2);
@@ -175,10 +177,10 @@ final class BeastForge extends Forge {
     // ---- Руків'я ----
 
     /** Жили обвивають кість і звисають живими хвостами. */
-    private void sinew(float from, float to, float r) {
+    void sinew(float from, float to, float r) {
         tube(new float[][]{{from + 0.03f, 0, 0}, {(from + to) / 2, 0, 0}, {to, 0, 0}}, new float[]{r * 0.72f, r * 0.95f, r * 0.9f}, 9, new int[]{BLACK, skin.dark(), BLACK}, 0, 0.8f, HIDE);
         for (int j = 0; j < 5; j++) {
-            int n = s.rich() ? 24 : 9;
+            int n = s.rich() ? 20 : 9;
             float[][] c = new float[n][];
             float[] w = new float[n];
             int[] color = new int[n];
@@ -193,7 +195,7 @@ final class BeastForge extends Forge {
     }
 
     /** Держак-хребет: хребці з відростками, між ними світиться мозок. */
-    private void spine(float from, float to, float r, int bones, int hold0, int hold1) {
+    void spine(float from, float to, float r, int bones, int hold0, int hold1) {
         float len = (to - from) / bones;
         for (int i = 0; i < bones; i++) {
             float a = from + len * i, b = 0.011f * sin(i * 1.1f + time * 0.045f), b1 = 0.011f * sin((i + 1) * 1.1f + time * 0.045f), swell = 1 + 0.06f * sin(time * 0.1f - i * 0.6f);
@@ -210,7 +212,7 @@ final class BeastForge extends Forge {
     }
 
     /** Пазурі гарди стискаються в такт подиху, а в ударі розчепірюються. */
-    private void clutch(float a, float size, int pairs) {
+    void clutch(float a, float size, int pairs) {
         float open = 0.1f * breath + 0.4f * s.spread();
         for (int k = -1; k <= 1; k += 2) for (int i = 0; i < pairs; i++) {
             float back = i * 0.36f, x = size * (1 - 0.2f * i), o = open * size;
@@ -220,7 +222,7 @@ final class BeastForge extends Forge {
 
     // ---- Зброя ----
 
-    private float[] fangSpine(float t, float from, float to, float wide, float thick, float bend) {
+    float[] fangSpine(float t, float from, float to, float wide, float thick, float bend) {
         float a = from + (to - from) * t, curve = bend * (t * t * 1.5f - 0.6f * t), slope = bend * (3 * t - 0.6f) / (to - from), l = (float) Math.sqrt(1 + slope * slope);
         float body = (float) Math.pow(Math.max(0, 1 - Math.pow(t, 2.5)), 0.72) * (0.78f + 0.32f * sin(PI * Math.min(1, t * 1.3f)));
         return new float[]{a, curve, -slope / l, 1 / l, wide * body + 0.001f, thick * (0.2f + 0.8f * body) * (t >= 0.999f ? 0 : 1)};

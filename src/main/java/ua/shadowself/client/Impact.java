@@ -2,7 +2,7 @@ package ua.shadowself.client;
 
 /**
  * Сліди влучань. Форму мітки задає зброя (поріз, дрібні насічки, півмісяць, прокол, вм'ятина), а плоть - її покоління:
- * порожнеча димить, хижак рве краї й лишає патьоки, уламки застрягають у тілі. Двох однакових міток не буває.
+ * порожнеча димить, хижак рве краї й лишає патьоки, чорний вогонь тліє, а ікла застрягають у тілі. Двох однакових міток не буває.
  * <p>
  * Осі: x - уздовж тіла праворуч, y - угору, z - від тіла назовні, до того, хто вдарив.
  */
@@ -107,7 +107,7 @@ final class Impact {
     private float[][] path(float x, float y, float tilt, float len, float bend, int n) {
         float[][] p = new float[n][];
         for (int i = 0; i < n; i++) {
-            float k = i / (n - 1f) * 2 - 1, jag = stage == 1 ? 0.013f * wild() : stage == 2 ? 0.02f * (i % 2 == 0 ? 1 : -1) * (1 - Math.abs(k)) : 0;
+            float k = i / (n - 1f) * 2 - 1, jag = stage == 1 ? 0.013f * wild() : stage == 2 ? 0.009f * (float) Math.sin(i * 1.9f + seed) : 0;
             float[] v = spin(k * len, bend * (1 - k * k) + jag, tilt);
             p[i] = new float[]{x + v[0], y + v[1]};
         }
@@ -118,7 +118,7 @@ final class Impact {
     private void gash(float[][] p, float wide, float left, float t) {
         if (t < 0 || wide < 0.0008f) return;
         int n = p.length;
-        int core = stage == 2 ? skin.core() : stage == 1 ? 0x24030A : Forge.BLACK, rim = stage == 2 ? skin.glow() : skin.edge();
+        int core = stage == 2 ? 0x120604 : stage == 1 ? 0x24030A : Forge.BLACK, rim = skin.edge();
         float[][] up = new float[n][], low = new float[n][], u2 = new float[n][], l2 = new float[n][];
         for (int i = 0; i < n; i++) {
             float[] a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)];
@@ -154,7 +154,14 @@ final class Impact {
             o.face(new float[]{top[0] - w, top[1], 0.006f}, new float[]{top[0] + w, top[1], 0.006f}, new float[]{end[0] + w * 0.45f, end[1], 0.006f}, new float[]{end[0] - w * 0.45f, end[1], 0.006f}, 0x8E0E1E, 0.6f);
             o.spot(end, 0.05f, skin.edge(), 0.6f * left);
         }
-        else if (stage == 2 && n > 6) for (int i = 0; i < 3; i++) { // уламки застрягли; наприкінці випадають
+        else if (stage == 2) for (int i = 0; i < 5; i++) { // рана тліє: язики й жарини здіймаються вгору
+            float f = (t * 0.03f + i * 0.21f + 0.1f * seed) % 1, k = (float) Math.sin(f * Math.PI) * left;
+            float[] a = p[(i * 5 + 1 + seed) % n], v = {a[0] + 0.03f * (float) Math.sin(t * 0.14f + i * 2), a[1] + 0.4f * f, 0.02f + 0.05f * f}, w = {a[0], a[1] + 0.12f * f, 0.012f};
+            o.beam(w, v, 0.035f, skin.glow(), 0.55f * k);
+            o.spot(v, 0.045f, skin.edge(), k);
+            o.smoke(v, v, 0.06f + 0.12f * f, 0, Forge.BLACK, 0.45f * k, 0);
+        }
+        if (stage == 2 && n > 6) for (int i = 0; i < 3; i++) { // ікла застрягли; наприкінці випадають
             float[] a = p[1 + (i * 4 + seed) % (n - 2)];
             float out = Math.min(1, t / 1.6f), fall = Math.max(0, 0.35f - left) / 0.35f;
             spike(new float[]{a[0], a[1] - fall * fall * 0.6f, 0.01f + 0.12f * fall}, new float[]{0.7f * (float) Math.sin(i * 2.3f + seed), 0.6f * (float) Math.cos(i * 3.1f + seed), 1}, (0.1f + 0.05f * (i % 2)) * out, 0.016f + wide * 0.2f);
@@ -168,7 +175,7 @@ final class Impact {
             float r = from + len * i / 4f, off = 0.016f * wild() * i / 2f;
             p[i] = new float[]{c * r - s * off, s * r + c * off};
         }
-        int rim = stage == 2 ? skin.core() : skin.edge();
+        int rim = skin.edge();
         for (int i = 0; i < 4; i++) {
             float w = wide * (1 - i / 4.2f), w1 = wide * (1 - (i + 1) / 4.2f);
             o.face(new float[]{p[i][0] - s * w, p[i][1] + c * w, 0.006f}, new float[]{p[i + 1][0] - s * w1, p[i + 1][1] + c * w1, 0.006f}, new float[]{p[i + 1][0] + s * w1, p[i + 1][1] - c * w1, 0.006f}, new float[]{p[i][0] + s * w, p[i][1] - c * w, 0.006f}, rim, 1);

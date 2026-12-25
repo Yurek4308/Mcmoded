@@ -241,7 +241,7 @@ public class ShadowData {
         return boss != null && !boss.isRemoved() && boss.isAlive();
     }
 
-    /** Покоління зброї: 0 - вістря, 1 - хижак, 2 - уламки. */
+    /** Покоління зброї: 0 - вістря, 1 - хижак, 2 - гнів. */
     public static int stage(int level) {
         return level >= LV_SHARDS ? 2 : level >= LV_PREDATOR ? 1 : 0;
     }

@@ -92,7 +92,7 @@ public class ShadowPose {
         s.held = tickDelta;
     }
 
-    /** Наскільки розлетілися уламки: удар розкидає їх уздовж леза, а тоді вони сходяться. */
+    /** Наскільки розлетілася зграя: удар розкидає їх уздовж леза, а тоді вони сходяться. */
     static float spread(int entity, float tickDelta) {
         State s = STATES.get(entity);
         if (s == null || s.act == null || s.act.cutTo > s.act.ticks) return 0;
@@ -944,7 +944,7 @@ public class ShadowPose {
         return w != null && (w == ShadowWeapon.BOW || aid(e, w, current(e.getId()), time(e.getId(), tickDelta)) > 0.02f);
     }
 
-    // ---- Пам'ять уламків ----
+    // ---- Пам'ять зграї ----
 
     /**
      * Де була зброя lag тіків тому, в осях кузні теперішньої; null - вона не рухалась сама.

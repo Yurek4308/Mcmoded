@@ -5,7 +5,7 @@ import ua.shadowself.ShadowWeapon;
 
 /**
  * Кузня: спільні прийоми, якими викувано всю зброю. Самі форми - у трьох поколіннях:
- * {@link VoidForge} - чорне вістря, {@link BeastForge} - живий хижак, {@link ShardForge} - рій уламків.
+ * {@link VoidForge} - чорне вістря, {@link BeastForge} - живий хижак, {@link WrathForge} - хижак у чорному вогні.
  * Чиста геометрія без жодної залежності від гри, тому форму можна роздивитися окремо від неї.
  * <p>
  * Осі: a - уздовж руків'я до вістря, b - упоперек, c - товщина. Рукавиця: a - від ліктя до кісточок, c - тильний бік кисті.
@@ -61,8 +61,9 @@ abstract class Forge {
     static final Skin[] SKINS = {
             new Skin(0x0F0A1B, 0x211737, 0x4E3E7A, 0xB58AFF, 0xF1E6FF, 0x8E4DFF),
             new Skin(0x170A11, 0x381A27, 0x74394A, 0xFF7480, 0xFFC2A8, 0xFF2F48),
-            new Skin(0x0B0F22, 0x1D2858, 0x5470BC, 0xA9DEFF, 0xF0FAFF, 0x4FA8FF),
-            new Skin(0x071A1A, 0x143F3B, 0x3B8C7E, 0x8CFFE0, 0xE8FFF8, 0x1FE0A8)}; // зброя чужих тіней із розлому
+            new Skin(0x0B070C, 0x21151C, 0x5E3E34, 0xFFC76E, 0xFFF9EA, 0xFF7E1C),
+            new Skin(0x071A1A, 0x143F3B, 0x3B8C7E, 0x8CFFE0, 0xE8FFF8, 0x1FE0A8), // зброя чужих тіней із розлому
+            new Skin(0x0B0F22, 0x1D2858, 0x5470BC, 0xA9DEFF, 0xF0FAFF, 0x4FA8FF)}; // Володар розломів
     static final int BLACK = 0x07040C, BONE = 0xCDB6A6;
     static final float PI = (float) Math.PI, TAU = PI * 2;
 
@@ -161,7 +162,7 @@ abstract class Forge {
         Skin skin = skin(stage);
         return switch (Math.max(0, Math.min(3, stage)) % 3) { // у чужих тіней форма першого покоління, лише сяйво інше
             case 1 -> new BeastForge(out, skin, s);
-            case 2 -> new ShardForge(out, skin, s);
+            case 2 -> new WrathForge(out, skin, s);
             default -> new VoidForge(out, skin, s);
         };
     }
@@ -306,7 +307,7 @@ abstract class Forge {
     }
 
     static Skin skin(int stage) {
-        return SKINS[Math.max(0, Math.min(3, stage))];
+        return SKINS[Math.max(0, Math.min(4, stage))];
     }
 
     /** Пробуджена зброя: іскри рангу кружляють довкола, а на найвищому її огортає сяйво. */

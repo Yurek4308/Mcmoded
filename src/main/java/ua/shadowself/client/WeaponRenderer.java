@@ -244,7 +244,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         return new Forge.State(time, grow, spread, pull, charge, a, b, lids, rank, rich, rich && ShadowWeaponItem.stage(stack) == 2 ? drift(e, w, tickDelta, mine, matrices) : null);
     }
 
-    /** Уламки не прибиті до руки: у замаху летять слідом, на бігу й за поглядом відстають. */
+    /** Вогонь і зграя не прибиті до руки: у замаху летять слідом, на бігу й за поглядом відстають. */
     private static Forge.Drift drift(LivingEntity e, ShadowWeapon w, float tickDelta, boolean mine, MatrixStack matrices) {
         Forge.Drift swing = ShadowPose.drift(e, w, tickDelta, mine);
         Matrix4f at = new Matrix4f(matrices.peek().getPositionMatrix()), back = new Matrix4f(at).invert();
@@ -324,7 +324,7 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
         return stack.getItem() instanceof ShadowWeaponItem ? COLORS[ShadowWeaponItem.stage(stack)] : Liquid.VIOLET;
     }
 
-    static final int[] COLORS = {Liquid.VIOLET, 0xFF4058, 0x5FB4FF, ShadeRenderer.TEAL};
+    static final int[] COLORS = {Liquid.VIOLET, 0xFF4058, 0xFF9430, ShadeRenderer.TEAL, 0x5FB4FF};
 
     /** Лук від першого лиця: гра тримає його боком, а тут він піднімається до ока. */
     public static void bow(LivingEntity e, ItemStack stack, Arm arm, MatrixStack matrices, VertexConsumerProvider buffers, int light, float tickDelta) {

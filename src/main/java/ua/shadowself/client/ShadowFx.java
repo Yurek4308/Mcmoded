@@ -594,12 +594,12 @@ public class ShadowFx {
     }
 
     private static int tint(float b) {
-        return b == 1 ? RebelRenderer.RED : b == 2 ? ShadeRenderer.TEAL : b == 3 ? WeaponRenderer.COLORS[2] : Liquid.VIOLET;
+        return b == 1 ? RebelRenderer.RED : b == 2 ? ShadeRenderer.TEAL : b == 3 ? WeaponRenderer.COLORS[2] : b == 4 ? WeaponRenderer.COLORS[4] : Liquid.VIOLET;
     }
 
     /** Покоління, до якого належить колір. */
     private static Forge.Skin skin(int color) {
-        return Forge.skin(color == RebelRenderer.RED ? 1 : color == WeaponRenderer.COLORS[2] ? 2 : color == ShadeRenderer.TEAL ? 3 : 0);
+        return Forge.skin(color == RebelRenderer.RED ? 1 : color == WeaponRenderer.COLORS[2] ? 2 : color == ShadeRenderer.TEAL ? 3 : color == WeaponRenderer.COLORS[4] ? 4 : 0);
     }
 
     private static void stream(Liquid q, Vec3d from, float age) {

@@ -61,7 +61,7 @@ public class ShadowWeaponItem extends Item {
         return c == null ? 0 : Math.max(0, c.value());
     }
 
-    /** 0 - чорне вістря, 1 - хижак, 2 - уламки, 3 - зброя з розлому. */
+    /** 0 - чорне вістря, 1 - хижак, 2 - гнів, 3 - зброя з розлому. */
     public static int stage(ItemStack stack) {
         return Math.min(3, look(stack) / 10);
     }

@@ -224,7 +224,7 @@ public class Net {
             return new Fx(kind, 0, pos.x, pos.y, pos.z, a, b, ticks);
         }
 
-        /** Удари зброєю того ж кольору, що й сама зброя: b стає 1 - багрянець хижака, 3 - крига уламків. */
+        /** Удари зброєю того ж кольору, що й сама зброя: b стає 1 - багрянець хижака, 3 - вогонь третього покоління. */
         Fx tinted(int stage) {
             int tint = stage == 1 ? 1 : stage == 2 ? 3 : 0;
             if (tint == 0) return this;
