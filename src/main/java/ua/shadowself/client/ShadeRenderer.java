@@ -70,10 +70,10 @@ public class ShadeRenderer extends BipedEntityRenderer<RiftShade, PlayerEntityMo
             if (kind == RiftShade.Kind.BRUTE && (ua.shadowself.Limbs.mask(e) & ua.shadowself.Limbs.ARMS) == 0) ShadowGearFeature.gauntlets(model, e, matrices, buffers, light, tickDelta);
             float run = (float) Math.min(1, e.getVelocity().horizontalLength() * 4);
             Liquid.draw(matrices, buffers, light, age + e.getId() * 11, far ? 0 : 0.75f, TEAL, -1, q -> {
-                if (!far) ShadowGearFeature.flames(q, -0.42f, 0.12f + run * 0.5f);
                 if (e.isOnGround()) q.puddle(0, 1.485f, 0, kind == RiftShade.Kind.GUARDIAN ? 0.95f : 0.6f, 0.9f);
                 if (kind == RiftShade.Kind.GUARDIAN) q.tendrils(0, 1.49f, 0, 0.85f, 0.9f, 5, 1.6f, 0.05f, 1);
             });
+            if (!far) ShadowGearFeature.flames(model, matrices, buffers, light, age + e.getId() * 11, 0.75f, TEAL, 0.12f + run * 0.5f);
             matrices.push();
             model.body.rotate(matrices);
             Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.6f, TEAL, -1, q -> ShadowGearFeature.cloak(q, kind == RiftShade.Kind.GUARDIAN ? 1.1f : kind == RiftShade.Kind.STALKER ? 0.55f : 0.8f, Drape.of(e.getId(), tickDelta), 1));

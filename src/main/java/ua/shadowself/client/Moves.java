@@ -778,6 +778,7 @@ public enum Moves {
         // Парирування: лезо лягає впоперек, просто перед очима
         if (this == PARRY) return new float[]{0.36f, -0.27f + 0.02f * (float) Math.exp(-tick), -0.72f, -0.9f, 0.4f, -0.14f, 0.4f, 0.9f, 0.1f};
         float[] k = sample(tick);
+        if (thrusts() && this != MORPH_SPEAR) return stab(k);
         boolean down = tilt > 1, spins = !down && keys[keys.length - 1][ROOT] != 0;
         boolean reap = edge == Edge.LEADS && !down && !spins;
         float plane = down ? 1.12f : reap ? tilt + 0.62f : tilt * 1.25f; // коса перед очима йде навскоси: так видно весь серп, а не ребро
@@ -797,6 +798,24 @@ public enum Moves {
             up = soften(up, thrusts() ? -0.05f : -0.02f, 0.95f, 0.3f);
         } else if (down) y = soften(y, -0.44f, 0.2f, 0.14f);
         return new float[]{x, y, sz + h[2] * far, -b[0], up, b[2], -e[0] * sign, -e[1] * sign, e[2] * sign};
+    }
+
+    /** Укол від першого лиця: зброя відходить до плеча, а тоді летить уперед, у саме перехрестя, провертаючись навколо себе. */
+    private float[] stab(float[] k) {
+        float go = 1 - ease(clamp(k[ARM] / keys[1][ARM], 0, 1)), low = this == SPEAR_2 ? 1 : 0, turn = rad(-70 + 125 * go) * (low > 0 ? -1 : 1);
+        // Держак іде з-під руки просто в перехрестя: так видно, як він росте вперед, а не сам лише кінець
+        float[] hand = {mix(go, 0.62f, both ? 0.25f : 0.2f), mix(go, -0.4f - 0.16f * low, both ? -0.37f : -0.27f), mix(go, -0.16f, both ? -0.98f : -1.02f)};
+        float[] b = {mix(go, -0.5f, -0.15f), mix(go, 0.22f + 0.24f * low, both ? 0.21f : 0.17f), -1}, side = {0.86f, 0.5f, 0.1f};
+        normalize(b);
+        float[] n = cross(b, side);
+        normalize(n);
+        float[] flat = cross(n, b);
+        float c = cos(turn), s = sin(turn);
+        return new float[]{hand[0], hand[1], hand[2], b[0], b[1], b[2], flat[0] * c + n[0] * s, flat[1] * c + n[1] * s, flat[2] * c + n[2] * s};
+    }
+
+    private static float mix(float t, float a, float b) {
+        return a + (b - a) * t;
     }
 
     /** У межах від lo до hi без змін, а далі м'яко гальмує, не заходячи за край більше ніж на give. */

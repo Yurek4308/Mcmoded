@@ -13,9 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import org.lwjgl.glfw.GLFW;
 import ua.shadowself.Net;
-import ua.shadowself.Pack;
 import ua.shadowself.ShadowData;
-import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowWeapon;
 import ua.shadowself.client.Moves;
 import ua.shadowself.client.ShadowPose;
@@ -23,13 +21,13 @@ import ua.shadowself.client.ShadowPose;
 /** Живе тіло: стоїть, іде, лізе, пливе, їсть, медитує, махає крилами; жести навичок і хода тіней. */
 public class Alive extends Herd {
     private static final double SPOT = -160.5;
-    private static final int LAKE = 6, WEST = -170;
+    private static final int LAKE = 6, WEST = -200;
 
     private void ground() {
         step("life yard").ticks(50).server(p -> {
             ServerWorld w = p.getServerWorld();
             p.teleport(w, SPOT, GROUND, 0.5, 0, 0);
-            for (int x = WEST; x <= WEST + 8; x++) for (int z = LAKE; z < LAKE + 34; z++) for (int y = 1; y <= 3; y++) w.setBlockState(new BlockPos(x, GROUND - y, z), Blocks.WATER.getDefaultState(), 2);
+            for (int x = WEST; x <= WEST + 9; x++) for (int z = LAKE; z < LAKE + 60; z++) for (int y = 1; y <= 3; y++) w.setBlockState(new BlockPos(x, GROUND - y, z), Blocks.WATER.getDefaultState(), 2);
             for (int y = 0; y < 9; y++) for (int x = 0; x < 3; x++) {
                 w.setBlockState(new BlockPos(-152 + x, GROUND + y, 4), Blocks.SPRUCE_PLANKS.getDefaultState(), 2);
                 if (x == 1) w.setBlockState(new BlockPos(-152 + x, GROUND + y, 3), Blocks.LADDER.getDefaultState().with(LadderBlock.FACING, Direction.NORTH), 2);
@@ -83,7 +81,7 @@ public class Alive extends Herd {
         step("reel lv-turn").ticks(50).reel("lv-turn", 2).each(p -> {
         }, () -> mc.player.setYaw(mc.player.getYaw() + (mc.player.isSprinting() ? 9 : 0))).at(2, () -> hold("wr")).at(44, this::hold);
         cut("lv-turn");
-        scene("lv-climb", null, 24, -150.5, 2.5, 0, 125, 8, 3.8f, 0.9f);
+        scene("lv-climb", null, 24, -150.5, 2.5, 0, 40, 6, 3.8f, 0.9f);
         step("reel lv-climb").ticks(70).reel("lv-climb", 2).at(1, () -> {
             look(0, -20);
             hold("w");
@@ -91,7 +89,7 @@ public class Alive extends Herd {
         cut("lv-climb");
         for (boolean fast : new boolean[]{false, true}) {
             String clip = fast ? "lv-dolphin" : "lv-crawl";
-            scene(clip, null, fast ? 45 : 24, WEST + 4.5, LAKE + 1.5, 0, 80, 24, 4.6f, 0.4f);
+            scene(clip, null, fast ? 45 : 24, WEST + 5.5, LAKE + 1.5, 0, 80, 3, 3.6f, 0.2f);
             step("reel " + clip).ticks(56).reel(clip, 2).server(p -> {
                 if (!fast) p.getAttributeInstance(EntityAttributes.GENERIC_WATER_MOVEMENT_EFFICIENCY).setBaseValue(0);
             }).at(1, () -> {
@@ -132,9 +130,9 @@ public class Alive extends Herd {
         });
         // Тіні: з'являються, пливуть, повертають
         scene("lv-shadows", ShadowWeapon.SWORD, 30, SPOT, 0.5, 0, 150, 12, 5.6f, 0.8f);
-        step("reel lv-shadows").ticks(90).reel("lv-shadows", 2).server(p -> {
-            for (int i = 0; i < 3; i++) act(p, Net.GUARD);
-        }).at(34, () -> hold("wr")).at(52, () -> look(80, 0)).at(70, this::hold);
+        step("reel lv-shadows").ticks(96).reel("lv-shadows", 2).server(p -> {
+            act(p, Net.GUARD);
+        }).at(12, () -> remote(p -> act(p, Net.GUARD))).at(23, () -> remote(p -> act(p, Net.GUARD))).at(42, () -> hold("wr")).at(62, () -> look(80, 0)).at(80, this::hold);
         cut("lv-shadows");
         step("shadows away").ticks(10).server(p -> data(p).shadows.forEach(Entity::discard));
         scene("lv-form", null, 45, SPOT, 0.5, 0, 75, 8, 4.6f, 0.9f);

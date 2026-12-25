@@ -70,8 +70,8 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
             getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
             Liquid.draw(matrices, buffers, light, age, 0.45f, -1, q -> {
                 if (player.isOnGround()) q.puddle(0, 1.485f, 0, 0.75f * form, 0.9f);
-                flames(q, getContextModel().head.pivotY / 16f - 0.42f, ShadowAnim.speed(id, tickDelta));
             });
+            flames(getContextModel(), matrices, buffers, light, age, 0.45f, Liquid.VIOLET, ShadowAnim.speed(id, tickDelta));
             for (int side = 0; side < 2; side++) {
                 float x = side == 0 ? -0.0625f : 0.0625f;
                 matrices.push();
@@ -268,31 +268,44 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
     }
 
     /** Язички темного полумʼя над плечима й головою. */
-    static void flames(Liquid q, float top, float speed) {
-        if (speed > 0.12f) for (int j = 0; j < 9; j++) { // на бігу тінь здирає вітром: довгі пасма за спиною
-            int n = 9;
-            Vector3f[] p = new Vector3f[n];
-            float[] r = new float[n];
-            float x = (j % 3 - 1) * 0.2f, y = top + 0.5f + (j / 3) * 0.34f, far = (0.5f + 0.35f * MathHelper.sin(j * 2.7f + 1)) * speed * 2.1f;
-            for (int i = 0; i < n; i++) {
-                float t = i / (n - 1f);
-                p[i] = new Vector3f(x * (1 + 0.5f * t) + 0.13f * t * MathHelper.sin(q.time * 0.45f - t * 5 + j * 1.9f), y - 0.12f * t + 0.12f * t * MathHelper.cos(q.time * 0.38f - t * 6 + j), 0.08f + far * t);
-                r[i] = 0.085f * (1 - t) * (1 + 0.2f * MathHelper.sin(t * 9 - q.time * 0.6f + j)) + 0.003f;
+    static void flames(BipedEntityModel<?> model, MatrixStack matrices, VertexConsumerProvider buffers, int light, float time, float pulse, int color, float speed) {
+        matrices.push();
+        model.body.rotate(matrices);
+        Liquid.draw(matrices, buffers, light, time, pulse, color, -1, q -> {
+            if (speed > 0.12f) for (int j = 0; j < 9; j++) { // на бігу тінь здирає вітром: довгі пасма за спиною
+                int n = 9;
+                Vector3f[] p = new Vector3f[n];
+                float[] r = new float[n];
+                float x = (j % 3 - 1) * 0.2f, y = 0.08f + (j / 3) * 0.27f, far = (0.5f + 0.35f * MathHelper.sin(j * 2.7f + 1)) * speed * 2.1f;
+                for (int i = 0; i < n; i++) {
+                    float t = i / (n - 1f);
+                    p[i] = new Vector3f(x * (1 + 0.5f * t) + 0.13f * t * MathHelper.sin(q.time * 0.45f - t * 5 + j * 1.9f), y - 0.12f * t + 0.12f * t * MathHelper.cos(q.time * 0.38f - t * 6 + j), 0.08f + far * t);
+                    r[i] = 0.085f * (1 - t) * (1 + 0.2f * MathHelper.sin(t * 9 - q.time * 0.6f + j)) + 0.003f;
+                }
+                q.tube(p, r, 6, 0.95f, 0.1f, 0.12f);
             }
-            q.tube(p, r, 6, 0.95f, 0.1f, 0.12f);
+            for (int j = 0; j < 7; j++) if (Math.abs(j - 3) > 1) tongue(q, j, (j - 3) * 0.11f, 0, speed); // плечі
+        });
+        matrices.pop();
+        matrices.push();
+        model.head.rotate(matrices);
+        Liquid.draw(matrices, buffers, light, time, pulse, color, -1, q -> {
+            for (int j = 2; j <= 4; j++) tongue(q, j, (j - 3) * 0.095f, -0.42f, speed);
+        });
+        matrices.pop();
+    }
+
+    /** Язик темного полум'я, що здіймається над тілом і хилиться від вітру. */
+    private static void tongue(Liquid q, int j, float x, float start, float speed) {
+        Vector3f[] p = new Vector3f[6];
+        float[] r = new float[6];
+        float life = 0.75f + 0.25f * MathHelper.sin(q.time * 0.21f + j * 2.3f);
+        for (int i = 0; i < 6; i++) {
+            float t = i / 5f;
+            p[i] = new Vector3f(x + MathHelper.sin(q.time * 0.19f + j * 1.7f - t * 3) * 0.07f * t, start + 0.05f - t * 0.42f * life * (1 - 0.5f * speed), 0.06f + (0.16f + 0.5f * speed) * t);
+            r[i] = 0.075f * (1 - t) * life + 0.004f;
         }
-        for (int j = 0; j < 7; j++) {
-            Vector3f[] p = new Vector3f[6];
-            float[] r = new float[6];
-            float sx = (j - 3) * 0.095f, start = Math.abs(j - 3) < 2 ? top : top + 0.42f, life = 0.75f + 0.25f * MathHelper.sin(q.time * 0.21f + j * 2.3f);
-            for (int i = 0; i < 6; i++) {
-                float t = i / 5f;
-                p[i] = new Vector3f(sx * (Math.abs(j - 3) < 2 ? 1 : 1.15f) + MathHelper.sin(q.time * 0.19f + j * 1.7f - t * 3) * 0.07f * t,
-                        start + 0.05f - t * 0.42f * life * (1 - 0.5f * speed), 0.06f + (0.16f + 0.5f * speed) * t);
-                r[i] = 0.075f * (1 - t) * life + 0.004f;
-            }
-            q.tube(p, r, 5, 0.85f, 0.15f, 0.05f);
-        }
+        q.tube(p, r, 5, 0.85f, 0.15f, 0.05f);
     }
 
     private static float stage(float grow, float from, float to) {

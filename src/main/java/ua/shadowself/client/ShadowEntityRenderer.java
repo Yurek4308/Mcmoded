@@ -95,8 +95,8 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
                     }
                     q.tube(p, r, far ? 4 : 5, 0.97f, 0.35f, 0.045f);
                 }
-                if (!far) ShadowGearFeature.flames(q, -0.42f, 0.12f + 0.35f * Math.max(0, drape.back()));
             });
+            if (!far) ShadowGearFeature.flames(getContextModel(), matrices, buffers, light, age + e.getId() * 13, 0.55f, Liquid.VIOLET, 0.12f + 0.35f * Math.max(0, drape.back()));
             matrices.push();
             getContextModel().body.rotate(matrices);
             Liquid.draw(matrices, buffers, light, age + e.getId() * 7, far ? 0 : 0.45f, -1, q -> ShadowGearFeature.cloak(q, 0.95f, drape, MathHelper.clamp((age - 4) / 14, 0, 1)));
