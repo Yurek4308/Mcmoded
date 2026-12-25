@@ -148,7 +148,8 @@ public class SmokeRun extends Alive implements ClientModInitializer {
                 act(p, Net.SKILL + one.ordinal());
             }
         } else if (r < 7) {
-            int a = rnd.nextInt(16);
+            int a = rnd.nextInt(20);
+            a = a < 16 ? a : a < 18 ? Net.STEED : a == 18 ? Net.PACK : Net.PACK_FORM;
             remember("action " + a, p);
             act(p, a);
         }
@@ -188,6 +189,7 @@ public class SmokeRun extends Alive implements ClientModInitializer {
             click(0); // справжній клац, а не виклик методу: так само тисне гравець
         }
         if (rnd.nextInt(7) == 0 && mc.currentScreen == null) click(1);
+        if (rnd.nextInt(20) == 0 && mc.currentScreen == null) click(2);
         if (rnd.nextInt(25) == 0) mc.options.useKey.setPressed(rnd.nextBoolean());
         if (rnd.nextInt(18) == 0 && mc.currentScreen == null) flow();
         if (rnd.nextInt(16) == 0 && mc.currentScreen == null) press(GLFW.GLFW_KEY_LEFT_ALT);
@@ -659,10 +661,11 @@ public class SmokeRun extends Alive implements ClientModInitializer {
             }
             if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
             act(p, Net.RECALL);
+            if (d.steed != null) act(p, Net.STEED);
             act(p, Net.MOVE + ua.shadowself.Agile.STAND);
         }).check(p -> {
             ShadowData d = data(p);
-            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.RebelShadow || e instanceof ua.shadowself.RiftShade).size()
+            int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.ShadowSteed || e instanceof ua.shadowself.RebelShadow || e instanceof ua.shadowself.RiftShade).size()
                     + p.getServerWorld().getEntitiesByClass(ua.shadowself.ShadowBolt.class, p.getBoundingBox().expand(200), e -> e.age > 220).size();
             for (Entity e : p.getServerWorld().getEntitiesByClass(Entity.class, p.getBoundingBox().expand(200), e -> !(e instanceof ServerPlayerEntity) && !(e instanceof ItemEntity))) LOG.info("SMOKE still here: {} at {}, age {}", e.getType(), e.getPos(), e.age);
             boolean clean = true;

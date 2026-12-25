@@ -312,6 +312,19 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         if (passenger instanceof LivingEntity l) l.bodyYaw = bodyYaw;
     }
 
+    /** Крок крізь тінь - це мить, а не довгий політ: ні скакун, ні вершник не пливуть між двома місцями. */
+    @Override
+    public void updatePositionAndAngles(double x, double y, double z, float yaw, float pitch) {
+        boolean far = squaredDistanceTo(x, y, z) > 9;
+        super.updatePositionAndAngles(x, y, z, yaw, pitch);
+        if (!far || !getWorld().isClient) return;
+        resetPosition();
+        for (Entity p : getPassengerList()) {
+            updatePassengerPosition(p);
+            p.resetPosition();
+        }
+    }
+
     /**
      * Куди поставити вершника, щоб його очі були там, де голова сидить у сідлі, хоч би як нахилився скакун.
      */
@@ -752,7 +765,10 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         p.stopRiding();
         p.setVelocity(-thrown.x * 0.3, 0.72, -thrown.z * 0.3);
         p.velocityModified = true;
-        p.fallDistance = 0;
+        ShadowTasks.run(t -> { // зістрибнув сам, тож приземляється м'яко
+            p.fallDistance = 0;
+            return t < 80 && p.isAlive() && !(t > 3 && p.isOnGround());
+        });
         ShadowLogic.sound(this, SoundEvents.ENTITY_SKELETON_HORSE_AMBIENT, 0.9f);
     }
 
@@ -760,7 +776,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         boolean hit = horizontalCollision && age > 4 || !ShadowLogic.enemies(owner, getPos().add(0, 0.8, 0), 1.7).isEmpty();
         if (--missile > 0 && !hit) return;
         Skills.burst(owner, getPos(), 5, 10 + d.level * 0.4f);
-        ShadowLogic.puddle(this, 2.4f, 40);
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 2.4f, tone(), 40));
         discard();
     }
 

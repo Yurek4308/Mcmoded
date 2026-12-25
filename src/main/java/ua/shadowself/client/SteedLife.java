@@ -38,11 +38,9 @@ final class SteedLife {
         final Quaternionf tilt;
         final float size;
         final int color;
-        final boolean wet;
         int age;
 
-        Print(Vec3d at, Quaternionf tilt, float size, int color, boolean wet) {
-            this.wet = wet;
+        Print(Vec3d at, Quaternionf tilt, float size, int color) {
             this.at = at;
             this.tilt = tilt;
             this.size = size;
@@ -192,7 +190,7 @@ final class SteedLife {
         steps++;
         boolean run = p.speed > 0.36f, wet = e.onFluid();
         Vec3d where = new Vec3d(at[0], at[1], at[2]);
-        if (PRINTS.size() < 200) PRINTS.add(new Print(where, new Quaternionf(e.tilt(1)), run ? 0.36f : 0.25f, color(p), wet));
+        if (PRINTS.size() < 200) PRINTS.add(new Print(where, new Quaternionf(e.tilt(1)), run ? 0.36f : 0.25f, color(p)));
         if (wet) {
             boolean lava = e.isInLava() || !w.getFluidState(BlockPos.ofFloored(at[0], at[1] - 0.4, at[2])).isIn(net.minecraft.registry.tag.FluidTags.WATER);
             for (int i = 0; i < (run ? 7 : 3); i++) w.addParticle(lava ? ParticleTypes.LAVA : ParticleTypes.SPLASH, at[0] + (w.random.nextFloat() - 0.5) * 0.35, at[1] + 0.08, at[2] + (w.random.nextFloat() - 0.5) * 0.35, 0, 0.12, 0);
@@ -235,6 +233,8 @@ final class SteedLife {
         float[][][] r = new float[g.count][g.nodes][];
         double[] t = new double[3];
         Vector3f v = new Vector3f();
+        g.at(0, 0, delta, t);
+        if (at.squaredDistanceTo(t[0], t[1], t[2]) > 16) return rest; // щойно пірнув крізь тінь: грива ще не наздогнала
         for (int i = 0; i < g.count; i++) for (int j = 0; j < g.nodes; j++) {
             g.at(i, j, delta, t);
             back.transform(v.set((float) (t[0] - at.x), (float) (t[1] - at.y), (float) (t[2] - at.z))).div(ShadowSteed.SIZE);

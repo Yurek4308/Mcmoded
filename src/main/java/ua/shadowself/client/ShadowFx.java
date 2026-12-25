@@ -397,7 +397,7 @@ public class ShadowFx {
                                     float curl = u * (0.12f + 0.34f * u) * size, w = u * way1 - time * 0.62f + j * 2.4f, side = wide * (1 + 0.5f * u - 0.9f * u * u) + curl * MathHelper.sin(w);
                                     float y = tall * (high + (0.55f - high) * 0.45f * u * u) + curl * 0.85f * MathHelper.cos(w * 0.83f + a * 6) + 0.16f * u * u * size;
                                     p[i] = new Vector3f((float) (at.x - way.z * side), (float) at.y + Math.max(0.03f, y), (float) (at.z + way.x * side));
-                                    r[i] = (0.045f + 0.075f * b) * size * Math.min(1, 0.3f + u * 6) * (float) Math.pow(1 - u, 1.25) * (1 + 0.35f * MathHelper.sin(u * 11 - time * 0.8f + j)) + 0.002f;
+                                    r[i] = (0.045f + 0.075f * b) * size * Math.min(1, (age < d.ticks() ? 0.3f : 0.02f) + u * 6) * (float) Math.pow(1 - u, 1.25) * (1 + 0.35f * MathHelper.sin(u * 11 - time * 0.8f + j)) + 0.002f;
                                 }
                                 q.tube(p, r, 5, 0.97f, 0.3f, 0.14f);
                             }
