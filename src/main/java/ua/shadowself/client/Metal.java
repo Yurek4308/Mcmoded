@@ -224,7 +224,7 @@ final class Metal {
     private static int[] tone = new int[0];
 
     /** Гладка рідина: у кожної точки власна нормаль, тож світло перетікає, а не ламається на гранях. */
-    static void skin(Steed.Ink c, MatrixStack matrices, VertexConsumerProvider buffers, int light, float gloss) {
+    static void skin(Brush.Ink c, MatrixStack matrices, VertexConsumerProvider buffers, int light, float gloss) {
         Matrix4f at = matrices.peek().getPositionMatrix();
         org.joml.Matrix3f turn = matrices.peek().getNormalMatrix();
         VertexConsumer out = buffers.getBuffer(BODY[0]);

@@ -28,6 +28,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -37,6 +38,8 @@ import java.util.UUID;
 public class RebelShadow extends HostileEntity {
     private static final TrackedData<Integer> PHASE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> CLONE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Чия це тінь: вона носить його обличчя. */
+    private static final TrackedData<Optional<UUID>> FACE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
 
     private final ServerBossBar bar = new ServerBossBar(net.minecraft.text.Text.translatable("entity.shadowself.rebel"), BossBar.Color.PURPLE, BossBar.Style.NOTCHED_6);
     private UUID owner;
@@ -69,6 +72,7 @@ public class RebelShadow extends HostileEntity {
         s.owner = p.getUuid();
         s.refreshPositionAndAngles(at.x, at.y, at.z, p.getYaw() + 180, 0);
         s.dataTracker.set(CLONE, clone);
+        s.dataTracker.set(FACE, Optional.of(p.getUuid()));
         if (clone) {
             s.base(EntityAttributes.GENERIC_MAX_HEALTH, 12);
             s.base(EntityAttributes.GENERIC_ATTACK_DAMAGE, 3);
@@ -93,6 +97,7 @@ public class RebelShadow extends HostileEntity {
         super.initDataTracker(b);
         b.add(PHASE, 1);
         b.add(CLONE, false);
+        b.add(FACE, Optional.empty());
     }
 
     @Override
@@ -104,6 +109,10 @@ public class RebelShadow extends HostileEntity {
 
     public int phase() {
         return dataTracker.get(PHASE);
+    }
+
+    public UUID face() {
+        return dataTracker.get(FACE).orElse(null);
     }
 
     public boolean isClone() {

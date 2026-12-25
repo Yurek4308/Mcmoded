@@ -14,9 +14,9 @@ import ua.shadowself.ShadowSteed;
 
 /** Скакун у грі: коробки ванільного коня, рідина, що з них стікає, і світло; здіймається з калюжі й тане назад у неї. */
 public class SteedRenderer extends EntityRenderer<ShadowSteed> {
-    private static final Steed.Cast BOXES = new Steed.Cast();
-    private static final Steed.Ink INK = new Steed.Ink();
-    private static final Steed.Drops DROPS = new Steed.Drops();
+    private static final Brush.Cast BOXES = new Brush.Cast();
+    private static final Brush.Ink INK = new Brush.Ink();
+    private static final Brush.Drops DROPS = new Brush.Drops();
 
     public SteedRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
@@ -51,16 +51,16 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         DROPS.clear();
         s.draw(BOXES, INK, DROPS, life.local(life.mane, s.maneRest(), e, delta), life.local(life.tail, s.tailRest(), e, delta));
         s.reins(BOXES, e.hasPassengers());
-        Steed.melt(BOXES, INK, DROPS, sink, melted);
+        Brush.melt(BOXES, INK, DROPS, sink, melted);
         if (sink < 0.05f) s.bubbles(INK, life.pool, ShadowSteed.SIZE, delta);
-        SteedCoat coat = SteedCoat.of(p.stage, e.getWorld().getTime());
+        Coat coat = Coat.steed(p.stage, e.getWorld().getTime());
         // Удар серця: жилки спалахують і пригасають, на чвалі частіше
         float pulse = 0.72f + 0.14f * MathHelper.sin(p.time * (0.09f + 0.16f * Math.min(1, p.speed))) + 0.2f * p.rush + 0.2f * p.land;
         coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), Math.min(1, pulse) * (1 - 0.5f * gone));
         Metal.skin(INK, m, buffers, light, 0.55f);
         coat.drops(DROPS, m, buffers, light);
         Metal.draw(m, buffers, light, 1 - gone, o -> {
-            Forge.Out to = sink > 0 || melted > 0 ? new Steed.Thaw(o, sink, melted) : o;
+            Forge.Out to = sink > 0 || melted > 0 ? new Brush.Thaw(o, sink, melted) : o;
             s.ice(to);
             s.halo(to);
         });

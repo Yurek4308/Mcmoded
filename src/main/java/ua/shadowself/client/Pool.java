@@ -97,7 +97,7 @@ final class Pool {
     }
 
     private static float hash(int a, int b) {
-        return SteedSkin.hash(a, b, 77);
+        return Hide.hash(a, b, 77);
     }
 
     private static float sin(float a) {

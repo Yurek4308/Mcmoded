@@ -152,6 +152,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Movement.clear();
             Ghosts.clear();
             SteedLife.clear();
+            Vitals.clear();
             SteedRide.clear();
             controlled = null;
             waitForShadow = 0;
@@ -191,6 +192,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         MarkRenderer.tick(client.world);
         Ghosts.tick();
         SteedLife.tick(client.world);
+        Vitals.tick(client.world);
         SteedRide.tick(client);
         Drape.tick(client.world);
         Shroud.tick(client.world);

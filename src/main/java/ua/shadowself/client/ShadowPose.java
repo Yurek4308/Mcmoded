@@ -435,6 +435,32 @@ public class ShadowPose {
         p[i + 5] = m.roll;
     }
 
+    /** Поза, у якій модель зараз: опори, кути, згини ліктів, колін і хребта. Її ж читають тіла, що малюються власноруч. */
+    static float[] snapshot(BipedEntityModel<?> m) {
+        float[] p = new float[Moves.SIZE];
+        read(m.head, p, Moves.HEAD);
+        read(m.body, p, Moves.BODY);
+        read(m.rightArm, p, Moves.RIGHT_ARM);
+        read(m.leftArm, p, Moves.LEFT_ARM);
+        read(m.rightLeg, p, Moves.RIGHT_LEG);
+        read(m.leftLeg, p, Moves.LEFT_LEG);
+        p[Moves.BEND_RIGHT] = bend(m.rightArm);
+        p[Moves.BEND_LEFT] = bend(m.leftArm);
+        p[Moves.KNEE_RIGHT] = bend(m.rightLeg);
+        p[Moves.KNEE_LEFT] = bend(m.leftLeg);
+        Spine s = ((Bones.Limb) (Object) m.body).shadowself$spine();
+        if (s != null) {
+            p[Moves.SPINE] = s.x();
+            p[Moves.SPINE + 1] = s.y();
+            p[Moves.SPINE + 2] = s.z();
+        }
+        return p;
+    }
+
+    private static float bend(ModelPart m) {
+        return ((Bones.Limb) (Object) m).shadowself$bend();
+    }
+
     private static void write(ModelPart m, float[] p, int i) {
         m.setPivot(p[i], p[i + 1], p[i + 2]);
         m.setAngles(p[i + 3], p[i + 4], p[i + 5]);

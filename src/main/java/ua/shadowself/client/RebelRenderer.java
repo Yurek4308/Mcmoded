@@ -1,35 +1,99 @@
 package ua.shadowself.client;
 
-import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.BipedEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.EntityModelLayers;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.client.util.SkinTextures;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import org.joml.Vector3f;
 import ua.shadowself.RebelShadow;
 import ua.shadowself.ShadowEntity;
-import ua.shadowself.ShadowSelf;
 
-/** Бунтівна тінь: багряні очі й прожилки, а в останній фазі - крила. */
+/** Бунтівна тінь: твоє власне обличчя, тільки чорне й потріскане. З кожною фазою крізь нього проростає більше, див. {@link Rebel}. */
 public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntityModel<RebelShadow>> {
     public static final int RED = 0xFF2A4A;
-    private static final RenderLayer EYES = RenderLayer.getEyes(ShadowSelf.id("textures/entity/rebel_eyes.png"));
+    /** У стільки разів темніша шкура господаря. */
+    private static final int DUSK = 0xFF4C3640;
+
+    private final PlayerEntityModel<RebelShadow> wide, slim;
 
     public RebelRenderer(EntityRendererFactory.Context ctx) {
         super(ctx, new PlayerEntityModel<>(ctx.getPart(EntityModelLayers.PLAYER), false), 0.5f);
+        wide = model;
+        slim = new PlayerEntityModel<>(ctx.getPart(EntityModelLayers.PLAYER_SLIM), true);
         addFeature(new Fury(this));
     }
 
+    static Vitals.Look look(RebelShadow e) {
+        return new Vitals.Look() {
+            @Override
+            public int kind() {
+                return e.isClone() ? 1 : 0;
+            }
+
+            @Override
+            public float rank() {
+                return e.isClone() ? 1 : MathHelper.clamp(e.phase(), 1, 3);
+            }
+
+            @Override
+            public Strands strands() {
+                return Rebel.strands();
+            }
+
+            @Override
+            public Biped body(Vitals v, float delta) {
+                Rebel.State s = v.fill(new Rebel.State(), e, delta);
+                s.rank = v.rank(delta);
+                s.clone = e.isClone();
+                return new Rebel(s);
+            }
+
+            @Override
+            public float[][][] rest(Biped body) {
+                return ((Rebel) body).rest();
+            }
+
+            @Override
+            public float puddle() {
+                return e.isClone() ? 0.5f : 0.62f + 0.22f * e.phase();
+            }
+        };
+    }
+
+    private static SkinTextures skin(RebelShadow e) {
+        if (e.face() != null && e.getWorld().getPlayerByUuid(e.face()) instanceof AbstractClientPlayerEntity p) return p.getSkinTextures();
+        return DefaultSkinHelper.getSkinTextures(e.face() == null ? e.getUuid() : e.face());
+    }
+
     @Override
-    public Identifier getTexture(RebelShadow entity) {
-        return ShadowEntityRenderer.SILHOUETTE;
+    public Identifier getTexture(RebelShadow e) {
+        return skin(e).texture();
+    }
+
+    /** Модель малює {@link Fury}: темнішою, ніж уміє гра. */
+    @Override
+    protected RenderLayer getRenderLayer(RebelShadow e, boolean body, boolean translucent, boolean outline) {
+        return outline ? super.getRenderLayer(e, body, translucent, true) : null;
+    }
+
+    @Override
+    public void render(RebelShadow e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        model = skin(e).model() == SkinTextures.Model.SLIM ? slim : wide;
+        boolean legs = Vitals.of(e).rank(tickDelta) < 2.5f;
+        model.rightLeg.visible = model.leftLeg.visible = model.rightPants.visible = model.leftPants.visible = legs;
+        if ((e.age + tickDelta) > ShadowEntity.RISE) Vitals.of(e).puddle(e, matrices, buffers, light, RED, tickDelta);
+        else Liquid.draw(matrices, buffers, light, e.age + tickDelta, 0.8f, RED, 1, q -> q.puddle(0, 0.03f, 0, 1.4f * Math.min(1, (e.age + tickDelta) / 6), 0.95f));
+        super.render(e, yaw, tickDelta, matrices, buffers, light);
     }
 
     @Override
@@ -48,37 +112,25 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
         @Override
         public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, RebelShadow e,
                            float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
-            getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
-            Liquid.draw(matrices, buffers, light, age, 0.8f, RED, -1, q -> {
-                if (e.isOnGround()) {
-                    q.puddle(0, 1.485f, 0, e.isClone() ? 0.7f : 1.15f, 0.92f);
-                    if (!e.isClone()) q.tendrils(0, 1.49f, 0, 1.0f, 0.7f + e.phase() * 0.35f, 3 + e.phase(), 1.6f, 0.06f, 1);
-                }
-            });
-            ShadowGearFeature.flames(getContextModel(), matrices, buffers, light, age, 0.8f, RED, 0.15f + 0.4f * Math.max(0, Drape.of(e.getId(), tickDelta).back()));
-            matrices.push();
-            getContextModel().body.rotate(matrices);
-            Drape.View drape = Drape.of(e.getId(), tickDelta);
-            if (e.phase() < 3) Liquid.draw(matrices, buffers, light, age, 0.6f, RED, -1, q -> ShadowGearFeature.cloak(q, 1.05f, drape, 1));
-            matrices.pop();
-            if (!e.isClone()) {
-                matrices.push();
-                getContextModel().head.rotate(matrices);
-                Liquid.draw(matrices, buffers, light, age, 0.9f, RED, -1, q -> {
-                    for (int i = 0; i < 7; i++) {
-                        float w = (i - 3) * 0.4f;
-                        ShadowGearFeature.horn(q, new Vector3f(MathHelper.sin(w) * 0.27f, -0.46f, -MathHelper.cos(w) * 0.24f), new Vector3f(MathHelper.sin(w) * 0.5f, -1, -MathHelper.cos(w) * 0.25f), i % 2 == 1 ? 0.4f : 0.24f, 0.045f);
-                    }
-                });
-                matrices.pop();
-            }
-            if (e.isClone() || e.phase() < 3) return;
+            PlayerEntityModel<RebelShadow> model = getContextModel();
+            int overlay = LivingEntityRenderer.getOverlay(e, 0);
+            model.render(matrices, buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(skin(e).texture())), light, overlay, DUSK);
+            Vitals v = Vitals.of(e);
+            v.pose = ShadowPose.snapshot(model);
+            Rebel body = (Rebel) look(e).body(v, tickDelta);
+            float[][][] hair = v.local(body.rest(), e, tickDelta);
+            int phase = e.isClone() ? 1 : MathHelper.clamp(e.phase(), 1, 3);
+            Coat coat = Coat.of("rebel_" + phase, Hide.REBEL, () -> new RebelSkin(phase), e.getWorld().getTime());
+            Vitals.paint(matrices, buffers, light, overlay, coat, Math.min(1, 0.7f + 0.1f * phase + 0.15f * MathHelper.sin(age * 0.15f)), (c, ink, drops) -> body.draw(c, ink, drops, hair), body::lights);
+            float wings = MathHelper.clamp(v.rank(tickDelta) - 2, 0, 1);
+            if (e.isClone() || wings < 0.05f) return;
             boolean air = !e.isOnGround();
+            Drape.View drape = Drape.of(e.getId(), tickDelta);
             matrices.push();
-            getContextModel().body.rotate(matrices);
+            model.body.rotate(matrices);
             Liquid.draw(matrices, buffers, light, age, 0.9f, RED, -1, q -> {
-                ShadowGearFeature.wing(q, 1, 1, air ? 1 : 0.55f, 0, drape);
-                ShadowGearFeature.wing(q, -1, 1, air ? 1 : 0.55f, 0, drape);
+                ShadowGearFeature.wing(q, 1, wings, air ? 1 : 0.55f, 0, drape);
+                ShadowGearFeature.wing(q, -1, wings, air ? 1 : 0.55f, 0, drape);
             });
             matrices.pop();
         }
