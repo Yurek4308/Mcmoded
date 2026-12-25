@@ -113,6 +113,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         s.refreshPositionAndAngles(at.x, at.y, at.z, p.getYaw(), 0);
         s.bodyYaw = s.headYaw = s.prevBodyYaw = s.prevHeadYaw = p.getYaw();
         s.setVelocity(p.getVelocity().multiply(1, 0, 1));
+        s.setOnGround(p.isOnGround());
         p.getServerWorld().spawnEntity(s);
         s.rise(p);
         p.startRiding(s, true);
