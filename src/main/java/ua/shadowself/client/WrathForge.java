@@ -75,7 +75,7 @@ final class WrathForge extends BeastForge {
         float[][] mid = new float[n][], l = new float[n][], r = new float[n][], li = new float[n][], ri = new float[n][];
         for (int i = 0; i < n; i++) {
             float t = i / (n - 1f), far = lift + g * t, sway = 0.19f * g * t * sin(time * 0.21f + seed * 1.9f - t * 5.2f), roll = 0.12f * g * t * cos(time * 0.17f + seed * 2.3f - t * 4);
-            float w = wide * k * (float) Math.pow(1 - t, 0.95) * (0.7f + 0.85f * sin(PI * Math.min(1, t * 1.6f + 0.1f))) * (1 + 0.2f * sin(t * 9 - time * 0.33f + seed));
+            float w = wide * k * (float) Math.pow(1 - t, 0.95) * (0.7f + 0.85f * sin(PI * Math.min(1, t * 1.6f + 0.1f))) * (1 + 0.2f * sin(t * 9 - time * 0.33f + seed)) * Math.min(1, 0.3f + t * 4);
             float[] c = new float[3], a = new float[3], b = new float[3], ai = new float[3], bi = new float[3];
             for (int j = 0; j < 3; j++) {
                 c[j] = at[j] + d[j] * far + side[j] * sway + up[j] * roll;
@@ -94,7 +94,7 @@ final class WrathForge extends BeastForge {
         }
         for (int i = 0; i + 1 < n; i++) {
             float t = i / (n - 1f), u = (i + 1) / (n - 1f);
-            int e0 = blend(skin.edge(), skin.glow(), t * 1.5f), e1 = blend(skin.edge(), skin.glow(), u * 1.5f), c0 = t < 0.2f ? blend(skin.edge(), skin.glow(), t * 5) : blend(skin.glow(), BLACK, (t - 0.2f) * 2.6f), c1 = u < 0.2f ? blend(skin.edge(), skin.glow(), u * 5) : blend(skin.glow(), BLACK, (u - 0.2f) * 2.6f), i0 = blend(skin.glow(), BLACK, 0.45f + t * 3), i1 = blend(skin.glow(), BLACK, 0.45f + u * 3);
+            int e0 = blend(skin.edge(), skin.glow(), t * 1.5f), e1 = blend(skin.edge(), skin.glow(), u * 1.5f), c0 = t < 0.13f ? blend(skin.edge(), skin.glow(), t * 7) : blend(skin.glow(), BLACK, 0.15f + (t - 0.13f) * 3.4f), c1 = blend(skin.glow(), BLACK, 0.15f + (u - 0.13f) * 3.4f), i0 = blend(skin.glow(), BLACK, 0.55f + t * 3), i1 = blend(skin.glow(), BLACK, 0.55f + u * 3);
             out.face(l[i], l[i + 1], li[i + 1], li[i], e0, e1, i1, i0, 0.85f, 0, CRYSTAL, null);
             out.face(r[i], r[i + 1], ri[i + 1], ri[i], e0, e1, i1, i0, 0.85f, 0, CRYSTAL, null);
             out.face(li[i], li[i + 1], mid[i + 1], mid[i], i0, i1, c1, c0, 0.75f - 0.5f * t, 0.25f, CRYSTAL, null);
@@ -454,32 +454,32 @@ final class WrathForge extends BeastForge {
             r[i] = size * (0.012f + 0.048f * t) * (1 + 0.14f * (i % 2)) * s.grow();
             color[i] = i % 2 == 0 ? skin.mid() : skin.dark();
         }
-        tube(neck, r, 8, color, 0, 0.8f, HIDE);
+        tube(neck, r, 8, color, 0, 0.45f, HIDE);
         for (int i = 1; i < n; i++) {
             float t = i / (n - 1f);
             float[] d = sub(neck[i - 1], neck[i]);
             norm(d);
-            out.beam(neck[i - 1], neck[i], r[i] * 5, skin.glow(), 0.3f + 0.3f * t);
+            out.beam(neck[i - 1], neck[i], r[i] * 3.4f, skin.glow(), 0.1f + 0.16f * Math.max(0, sin(time * 0.5f - i * 0.9f)));
             for (int k = 0; k < 2; k++) {
                 float w = i * 2.4f + k * PI;
-                flame(neck[i], new float[]{d[0] + 0.7f * cos(w) * d[2], d[1] + 0.8f * sin(w) + 0.3f, d[2] - 0.7f * cos(w) * d[0]}, size * (0.12f + 0.2f * t), size * 0.034f, w, 640 + i * 2 + k, 0);
+                flame(neck[i], new float[]{d[0] + 0.7f * cos(w) * d[2], d[1] + 0.8f * sin(w) + 0.3f, d[2] - 0.7f * cos(w) * d[0]}, size * (0.16f + 0.2f * t), size * 0.026f, w, 640 + i * 2 + k, 0);
             }
         }
-        for (int i = 0; i < 10; i++) { // грива
-            float w = i * TAU / 10;
+        for (int i = 0; i < 18; i++) { // грива
+            float w = i * TAU / 18;
             float[] at = Rig.at(home, 0.03f, cos(w) * 0.055f, sin(w) * 0.055f), to = sub(Rig.at(home, -1, cos(w) * 0.8f, sin(w) * 0.8f), Rig.at(home, 0, 0, 0));
-            flame(at, to, size * 0.3f, size * 0.045f, w, 700 + i, 0);
+            flame(at, to, size * (0.3f + 0.12f * (i % 3)), size * 0.027f, w, 700 + i, 0);
         }
-        out.spot(Rig.at(home, 0.2f, 0, 0), size * 0.75f, skin.glow(), 0.75f * s.grow());
+        out.spot(Rig.at(home, 0.2f, 0, 0), size * 0.75f, skin.glow(), 0.5f * s.grow());
     }
 
     /** Тіло в чорному вогні: язики від ніг до плечей і жарини, що здіймаються вгору. */
     void blaze(float wide, float tall, float power) {
         hold = 0;
-        int count = s.rich() ? 20 : 12;
+        int count = s.rich() ? 26 : 14;
         for (int i = 0; i < count; i++) {
             float t = (i + 0.5f) / count, w = i * 2.4f + 0.02f * time * (i % 2 == 0 ? 1 : -1), r = wide * (0.62f - 0.18f * t), c = cos(w), z = sin(w);
-            flame(new float[]{c * r, tall * (0.04f + 0.8f * t * t), z * r}, new float[]{c * 0.32f, 1, z * 0.32f}, (0.34f + 0.28f * wide) * (1.15f - 0.4f * t) * (0.8f + 0.2f * power), 0.055f + 0.045f * wide, w, 740 + i * (s.rich() ? 1 : 2), 0);
+            flame(new float[]{c * r, tall * (0.04f + 0.8f * t * t), z * r}, new float[]{c * 0.32f, 1, z * 0.32f}, (0.5f + 0.34f * wide) * (1.2f - 0.4f * t) * (0.8f + 0.2f * power), 0.06f + 0.05f * wide, w, 740 + i * (s.rich() ? 1 : 2), 0);
         }
         for (int i = 0; i < 9; i++) {
             float life = mod(time * 0.02f * (1 + rnd(i * 5)) + rnd(i * 7)), k = sin(life * PI) * s.grow(), w = i * 2.4f + life * 1.5f, r = wide * (0.5f + 0.35f * life);
