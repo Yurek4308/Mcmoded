@@ -149,8 +149,8 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         // Спершу вгору й назад, далі вигин униз під власною вагою
         float beat = flap * (0.35f + 0.9f * t);
         float bend = angle + beat - (0.55f + 2.1f * (1 - open)) * (1 - t) * (1 - t) + 0.75f * t * t * open;
-        float d = t * length;
-        float x = 0.06f + MathHelper.cos(bend) * d, y = 0.12f + MathHelper.sin(bend) * d;
+        float far = t * length;
+        float x = 0.06f + MathHelper.cos(bend) * far, y = 0.12f + MathHelper.sin(bend) * far;
         float ripple = MathHelper.sin(time * 0.16f - t * 5 + i * 1.3f) * 0.05f * t;
         // Помах іде вгору й униз, а назад-уперед лише трохи: перетинка завжди за руками
         float turn = Math.max(0.2f, MathHelper.lerp(open, 0.55f, 0.4f) - flap * 0.25f * t);
