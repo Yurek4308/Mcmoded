@@ -651,7 +651,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         charging = ticks;
         state(CHARGING, true);
         trampled.clear();
-        ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.2f, 0, ticks));
+        ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.2f, tone(), ticks));
         ShadowLogic.sound(this, SoundEvents.ENTITY_SKELETON_HORSE_AMBIENT, 0.8f);
         ShadowLogic.sound(this, ModSounds.WHOOSH, 0.7f);
     }

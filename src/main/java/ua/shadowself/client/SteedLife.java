@@ -223,10 +223,6 @@ final class SteedLife {
             m.multiply(p.tilt);
             Liquid.draw(m, buffers, light, time, 0.9f * fade, p.color, 1, q -> {
                 q.puddle(0, 0.02f, 0, p.size * (0.35f + 0.65f * grow) * (0.55f + 0.45f * fade), 0.92f * fade);
-                if (p.wet) q.sheet(2, 16, 3, 0.3f, 0.03f, (s, a, o) -> { // хвилька, що розбігається водою
-                    float w1 = a * MathHelper.TAU, r = p.size * (0.5f + 1.1f * grow) + s * 0.09f;
-                    o.set(MathHelper.cos(w1) * r, 0.02f + 0.05f * fade * MathHelper.sin(s * MathHelper.PI), MathHelper.sin(w1) * r);
-                }, (s, a) -> 0.4f * fade * fade * MathHelper.sin(s * MathHelper.PI));
             });
             m.pop();
         }

@@ -10,6 +10,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Vector3f;
 import ua.shadowself.ShadowSelf;
 import ua.shadowself.ShadowSteed;
 
@@ -72,13 +73,19 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         s.body(mesh, CAST);
         Metal.skin(CAST, m, buffers, light, 0.85f);
         float bow = life.rush(delta);
-        if (bow > 0.02f) Liquid.draw(m, buffers, light, p.time, 0.9f * bow, color, 1, q -> { // розтинає повітря, мов ніс корабля воду
-            for (int side = -1; side <= 1; side += 2) {
-                int k = side;
-                q.sheet(11, 6, 0.8f, 1.6f, 0.16f, (u, v, o) -> {
-                    float w = v * 5 + u * 9 - p.time * 0.9f + k, open = (float) Math.pow(u, 0.7) * 0.82f;
-                    o.set(k * (0.05f + open + 0.05f * MathHelper.sin(w) * u), 0.45f + v * (1.2f - 0.55f * u) - 0.28f * u + 0.06f * MathHelper.cos(w) * u, 1.72f - 0.4f * (v - 0.55f) * (v - 0.55f) - 2.5f * u * bow);
-                }, (u, v) -> bow * (0.9f - 0.8f * u) * MathHelper.sin(MathHelper.PI * (0.12f + 0.76f * v)) * (0.65f + 0.35f * MathHelper.sin(v * 17 + u * 11 - p.time)));
+        if (bow > 0.02f) Liquid.draw(m, buffers, light, p.time, 1.1f * bow, color, 1, q -> { // грудьми розтинає повітря, і воно збігає з боків струменями
+            for (int j = 0; j < 12; j++) {
+                int k = j % 2 == 0 ? 1 : -1, row = j / 2, bits = 12;
+                Vector3f[] line = new Vector3f[bits];
+                float[] r = new float[bits];
+                float y = 0.5f + 0.21f * row, late = MathHelper.fractionalPart(p.time * 0.11f + j * 0.37f);
+                for (int i = 0; i < bits; i++) {
+                    float u = i / (bits - 1f), w = u * 6 - p.time * 0.9f + j * 1.7f, open = 0.07f + 0.62f * (float) Math.sqrt(u) + 0.16f * u;
+                    line[i] = new Vector3f(k * (open + 0.05f * u * MathHelper.sin(w)), y - 0.18f * u * (row - 1.5f) * 0.4f + 0.05f * u * MathHelper.cos(w), 1.66f - 0.3f * Math.abs(row - 2.4f) * 0.4f - 2.6f * u * bow);
+                    float flow = 1 - Math.min(1, Math.abs(u - late) * 2.6f);
+                    r[i] = 0.034f * bow * MathHelper.sin(MathHelper.PI * Math.min(1, u * 1.02f + 0.02f)) * (0.45f + 0.9f * flow) + 0.002f;
+                }
+                q.tube(line, r, 5, 0.95f, 0.35f, 0.16f);
             }
         });
         CAST.clear();

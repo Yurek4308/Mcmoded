@@ -377,27 +377,29 @@ public class ShadowFx {
                         o.set(MathHelper.sin(v) * MathHelper.cos(w) * r, e.getHeight() * 0.52f + MathHelper.cos(v) * r * 1.05f, MathHelper.sin(v) * MathHelper.sin(w) * r);
                     }, (s, t) -> grow * (d.b() == 1 ? 0.3f : 0.5f)));
                 }
-                case Net.FX_TRAIL -> { // шлейф ривка: рвані пасма рідини, що відстають від тіла, розходяться й тоншають
+                case Net.FX_TRAIL -> { // шлейф ривка: рвані пасма рідини, що відстають від тіла, звиваються й сходяться на ніщо
                     int n = f.path.size();
                     if (n >= 2) {
-                        Vec3d from = pos;
-                        float head = age < d.ticks() ? n - 2 + delta : n - 1, back = Math.min(head, 8), size = d.a(), tall = 1.7f * Math.min(1.15f, size);
-                        Vec3d run = f.path.get(n - 1).subtract(f.path.get(Math.max(0, n - 4))).multiply(1, 0, 1);
-                        Vec3d way = run.lengthSquared() < 1e-4 ? new Vec3d(1, 0, 0) : run.normalize();
+                        Vec3d from = pos, run = f.path.get(n - 1).subtract(f.path.get(Math.max(0, n - 4)));
+                        double pace = Math.max(0.12, run.length() / Math.min(3, n - 1));
+                        Vec3d flat = run.multiply(1, 0, 1), way = flat.lengthSquared() < 1e-4 ? new Vec3d(1, 0, 0) : flat.normalize();
+                        float head = age < d.ticks() ? n - 2 + delta : n - 1, size = d.a(), tall = 1.7f * Math.min(1.15f, size), back = (float) Math.min(head, 2.9 * size / pace);
                         Liquid.draw(m, buffers, light, time, 1.0f, color, 1, q -> {
-                            for (int j = 0; j < 13; j++) {
-                                float a = MathHelper.fractionalPart(j * 0.618f + 0.13f), b = MathHelper.fractionalPart(j * 0.414f + 0.37f), high = 0.05f + 0.9f * (j + 0.5f) / 13, wide = (a - 0.5f) * 0.62f * size, len = back * (0.42f + 0.58f * b);
-                                int bits = 14;
+                            for (int j = 0; j < 15; j++) {
+                                float a = MathHelper.fractionalPart(j * 0.618f + 0.13f), b = MathHelper.fractionalPart(j * 0.414f + 0.37f), c = MathHelper.fractionalPart(j * 0.755f + 0.61f);
+                                float high = 0.08f + 0.86f * a, wide = (b - 0.5f) * 0.66f * size, len = back * (0.3f + 0.7f * c * c), way1 = 5 + 4 * b;
+                                int bits = 15;
                                 Vector3f[] p = new Vector3f[bits];
                                 float[] r = new float[bits];
                                 for (int i = 0; i < bits; i++) {
                                     float u = i / (bits - 1f), k = MathHelper.clamp(head - u * len, 0, n - 1), part = k - (int) k; // 0 - біля тіла, 1 - кінчик
                                     Vec3d at = f.path.get((int) k).lerp(f.path.get(Math.min(n - 1, (int) k + 1)), part).subtract(from);
-                                    float curl = u * (0.1f + 0.3f * u), w = u * 7 - time * 0.55f + j * 2.4f, side = wide * (1 - 0.35f * u) + curl * MathHelper.sin(w);
-                                    p[i] = new Vector3f((float) (at.x - way.z * side), (float) at.y + tall * (high + 0.1f * u * (0.5f - high)) + curl * 0.6f * MathHelper.cos(w * 0.83f), (float) (at.z + way.x * side));
-                                    r[i] = (0.035f + 0.06f * a) * size * Math.min(1, 0.35f + u * 5) * (float) Math.pow(1 - u, 0.8) * (1 + 0.3f * MathHelper.sin(u * 13 - time * 0.7f + j)) + 0.002f;
+                                    float curl = u * (0.12f + 0.34f * u) * size, w = u * way1 - time * 0.62f + j * 2.4f, side = wide * (1 + 0.5f * u - 0.9f * u * u) + curl * MathHelper.sin(w);
+                                    float y = tall * (high + (0.55f - high) * 0.45f * u * u) + curl * 0.85f * MathHelper.cos(w * 0.83f + a * 6) + 0.16f * u * u * size;
+                                    p[i] = new Vector3f((float) (at.x - way.z * side), (float) at.y + Math.max(0.03f, y), (float) (at.z + way.x * side));
+                                    r[i] = (0.045f + 0.075f * b) * size * Math.min(1, 0.3f + u * 6) * (float) Math.pow(1 - u, 1.25) * (1 + 0.35f * MathHelper.sin(u * 11 - time * 0.8f + j)) + 0.002f;
                                 }
-                                q.tube(p, r, 5, 0.95f, 0.25f, 0.12f);
+                                q.tube(p, r, 5, 0.97f, 0.3f, 0.14f);
                             }
                         });
                     }
