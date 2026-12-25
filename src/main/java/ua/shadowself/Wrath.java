@@ -174,17 +174,15 @@ public final class Wrath {
         }
     }
 
-    /** Опік не штовхає й не краде в наступного удару його шкоди. */
+    /** Опік точить життя тихо: без спалаху, поштовху й без шкоди для наступного удару. Останню краплю рахує вже звичайна шкода. */
     private static void sear(ServerPlayerEntity p, LivingEntity e, float amount) {
-        if (!e.isAlive()) return;
-        int rest = e.timeUntilRegen;
-        Vec3d v = e.getVelocity();
-        boolean moved = e.velocityModified;
+        if (!e.isAlive() || e.isInvulnerable()) return;
+        if (e.getHealth() - amount > 0.5f) {
+            e.setHealth(e.getHealth() - amount);
+            return;
+        }
         e.timeUntilRegen = 0;
-        e.damage(p.getDamageSources().indirectMagic(p, p), amount);
-        e.timeUntilRegen = rest;
-        e.setVelocity(v);
-        e.velocityModified = moved;
+        e.damage(p.getDamageSources().indirectMagic(p, p), amount + 1);
     }
 
     /** Паща зривається зі зброї, хапає ціль і лікує господаря її життям. */
