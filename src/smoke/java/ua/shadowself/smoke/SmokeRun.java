@@ -602,7 +602,8 @@ public class SmokeRun extends Summit implements ClientModInitializer {
             d.level = 50;
             d.absorbed = "";
             d.charges = 0;
-            d.flags = set == Skill.Set.FORM ? ShadowData.FORM : set == Skill.Set.ARMOR ? ShadowData.ARMOR : set == Skill.Set.WINGS ? ShadowData.WINGS : 0;
+            d.flags = set == Skill.Set.FORM ? ShadowData.FORM : set == Skill.Set.ARMOR ? ShadowData.ARMOR : set == Skill.Set.WINGS ? ShadowData.WINGS : set == Skill.Set.BOSSES ? ShadowData.TROPHY : 0;
+            if (k.trophy() != null) give(p, k.trophy(), true);
             d.weapon = set.weapon() ? ShadowWeapon.valueOf(set.name()).ordinal() : -1;
             p.setStackInHand(Hand.MAIN_HAND, set.weapon() ? new ItemStack(ModItems.WEAPONS[d.weapon]) : ItemStack.EMPTY);
             p.clearStatusEffects();

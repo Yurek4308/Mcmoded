@@ -56,7 +56,7 @@ public class Summit extends Kusari {
         prey.add(h);
     }
 
-    private static void give(ServerPlayerEntity p, Path s, boolean yes) {
+    static void give(ServerPlayerEntity p, Path s, boolean yes) {
         AdvancementEntry e = s.entry(p);
         if (yes) p.getAdvancementTracker().grantCriterion(e, "done");
         else p.getAdvancementTracker().revokeCriterion(e, "done");
