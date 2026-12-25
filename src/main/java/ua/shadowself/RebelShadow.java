@@ -28,12 +28,15 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Власна тінь, що повстала. Знає ті самі прийоми, що й гравець:
  * крок за спину, ривок, списи з рук, двійники, а насамкінець крила й удар з неба.
+ * Що ближче до кінця, то більше прийомів: одинадцять замість трьох.
  */
 public class RebelShadow extends HostileEntity {
     private static final TrackedData<Integer> PHASE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.INTEGER);
@@ -44,9 +47,28 @@ public class RebelShadow extends HostileEntity {
     private final ServerBossBar bar = new ServerBossBar(net.minecraft.text.Text.translatable("entity.shadowself.rebel"), BossBar.Color.PURPLE, BossBar.Style.NOTCHED_6);
     private UUID owner;
     private int timer = 60, life = 500, leaping;
-    private int trick;
+    /** Прийоми: warn - скільки видно позу до удару, phase - з якої фази його знають, near і far - звідки він має сенс. */
+    private enum Trick {
+        STEP(Skill.STEP, 9, 1, 0, 40), DASH(Skill.DASH, 9, 1, 3, 16), SPEARS(Skill.HARDEN, 9, 1, 4, 40), SERIES(Skill.LUNGE, 9, 1, 0, 4.5),
+        WAVES(Skill.BLADE_WAVE, 12, 1, 3, 20), CLONES(Skill.GUARD, 8, 2, 0, 40), DIVE(Skill.MIRE, 10, 2, 0, 30), MIRROR(Skill.MIRROR, 7, 2, 0, 9),
+        SKY(Skill.METEOR, 7, 3, 0, 40), HARVEST(Skill.SOUL_PULL, 14, 3, 0, 14), RAIN(Skill.RAIN, 12, 3, 4, 40);
+
+        final Skill pose;
+        final int warn, phase;
+        final double near, far;
+
+        Trick(Skill pose, int warn, int phase, double near, double far) {
+            this.pose = pose;
+            this.warn = warn;
+            this.phase = phase;
+            this.near = near;
+            this.far = far;
+        }
+    }
+
     /** Прийом, до якого тінь уже готується: поза видна за пів секунди до удару. */
-    private int pending = -1, windup;
+    private Trick pending, before, wish;
+    private int windup, sunk, mirror, busy;
 
     public RebelShadow(EntityType<? extends RebelShadow> type, World world) {
         super(type, world);
@@ -142,6 +164,8 @@ public class RebelShadow extends HostileEntity {
             ShadowLogic.say(p, "rebel_phase" + phase);
             ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1, 0), 5, 1, 16));
             timer = 30;
+            mirror = 0;
+            if (sunk > 0) rise();
             if (phase == 3) equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(ShadowWeapon.SCYTHE, 1, 0));
         }
         if (leaping > 0) {
@@ -154,25 +178,70 @@ public class RebelShadow extends HostileEntity {
             }
             return;
         }
+        if (sunk > 0) {
+            crawl(w, p);
+            return;
+        }
+        if (mirror > 0) {
+            getNavigation().stop();
+            turnTo(p);
+            if (--mirror == 0) timer = 16; // не клюнули: сама переходить у наступ
+            return;
+        }
+        if (busy > 0) {
+            busy--;
+            getNavigation().stop();
+            return;
+        }
         if (windup > 0) {
             getNavigation().stop();
-            if (--windup == 2 && pending == 2) pose(Skill.THROW); // рука кидає саме тоді, коли вилітають списи
+            turnTo(p);
+            if (--windup == 2 && pending == Trick.SPEARS) pose(Skill.THROW); // рука кидає саме тоді, коли вилітають списи
             if (windup == 0) perform(w, p, pending);
             return;
         }
         if (--timer > 0 || age < 30) return;
-        timer = 70 - phase * 12;
-        pending = trick++ % (phase + 2);
-        windup = 10 - phase;
-        Skill pose = switch (pending) {
-            case 0 -> Skill.STEP;
-            case 1 -> Skill.DASH;
-            case 2 -> Skill.HARDEN;
-            case 3 -> Skill.GUARD;
-            default -> Skill.METEOR;
-        };
-        pose(pose);
+        timer = 66 - phase * 13;
+        pending = pick(w, phase, distanceTo(p));
+        before = pending;
+        windup = pending.warn;
+        pose(pending.pose);
         ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
+    }
+
+    private Trick pick(ServerWorld w, int phase, double far) {
+        if (wish != null) {
+            Trick t = wish;
+            wish = null;
+            return t;
+        }
+        List<Trick> can = new ArrayList<>();
+        for (Trick t : Trick.values()) {
+            if (t.phase > phase || far < t.near || far > t.far || t == before) continue;
+            if (t == Trick.CLONES && w.getEntitiesByClass(RebelShadow.class, getBoundingBox().expand(40), RebelShadow::isClone).size() >= 3) continue;
+            can.add(t);
+            if (t.phase == phase) can.add(t); // нове показує охочіше
+        }
+        return can.isEmpty() ? Trick.STEP : can.get(random.nextInt(can.size()));
+    }
+
+    /** Замовити прийом за назвою: для перевірки в грі. */
+    public void wish(String name) {
+        wish = Trick.valueOf(name);
+        timer = Math.min(timer, 3);
+    }
+
+    public static List<String> tricks() {
+        List<String> names = new ArrayList<>();
+        for (Trick t : Trick.values()) names.add(t.name());
+        return names;
+    }
+
+    private void turnTo(LivingEntity t) {
+        Vec3d to = t.getPos().subtract(getPos());
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+        setYaw(yaw);
+        bodyYaw = headYaw = yaw;
     }
 
     private void pose(Skill pose) {
@@ -180,16 +249,16 @@ public class RebelShadow extends HostileEntity {
         for (ServerPlayerEntity other : PlayerLookup.tracking(this)) ServerPlayNetworking.send(other, cast);
     }
 
-    private void perform(ServerWorld w, ServerPlayerEntity p, int which) {
+    private void perform(ServerWorld w, ServerPlayerEntity p, Trick which) {
         switch (which) {
-            case 0 -> { // крок за спину
+            case STEP -> { // крок за спину
                 Vec3d to = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(-1.8));
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 1, 24));
                 if (w.isSpaceEmpty(this, getBoundingBox().offset(to.subtract(getPos())))) refreshPositionAndAngles(to.x, to.y, to.z, p.getYaw(), 0);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 1, 24));
                 ShadowLogic.sound(this, ModSounds.STEP, 0.7f);
             }
-            case 1 -> { // ривок
+            case DASH -> { // ривок
                 Vec3d dir = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
                 setVelocity(dir.x * 1.5, 0.3, dir.z * 1.5);
                 ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.4f, 1, 13));
@@ -202,7 +271,7 @@ public class RebelShadow extends HostileEntity {
                     return t < 12;
                 });
             }
-            case 2 -> { // віяло списів
+            case SPEARS -> { // віяло списів
                 Vec3d dir = p.getEyePos().subtract(getEyePos());
                 float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z)), pitch = (float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalLength()));
                 for (int i = -1; i <= 1; i++) {
@@ -213,10 +282,92 @@ public class RebelShadow extends HostileEntity {
                 }
                 ShadowLogic.sound(this, SoundEvents.ENTITY_ARROW_SHOOT, 0.6f);
             }
-            case 3 -> { // двійники
+            case CLONES -> { // двійники
                 if (w.getEntitiesByClass(RebelShadow.class, getBoundingBox().expand(40), RebelShadow::isClone).size() < 4) {
                     for (int i = -1; i <= 1; i += 2) rise(p, Skills.ground(w, getPos().add(Vec3d.fromPolar(0, getYaw() + 90 * i).multiply(2.5))), true);
                 }
+            }
+            case SERIES -> { // три удари з кроком уперед, четвертий згори
+                busy = 27;
+                ShadowTasks.run(t -> {
+                    if (!isAlive() || p.getWorld() != w) return false;
+                    if (t % 7 == 0) {
+                        turnTo(p);
+                        pose(new Skill[]{Skill.BLADE_WAVE, Skill.WHIRL, Skill.LUNGE, Skill.SKY_CLEAVE}[t / 7]);
+                        ShadowLogic.sound(this, ModSounds.SWING, 0.8f);
+                    }
+                    if (t % 7 == 3) {
+                        Vec3d to = p.getPos().subtract(getPos()).multiply(1, 0, 1);
+                        if (to.length() > 1.5) setVelocity(to.normalize().multiply(0.5).add(0, 0.05, 0));
+                        boolean last = t > 21;
+                        strike(p, 3.4, last ? 9 : 5, last ? 1 : 0.1);
+                        if (last) ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(Vec3d.fromPolar(0, getYaw()).multiply(1.6)), 2.8f, 1, 12));
+                    }
+                    return t < 26;
+                });
+            }
+            case WAVES -> { // серпи рідини: у третій фазі їх три
+                int count = phase() == 1 ? 2 : 3;
+                busy = count * 7;
+                ShadowTasks.run(t -> {
+                    if (!isAlive() || p.getWorld() != w) return false;
+                    if (t % 7 != 0) return true;
+                    turnTo(p);
+                    pose(t / 7 % 2 == 0 ? Skill.BLADE_WAVE : Skill.WHIRL);
+                    Vec3d from = getPos();
+                    Vec3d to = Blows.ahead(p, 5).subtract(from);
+                    Blows.crescent(this, from, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 1.35f, 18, 1, e -> {
+                        if (e.damage(getDamageSources().mobAttack(this), 7)) e.takeKnockback(0.4, from.x - e.getX(), from.z - e.getZ());
+                    });
+                    return t / 7 + 1 < count;
+                });
+            }
+            case DIVE -> { // пірнає в калюжу й полює з-під землі
+                sunk = 58;
+                setInvisible(true);
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.8f, 1, 18));
+                ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.5f);
+                ShadowLogic.puff(this, 16);
+            }
+            case MIRROR -> { // чекає на твій удар: вдариш зараз - вирине за спиною
+                mirror = 34;
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_DOME, this, 1.35f, 1, 34));
+                ShadowLogic.sound(this, ModSounds.SHIELD, 0.7f);
+            }
+            case HARVEST -> { // стягує до себе й косить колом
+                busy = 34;
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 4.4f, 1, 34));
+                ShadowLogic.sound(this, ModSounds.HOOK, 0.6f);
+                ShadowTasks.run(t -> {
+                    if (!isAlive() || p.getWorld() != w) return false;
+                    Vec3d way = getPos().subtract(p.getPos()).multiply(1, 0, 1);
+                    if (t < 18) {
+                        if (way.length() < 15 && way.length() > 1.6 && w.getTime() > ShadowData.get(p).dodgeUntil && !p.isCreative()) {
+                            way = way.normalize().multiply(0.1 + 0.006 * t);
+                            p.addVelocity(way.x, 0, way.z);
+                            p.velocityModified = true;
+                        }
+                        return true;
+                    }
+                    if (t == 20 || t == 28) pose(Skill.REAP);
+                    if (t == 23 || t == 31) {
+                        ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 1, 9));
+                        ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
+                        strike(p, 4.7, 10, 0.9);
+                    }
+                    return t < 32;
+                });
+            }
+            case RAIN -> { // копйа з неба довкола того місця, де ти стоїш
+                busy = 12;
+                List<Vec3d> spots = new ArrayList<>();
+                spots.add(Skills.ground(w, p.getPos()));
+                spots.add(Skills.ground(w, Blows.ahead(p, 16)));
+                for (int i = 0; i < 7; i++) {
+                    double a = i * Math.PI * 2 / 7 + random.nextDouble() * 0.5, far = 2.4 + random.nextDouble() * 2.6;
+                    spots.add(Skills.ground(w, p.getPos().add(Math.cos(a) * far, 0, Math.sin(a) * far)));
+                }
+                Blows.rain(this, spots, 22, 7, 1, ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, 1, 0));
             }
             default -> { // стрибок у небо
                 setVelocity(0, 1.25, 0);
@@ -226,6 +377,70 @@ public class RebelShadow extends HostileEntity {
                 ShadowLogic.sound(this, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 0.6f);
             }
         }
+    }
+
+    /** Калюжа біжить за гравцем, під ним завмирає, темніє - і з неї вибиває шипи разом із самою тінню. */
+    private void crawl(ServerWorld w, ServerPlayerEntity p) {
+        sunk--;
+        getNavigation().stop();
+        fallDistance = 0;
+        Vec3d to = p.getPos().subtract(getPos()).multiply(1, 0, 1);
+        if (sunk > 16) {
+            Vec3d step = to.length() < 0.35 ? Vec3d.ZERO : to.normalize().multiply(Math.min(0.42, to.length()));
+            setVelocity(step.x, getVelocity().y, step.z);
+            if (sunk % 3 == 0) ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.25f, 1, 13));
+            if (to.length() < 1 && sunk < 44) sunk = 16;
+            return;
+        }
+        setVelocity(0, getVelocity().y, 0);
+        if (sunk == 15) {
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 2.6f, 1, 26));
+            ShadowLogic.sound(this, ModSounds.HEARTBEAT, 0.9f);
+        }
+        if (sunk > 0) return;
+        rise();
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, getPos(), 2.4f, 1, 22));
+        ShadowLogic.sound(this, ModSounds.SPIKES, 0.7f);
+        turnTo(p);
+        pose(Skill.UPPERCUT);
+        if (to.length() < 2.8 && Math.abs(p.getY() - getY()) < 2 && p.damage(getDamageSources().mobAttack(this), 10)) {
+            p.addVelocity(0, 0.75, 0);
+            p.velocityModified = true;
+        }
+        timer = 26;
+    }
+
+    private void rise() {
+        sunk = 0;
+        setInvisible(false);
+        ShadowLogic.puff(this, 16);
+    }
+
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        if (sunk > 0 && !source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false; // рідину не вдариш
+        if (mirror > 0 && source.getAttacker() instanceof ServerPlayerEntity p && getWorld() instanceof ServerWorld w) { // дзеркало віддає удар зі спини
+            mirror = 0;
+            busy = 16;
+            timer = 30;
+            Vec3d to = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(-1.9));
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 1, 20));
+            if (w.isSpaceEmpty(this, getBoundingBox().offset(to.subtract(getPos())))) refreshPositionAndAngles(to.x, to.y, to.z, p.getYaw(), 0);
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.4f, 1, 24));
+            ShadowLogic.sound(this, ModSounds.PARRY, 0.7f);
+            ShadowTasks.run(t -> {
+                if (!isAlive() || p.getWorld() != w) return false;
+                if (t == 4) {
+                    turnTo(p);
+                    pose(Skill.WHIRL);
+                }
+                if (t < 8) return true;
+                strike(p, 3.2, 9, 1);
+                return false;
+            });
+            return false;
+        }
+        return super.damage(source, amount);
     }
 
     private void strike(ServerPlayerEntity p, double radius, float damage, double knock) {

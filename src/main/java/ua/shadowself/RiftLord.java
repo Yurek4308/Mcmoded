@@ -29,6 +29,8 @@ import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,7 +47,7 @@ public class RiftLord extends HostileEntity {
     private static final float MOST = 48;
 
     private enum Trick {
-        SWEEP(15, 18), BACK(9, 16), SLAM(20, 26), ROUND(18, 30), HOOK(16, 34), HOLES(16, 34), CALL(18, 40), ABYSS(26, 60);
+        SWEEP(15, 18), BACK(9, 16), SLAM(20, 26), ROUND(18, 30), HOOK(16, 34), HOLES(16, 34), CALL(18, 40), ABYSS(26, 60), STOMP(18, 30), STAR(22, 32), HANDS(16, 30), PRISON(24, 44), ROCKS(20, 36);
 
         final int warn, rest;
 
@@ -57,7 +59,7 @@ public class RiftLord extends HostileEntity {
 
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.lord"), BossBar.Color.BLUE, BossBar.Style.NOTCHED_12);
     private UUID owner;
-    private Trick trick;
+    private Trick trick, wish;
     private int rest = 30, step, turning, busy, stuck;
     private Vec3d home = Vec3d.ZERO;
 
@@ -181,19 +183,36 @@ public class RiftLord extends HostileEntity {
         if (trick == Trick.HOLES) holes(w, p);
     }
 
+    /** Замовити прийом за назвою: для перевірки в грі. */
+    public void wish(String name) {
+        wish = Trick.valueOf(name);
+        rest = Math.min(rest, 2);
+    }
+
+    public static List<String> tricks() {
+        List<String> names = new ArrayList<>();
+        for (Trick t : Trick.values()) names.add(t.name());
+        return names;
+    }
+
     private Trick pick(ServerPlayerEntity p, double far) {
+        if (wish != null) {
+            Trick t = wish;
+            wish = null;
+            return t;
+        }
         int phase = phase(), turn = step++;
         if (phase == 3 && turn % 6 == 2) return Trick.ABYSS;
         if (phase >= 2 && turn % 5 == 1) return Trick.HOLES;
+        if (phase == 3 && turn % 6 == 5) return Trick.PRISON;
         if (turn % 7 == 4 && shades() < 3) return Trick.CALL;
-        if (far > 9) return random.nextInt(3) == 0 ? Trick.SLAM : Trick.HOOK;
-        if (far < 3.4) return random.nextInt(3) == 0 ? Trick.SWEEP : Trick.ROUND;
-        return switch (random.nextInt(phase == 1 ? 4 : 5)) {
-            case 0, 1 -> Trick.SWEEP;
-            case 2 -> Trick.SLAM;
-            case 3 -> Trick.ROUND;
-            default -> Trick.HOOK;
-        };
+        List<Trick> can = new ArrayList<>();
+        if (far > 9) can.addAll(List.of(Trick.SLAM, Trick.HOOK, Trick.HOOK, Trick.STOMP, Trick.ROCKS));
+        else if (far < 3.4) can.addAll(List.of(Trick.SWEEP, Trick.ROUND, Trick.ROUND, Trick.STAR));
+        else can.addAll(List.of(Trick.SWEEP, Trick.SWEEP, Trick.SLAM, Trick.ROUND, Trick.STAR, Trick.STOMP));
+        if (phase >= 2) can.addAll(List.of(Trick.HANDS, Trick.HANDS, Trick.HOOK));
+        can.removeIf(t -> t == trick);
+        return can.get(random.nextInt(can.size()));
     }
 
     private int shades() {
@@ -306,7 +325,131 @@ public class RiftLord extends HostileEntity {
                 }
             }
             case ABYSS -> abyss(w, p);
+            case STOMP -> stomp(w, p, more);
+            case STAR -> star(w, p, more);
+            case HANDS -> hands(w, p, more);
+            case PRISON -> prison(w, p, more);
+            case ROCKS -> rocks(w, p, more);
         }
+    }
+
+    /** Зринає вгору й падає туди, де ти стоятимеш; від удару двома кільцями йде хвиля. */
+    private void stomp(ServerWorld w, ServerPlayerEntity p, float more) {
+        ShadowLogic.act(this, Act.MORPH_SWORD);
+        ShadowLogic.sound(this, ModSounds.WHOOSH, 0.4f);
+        ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 2, 4, 26));
+        Vec3d at = Skills.ground(w, Blows.ahead(p, 14));
+        if (!w.isSpaceEmpty(this, getBoundingBox().offset(at.subtract(getPos())))) at = getPos();
+        Vec3d land = at, from = getPos();
+        busy = 46;
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, land, 3.4f, 4, 34));
+        ShadowTasks.run(t -> {
+            if (!isAlive()) return false;
+            fallDistance = 0;
+            if (t < 20) { // дуга рахується сама: стелі й фізика її не зіб'ють
+                float k = (t + 1) / 20f;
+                Vec3d next = from.lerp(land, k).add(0, 5.2 * Math.sin(k * Math.PI), 0);
+                setVelocity(next.subtract(getPos()));
+                velocityModified = true;
+                setNoGravity(true);
+                return true;
+            }
+            setNoGravity(false);
+            setVelocity(Vec3d.ZERO);
+            refreshPositionAndAngles(land.x, land.y, land.z, getYaw(), 0);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, land, 3.2f, 4, 24));
+            if (p.getWorld() == w && p.squaredDistanceTo(land) < 3.6 * 3.6) hurt(p, 17 * more, 1.1);
+            Blows.quake(this, land, 12, 22, 4, e -> hurt(p, 10 * more, 0.8));
+            if (phase() >= 2) later(12, () -> Blows.quake(this, land, 12, 22, 4, e -> hurt(p, 10 * more, 0.8)));
+            return false;
+        });
+    }
+
+    /** Земля лускає зіркою: борозни йдуть від нього на всі боки, а за мить - поміж ними. */
+    private void star(ServerWorld w, ServerPlayerEntity p, float more) {
+        ShadowLogic.act(this, Act.MORPH_GAUNTLETS);
+        ShadowLogic.sound(this, ModSounds.SLAM, 0.5f);
+        busy = 34;
+        int rays = phase() == 1 ? 6 : 8;
+        float turn = getYaw();
+        Vec3d from = getPos();
+        for (int wave = 0; wave < 2; wave++) {
+            float shift = wave * 180f / rays;
+            later(wave * 15, () -> {
+                Set<LivingEntity> done = new HashSet<>();
+                if (shift > 0) {
+                    ShadowLogic.act(this, Act.MORPH_GAUNTLETS);
+                    ShadowLogic.sound(this, ModSounds.SLAM, 0.6f);
+                }
+                for (int i = 0; i < rays; i++) Blows.furrow(this, from, turn + shift + i * 360f / rays, 8, 1.7, 1.05f, 4, done, e -> {
+                    hurt(p, 11 * more, 0.1);
+                    p.addVelocity(0, 0.45, 0);
+                    p.velocityModified = true;
+                });
+            });
+        }
+    }
+
+    /** Руки зі спини б'ють землю по черзі туди, де ти щойно був. */
+    private void hands(ServerWorld w, ServerPlayerEntity p, float more) {
+        int count = phase() == 3 ? 5 : 3;
+        busy = count * 11 + 10;
+        ShadowTasks.run(t -> {
+            if (!isAlive() || p.getWorld() != w) return false;
+            if (t % 11 != 0) return true;
+            int i = t / 11;
+            ShadowLogic.act(this, i % 2 == 0 ? Act.PUNCH : Act.MORPH_GAUNTLETS);
+            Vec3d at = Skills.ground(w, i % 2 == 0 ? p.getPos() : Blows.ahead(p, 12));
+            Blows.burst(this, at, 2.5f, 15, 4, e -> {
+                hurt(p, 12 * more, 0.2);
+                p.addVelocity(0, 0.55, 0);
+                p.velocityModified = true;
+            });
+            return i + 1 < count;
+        });
+    }
+
+    /** В'язниця: кільце шипів стискається довкола тебе, але в ньому завжди є просвіт. */
+    private void prison(ServerWorld w, ServerPlayerEntity p, float more) {
+        ShadowLogic.act(this, Act.AWAKEN);
+        ShadowLogic.sound(this, ModSounds.RIFT, 0.6f);
+        Vec3d c = Skills.ground(w, p.getPos());
+        double gap = random.nextDouble() * Math.PI * 2;
+        busy = 40;
+        int[] hit = {0};
+        ShadowTasks.run(t -> {
+            if (!isAlive() || p.getWorld() != w) return false;
+            if (t % 9 != 0) return true;
+            int ring = t / 9;
+            double r = 7.6 - ring * 1.75;
+            int n = Math.max(5, (int) (Math.PI * 2 * r / 1.7));
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n;
+                if (Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees((float) Math.toDegrees(a - gap))) < 32) continue;
+                Vec3d at = Skills.ground(w, c.add(Math.cos(a) * r, 0, Math.sin(a) * r));
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 0.95f, 4, 26));
+                if (hit[0] < 3 && p.getPos().subtract(at).horizontalLength() < 1.35 && Math.abs(p.getY() - at.y) < 1.4) {
+                    hit[0]++;
+                    hurt(p, 9 * more, 0.1);
+                }
+            }
+            w.playSound(null, c.x, c.y, c.z, ModSounds.SPIKES, net.minecraft.sound.SoundCategory.HOSTILE, 1.2f, 0.7f + 0.1f * ring);
+            if (ring < 3) return true;
+            Blows.burst(this, c, 2.7f, 16, 4, e -> hurt(p, 15 * more, 0.3)); // хто лишився всередині
+            return false;
+        });
+    }
+
+    /** Три брили підряд: дві в тебе, одна туди, куди біжиш. */
+    private void rocks(ServerWorld w, ServerPlayerEntity p, float more) {
+        busy = 34;
+        ShadowTasks.run(t -> {
+            if (!isAlive() || p.getWorld() != w) return false;
+            if (t % 9 != 0) return true;
+            ShadowLogic.act(this, Act.THROW);
+            Blows.lump(this, Skills.ground(w, t == 9 ? Blows.ahead(p, 22) : Blows.ahead(p, 6)), 2.4f, 4, e -> hurt(p, 12 * more, 0.8));
+            return t < 18;
+        });
     }
 
     /** Гак: хто не ухилився, того підтягує впритул, а там уже чекає помах. */
