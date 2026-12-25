@@ -66,7 +66,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun extends Severing implements ClientModInitializer {
+public class SmokeRun extends Herd implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
@@ -712,6 +712,12 @@ public class SmokeRun extends Severing implements ClientModInitializer {
             if (!reel.isEmpty()) films();
             return;
         }
+        if (Boolean.getBoolean("smoke.herd")) { // лише зграя й скакун
+            site();
+            if (reel.isEmpty()) herd();
+            else herdFilms();
+            return;
+        }
         if (Boolean.getBoolean("smoke.limbs")) { // лише відсікання
             site();
             limbs();
@@ -722,7 +728,10 @@ public class SmokeRun extends Severing implements ClientModInitializer {
             if (!reel.equals("motion")) reels();
             site();
             films();
-            if (!reel.equals("motion")) cuts();
+            if (!reel.equals("motion")) {
+                cuts();
+                herdFilms();
+            }
             return;
         }
         if (Boolean.getBoolean("smoke.arsenal")) { // лише зброя й розломи
@@ -1394,6 +1403,7 @@ public class SmokeRun extends Severing implements ClientModInitializer {
         site();
         motion();
         limbs();
+        herd();
         chaosRound(1);
 
         // Прогрес не губиться після смерті

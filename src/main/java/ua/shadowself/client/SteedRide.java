@@ -30,6 +30,11 @@ public final class SteedRide {
         return e.getVehicle() instanceof ShadowSteed s ? s : null;
     }
 
+    /** Скільки разів копита торкнулись землі: для перевірки в грі. */
+    public static int steps() {
+        return SteedLife.steps;
+    }
+
     static void tick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
         lastRoll = roll;

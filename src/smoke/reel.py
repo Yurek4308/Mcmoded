@@ -9,7 +9,7 @@ for (name, per), files in clips.items():
     frames, times = [], []
     for i, (n, f) in enumerate(files):
         im = Image.open(f).convert('RGB')
-        if name[:2] in ('tp', 'mv', 'st', 'lb'):  # гравець далеко: лишаємо середину
+        if name[:2] in ('tp', 'mv', 'st', 'lb', 'hr', 'pk'):  # гравець далеко: лишаємо середину
             w, h = im.size
             im = im.crop((int(w * .16), int(h * .2), int(w * .84), int(h * .88)))
         frames.append(im.resize((600, round(600 * im.size[1] / im.size[0])), Image.LANCZOS))
