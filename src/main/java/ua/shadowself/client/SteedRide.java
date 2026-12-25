@@ -66,7 +66,15 @@ public final class SteedRide {
         if (s == null) return Vec3d.ZERO;
         float[] seat = new Steed(SteedLife.of(s.getId()).pose(delta)).saddle();
         Vector3f v = SteedLife.turn(s, delta).transform(new Vector3f(0, seat[0], seat[1]));
-        return new Vec3d(v.x, v.y, v.z).multiply(s.grown(delta));
+        return new Vec3d(v.x, v.y, v.z).multiply(s.grown(delta) * ShadowSteed.SIZE);
+    }
+
+    /** Поза вершника; right, left - наскільки руки вільні тримати повід. */
+    static boolean sit(float[] pose, LivingEntity e, float delta, float right, float left) {
+        ShadowSteed s = under(e);
+        if (s == null) return false;
+        Gait.ride(pose, new Steed(SteedLife.of(s.getId()).pose(delta)).seat(s.duck(delta)), right, left);
+        return true;
     }
 
     /** Садить модель вершника на спину. Матриця - біля його ніг, осі світу. */
@@ -76,7 +84,7 @@ public final class SteedRide {
         SteedLife life = SteedLife.of(s.getId());
         Steed.Pose p = life.pose(delta);
         float[] seat = new Steed(p).saddle();
-        float g = s.grown(delta), size = e.getScale(), yaw = MathHelper.lerpAngleDegrees(delta, s.prevYaw, s.getYaw());
+        float g = s.grown(delta) * ShadowSteed.SIZE, size = e.getScale(), yaw = MathHelper.lerpAngleDegrees(delta, s.prevYaw, s.getYaw());
         Quaternionf tilt = s.tilt(delta);
         Vector3f up = tilt.transform(new Vector3f(0, 1, 0));
         // Гра ставить ноги рівно під очі; на стіні тіло повертається довкола голови
@@ -86,9 +94,9 @@ public final class SteedRide {
         m.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(yaw));
         m.translate(0, seat[0] * g / size, seat[1] * g / size);
         m.translate(0, 0.6f, 0);
-        m.multiply(RotationAxis.POSITIVE_Z.rotation(-p.lean * 0.7f * g));
-        // Дибки вершник подається вперед, на чвалі привстає в сідлі
-        m.multiply(RotationAxis.POSITIVE_X.rotation((-seat[2] * 0.62f + 0.16f * Math.min(1, p.speed * 1.5f) * (1 - p.air)) * g));
+        m.multiply(RotationAxis.POSITIVE_Z.rotation(-p.lean * 0.7f));
+        // Дибки вершник подається вперед; решту робить поза, див. Gait.ride
+        m.multiply(RotationAxis.POSITIVE_X.rotation(-seat[2] * 0.62f * s.grown(delta)));
         m.translate(0, -0.6f, 0);
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
     }

@@ -43,6 +43,7 @@ public final class Pack {
     private long struckAt = -100, tauntAt = -200;
     private boolean closed;
     private int ringed;
+    private float ringTurn;
     /** Скільки разів тіні вдарили разом із гравцем і скільки їх було останнього разу: для перевірки в грі. */
     public int together, joined;
 
@@ -169,13 +170,16 @@ public final class Pack {
         int first = MathHelper.clamp((int) (MathHelper.TAU * r / 1.15), 4, CLAWS), i = 0, near = 0;
         Vec3d to = p.getPos().subtract(c).multiply(1, 0, 1);
         boolean link = to.length() < r + 4; // гравець поруч: сам замикає коло
-        float gap = link ? 72 : 0, from = link ? (float) Math.toDegrees(Math.atan2(-to.x, to.z)) : p.age * 0.9f;
+        float want = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+        // Коло повертається за гравцем плавно: тіні не перебігають крізь здобич
+        ringTurn = closed || ringed > 0 ? ringTurn + MathHelper.wrapDegrees(want - ringTurn) * 0.14f : want;
+        float from = ringTurn;
         for (int ring = 0; i < team.size(); ring++) {
             int m = Math.min(team.size() - i, first + ring * 5);
             for (int j = 0; j < m; j++, i++) {
                 ShadowEntity s = team.get(i);
                 // Рівномірно по дузі, вільній від гравця; лише один - навпроти нього
-                float part = gap == 0 ? 360f * j / m : gap / 2 + (360 - gap) * (m == 1 ? 0.5f : j / (m - 1f)), sway = 5 * MathHelper.sin(p.age * 0.07f + i * 1.9f);
+                float gap = link ? Math.max(72, 360f / m) : 360f / m, part = gap / 2 + (360 - gap) * (m == 1 ? 0.5f : j / (m - 1f)), sway = 5 * MathHelper.sin(p.age * 0.07f + i * 1.9f);
                 Vec3d spot = c.add(Vec3d.fromPolar(0, from + part + sway).multiply(r + ring * 1.35 + 0.12 * MathHelper.sin(p.age * 0.11f + i * 2.3f)));
                 Vec3d face = c.subtract(s.getPos());
                 s.march(floor(p.getServerWorld(), spot, c.y, s), (float) Math.toDegrees(Math.atan2(-face.x, face.z)), pace * 1.6);

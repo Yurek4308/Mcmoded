@@ -58,12 +58,13 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         m.translate(shift.x, shift.y, shift.z);
         m.multiply(SteedLife.turn(e, delta));
         // Калюжа, з якої він виріс, іде під копитами
-        float pool = (1 - p.air) * (0.55f + 0.35f * (1 - Math.min(1, p.speed * 2.5f)) + 1.1f * (1 - grown) + 0.8f * gone) * Math.min(1, (e.age + delta) / 5);
+        float pool = ShadowSteed.SIZE * (1 - p.air) * (0.55f + 0.35f * (1 - Math.min(1, p.speed * 2.5f)) + 1.1f * (1 - grown) + 0.8f * gone) * Math.min(1, (e.age + delta) / 5);
         if (pool > 0.05f) Liquid.draw(m, buffers, light, p.time, 0.5f, color, 1, q -> {
             q.puddle(0, 0.018f, 0, pool, 0.95f);
             if (grown < 1) q.tendrils(0, 0, 0, 1.15f, 1.9f, 9, 2.6f, 0.07f, MathHelper.sin(grown * MathHelper.PI));
         });
         m.multiply(RotationAxis.POSITIVE_Z.rotation(-p.lean * 0.55f));
+        m.scale(ShadowSteed.SIZE, ShadowSteed.SIZE, ShadowSteed.SIZE);
         m.translate(0, (grown - 1) * 2.25f - gone * 0.25f, 0);
         if (gone > 0) m.scale(1 + 0.55f * gone, Math.max(0.02f, 1 - gone), 1 + 0.35f * gone);
         SteedMesh mesh = mesh();
@@ -81,6 +82,7 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         });
         s.hair(CAST, mane, false);
         s.hair(CAST, tail, true);
+        s.reins(CAST, e.hasPassengers());
         Metal.skin(CAST, m, buffers, light, 0.7f);
         m.pop();
     }

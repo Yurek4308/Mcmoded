@@ -258,7 +258,10 @@ public class Herd extends Severing {
 
         mounted("steed tunnel", ShadowWeapon.SWORD, 24, RUN, -40.5, 0);
         step("steed ducks in a tunnel").ticks(46).server(p -> begin(p, true)).client(() -> hold("w")).each(this::follow, () -> {
-        }).check(p -> p.getZ() > -30 && !choked && p.getHealth() >= number);
+        }).check(p -> {
+            LOG.info("SMOKE tunnel: z {}, choked {}, health {} of {}", p.getZ(), choked, p.getHealth(), number);
+            return p.getZ() > -30 && !choked && p.getHealth() >= number;
+        });
         step("steed out of the tunnel").ticks(40).check(p -> !choked).client(() -> hold("w"));
 
         mounted("steed tramples", ShadowWeapon.SWORD, 24, RUN, -14.5, 0);
@@ -324,19 +327,20 @@ public class Herd extends Severing {
         // Поява: з калюжі під гравцем
         for (int stage = 0; stage < 3; stage++) {
             int level = stage == 0 ? 15 : stage == 1 ? 24 : 45;
-            scene("hr-rise-" + stage, ShadowWeapon.SWORD, level, RUN, -14.5, 0, 55, 9, 5.4f, 1.1f);
+            scene("hr-rise-" + stage, ShadowWeapon.SWORD, level, RUN, -14.5, 0, 55, 9, 5f, 0.9f);
+            step("reel hr-rise-" + stage + " clear").ticks(8).server(p -> p.getServerWorld().getEntitiesByClass(ShadowSteed.class, p.getBoundingBox().expand(80), q -> true).forEach(Entity::discard));
             step("reel hr-rise-" + stage).ticks(stage == 1 ? 60 : 34).reel("hr-rise-" + stage, 2).at(2, () -> press(GLFW.GLFW_KEY_SEMICOLON));
             cut("hr-rise-" + stage);
         }
-        ride("hr-trot", ShadowWeapon.SWORD, 15, RUN, -16.5, 0, 44, 88, 7, 5.6f, 0.6f).reel("hr-trot", 3).at(1, () -> hold("w"));
+        ride("hr-trot", ShadowWeapon.SWORD, 15, RUN, -16.5, 0, 44, 88, 7, 4.9f, 0.6f).reel("hr-trot", 3).at(1, () -> hold("w"));
         cut("hr-trot");
-        ride("hr-run", ShadowWeapon.SWORD, 24, RUN, -16.5, 0, 48, 80, 8, 6, 0.6f).reel("hr-run", 3).at(1, () -> hold("wr"));
+        ride("hr-run", ShadowWeapon.SWORD, 24, RUN, -16.5, 0, 48, 80, 8, 5.2f, 0.6f).reel("hr-run", 3).at(1, () -> hold("wr"));
         cut("hr-run");
-        ride("hr-water", ShadowWeapon.SCYTHE, 45, RUN, 12.5, 0, 50, 70, 9, 6.4f, 0.5f).reel("hr-water", 3).at(1, () -> hold("wr"));
+        ride("hr-water", ShadowWeapon.SCYTHE, 45, RUN, 12.5, 0, 50, 70, 9, 5.4f, 0.5f).reel("hr-water", 3).at(1, () -> hold("wr"));
         cut("hr-water");
-        ride("hr-wall", ShadowWeapon.SWORD, 24, CLIFF + 13.5, 10.5, 90, 56, 160, 6, 8, 0.6f).reel("hr-wall", 3).at(1, () -> hold("wr"));
+        ride("hr-wall", ShadowWeapon.SWORD, 24, CLIFF + 13.5, 10.5, 90, 56, 160, 6, 6.4f, 0.6f).reel("hr-wall", 3).at(1, () -> hold("wr"));
         cut("hr-wall");
-        ride("hr-along", ShadowWeapon.SCYTHE, 45, CLIFF + 12.5, -4.5, 90, 56, 60, 10, 7.5f, 0.4f).reel("hr-along", 2).each(p -> {
+        ride("hr-along", ShadowWeapon.SCYTHE, 45, CLIFF + 12.5, -4.5, 90, 56, 60, 10, 6.2f, 0.4f).reel("hr-along", 2).each(p -> {
         }, () -> {
             if (mc.player.getVehicle() instanceof ShadowSteed s && s.wall() != null && s.getY() > GROUND + 4 && mc.player.getYaw() > 60) mc.player.setYaw(0);
         }).at(1, () -> hold("wr"));

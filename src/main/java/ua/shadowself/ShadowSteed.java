@@ -69,7 +69,9 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
     /** Нахил тіла до поверхні й зсув копит до неї: згладжено, однаково на обох боках. */
     private final Quaternionf tilt = new Quaternionf(), lastTilt = new Quaternionf();
     private Vec3d shift = Vec3d.ZERO, lastShift = Vec3d.ZERO;
-    private float duck;
+    private float duck, lastDuck;
+    /** Наскільки скакун більший за свою викройку: дорослому вершникові - дорослий кінь. */
+    public static final float SIZE = 1.12f;
     private int born, melted, alone, rearing, charging, mire, missile;
     private Vec3d before, arrived;
     private int arriving;
@@ -119,7 +121,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
     }
 
     private void rise(Entity near) {
-        ShadowLogic.fx(near, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.9f, 0, 40));
+        ShadowLogic.fx(near, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.9f, tone(), 40));
         ShadowLogic.puff(this, 24);
         ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
         ShadowLogic.sound(this, SoundEvents.ENTITY_SKELETON_HORSE_AMBIENT, 0.55f);
@@ -189,6 +191,17 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
     /** Де середина між копитами відносно позиції. */
     public Vec3d shift(float tickDelta) {
         return lastShift.lerp(shift, tickDelta);
+    }
+
+    /** Як низько пригнувся вершник, у блоках. */
+    public float duck(float tickDelta) {
+        return MathHelper.lerp(tickDelta, lastDuck, duck);
+    }
+
+    /** Відтінок калюж: свій у кожного покоління тіні. */
+    private int tone() {
+        int stage = ShadowData.stage(level());
+        return stage == 2 ? 3 : stage;
     }
 
     /** Рух цим клієнтом (або сервером, коли вершника немає). */
@@ -409,7 +422,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         pace = pace.lerp(wish.multiply(top), ground ? 0.2 : 0.07);
         double vy = getVelocity().y;
         if (jump > 0 && ground) {
-            vy = 0.44 + jump * (0.42 + level() * 0.006);
+            vy = 0.44 + jump * (0.36 + level() * 0.006);
             pace = pace.add(Vec3d.fromPolar(0, getYaw()).multiply(wish.lengthSquared() > 0 ? 0.1 + 0.2 * jump : 0));
             fluid = false;
             free = 5;
@@ -551,6 +564,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         Quaternionf to = w == null ? new Quaternionf() : new Quaternionf().rotationTo(0, 1, 0, (float) -into.x, 0, (float) -into.z);
         tilt.slerp(to, 0.32f).normalize();
         shift = shift.lerp(w == null ? Vec3d.ZERO : into.multiply(HALF).add(0, getHeight() / 2, 0), 0.32);
+        lastDuck = duck;
         if (getFirstPassenger() != null) duck(getFirstPassenger());
         if (getWorld() instanceof ServerWorld world) serverTick(world);
     }
@@ -560,8 +574,10 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         float want = 0;
         if (wall() == null) {
             double eye = getY() + SADDLE * grown(1) + 1.02 * p.getStandingEyeHeight() / 1.62;
+            Vec3d ahead = new Vec3d(getX() - prevX, 0, getZ() - prevZ).multiply(4); // пригинається ще перед стелею
+            if (ahead.lengthSquared() > 16) ahead = Vec3d.ZERO;
             for (want = 0; want < 0.9f; want += 0.3f) {
-                if (getWorld().isSpaceEmpty(p, new Box(getX() - 0.2, eye - want - 0.15, getZ() - 0.2, getX() + 0.2, eye - want + 0.18, getZ() + 0.2))) break;
+                if (getWorld().isSpaceEmpty(p, new Box(getX() - 0.2, eye - want - 0.15, getZ() - 0.2, getX() + 0.2, eye - want + 0.18, getZ() + 0.2).stretch(ahead))) break;
             }
         }
         duck += (Math.min(0.9f, want) - duck) * 0.45f;
@@ -678,7 +694,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
             ShadowLogic.say(p, "no_space");
             return false;
         }
-        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.9f, 0, 30));
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.9f, tone(), 30));
         ShadowLogic.puff(this, 24);
         arrived = best;
         arriving = 30;
@@ -713,7 +729,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
         mire--;
         if (mire > 60 && footed() && (puddles.isEmpty() || puddles.get(puddles.size() - 1).squaredDistanceTo(getPos()) > 2.2 * 2.2)) {
             puddles.add(getPos());
-            ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.35f, 0, mire));
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.35f, tone(), mire));
         }
         if (mire % 5 != 0) return;
         for (Vec3d at : puddles) for (LivingEntity e : ShadowLogic.enemies(p, at, 1.5)) {

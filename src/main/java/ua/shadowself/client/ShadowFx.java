@@ -152,6 +152,10 @@ public class ShadowFx {
         add(new Net.Fx(Net.FX_PUDDLE, 0, pos.x, pos.y, pos.z, radius, 0, ticks));
     }
 
+    static void puddle(Vec3d pos, float radius, int ticks, int stage) {
+        add(new Net.Fx(Net.FX_PUDDLE, 0, pos.x, pos.y, pos.z, radius, stage == 2 ? 3 : stage, ticks));
+    }
+
     public static void clear() {
         LIST.clear();
         shake = lastShake = 0;

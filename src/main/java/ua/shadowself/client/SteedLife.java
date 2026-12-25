@@ -38,9 +38,11 @@ final class SteedLife {
         final Quaternionf tilt;
         final float size;
         final int color;
+        final boolean wet;
         int age;
 
-        Print(Vec3d at, Quaternionf tilt, float size, int color) {
+        Print(Vec3d at, Quaternionf tilt, float size, int color, boolean wet) {
+            this.wet = wet;
             this.at = at;
             this.tilt = tilt;
             this.size = size;
@@ -88,9 +90,10 @@ final class SteedLife {
         float speed = (float) (wall ? moved.length() : moved.horizontalLength()), was = p.speed;
         p.time = e.age;
         p.stage = ShadowData.stage(e.level());
-        p.near = e.squaredDistanceTo(mc.gameRenderer.getCamera().getPos()) < 16 * 16;
+        p.far = (float) Math.sqrt(e.squaredDistanceTo(mc.gameRenderer.getCamera().getPos()));
+        p.near = p.far < 16;
         p.speed = ease(p.speed, speed, speed > p.speed ? 0.42f : 0.3f);
-        p.phase += p.speed / Steed.stride(p.speed);
+        p.phase += p.speed / (Steed.stride(p.speed) * ShadowSteed.SIZE);
         p.air = ease(p.air, footed ? 0 : 1, footed ? 0.55f : 0.42f);
         p.rise = ease(p.rise, MathHelper.clamp((float) moved.y * 2.3f, -1, 1), 0.36f);
         if (!footed) fall = (float) Math.min(fall, moved.y);
@@ -123,7 +126,7 @@ final class SteedLife {
         Quaternionf turn = turn(e, 1);
         Vec3d at = e.getPos().add(e.shift(1));
         Strands.Frame frame = v -> {
-            Vector3f q = turn.transform(new Vector3f(v[0], v[1], v[2]));
+            Vector3f q = turn.transform(new Vector3f(v[0], v[1], v[2]).mul(ShadowSteed.SIZE));
             return new double[]{at.x + q.x, at.y + q.y, at.z + q.z};
         };
         mane.tick(s.maneRest(), frame, p.time, p.speed);
@@ -157,6 +160,7 @@ final class SteedLife {
         to.nod = ease(a.nod, b.nod, d);
         to.stage = b.stage;
         to.near = b.near;
+        to.far = b.far;
         return to;
     }
 
@@ -181,7 +185,7 @@ final class SteedLife {
         steps++;
         boolean run = p.speed > 0.36f, wet = e.onFluid();
         Vec3d where = new Vec3d(at[0], at[1], at[2]);
-        if (PRINTS.size() < 200) PRINTS.add(new Print(where, new Quaternionf(e.tilt(1)), run ? 0.42f : 0.27f, color(p)));
+        if (PRINTS.size() < 200) PRINTS.add(new Print(where, new Quaternionf(e.tilt(1)), run ? 0.36f : 0.25f, color(p), wet));
         if (wet) {
             boolean lava = e.isInLava() || !w.getFluidState(BlockPos.ofFloored(at[0], at[1] - 0.4, at[2])).isIn(net.minecraft.registry.tag.FluidTags.WATER);
             for (int i = 0; i < (run ? 7 : 3); i++) w.addParticle(lava ? ParticleTypes.LAVA : ParticleTypes.SPLASH, at[0] + (w.random.nextFloat() - 0.5) * 0.35, at[1] + 0.08, at[2] + (w.random.nextFloat() - 0.5) * 0.35, 0, 0.12, 0);
@@ -196,7 +200,7 @@ final class SteedLife {
 
     private void land(ClientWorld w, ShadowSteed e, float force) {
         now.land = Math.max(now.land, force);
-        ShadowFx.puddle(e.getPos(), 1 + 0.9f * force, 22);
+        ShadowFx.puddle(e.getPos(), 1 + 0.9f * force, 22, now.stage);
         for (int i = 0; i < 6 + 10 * force; i++) w.addParticle(e.onFluid() ? ParticleTypes.SPLASH : ModParticles.DROP, e.getX() + (w.random.nextFloat() - 0.5) * 1.2, e.getY() + 0.1, e.getZ() + (w.random.nextFloat() - 0.5) * 1.6, (w.random.nextFloat() - 0.5) * 0.25, 0.16, (w.random.nextFloat() - 0.5) * 0.25);
         w.playSound(e.getX(), e.getY(), e.getZ(), SoundEvents.ENTITY_HORSE_LAND, SoundCategory.PLAYERS, 0.35f + 0.3f * force, 0.7f, false);
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
@@ -212,10 +216,10 @@ final class SteedLife {
             m.multiply(p.tilt);
             Liquid.draw(m, buffers, light, time, 0.9f * fade, p.color, 1, q -> {
                 q.puddle(0, 0.02f, 0, p.size * (0.35f + 0.65f * grow) * (0.55f + 0.45f * fade), 0.92f * fade);
-                q.sheet(2, 16, 3, 0.3f, 0.03f, (s, a, o) -> { // хвилька, що розбігається
+                if (p.wet) q.sheet(2, 16, 3, 0.3f, 0.03f, (s, a, o) -> { // хвилька, що розбігається водою
                     float w1 = a * MathHelper.TAU, r = p.size * (0.5f + 1.1f * grow) + s * 0.09f;
                     o.set(MathHelper.cos(w1) * r, 0.02f + 0.05f * fade * MathHelper.sin(s * MathHelper.PI), MathHelper.sin(w1) * r);
-                }, (s, a) -> 0.75f * fade * fade * MathHelper.sin(s * MathHelper.PI));
+                }, (s, a) -> 0.4f * fade * fade * MathHelper.sin(s * MathHelper.PI));
             });
             m.pop();
         }
@@ -230,7 +234,7 @@ final class SteedLife {
         Vector3f v = new Vector3f();
         for (int i = 0; i < g.count; i++) for (int j = 0; j < g.nodes; j++) {
             g.at(i, j, delta, t);
-            back.transform(v.set((float) (t[0] - at.x), (float) (t[1] - at.y), (float) (t[2] - at.z)));
+            back.transform(v.set((float) (t[0] - at.x), (float) (t[1] - at.y), (float) (t[2] - at.z))).div(ShadowSteed.SIZE);
             r[i][j] = new float[]{v.x, v.y, v.z};
             if (j == 0) continue;
             float hold = 1 - j / (g.nodes - 1f);

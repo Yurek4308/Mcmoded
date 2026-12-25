@@ -426,6 +426,10 @@ public class ShadowPose {
         s.legs = (e.hasVehicle() || e.isSwimming() || e.isTouchingWater() ? 0 : 1 - MathHelper.clamp((e.limbAnimator.getSpeed(tickDelta) - 0.12f) * 2.4f, 0, 1)) * (1 - MathHelper.lerp(tickDelta, s.lastBody[AIR], s.body[AIR]));
         if (s.left) Moves.mirror(pose);
         walk(s, pose, m, e, age, tickDelta);
+        if (e instanceof PlayerEntity) { // у сідлі скакуна: коліна обіймають боки, руки тримають повід
+            boolean busy = !plain(m.rightArmPose) || !plain(m.leftArmPose) || e.isUsingItem() || m.handSwingProgress > 0 && !(e.getMainHandStack().getItem() instanceof ShadowWeaponItem);
+            SteedRide.sit(pose, e, tickDelta, busy ? 0 : e.getMainHandStack().isEmpty() || weapon(e) != null ? 1 : 0.6f, busy ? 0 : e.getOffHandStack().isEmpty() ? 1 : 0.6f);
+        }
         locomotion(s, pose, e, age, tickDelta);
         s.base = pose;
         ShadowWeapon w = weapon(e);

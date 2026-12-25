@@ -24,6 +24,8 @@ final class Steed {
         float land, brake;
         /** Куди дивиться голова, у радіанах: убік і вниз. */
         float yaw, nod;
+        /** Як далеко від ока: тонкі лінії здалеку не мають ставати пунктиром. */
+        float far = 4;
         /** Покоління тіні: 0 - вороний булат, 1 - хижак, 2 - уламки криги. */
         int stage;
         boolean near = true;
@@ -377,7 +379,8 @@ final class Steed {
         }
     }
 
-    private static void trace(Forge.Out light, float[][] p, float wide, int color, float power) {
+    private void trace(Forge.Out light, float[][] p, float wide, int color, float power) {
+        wide = Math.max(wide, s.far * 0.0036f);
         for (int i = 0; i + 1 < p.length; i++) light.beam(p[i], p[i + 1], wide, color, power);
     }
 
@@ -394,7 +397,7 @@ final class Steed {
                 float t = i / (p.n - 1f), taper = sin((0.08f + 0.88f * t) * PI), pulse = sin(t * 5 - s.time * (0.12f + 0.2f * s.speed) + j / 2 * 0.9f), power = (0.34f + 0.3f * run + 0.62f * (float) Math.pow(Math.max(0, pulse), 6)) * (0.35f + 0.65f * taper);
                 float[] b = {v[0], v[1], v[2]};
                 if (a != null) {
-                    float w = line.width() * (0.35f + 0.65f * taper);
+                    float w = Math.max(line.width() * (0.35f + 0.65f * taper), s.far * 0.0042f * (0.4f + 0.6f * taper));
                     light.beam(a, b, w * 1.15f, skin.core(), (pa + power) * 0.42f);
                     light.beam(a, b, w * 4.2f, skin.glow(), (pa + power) * 0.24f);
                 }
@@ -402,6 +405,46 @@ final class Steed {
                 pa = power;
             }
         }
+    }
+
+    /** Повід: від вудил до рук вершника, провисає й тремтить на бігу. */
+    void reins(Cast c, boolean ridden) {
+        if (!s.near) return;
+        for (int side = -1; side <= 1; side += 2) {
+            float[] bit = at(bones[HEAD], side * 0.052f, 1.6f, 1.265f), hand = mix(at(bones[CHEST], side * 0.045f, ridden ? 1.62f : 1.44f, ridden ? 0.3f : 0.17f), at(bones[NECK], side * 0.045f, ridden ? 1.62f : 1.44f, ridden ? 0.3f : 0.17f), 0.4f);
+            float[][] p = new float[13][];
+            for (int i = 0; i < p.length; i++) {
+                float t = i / (p.length - 1f), sag = 4 * t * (1 - t);
+                p[i] = mix(bit, hand, t);
+                p[i][0] += side * 0.15f * sag * (0.7f + 0.3f * (1 - t));
+                p[i][1] -= sag * (0.1f + 0.05f * walk * sin(beat * 2 + t * 3) - 0.05f * run);
+            }
+            strap(c, p, 0.011f);
+        }
+    }
+
+    /** Вузький ремінь сталої ширини. */
+    private void strap(Cast c, float[][] p, float wide) {
+        int a = -1;
+        for (int i = 0; i < p.length; i++) {
+            float[] d = Forge.sub(p[Math.min(p.length - 1, i + 1)], p[Math.max(0, i - 1)]), x;
+            Forge.norm(d);
+            x = Forge.cross(d, new float[]{0, 1, 0});
+            Forge.norm(x);
+            float[] y = Forge.cross(d, x);
+            int b = c.points;
+            for (int k = 0; k < 4; k++) {
+                float u = k == 0 ? 1 : k == 2 ? -1 : 0, w = k == 1 ? 1 : k == 3 ? -1 : 0, nx = x[0] * u + y[0] * w, ny = x[1] * u + y[1] * w, nz = x[2] * u + y[2] * w;
+                c.point(p[i][0] + nx * wide * (u == 0 ? 0.4f : 1), p[i][1] + ny * wide, p[i][2] + nz * wide, nx, ny, nz, w == 0 ? skin.lite() : skin.mid(), 0.08f);
+            }
+            if (a >= 0) for (int k = 0; k < 4; k++) c.quad(a + k, a + (k + 1) % 4, b + (k + 1) % 4, b + k);
+            a = b;
+        }
+    }
+
+    /** Те, що потрібно вершникові, аби сидіти разом із рухом. */
+    Gait.Seat seat(float duck) {
+        return new Gait.Seat(beat, walk * slow * (1 - run), run, s.air, clamp(s.rise, -1, 1), s.land, s.rear, s.brake, s.lean, duck, s.time);
     }
 
     /** Очі, ніздрі, подих. */
@@ -514,7 +557,7 @@ final class Steed {
             float[][] line = per == 1 ? q : spline(q, per);
             int last = Math.max(3, Math.round((m - 1) * cut));
             float wide = tail ? 0.034f : 0.03f + 0.006f * sin(seed);
-            ribbon(c, line, last + 1, wide * (s.near ? 1 : 1.6f), seed);
+            ribbon(c, line, last + 1, Math.max(wide * (s.near ? 1 : 1.6f), s.far * 0.0042f), seed);
         }
     }
 

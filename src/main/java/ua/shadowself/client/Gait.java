@@ -75,6 +75,42 @@ final class Gait {
         if (b.prone > 0.01f) crawl(p, b, c, s, a);
     }
 
+    /** Як почувається скакун під вершником; усе від 0 до 1, phase - цикл ніг у радіанах. */
+    record Seat(float phase, float trot, float gallop, float air, float rise, float land, float rear, float brake, float lean, float duck, float age) {
+    }
+
+    /**
+     * У сідлі: коліна обіймають боки, гомілки спадають уздовж них. На рисі тіло підстрибує, на чвалі привстає
+     * й подається до гриви, у стрибку летить уперед, на приземленні складається. right, left - наскільки руки вільні.
+     */
+    static void ride(float[] p, Seat s, float right, float left) {
+        float[] base = p.clone();
+        float beat = sin(s.phase + 0.4f), post = Math.max(0, sin(2 * s.phase)) * s.trot, up = Math.max(0, s.rise) * s.air, dn = Math.max(0, -s.rise) * s.air, breath = 0.015f * sin(s.age * 0.08f);
+        float stand = s.gallop * (0.75f + 0.25f * beat) + 0.55f * post + 0.8f * up + 0.35f * dn;
+        float pitch = 0.04f + breath + 0.07f * post + s.gallop * (0.46f + 0.07f * beat) + 0.42f * up + 0.08f * dn + 0.55f * s.land + 0.34f * s.rear - 0.3f * s.brake;
+        pitch += (1.3f - pitch) * Math.min(1, s.duck * 1.2f); // під низькою стелею лягає на шию
+        Moves.torso(p, base, 1, pitch, 0, 0.1f * s.lean);
+        // Голова лишається рівною, хоч як хилиться тіло
+        p[Moves.HEAD + 3] -= pitch * 0.25f;
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? 1 : -1;
+            float hip = -1.12f + 0.34f * stand - 0.35f * dn + 0.3f * s.brake - 0.2f * s.land, knee = 1.2f + 0.24f * s.gallop + 0.3f * up - 0.55f * dn - 0.45f * s.brake + 0.45f * s.land - 0.3f * stand;
+            Moves.angle(p, LEGS[i], 1, hip, 0.3f * side, 0.3f * side + 0.06f * s.lean);
+            p[i == 0 ? Moves.KNEE_RIGHT : Moves.KNEE_LEFT] = Math.max(0.15f, knee);
+        }
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? 1 : -1, free = i == 0 ? right : left;
+            // Руки тримають повід над холкою, на чвалі тягнуться до гриви, на дибках міцно тримаються
+            float reach = -0.82f + pitch * 0.35f - 0.3f * s.gallop - 0.12f * beat * s.gallop + 0.05f * post - 0.35f * s.rear + 0.25f * s.brake - 0.3f * up, bend = 0.75f - 0.35f * s.gallop + 0.12f * beat * s.gallop - 0.3f * s.rear + 0.5f * s.brake + 0.3f * s.land;
+            Moves.angle(p, ARMS[i], free, reach, -0.34f * side, 0.06f * side);
+            int k = i == 0 ? Moves.BEND_RIGHT : Moves.BEND_LEFT;
+            p[k] += (-Math.max(0.05f, bend) - p[k]) * free;
+        }
+        // Привстав у стременах: усе тіло трохи вище
+        float lift = -2.1f * stand * Math.max(0, 1 - s.duck * 2) + 1.4f * s.land - s.duck * 16 / 0.9375f;
+        for (int part : new int[]{Moves.HEAD, Moves.BODY, Moves.RIGHT_ARM, Moves.LEFT_ARM, Moves.RIGHT_LEG, Moves.LEFT_LEG}) p[part + 1] += lift;
+    }
+
     /** Лежачи: тіло вже покладене на землю, лікті й коліна тягнуть його вперед. */
     private static void crawl(float[] p, Body b, float c, float s, float a) {
         float k = b.prone;
