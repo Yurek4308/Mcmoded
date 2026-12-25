@@ -58,8 +58,12 @@ public class Trail extends Foes {
         step("weapon and special").ticks(30).server(p -> {
             data(p).energy = 100;
             act(p, Net.WEAPON + ShadowWeapon.DAGGER.ordinal());
-        }).at(12, () -> hold("u")).at(14, this::hold).at(20, () -> press(GLFW.GLFW_KEY_LEFT_ALT))
-                .check(p -> Path.WEAPON.in(Path.read(p)) && Path.SPECIAL.in(Path.read(p)) && Path.MOVE.in(Path.read(p)));
+        }).client(() -> mc.player.setPitch(40)).at(12, () -> hold("u")).at(14, this::hold).at(20, () -> press(GLFW.GLFW_KEY_LEFT_ALT))
+                .check(p -> {
+                    LOG.info("SMOKE path {}", Long.toBinaryString(Path.read(p)));
+                    return Path.WEAPON.in(Path.read(p)) && Path.SPECIAL.in(Path.read(p)) && Path.MOVE.in(Path.read(p));
+                });
+        step("roll is over").ticks(20);
         step("sit for a while").ticks(20).server(p -> act(p, Net.MEDITATE)).check(p -> Path.MEDITATE.in(Path.read(p)));
         step("the path in the menu").ticks(20).client(() -> {
             mc.setScreen(new ShadowScreen());
@@ -85,7 +89,12 @@ public class Trail extends Foes {
         }).photo();
         step("achievements").ticks(20).client(() -> {
             var handler = mc.player.networkHandler.getAdvancementHandler();
-            mc.setScreen(new AdvancementsScreen(handler));
+            mc.setScreen(new AdvancementsScreen(handler) {
+                @Override
+                public boolean shouldPause() { // на паузі сервер стоїть, а перевірка чекає на нього
+                    return false;
+                }
+            });
             handler.selectTab(handler.get(ua.shadowself.ShadowSelf.id("path/awake")), true);
         }).photo();
         step("trail ends").ticks(5).client(() -> mc.setScreen(null)).server(p -> {
