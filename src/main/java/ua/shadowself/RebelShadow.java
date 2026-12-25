@@ -416,6 +416,12 @@ public class RebelShadow extends HostileEntity {
         ShadowLogic.puff(this, 16);
     }
 
+    /** Поки показує прийом, звичайних ударів не додає. */
+    @Override
+    public boolean tryAttack(net.minecraft.entity.Entity target) {
+        return sunk <= 0 && mirror <= 0 && busy <= 0 && windup <= 0 && super.tryAttack(target);
+    }
+
     @Override
     public boolean damage(DamageSource source, float amount) {
         if (sunk > 0 && !source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false; // рідину не вдариш

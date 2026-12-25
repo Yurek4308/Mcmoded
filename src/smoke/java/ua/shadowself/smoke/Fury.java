@@ -54,6 +54,7 @@ public class Fury extends Summit {
         h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(99);
         h.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0);
         h.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(0);
+        h.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(0.8);
         h.setHealth(99);
         p.getServerWorld().spawnEntity(h);
         prey.add(h);
@@ -67,6 +68,12 @@ public class Fury extends Summit {
     private static void rank(ServerPlayerEntity p, ShadowWeapon w, int rank) {
         ShadowData d = data(p);
         d.awakened = d.awakened & ~(3 << w.ordinal() * 2) | rank << w.ordinal() * 2;
+    }
+
+    /** Запамʼятовує найгіршу мить і не дає впасти. */
+    private void nurse(ServerPlayerEntity p) {
+        low = Math.min(low, p.getHealth());
+        if (p.getHealth() < 9) p.setHealth(p.getMaxHealth());
     }
 
     private static void sturdy(ServerPlayerEntity p, int amplifier) {
@@ -152,7 +159,7 @@ public class Fury extends Summit {
                 p.getServerWorld().spawnEntity(s);
                 s.wish(t);
                 prey.add(s);
-            }).client(() -> view(Perspective.THIRD_PERSON_BACK)).each(p -> low = Math.min(low, p.getHealth()), () -> {
+            }).client(() -> view(Perspective.THIRD_PERSON_BACK)).each(this::nurse, () -> {
             }).check(p -> {
                 LOG.info("SMOKE trick {}: lowest hearts {} of {}, {} blocks away", t, low, p.getMaxHealth(), prey.get(0).distanceTo(p));
                 return low < p.getMaxHealth() && prey.get(0).isAlive();
@@ -177,7 +184,7 @@ public class Fury extends Summit {
                     prey.get(0).damage(p.getDamageSources().playerAttack(p), 9);
                     if (prey.get(0).getHealth() == was) count = 1;
                 });
-            }).each(p -> low = Math.min(low, p.getHealth()), () -> {
+            }).each(this::nurse, () -> {
             }).check(p -> {
                 int clones = p.getServerWorld().getEntitiesByClass(RebelShadow.class, p.getBoundingBox().expand(40), RebelShadow::isClone).size();
                 LOG.info("SMOKE rebel {}: lowest hearts {}, clones {}, mirrored {}, hidden {}", t, low, clones, count, prey.get(0).isInvisible());
@@ -200,7 +207,7 @@ public class Fury extends Summit {
                 l.refreshPositionAndAngles(PIT, GROUND, t.equals("SWEEP") || t.equals("ROUND") ? 6.5 : 8.5, 180, 0);
                 l.wish(t);
                 low = p.getHealth();
-            }).each(p -> low = Math.min(low, p.getHealth()), () -> {
+            }).each(this::nurse, () -> {
             }).check(p -> {
                 LOG.info("SMOKE lord {}: lowest hearts {}, {} blocks away", t, low, data(p).lord == null ? -1 : data(p).lord.distanceTo(p));
                 return low < p.getMaxHealth() && data(p).dueling();

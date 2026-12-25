@@ -418,7 +418,7 @@ public class RiftShade extends HostileEntity {
             }
             case POUNCE -> { // падає туди, де гравець буде, а не де був
                 Vec3d aim = Blows.ahead(t, 6).subtract(getPos()).multiply(1, 0, 1);
-                setVelocity(aim.x * 0.125, 0.4, aim.z * 0.125);
+                setVelocity(aim.x * 0.165, 0.44, aim.z * 0.165);
                 doing = 20;
                 ShadowLogic.act(this, Act.HIT_DASH);
                 ShadowLogic.sound(this, ModSounds.WHOOSH, 1.4f);
@@ -610,7 +610,7 @@ public class RiftShade extends HostileEntity {
                 if (doing % 8 == 2) {
                     ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 2, 9));
                     ShadowLogic.sound(this, ModSounds.WHOOSH, 0.8f);
-                    hurt(t, 4.6, -2, 0.7f, 0.5);
+                    hurt(t, 4.6, -2, 0.55f, 0.5);
                     if (doing > 8) pose(Skill.REAP);
                 }
             }
