@@ -167,7 +167,7 @@ public class Fury extends Summit {
         }
         for (String t : RebelShadow.tricks()) {
             ready("rebel trick " + t, ShadowWeapon.SWORD, 25, PIT, 0.5);
-            step("rebel does " + t).ticks(t.equals("CLONES") ? 60 : 100).server(p -> {
+            step("rebel does " + t).ticks(t.equals("CLONES") ? 84 : 100).server(p -> {
                 sweep(p);
                 sturdy(p, 1);
                 low = p.getHealth();

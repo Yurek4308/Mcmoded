@@ -70,7 +70,14 @@ final class Wakes {
         }
         for (Iterator<Wake> it = LIST.values().iterator(); it.hasNext(); ) {
             Wake k = it.next();
-            if (k.head != null && (k.head.isRemoved() || ((ShadowBolt) k.head).isStuck())) k.head = null;
+            if (k.head != null && (k.head.isRemoved() || ((ShadowBolt) k.head).isStuck())) {
+                // Клієнт дізнається про влучання на крок пізніше: струмина має дотягтися до цілі
+                if (k.head.isRemoved()) {
+                    k.points.addFirst(middle(k.head.getPos().add(k.head.getVelocity().multiply(0.8))));
+                    k.born.addFirst(clock);
+                }
+                k.head = null;
+            }
             while (!k.born.isEmpty() && clock - k.born.peekLast() > LASTS) {
                 k.born.pollLast();
                 k.points.pollLast();

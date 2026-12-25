@@ -616,6 +616,7 @@ public final class Special {
         }
         d.awakened = d.awakened & ~(3 << w.ordinal() * 2) | rank + 1 << w.ordinal() * 2;
         p.sendMessage(Text.translatable("msg.shadowself.awake." + (rank + 1), name).formatted(Formatting.LIGHT_PURPLE), false);
+        if (ShadowData.stage(d.level) == 2) p.sendMessage(Text.translatable("msg.shadowself.wrath." + (rank + 1)).formatted(Formatting.GOLD), false);
         ShadowLogic.act(p, Act.AWAKEN);
         ShadowLogic.fx(p, Net.Fx.on(Net.FX_AWAKEN, p, ShadowData.stage(d.level), rank + 1, 40));
         ShadowLogic.sound(p, ModSounds.AWAKEN, 0.9f + 0.12f * rank);
