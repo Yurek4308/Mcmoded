@@ -22,6 +22,8 @@ final class Steed {
         float air, rise, rear, crouch, lean;
         /** Приземлення й різке гальмування, згасають самі. */
         float land, brake;
+        /** Сила останнього приземлення й скільки тіків минуло: стільки летять його бризки. */
+        float burst, since = 40;
         /** Навальний ривок. */
         float rush;
         /** Куди дивиться голова, у радіанах: убік і вниз. */
@@ -909,6 +911,13 @@ final class Steed {
                     float w = j * TAU / 5 + k, rise = 0.05f - 0.018f * late;
                     drop(p[0] + cos(w) * late * 0.035f, 0.02f + Math.max(0, late * (0.05f - 0.009f * late)), p[2] - s.speed * fall * 0.8f + sin(w) * late * 0.035f, -cos(w) * 0.05f, -rise, -sin(w) * 0.05f, size * 0.42f * (1 - late / 6), shine);
                 }
+            }
+        }
+        if (s.burst > 0 && s.since >= 0 && s.since < 13) { // приземлився: з-під копит вінцем летять бризки
+            int splash = many(Math.round(10 + 16 * s.burst));
+            for (int k = 0; k < splash; k++) {
+                float w = (k + hash(k, 1, 91)) * TAU / splash, push = (0.035f + 0.05f * hash(k, 2, 91)) * (0.6f + s.burst), rise = (0.06f + 0.07f * hash(k, 3, 91)) * (0.6f + s.burst), age = s.since, y = 0.05f + rise * age - 0.0065f * age * age;
+                if (y > 0.02f) drop(cos(w) * (0.3f + push * age), y, sin(w) * (0.55f + push * age) - s.speed * age * 0.8f, -cos(w) * push * 1.6f, (0.013f * age - rise) * 1.6f, -sin(w) * push * 1.6f, (0.45f + 0.55f * hash(k, 4, 91)) * (1 - age / 15) * big(), k % 4 == 0);
             }
         }
         float torn = Math.max(run, clamp(s.speed / 0.5f) * s.air);

@@ -17,7 +17,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import ua.shadowself.ModParticles;
 import ua.shadowself.ModSounds;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSteed;
@@ -99,6 +98,7 @@ final class SteedLife {
             if (fall < -0.24f) land(world, e, Math.min(1, -fall * 1.1f));
             fall = 0;
         }
+        p.since = Math.min(40, p.since + 1);
         p.land = p.land < 0.02f ? 0 : p.land * 0.76f;
         if (footed && was > 0.42f && speed < was - 0.16f) p.brake = Math.min(1, p.brake + 0.6f);
         p.brake = p.brake < 0.02f ? 0 : p.brake * 0.84f;
@@ -135,10 +135,6 @@ final class SteedLife {
             if (s.down[i] && !down[i] && footed && !e.melting()) step(world, e, frame.at(s.hooves[i]), i, p);
             down[i] = s.down[i];
         }
-        if (p.speed > 0.45f && world.random.nextInt(2) == 0) {
-            double[] q = frame.at(new float[]{(world.random.nextFloat() - 0.5f) * 0.5f, 0.5f + world.random.nextFloat() * 0.8f, -0.8f});
-            world.addParticle(ModParticles.WISP, q[0], q[1], q[2], -moved.x * 0.1, 0.01, -moved.z * 0.1);
-        }
     }
 
     private static Steed.Pose copy(Steed.Pose a, Steed.Pose to) {
@@ -156,6 +152,8 @@ final class SteedLife {
         to.lean = ease(a.lean, b.lean, d);
         to.land = ease(a.land, b.land, d);
         to.brake = ease(a.brake, b.brake, d);
+        to.burst = b.burst;
+        to.since = b.since < a.since ? b.since + d - 1 : ease(a.since, b.since, d);
         to.rush = ease(a.rush, b.rush, d);
         to.yaw = ease(a.yaw, b.yaw, d);
         to.nod = ease(a.nod, b.nod, d);
@@ -190,7 +188,7 @@ final class SteedLife {
         if (wet) {
             boolean lava = e.isInLava() || !w.getFluidState(BlockPos.ofFloored(at[0], at[1] - 0.4, at[2])).isIn(net.minecraft.registry.tag.FluidTags.WATER);
             for (int i = 0; i < (run ? 7 : 3); i++) w.addParticle(lava ? ParticleTypes.LAVA : ParticleTypes.SPLASH, at[0] + (w.random.nextFloat() - 0.5) * 0.35, at[1] + 0.08, at[2] + (w.random.nextFloat() - 0.5) * 0.35, 0, 0.12, 0);
-        } else if (run) w.addParticle(ModParticles.DROP, at[0], at[1] + 0.05, at[2], (w.random.nextFloat() - 0.5) * 0.1, 0.1, (w.random.nextFloat() - 0.5) * 0.1);
+        }
         SoundEvent sound = wet ? SoundEvents.ENTITY_SKELETON_HORSE_STEP_WATER : run ? SoundEvents.ENTITY_HORSE_GALLOP : SoundEvents.ENTITY_HORSE_STEP;
         // На чвалі звучить лише кожна друга нога: вухо все одно чує цокіт чотирьох
         if (!run || leg % 2 == 0) {
@@ -202,7 +200,9 @@ final class SteedLife {
     private void land(ClientWorld w, ShadowSteed e, float force) {
         now.land = Math.max(now.land, force);
         ShadowFx.puddle(e.getPos(), 1 + 0.9f * force, 22, now.stage);
-        for (int i = 0; i < 6 + 10 * force; i++) w.addParticle(e.onFluid() ? ParticleTypes.SPLASH : ModParticles.DROP, e.getX() + (w.random.nextFloat() - 0.5) * 1.2, e.getY() + 0.1, e.getZ() + (w.random.nextFloat() - 0.5) * 1.6, (w.random.nextFloat() - 0.5) * 0.25, 0.16, (w.random.nextFloat() - 0.5) * 0.25);
+        now.burst = force;
+        now.since = 0;
+        if (e.onFluid()) for (int i = 0; i < 6 + 10 * force; i++) w.addParticle(ParticleTypes.SPLASH, e.getX() + (w.random.nextFloat() - 0.5) * 1.2, e.getY() + 0.1, e.getZ() + (w.random.nextFloat() - 0.5) * 1.6, (w.random.nextFloat() - 0.5) * 0.25, 0.16, (w.random.nextFloat() - 0.5) * 0.25);
         w.playSound(e.getX(), e.getY(), e.getZ(), SoundEvents.ENTITY_HORSE_LAND, SoundCategory.PLAYERS, 0.35f + 0.3f * force, 0.7f, false);
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         if (p != null && p.getVehicle() == e) ShadowFx.kick(0, 1.2f + 2.4f * force);
