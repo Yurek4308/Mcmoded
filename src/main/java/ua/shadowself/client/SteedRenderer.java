@@ -1,45 +1,25 @@
 package ua.shadowself.client;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.Resource;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
-import ua.shadowself.ShadowSelf;
 import ua.shadowself.ShadowSteed;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-
-/** Скакун у грі: тіло, обладунок, грива й світло; здіймається з калюжі й тане назад у неї. */
+/** Скакун у грі: коробки ванільного коня, рідина, що з них стікає, і світло; здіймається з калюжі й тане назад у неї. */
 public class SteedRenderer extends EntityRenderer<ShadowSteed> {
-    private static SteedMesh mesh;
-    private static final Steed.Cast CAST = new Steed.Cast();
+    private static final Steed.Cast BOXES = new Steed.Cast();
+    private static final Steed.Ink INK = new Steed.Ink();
+    private static final Steed.Drops DROPS = new Steed.Drops();
 
     public SteedRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
-        mesh = null; // ресурси могли змінитися
-    }
-
-    private static SteedMesh mesh() {
-        if (mesh == null) {
-            try {
-                Resource r = MinecraftClient.getInstance().getResourceManager().getResourceOrThrow(ShadowSelf.id("steed.bin"));
-                try (InputStream in = r.getInputStream()) {
-                    mesh = SteedMesh.read(in);
-                }
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-        return mesh;
     }
 
     @Override
@@ -66,13 +46,25 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
         });
         m.multiply(RotationAxis.POSITIVE_Z.rotation(-p.lean * 0.55f));
         m.scale(ShadowSteed.SIZE, ShadowSteed.SIZE, ShadowSteed.SIZE);
-        m.translate(0, (grown - 1) * 2.25f - gone * 0.25f, 0);
-        if (gone > 0) m.scale(1 + 0.55f * gone, Math.max(0.02f, 1 - gone), 1 + 0.35f * gone);
-        SteedMesh mesh = mesh();
-        CAST.clear();
-        s.body(mesh, CAST);
-        Metal.skin(CAST, m, buffers, light, 0.85f);
-        float bow = life.rush(delta);
+        float sink = (1 - grown) * 2.25f + gone * 2.3f, melted = 0.8f * gone;
+        BOXES.clear();
+        INK.clear();
+        DROPS.clear();
+        s.draw(BOXES, INK, DROPS, life.local(life.mane, s.maneRest(), e, delta), life.local(life.tail, s.tailRest(), e, delta));
+        s.reins(BOXES, e.hasPassengers());
+        Steed.melt(BOXES, INK, DROPS, sink, melted);
+        SteedCoat coat = SteedCoat.of(p.stage, e.getWorld().getTime());
+        // Удар серця: жилки спалахують і пригасають, на чвалі частіше
+        float pulse = 0.72f + 0.14f * MathHelper.sin(p.time * (0.09f + 0.16f * Math.min(1, p.speed))) + 0.2f * p.rush + 0.2f * p.land;
+        coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), Math.min(1, pulse) * (1 - 0.5f * gone));
+        Metal.skin(INK, m, buffers, light, 0.55f);
+        coat.drops(DROPS, m, buffers, light);
+        Metal.draw(m, buffers, light, 1 - gone, o -> {
+            Forge.Out to = sink > 0 || melted > 0 ? new Steed.Thaw(o, sink, melted) : o;
+            s.ice(to);
+            s.halo(to);
+        });
+        float bow = p.rush;
         if (bow > 0.02f) Liquid.draw(m, buffers, light, p.time, 1.1f * bow, color, 1, q -> { // грудьми розтинає повітря, і воно збігає з боків струменями
             for (int j = 0; j < 12; j++) {
                 int k = j % 2 == 0 ? 1 : -1, row = j / 2, bits = 12;
@@ -88,19 +80,6 @@ public class SteedRenderer extends EntityRenderer<ShadowSteed> {
                 q.tube(line, r, 5, 0.95f, 0.35f, 0.16f);
             }
         });
-        CAST.clear();
-        float[][][] mane = life.local(life.mane, s.maneRest(), e, delta), tail = life.local(life.tail, s.tailRest(), e, delta);
-        Metal.draw(m, buffers, light, 1 - gone, o -> {
-            s.plates(mesh, CAST, o);
-            s.feathers(CAST, o);
-            s.lines(mesh, o);
-            s.face(o);
-            s.crown(o);
-        });
-        s.hair(CAST, mane, false);
-        s.hair(CAST, tail, true);
-        s.reins(CAST, e.hasPassengers());
-        Metal.skin(CAST, m, buffers, light, 0.7f);
         m.pop();
     }
 }

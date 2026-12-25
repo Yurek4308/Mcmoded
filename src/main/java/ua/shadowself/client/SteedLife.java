@@ -53,7 +53,7 @@ final class SteedLife {
     private Steed.Pose last = new Steed.Pose(), now = new Steed.Pose();
     final Strands mane = Steed.mane(), tail = Steed.tail();
     private final boolean[] down = {true, true, true, true};
-    private float fall, melt, lastMelt, rush, lastRush, yaw;
+    private float fall, melt, lastMelt, yaw;
     private int births = -1;
     /** Скільки разів копита торкнулись землі й найбільша ширина гриви: для перевірки в грі. */
     static int steps;
@@ -117,8 +117,8 @@ final class SteedLife {
         }
         p.yaw = ease(p.yaw, look, 0.16f);
         p.nod = ease(p.nod, nod, 0.14f);
-        lastRush = rush;
-        rush = ease(rush, e.charges() ? 1 : 0, 0.3f);
+        p.rush = ease(p.rush, e.charges() ? 1 : 0, 0.3f);
+        if (p.rush < 0.01f && !e.charges()) p.rush = 0;
         lastMelt = melt;
         melt = e.melting() ? Math.min(1, melt + 1f / ShadowSteed.MELT) : 0;
 
@@ -156,6 +156,7 @@ final class SteedLife {
         to.lean = ease(a.lean, b.lean, d);
         to.land = ease(a.land, b.land, d);
         to.brake = ease(a.brake, b.brake, d);
+        to.rush = ease(a.rush, b.rush, d);
         to.yaw = ease(a.yaw, b.yaw, d);
         to.nod = ease(a.nod, b.nod, d);
         to.stage = b.stage;
@@ -166,11 +167,6 @@ final class SteedLife {
 
     Steed.Pose pose(float delta) {
         return between(last, now, delta, new Steed.Pose());
-    }
-
-    /** Навальний ривок: 0..1. */
-    float rush(float delta) {
-        return ease(lastRush, rush, delta);
     }
 
     float melt(float delta) {
