@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/predator",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 28
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.rebel"
+    },
+    "description": {
+      "translate": "path.shadowself.rebel.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.menu",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

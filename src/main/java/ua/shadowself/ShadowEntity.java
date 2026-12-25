@@ -391,7 +391,10 @@ public class ShadowEntity extends MobEntity {
             else dangers++;
             if (kind != 2) giveXp(owner, d, kind == 1 ? 3 : 1);
         }
-        if (!marks.isEmpty()) ServerPlayNetworking.send(owner, new Net.Marks(marks));
+        if (!marks.isEmpty()) {
+            ServerPlayNetworking.send(owner, new Net.Marks(marks));
+            Path.done(owner, Path.FIND);
+        }
     }
 
     private void giveXp(ServerPlayerEntity owner, ShadowData d, int amount) {

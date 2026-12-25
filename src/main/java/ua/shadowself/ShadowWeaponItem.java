@@ -272,6 +272,7 @@ public class ShadowWeaponItem extends Item {
     @Override
     public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int left) {
         if (!(user instanceof ServerPlayerEntity p) || !holds()) return;
+        Path.done(p, Path.SPECIAL);
         if (weapon == ShadowWeapon.BOW) Special.shoot(p, 72000 - left);
         else Special.punch(p, 72000 - left);
     }

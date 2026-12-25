@@ -68,9 +68,6 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
 
         if (form > 0.3f && (s.flags() & ShadowData.FORM) != 0) {
             getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
-            Liquid.draw(matrices, buffers, light, age, 0.45f, -1, q -> {
-                if (player.isOnGround()) q.puddle(0, 1.485f, 0, 0.75f * form, 0.9f);
-            });
             flames(getContextModel(), matrices, buffers, light, age, 0.45f, Liquid.VIOLET, ShadowAnim.speed(id, tickDelta));
             for (int side = 0; side < 2; side++) {
                 float x = side == 0 ? -0.0625f : 0.0625f;
@@ -107,7 +104,6 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
         if (meditate > 0.01f) {
             float ground = 1.5f + meditationOffset(age) / 0.9375f; // модель гравця трохи зменшена
             Liquid.draw(matrices, buffers, light, age, 0.9f, -1, q -> {
-                q.puddle(0, ground - 0.02f, 0, 1.35f * meditate, 0.95f);
                 petals(q, ground, 9, 0.62f, 0.8f, 0.95f, 0, meditate);
                 petals(q, ground, 9, 0.8f, 1.0f, 0.55f, 0.35f, meditate);
                 for (int i = 0; i < 7; i++) { // краплі, що піднімаються з калюжі

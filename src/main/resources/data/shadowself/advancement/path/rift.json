@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/awake",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 18
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.rift"
+    },
+    "description": {
+      "translate": "path.shadowself.rift.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

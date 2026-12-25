@@ -48,7 +48,7 @@ public class RiftEntity extends Entity {
         setNoGravity(true);
     }
 
-    static RiftEntity tear(ServerPlayerEntity p, ShadowData d, Vec3d at, boolean called) {
+    public static RiftEntity tear(ServerPlayerEntity p, ShadowData d, Vec3d at, boolean called) {
         ServerWorld w = p.getServerWorld();
         RiftEntity r = new RiftEntity(ModEntities.RIFT, w);
         r.owner = p.getUuid();

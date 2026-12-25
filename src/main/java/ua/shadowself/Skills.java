@@ -799,6 +799,7 @@ public class Skills {
         d.absorbed = Absorbed.of(t).name();
         d.absorbedFrom = Registries.ENTITY_TYPE.getId(t.getType()).toString();
         d.charges = 3 + d.level / 10;
+        Path.done(p, Path.ABSORB);
         t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, 60));
         t.setInvulnerable(true);
         t.addCommandTag(EATEN); // якщо світ закриють посеред трапези, надкушений моб не лишиться назавжди

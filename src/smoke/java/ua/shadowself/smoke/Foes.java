@@ -96,7 +96,7 @@ public class Foes extends Alive {
         for (RiftShade.Kind k : RiftShade.Kind.values()) {
             String clip = "fo-" + k.name().toLowerCase();
             boolean big = k == RiftShade.Kind.GUARDIAN;
-            scene(clip, ShadowWeapon.SWORD, 24, DEN, 0.5, 0, 150, 9, big ? 6.4f : 4.8f, big ? 1.4f : 0.9f);
+            scene(clip, ShadowWeapon.SWORD, 24, DEN, 0.5, 0, 28, 10, big ? 6.6f : 5.2f, big ? 1.4f : 1);
             step("reel " + clip).ticks(72).reel(clip, 2).at(1, () -> hold("")).server(p -> {
                 clear(p);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 400, 4));
@@ -107,7 +107,7 @@ public class Foes extends Alive {
         for (int phase = 1; phase <= 3; phase++) {
             int now = phase;
             String clip = "rb-" + phase;
-            scene(clip, ShadowWeapon.SWORD, 25, DEN, 0.5, 0, 150, 9, 5.2f, 1.1f);
+            scene(clip, ShadowWeapon.SWORD, 25, DEN, 0.5, 0, 28, 10, 5.6f, 1.1f);
             step("reel " + clip).ticks(80).reel(clip, 2).server(p -> {
                 clear(p);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 400, 4));

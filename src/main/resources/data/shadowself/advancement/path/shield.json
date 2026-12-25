@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/armor",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 27
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.shield"
+    },
+    "description": {
+      "translate": "path.shadowself.shield.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.shield",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -38,12 +38,12 @@ public class ShadowScreen extends Screen {
     }
 
     private static final int CONTROL = -100;
-    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos"};
+    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos", "path"};
     /** Ліворуч рухи, праворуч удари з цих положень. */
     private static final String[] MOVES = {"roll", "dash", "slide", "lie", "wall_run", "wall_jump", "tumble", "dodge", "hit_jump", "hit_fall", "hit_crouch", "hit_prone", "hit_run", "hit_roll", "hit_slide", "hit_dash"};
     private static final List<List<Entry>> ALL = new ArrayList<>();
     /** Меню памʼятає останню вкладку. */
-    private static int tab;
+    private static int tab = -1;
 
     static {
         ALL.add(List.of(
@@ -97,6 +97,7 @@ public class ShadowScreen extends Screen {
 
     public ShadowScreen() {
         super(Text.translatable("menu.shadowself.title"));
+        if (tab < 0) tab = Guide.novice() ? 6 : 0; // новачок одразу бачить, куди йти
     }
 
     @Override
@@ -153,7 +154,8 @@ public class ShadowScreen extends Screen {
             tabs(ctx, mouseX, mouseY);
             if (tab == 3) book(ctx, mouseX, mouseY);
             else if (tab == 4) moves(ctx, mouseX, mouseY);
-            else combos(ctx, mouseX, mouseY);
+            else if (tab == 5) combos(ctx, mouseX, mouseY);
+            else Guide.page(ctx, textRenderer, width, height, mouseX, mouseY, state() == null ? 1 : state().level(), client.player == null ? 0 : client.player.age + delta);
             return;
         }
         opening = Math.min(1, opening + delta * 0.18f);
@@ -489,6 +491,7 @@ public class ShadowScreen extends Screen {
             }
             return true;
         }
+        if (tab == 6 && Guide.click(textRenderer, mx, my, width, height)) click();
         if (tab >= 4) return true;
         int h = hovered(mx, my);
         if (h < 0) return super.mouseClicked(mx, my, button);
@@ -521,7 +524,7 @@ public class ShadowScreen extends Screen {
         }
         int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
-            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7 -> tab(key - GLFW.GLFW_KEY_1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = n == 0 ? -1 : Math.floorMod(selected + 1, n);
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = n == 0 ? -1 : Math.floorMod(Math.max(selected, 0) - 1, n);

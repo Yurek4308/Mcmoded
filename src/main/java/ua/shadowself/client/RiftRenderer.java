@@ -52,8 +52,8 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
         // Завжди розвернутий до ока, але стоїть сторчма
         Vec3d cam = dispatcher.camera.getPos(), at = e.getLerpedPos(tickDelta);
         float face = (float) Math.atan2(cam.x - at.x, cam.z - at.z);
+        Pools.draw(e, matrices, buffers, light, ShadeRenderer.TEAL, 0.9f, 0.02f, Math.min(1, open * 1.5f) * (1 + 0.25f * pulse), Pools.RIFT, tickDelta);
         Liquid.draw(matrices, buffers, light, time, 0.9f, ShadeRenderer.TEAL, 1, q -> {
-            q.puddle(0, 0.03f, 0, (2.1f + 1.6f * pulse) * Math.min(1, open * 1.5f), 0.95f);
             q.tendrils(0, 0.02f, 0, 1.5f, 1.5f + pulse, 7, 2.2f, 0.07f, Math.min(1, open * 1.4f));
         });
         matrices.push();

@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/awake",
+  "display": {
+    "icon": {
+      "id": "shadowself:shadow_dagger"
+    },
+    "title": {
+      "translate": "path.shadowself.weapon"
+    },
+    "description": {
+      "translate": "path.shadowself.weapon.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.weapon",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

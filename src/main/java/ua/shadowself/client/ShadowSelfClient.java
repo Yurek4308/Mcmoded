@@ -131,6 +131,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.ComboDone.ID, (m, ctx) -> ShadowHud.combo(Combo.values()[m.combo() % Combo.values().length], m.fresh()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Limb.ID, (m, ctx) -> Stumps.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
@@ -153,6 +154,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Ghosts.clear();
             SteedLife.clear();
             Vitals.clear();
+            Pools.clear();
+            Guide.clear();
             SteedRide.clear();
             controlled = null;
             waitForShadow = 0;
@@ -193,6 +196,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Ghosts.tick();
         SteedLife.tick(client.world);
         Vitals.tick(client.world);
+        Pools.tick(client.world);
         SteedRide.tick(client);
         Drape.tick(client.world);
         Shroud.tick(client.world);
@@ -205,6 +209,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ShadowFeel.tick(client);
         WeaponRenderer.tick(client.world);
         ShadowHud.tick(client);
+        Guide.tick(client);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
         ACTIONS.forEach((key, action) -> {

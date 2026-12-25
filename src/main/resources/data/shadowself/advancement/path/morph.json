@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/weapon",
+  "display": {
+    "icon": {
+      "id": "shadowself:shadow_sword"
+    },
+    "title": {
+      "translate": "path.shadowself.morph"
+    },
+    "description": {
+      "translate": "path.shadowself.morph.tip",
+      "with": [
+        {
+          "keybind": "key.swapOffhand",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

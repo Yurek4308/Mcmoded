@@ -28,6 +28,7 @@ public class ShadowPuddle {
         float flow = 1, lastFlow = 1, speed, lastSpeed;
         Vector3f heading = new Vector3f(0, 0, 1), lastHeading = new Vector3f(0, 0, 1);
         int blink;
+        final Pool pool = new Pool();
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -72,6 +73,13 @@ public class ShadowPuddle {
                 if (s.heading.lengthSquared() < 0.01f) s.heading.set((float) m.x, (float) m.y, (float) m.z);
                 s.heading.normalize();
             }
+            // Повзе поштовхами: хвиля біжить від голови до хвоста
+            s.pool.dome = 0.12f;
+            s.pool.touch(0, 0.35f, 0.0045f * MathHelper.sin(p.age * 0.3f), 0.25f);
+            if (s.speed > 0.08f) s.pool.touch(0.18f * MathHelper.sin(p.age * 0.9f), 0.45f, 0.012f * MathHelper.sin(p.age * 0.75f), 0.18f);
+            if (s.flow < 0.3f) s.pool.touch(0, 0, -0.03f, 0.35f);
+            float turn = (float) Math.atan2(s.heading.x, s.heading.z) - (float) Math.atan2(s.lastHeading.x, s.lastHeading.z);
+            s.pool.tick(p.age, (float) Math.min(0.5, move.length()), d == Direction.DOWN || d == Direction.UP ? -MathHelper.wrapDegrees(turn * MathHelper.DEGREES_PER_RADIAN) * MathHelper.RADIANS_PER_DEGREE : 0, 0.92f);
             if (s.blink > 0) s.blink--;
             else if (world.random.nextInt(70) == 0) s.blink = 5;
             // Зі стіни й стелі крапає
@@ -125,14 +133,12 @@ public class ShadowPuddle {
         matrices.translate(d.getOffsetX() * 0.295, d == Direction.UP ? 0.195 : d == Direction.DOWN ? 0.005 : 0.1, d.getOffsetZ() * 0.295);
         matrices.multiply(new Quaternionf().setFromNormalized(new Matrix3f(x, up, z)));
         float wide = size * (0.92f - 0.2f * speed), longer = size * (0.92f + 0.42f * speed);
+        float delta = MathHelper.clamp(time - p.age, 0, 1);
+        matrices.push();
+        matrices.scale(size, Math.min(1, size * 1.3f), size);
+        Liquid.draw(matrices, buffers, light, time, 0.75f, 1, q -> q.pool(s.pool, 0, time, delta, 0.98f));
+        matrices.pop();
         Liquid.draw(matrices, buffers, light, time, 0.75f, 1, q -> {
-            // Опукла крапля з товстим мокрим краєм, що пливе вперед
-            q.sheet(8, 26, 2.2f, 0.9f, 0.012f + 0.03f * speed, (a, t, o) -> {
-                float w = t * MathHelper.TAU, front = MathHelper.cos(w);
-                float edge = 1 + 0.07f * MathHelper.sin(w * 3 + time * 0.1f) + 0.05f * MathHelper.sin(w * 5 - time * 0.14f) + 0.1f * speed * front;
-                float dome = MathHelper.sqrt(Math.max(0, 1 - a * a)) * 0.13f + 0.018f * MathHelper.sin(a * 9 - time * 0.22f) * (1 - a);
-                o.set(MathHelper.sin(w) * a * edge * wide, dome * Math.min(1, size * 1.3f), front * a * edge * longer);
-            }, (a, t) -> a > 0.99f ? 0.55f : 0.98f);
             // Щупальця, якими вона себе тягне
             for (int i = 0; i < 7; i++) {
                 float w = (i - 3) * 0.42f, reach = (0.16f + 0.42f * speed) * size * (0.75f + 0.35f * MathHelper.sin(time * 0.33f + i * 2.1f));

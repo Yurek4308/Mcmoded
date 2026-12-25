@@ -1,0 +1,158 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "shadowself:item/shadow_essence"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "shadowself:item/path/scout"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "shadowself:item/path/find"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "shadowself:item/path/special"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "shadowself:item/path/meditate"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "shadowself:item/path/move"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "shadowself:item/path/control"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "shadowself:item/path/bind"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "shadowself:item/path/form"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "shadowself:item/path/puddle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "shadowself:item/path/swim"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "shadowself:item/path/plunge"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "shadowself:item/path/combo"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "shadowself:item/path/armor"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "shadowself:item/path/pocket"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "shadowself:item/path/ceiling"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 18
+      },
+      "model": "shadowself:item/path/rift"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 20
+      },
+      "model": "shadowself:item/path/wings"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 21
+      },
+      "model": "shadowself:item/path/absorb"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 22
+      },
+      "model": "shadowself:item/path/pack"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 23
+      },
+      "model": "shadowself:item/path/order"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 24
+      },
+      "model": "shadowself:item/path/steed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 25
+      },
+      "model": "shadowself:item/path/wall_ride"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 27
+      },
+      "model": "shadowself:item/path/shield"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 28
+      },
+      "model": "shadowself:item/path/rebel"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 31
+      },
+      "model": "shadowself:item/path/all_combos"
+    }
+  ]
+}

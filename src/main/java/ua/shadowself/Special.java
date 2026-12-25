@@ -41,6 +41,7 @@ public final class Special {
         d.pressedAt = now;
         if (held || d.controlled != null) return;
         d.set(ShadowData.MEDITATE, false);
+        float before = d.energy;
         switch (w) {
             case SWORD -> parry(p, d, now);
             case SCYTHE -> release(p, d);
@@ -50,6 +51,7 @@ public final class Special {
             default -> {
             }
         }
+        if (d.energy < before) Path.done(p, Path.SPECIAL);
     }
 
     /** Стан для панелі: душі, мітка, застрягле копйо, відповідь після парирування, сусідня зброя. */
@@ -475,6 +477,7 @@ public final class Special {
         long now = p.getWorld().getTime();
         if (now - d.lastHitAt > 30 && now - d.arcAt > 14 || now - d.morphAt < 14 || p.isUsingItem()) return;
         d.morphAt = d.arcAt = now;
+        Path.done(p, Path.MORPH);
         d.lastHitAt = now;
         d.energy = Math.min(d.maxEnergy(), d.energy + 4);
         ServerWorld w = p.getServerWorld();

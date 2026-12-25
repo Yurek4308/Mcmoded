@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/rift",
+  "display": {
+    "icon": {
+      "id": "shadowself:shadow_core"
+    },
+    "title": {
+      "translate": "path.shadowself.awaken"
+    },
+    "description": {
+      "translate": "path.shadowself.awaken.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.menu",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

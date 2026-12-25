@@ -95,6 +95,7 @@ public class ShadowHud {
         SkillBar.render(ctx, s, controlling, delta);
         charge(ctx, client, s, delta);
         if (rift != null) rift(ctx, client, font, time, delta);
+        Guide.render(ctx, client, font, s, delta);
         if (banner != null) banner(ctx, font, bannerTime + delta);
         if (controlling) {
             Text t = Text.translatable("hud.shadowself.controlling", Text.keybind("key.shadowself.control"));
@@ -144,6 +145,11 @@ public class ShadowHud {
 
     static void rift(Net.Rift r) {
         rift = r == null || r.wave() < 0 ? null : r;
+    }
+
+    /** Іде хвиля з розлому. */
+    static boolean fighting() {
+        return rift != null && rift.wave() > 0;
     }
 
     public static boolean hasRift() {

@@ -28,6 +28,8 @@ public class ModItems {
     public static final Item RIFT_KEY = register("rift_key", new RiftKeyItem(new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
     /** Технічний предмет: лише картинка для стріли тіні. */
     public static final Item BOLT = register("shadow_bolt", new Item(new Item.Settings()));
+    /** Технічний предмет: значки досягнень із картинок меню. */
+    public static final Item SIGN = register("sign", new Item(new Item.Settings()));
     public static final Item[] WEAPONS = new Item[ShadowWeapon.values().length];
 
     static {

@@ -66,7 +66,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun extends Foes implements ClientModInitializer {
+public class SmokeRun extends Trail implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
@@ -725,6 +725,12 @@ public class SmokeRun extends Foes implements ClientModInitializer {
                 else foeFilms();
                 return;
             }
+            case "trail" -> {
+                site();
+                if (reel.isEmpty()) trail();
+                else poolFilms();
+                return;
+            }
             default -> {
             }
         }
@@ -761,6 +767,7 @@ public class SmokeRun extends Foes implements ClientModInitializer {
                 herdFilms();
                 lifeFilms();
                 foeFilms();
+                poolFilms();
             }
             return;
         }
@@ -1436,6 +1443,7 @@ public class SmokeRun extends Foes implements ClientModInitializer {
         herd();
         alive();
         foes();
+        trail();
         chaosRound(1);
 
         // Прогрес не губиться після смерті

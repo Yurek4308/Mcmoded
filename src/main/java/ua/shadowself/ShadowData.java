@@ -85,6 +85,8 @@ public class ShadowData {
     public long riftDay = -1;
     public int rifts;
     public final SimpleInventory pocket = new SimpleInventory(54);
+    /** Пройдені кроки шляху; зберігає їх сама гра як досягнення. */
+    public long path;
 
     // Живе лише до виходу зі світу
     public int flags;

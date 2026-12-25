@@ -1,0 +1,104 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/scout"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/hunt"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/special/dagger"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/meditate"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/dash"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/control"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/bind"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/form"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/mire"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/swim"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/slam"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/backstab"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/armor"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/pocket"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/decoy"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/rift"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/wings"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/absorb"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/guard"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/pack"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/steed"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/trample"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/shield"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/rebel"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/stars"
+    }
+  ]
+}

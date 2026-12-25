@@ -49,6 +49,7 @@ public final class Agile {
                 if (now - d.movedAt < 6 && now >= d.movedAt) return;
                 boolean dash = what >= DASH;
                 d.movedAt = now;
+                Path.done(p, Path.MOVE);
                 pose(p, d, 0);
                 // Без енергії тіло перекотиться, але тінь його не сховає
                 if (d.spend(dash ? 7 : 5)) d.dodgeUntil = now + (dash ? 6 : 8);
@@ -123,6 +124,7 @@ public final class Agile {
             double height = Math.max(0, d.plungeY - p.getY());
             d.plungedAt = now;
             if (height < 1.2) return;
+            Path.done(p, Path.PLUNGE);
             ShadowWeapon w = p.getMainHandStack().getItem() instanceof ShadowWeaponItem i ? i.weapon : ShadowWeapon.SWORD;
             float damage = (float) w.damage * 0.8f + (float) Math.min(26, height * 1.4) + d.level * 0.16f;
             Skills.slam(p, 2 + Math.min(4.2, height * 0.3), damage);

@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/steed",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 25
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.wall_ride"
+    },
+    "description": {
+      "translate": "path.shadowself.wall_ride.tip",
+      "with": []
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

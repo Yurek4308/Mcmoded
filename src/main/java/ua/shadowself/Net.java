@@ -274,6 +274,17 @@ public class Net {
     }
 
     /** Знахідки розвідника, які клієнт підсвічує крізь стіни. */
+    /** Пройдені кроки шляху, по біту на кожен. */
+    public record Steps(long done) implements CustomPayload {
+        public static final Id<Steps> ID = new Id<>(ShadowSelf.id("steps"));
+        public static final PacketCodec<RegistryByteBuf, Steps> CODEC = CustomPayload.codecOf((v, b) -> b.writeLong(v.done), b -> new Steps(b.readLong()));
+
+        @Override
+        public Id<Steps> getId() {
+            return ID;
+        }
+    }
+
     public record Marks(List<Mark> list) implements CustomPayload {
         public static final Id<Marks> ID = new Id<>(ShadowSelf.id("marks"));
         public static final PacketCodec<RegistryByteBuf, Marks> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -308,6 +319,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Cast.ID, Cast.CODEC);
         PayloadTypeRegistry.playS2C().register(ComboDone.ID, ComboDone.CODEC);
         PayloadTypeRegistry.playS2C().register(Rift.ID, Rift.CODEC);
+        PayloadTypeRegistry.playS2C().register(Steps.ID, Steps.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));

@@ -62,6 +62,7 @@ public class ShadowLogic {
             ServerPlayerEntity p = handler.player;
             ShadowData d = ShadowData.get(p);
             reset(d);
+            Path.join(p, d);
             if (!d.greeted) {
                 d.greeted = true;
                 p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).formatted(Formatting.LIGHT_PURPLE), false);
@@ -247,6 +248,7 @@ public class ShadowLogic {
                 for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(24), m -> m.getTarget() == p)) m.setTarget(null);
             }
         }
+        Path.tick(p, d);
         sync(p, d);
     }
 
@@ -568,6 +570,7 @@ public class ShadowLogic {
                 new GenericContainerScreenHandler(types[rows - 1], id, inventory, d.pocket, rows), Text.translatable("menu.shadowself.pocket")));
         puddle(p, 1.1f, 30);
         sound(p, ModSounds.FLOW_IN, 0.75f);
+        Path.done(p, Path.POCKET);
     }
 
     /** Викликати власну тінь на бій. */
@@ -622,6 +625,7 @@ public class ShadowLogic {
             fx(t, new Net.Fx(Net.FX_BIND, t.getId(), from.getX(), from.getY(), from.getZ(), 0, 0, ticks));
         }
         sound(p, ModSounds.BIND, 1);
+        Path.done(p, Path.BIND);
         return true;
     }
 

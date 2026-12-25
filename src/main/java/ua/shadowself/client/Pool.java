@@ -12,6 +12,8 @@ final class Pool {
     private float[] now = new float[N * N], last = new float[N * N], next = new float[N * N];
     private final float[] spare = new float[N * N];
     private final float[] speed = new float[N * N], rim = new float[RIM], rimSpeed = new float[RIM], lastRim = new float[RIM];
+    /** Опуклість посередині, у блоках: у калюжі, що повзе, це спина. */
+    float dome;
     /** Наскільки малюнок поверхні відстав від скакуна, що біжить. */
     private float drift, lastDrift;
     private boolean fresh = true;
@@ -139,6 +141,6 @@ final class Pool {
         float gx = (height(x + e, z, delta) - h) / e, gz = (height(x, z + e, delta) - h) / e, calm = 1 - s * s * s * s;
         float u = x * 0.4f + 0.075f * sin(z * 2.6f + time * 0.075f) + 0.05f * sin((x + z) * 1.9f - time * 0.05f) + 0.36f * gx + time * 0.0016f;
         float v = (z - drift(delta)) * 0.4f + 0.075f * sin(x * 2.9f - time * 0.066f) + 0.05f * sin((x - z) * 2.2f + time * 0.058f) + 0.36f * gz - time * 0.0011f;
-        return new float[]{x, 0.012f + (0.016f + Math.max(-0.014f, h)) * calm, z, u, v, h * calm};
+        return new float[]{x, 0.012f + (0.016f + Math.max(-0.014f - dome * 0.6f, h)) * calm + dome * (float) Math.sqrt(1 - s * s), z, u, v, h * calm};
     }
 }

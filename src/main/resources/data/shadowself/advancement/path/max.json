@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/shards",
+  "display": {
+    "icon": {
+      "id": "shadowself:dark_matter"
+    },
+    "title": {
+      "translate": "path.shadowself.max"
+    },
+    "description": {
+      "translate": "path.shadowself.max.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

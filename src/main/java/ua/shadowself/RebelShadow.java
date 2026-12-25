@@ -83,7 +83,7 @@ public class RebelShadow extends HostileEntity {
         s.equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(clone ? ShadowWeapon.DAGGER : ShadowWeapon.SWORD, 1, 0));
         s.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
         w.spawnEntity(s);
-        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, clone ? 1 : 2.4f, 0, 40));
+        ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, clone ? 1 : 2.4f, 1, 40));
         return s;
     }
 
@@ -184,9 +184,9 @@ public class RebelShadow extends HostileEntity {
         switch (which) {
             case 0 -> { // крок за спину
                 Vec3d to = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(-1.8));
-                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 0, 24));
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 1, 24));
                 if (w.isSpaceEmpty(this, getBoundingBox().offset(to.subtract(getPos())))) refreshPositionAndAngles(to.x, to.y, to.z, p.getYaw(), 0);
-                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 0, 24));
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 1, 24));
                 ShadowLogic.sound(this, ModSounds.STEP, 0.7f);
             }
             case 1 -> { // ривок
