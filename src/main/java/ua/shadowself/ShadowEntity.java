@@ -238,11 +238,15 @@ public class ShadowEntity extends MobEntity {
     // ---- Охоронець у зграї: куди стати й кого бити, вирішує Pack ----
 
     private Vec3d spot;
-    private int shieldRest;
+    private int shieldRest, dashing;
+    /** Коли тінь знову покаже власний прийом. */
+    int featRest = 40;
 
     private void guard(ServerPlayerEntity owner) {
         if (attackCooldown > 0) attackCooldown--;
         if (shieldRest > 0) shieldRest--;
+        if (featRest > 0) featRest--;
+        if (dashing > 0 && --dashing == 0) setVelocity(Vec3d.ZERO);
         if (spot == null) return;
         if (squaredDistanceTo(owner) > 56 * 56) leap(spot, owner.getYaw()); // відстала: виринає поруч
     }
@@ -271,10 +275,20 @@ public class ShadowEntity extends MobEntity {
         return spot;
     }
 
+    /** Летить сама, не зважаючи на стрій: ривок, стрибок чи мить на місці. */
+    void dash(Vec3d velocity, int ticks) {
+        dashing = ticks;
+        setVelocity(velocity);
+    }
+
+    boolean dashing() {
+        return dashing > 0;
+    }
+
     /** Іти на місце: розганяється й гальмує плавно, біля самого місця завмирає. */
     void march(Vec3d to, float yaw, double speed) {
         spot = to;
-        if (!ready()) return;
+        if (!ready() || dashing > 0) return;
         Vec3d way = to.subtract(getPos());
         double len = way.length();
         Vec3d want = len < 0.04 ? Vec3d.ZERO : way.multiply(Math.min(speed, len * 0.42) / len);

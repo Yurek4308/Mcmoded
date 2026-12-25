@@ -42,7 +42,10 @@ public final class Pack {
     private float heading;
     private long struckAt = -100, tauntAt = -200;
     private boolean closed;
-    private int ringed;
+    private int ringed, whirl;
+    private long featAt = -100, groupAt = -200;
+    /** Прийом на замовлення: для перевірки в грі. */
+    Feats.Group wish;
     private float ringTurn;
     private Vec3d preyAt;
     /** Скільки разів тіні вдарили разом із гравцем і скільки їх було останнього разу: для перевірки в грі. */
@@ -112,7 +115,36 @@ public final class Pack {
         // Поодинокі удари між спільними
         for (ShadowEntity s : team) {
             LivingEntity t = prey != null ? prey : nearest(p, s.getPos(), 3);
-            if (t != null && s.rested() && s.distanceTo(t) < 3 + t.getWidth() / 2) strike(p, d, s, t, 0, 0.75f, 1);
+            if (t != null && s.rested() && !s.dashing() && s.distanceTo(t) < 3 + t.getWidth() / 2) strike(p, d, s, t, 0, 0.75f, 1);
+        }
+        feats(p, d, team);
+    }
+
+    /** Поміж звичайних ударів тіні показують, що вміють: кожна своє, а замкнене коло - разом. */
+    private void feats(ServerPlayerEntity p, ShadowData d, List<ShadowEntity> team) {
+        if (whirl > 0) whirl--;
+        if (prey == null || !prey.isAlive()) return;
+        long now = p.getWorld().getTime();
+        if (closed && whirl == 0 && (now - groupAt > 150 || wish != null) && d.level >= 16) {
+            List<ShadowEntity> ring = new ArrayList<>();
+            for (ShadowEntity s : team) if (s.ready() && !s.dashing() && s.distanceTo(prey) < 5 + prey.getWidth() / 2 && ring.size() < CLAWS) ring.add(s);
+            Feats.Group g = wish != null ? wish : Feats.Group.values()[p.getRandom().nextInt(Feats.Group.values().length)];
+            if (ring.size() >= (g == Feats.Group.SCISSORS ? 2 : 3)) {
+                wish = null;
+                groupAt = featAt = now;
+                int lasts = Feats.perform(p, d, ring, prey, g);
+                if (g == Feats.Group.CAROUSEL) whirl = lasts;
+                for (ShadowEntity s : ring) s.rest(lasts);
+                return;
+            }
+        }
+        if (whirl > 0 || now - featAt < 12) return;
+        for (ShadowEntity s : team) {
+            if (s.featRest > 0 || !s.rested() || s.dashing() || !Feats.perform(p, d, s, prey, team.size())) continue;
+            featAt = now;
+            s.featRest = 90 + p.getRandom().nextInt(70);
+            s.rest(26);
+            return;
         }
     }
 
@@ -176,6 +208,7 @@ public final class Pack {
         float want = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
         // Коло повертається за гравцем плавно: тіні не перебігають крізь здобич
         ringTurn = closed || ringed > 0 ? ringTurn + MathHelper.wrapDegrees(want - ringTurn) * 0.14f : want;
+        if (whirl > 0) ringTurn += 17; // карусель
         float from = ringTurn;
         for (int ring = 0; i < team.size(); ring++) {
             int m = Math.min(team.size() - i, first + ring * 5);
@@ -185,7 +218,7 @@ public final class Pack {
                 float gap = link ? Math.max(72, 360f / m) : 360f / m, part = gap / 2 + (360 - gap) * (m == 1 ? 0.5f : j / (m - 1f)), sway = 5 * MathHelper.sin(p.age * 0.07f + i * 1.9f);
                 Vec3d spot = c.add(Vec3d.fromPolar(0, from + part + sway).multiply(r + ring * 1.35 + 0.12 * MathHelper.sin(p.age * 0.11f + i * 2.3f)));
                 Vec3d face = c.subtract(s.getPos());
-                s.march(floor(p.getServerWorld(), spot, c.y, s), (float) Math.toDegrees(Math.atan2(-face.x, face.z)), pace * 1.6);
+                s.march(floor(p.getServerWorld(), spot, c.y, s), (float) Math.toDegrees(Math.atan2(-face.x, face.z)), pace * (whirl > 0 ? 3.4 : 1.6));
                 if (ring == 0 && s.squaredDistanceTo(spot) < 1.5 * 1.5) near++;
             }
         }
@@ -262,7 +295,7 @@ public final class Pack {
         long now = p.getWorld().getTime();
         if (prey == null || !prey.isAlive() || now - struckAt < 9 || prey.distanceTo(p) > 7.5) return;
         List<ShadowEntity> near = new ArrayList<>();
-        for (ShadowEntity s : team(d)) if (s.ready() && s.distanceTo(prey) < 3.6 + prey.getWidth() / 2 && near.size() < CLAWS) near.add(s);
+        for (ShadowEntity s : team(d)) if (s.ready() && !s.dashing() && s.distanceTo(prey) < 3.6 + prey.getWidth() / 2 && near.size() < CLAWS) near.add(s);
         if (near.isEmpty()) return;
         struckAt = now;
         together++;

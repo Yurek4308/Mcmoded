@@ -358,7 +358,7 @@ public class RebelShadow extends HostileEntity {
                     return t < 32;
                 });
             }
-            case RAIN -> { // копйа з неба довкола того місця, де ти стоїш
+            case RAIN -> { // списи з неба довкола того місця, де ти стоїш
                 busy = 12;
                 List<Vec3d> spots = new ArrayList<>();
                 spots.add(Skills.ground(w, p.getPos()));
