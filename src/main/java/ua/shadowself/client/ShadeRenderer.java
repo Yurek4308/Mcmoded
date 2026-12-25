@@ -76,6 +76,7 @@ public class ShadeRenderer extends BipedEntityRenderer<RiftShade, PlayerEntityMo
 
     @Override
     public void render(RiftShade e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        if (e.isInvisible()) return; // сховався в калюжу
         model.rightArmPose = e.kind() == RiftShade.Kind.ARCHER ? e.isUsingItem() ? BipedEntityModel.ArmPose.BOW_AND_ARROW : BipedEntityModel.ArmPose.ITEM : BipedEntityModel.ArmPose.EMPTY;
         model.sneaking = e.kind() == RiftShade.Kind.STALKER; // переслідувач скрадається зігнувшись
         Vitals.of(e).puddle(e, matrices, buffers, light, TEAL, tickDelta);

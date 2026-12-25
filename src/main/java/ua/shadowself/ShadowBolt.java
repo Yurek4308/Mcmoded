@@ -29,7 +29,7 @@ public class ShadowBolt extends ThrownItemEntity {
     private static final TrackedData<Integer> KIND = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> HOST = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Vector3f> FACING = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.VECTOR3F);
-    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8;
+    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8, LUMP = 16;
     /** Скільки застрягле копйо чекає на господаря. */
     private static final int WAITS = 170;
     private float damage = 4;
@@ -95,6 +95,16 @@ public class ShadowBolt extends ThrownItemEntity {
         setNoGravity(true);
     }
 
+    public boolean isLump() {
+        return (dataTracker.get(KIND) & LUMP) != 0;
+    }
+
+    /** Брила рідини: летить дугою й сама нікого не ранить, бʼє місце, куди вона впаде. */
+    void becomeLump() {
+        kind(LUMP);
+        through = true;
+    }
+
     /** Ця тінь уже не стріла, а душа. */
     void becomeSoul(float heal) {
         soul = true;
@@ -119,7 +129,7 @@ public class ShadowBolt extends ThrownItemEntity {
 
     @Override
     protected double getGravity() {
-        return 0.015;
+        return isLump() ? 0.05 : 0.015;
     }
 
     @Override
@@ -130,7 +140,7 @@ public class ShadowBolt extends ThrownItemEntity {
         }
         if (!getWorld().isClient) {
             if (pierce > 0) through = true;
-            if (through) sweep();
+            if (through && !isLump()) sweep();
             if (isRemoved()) return;
         }
         super.tick();

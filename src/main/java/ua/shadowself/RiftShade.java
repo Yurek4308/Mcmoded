@@ -25,6 +25,11 @@ import net.minecraft.world.World;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Чужа тінь із розлому. Перед кожним ударом вона завмирає і спалахує, тож його видно заздалегідь:
  * відскочити, відбити чи випередити - вибір гравця.
@@ -32,18 +37,16 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 public class RiftShade extends HostileEntity {
     /** Швидкий переслідувач, важкий громило, лучник і вартовий останньої хвилі. */
     public enum Kind {
-        STALKER(ShadowWeapon.DAGGER, 13, 0.5f, 2.5f, 0.07f, 0.32, 0.95, 13, 2, 30),
-        BRUTE(ShadowWeapon.GAUNTLETS, 30, 1.3f, 4.5f, 0.12f, 0.25, 1.35, 22, 3, 42),
-        ARCHER(ShadowWeapon.BOW, 11, 0.45f, 2.5f, 0.07f, 0.29, 1.0, 28, 0, 40),
-        GUARDIAN(ShadowWeapon.SCYTHE, 65, 5.5f, 6, 0.15f, 0.29, 1.65, 19, 4, 32);
+        STALKER(ShadowWeapon.DAGGER, 13, 0.5f, 2.5f, 0.07f, 0.32, 0.95),
+        BRUTE(ShadowWeapon.GAUNTLETS, 30, 1.3f, 4.5f, 0.12f, 0.25, 1.35),
+        ARCHER(ShadowWeapon.BOW, 11, 0.45f, 2.5f, 0.07f, 0.29, 1.0),
+        GUARDIAN(ShadowWeapon.SCYTHE, 65, 5.5f, 6, 0.15f, 0.29, 1.65);
 
         public final ShadowWeapon weapon;
         private final float health, healthUp, damage, damageUp;
         private final double speed, size;
-        /** Скільки тіків видно замах, за скільки до удару починається сам рух і скільки потім перепочинку. */
-        private final int warn, lead, rest;
 
-        Kind(ShadowWeapon weapon, float health, float healthUp, float damage, float damageUp, double speed, double size, int warn, int lead, int rest) {
+        Kind(ShadowWeapon weapon, float health, float healthUp, float damage, float damageUp, double speed, double size) {
             this.weapon = weapon;
             this.health = health;
             this.healthUp = healthUp;
@@ -51,9 +54,6 @@ public class RiftShade extends HostileEntity {
             this.damageUp = damageUp;
             this.speed = speed;
             this.size = size;
-            this.warn = warn;
-            this.lead = lead;
-            this.rest = rest;
         }
 
         float health(int level) {
@@ -61,12 +61,45 @@ public class RiftShade extends HostileEntity {
         }
     }
 
+    /**
+     * Прийоми. warn - скільки тіків видно замах, lead - за скільки до удару починається сам рух, rest - скільки потім
+     * перепочинку, near і far - з якої відстані він має сенс, level - з якого рівня розлому його знають.
+     */
+    private enum Trick {
+        CLAW(Kind.STALKER, 13, 2, 28, 0, 2.5, 0, 3), FLURRY(Kind.STALKER, 15, 0, 40, 0, 3, 10, 2), POUNCE(Kind.STALKER, 15, 0, 34, 4, 9.5, 0, 3),
+        FIST(Kind.BRUTE, 22, 3, 42, 0, 3.1, 0, 3), QUAKE(Kind.BRUTE, 27, 3, 48, 0, 6.5, 8, 2), CHARGE(Kind.BRUTE, 21, 0, 44, 5, 15, 0, 3), ROCK(Kind.BRUTE, 24, 4, 52, 7, 22, 14, 2),
+        SHOT(Kind.ARCHER, 28, 0, 40, 0, 24, 0, 3), FAN(Kind.ARCHER, 33, 0, 48, 0, 15, 12, 2), RAIN(Kind.ARCHER, 30, 0, 58, 5, 24, 18, 2), SNIPE(Kind.ARCHER, 46, 0, 56, 9, 26, 25, 1),
+        REAP(Kind.GUARDIAN, 19, 4, 32, 0, 4.3, 0, 3), SPIN(Kind.GUARDIAN, 22, 1, 44, 0, 5, 10, 2), FURROW(Kind.GUARDIAN, 24, 3, 40, 3, 15, 0, 2), LEAP(Kind.GUARDIAN, 16, 0, 30, 6, 18, 0, 2), GRASP(Kind.GUARDIAN, 20, 2, 46, 4, 16, 18, 1);
+
+        final Kind kind;
+        final int warn, lead, rest, level, often;
+        final double near, far;
+
+        Trick(Kind kind, int warn, int lead, int rest, double near, double far, int level, int often) {
+            this.kind = kind;
+            this.warn = warn;
+            this.lead = lead;
+            this.rest = rest;
+            this.near = near;
+            this.far = far;
+            this.level = level;
+            this.often = often;
+        }
+    }
+
     private static final TrackedData<Integer> KIND = DataTracker.registerData(RiftShade.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> WINDUP = DataTracker.registerData(RiftShade.class, TrackedDataHandlerRegistry.INTEGER);
 
-    private int rest = 20, dazed, trick, leaping, stepIn = 90, stepping;
+    private int rest = 20, dazed, turn, stepIn = 90, stepping, level = 20;
     private Vec3d stepTo;
-    private boolean leap;
+    /** Що готується чи вже робиться і скільки тіків це ще триватиме. */
+    private Trick trick;
+    private int doing;
+    private Vec3d course = Vec3d.ZERO;
+    private boolean touched;
+    /** Наступний прийом на замовлення: для перевірки в грі. */
+    private Trick wish;
+    private int circling = 1;
 
     public RiftShade(EntityType<? extends RiftShade> type, World world) {
         super(type, world);
@@ -99,6 +132,7 @@ public class RiftShade extends HostileEntity {
     public static RiftShade create(ServerWorld w, Kind kind, int level, Vec3d at) {
         RiftShade s = new RiftShade(ModEntities.SHADE, w);
         s.dataTracker.set(KIND, kind.ordinal());
+        s.level = level;
         s.base(EntityAttributes.GENERIC_MAX_HEALTH, kind.health(level));
         s.base(EntityAttributes.GENERIC_ATTACK_DAMAGE, kind.damage + kind.damageUp * level);
         s.base(EntityAttributes.GENERIC_MOVEMENT_SPEED, kind.speed);
@@ -142,7 +176,20 @@ public class RiftShade extends HostileEntity {
     void stagger(int ticks) {
         dazed = Math.max(dazed, kind() == Kind.GUARDIAN ? ticks / 2 : ticks);
         dataTracker.set(WINDUP, 0);
+        doing = 0;
         clearActiveItem();
+    }
+
+    /** Замовити прийом за назвою. */
+    public void wish(String name) {
+        wish = Trick.valueOf(name);
+        rest = Math.min(rest, 4);
+    }
+
+    public static List<String> tricks(Kind kind) {
+        List<String> names = new ArrayList<>();
+        for (Trick t : Trick.values()) if (t.kind == kind) names.add(t.name());
+        return names;
     }
 
     void vanish() {
@@ -168,8 +215,8 @@ public class RiftShade extends HostileEntity {
             getNavigation().stop();
             return;
         }
-        if (leaping > 0) {
-            leap(t);
+        if (doing > 0) {
+            act(w, t);
             return;
         }
         if (stepping > 0) {
@@ -178,7 +225,7 @@ public class RiftShade extends HostileEntity {
                 refreshPositionAndAngles(stepTo.x, stepTo.y, stepTo.z, getYaw(), 0);
                 ShadowLogic.puddle(this, 0.9f, 20);
                 ShadowLogic.sound(this, ModSounds.STEP, 0.9f);
-                rest = 4;
+                rest = kind() == Kind.ARCHER ? 14 : 4;
             }
             return;
         }
@@ -187,60 +234,114 @@ public class RiftShade extends HostileEntity {
         double far = distanceTo(t);
         if (warn > 0) {
             getNavigation().stop();
-            face(t);
+            // Останні миті перед прицільним пострілом чи тараном напрям уже не міняється: саме тоді й відскакують
+            if (!(trick == Trick.SNIPE && warn < 9 || trick == Trick.CHARGE && warn < 6)) face(t);
             dataTracker.set(WINDUP, --warn);
-            if (warn == k.lead) show();
+            if (trick == Trick.SNIPE && warn % 3 == 0) aim(w);
+            if (warn == trick.lead) show();
             if (warn == 0) strike(w, t);
             return;
         }
         if (rest > 0) rest--;
-        double reach = (k == Kind.STALKER ? 2.5 : k == Kind.BRUTE ? 3.1 : 4.3) + t.getWidth() * 0.5;
         if (k == Kind.ARCHER) {
             boolean sees = canSee(t);
+            if (far < 4.2 && --stepIn <= 0 && level >= 12) { // притиснутий, він розтікається й виринає далеко
+                Vec3d away = getPos().subtract(t.getPos()).multiply(1, 0, 1).normalize();
+                if (sink(w, t.getPos().add(away.rotateY((random.nextFloat() - 0.5f) * 2.2f).multiply(10)), t.getY(), 10)) {
+                    stepIn = 130 + random.nextInt(60);
+                    return;
+                }
+            }
             // Відходить недовго: хто наздогнав, той має право вдарити
             if (far < 6 && rest > 0 && age % 140 < 45) {
                 Vec3d back = getPos().add(getPos().subtract(t.getPos()).multiply(1, 0, 1).normalize().multiply(6));
                 if (age % 6 == 0) getNavigation().startMovingTo(back.x, back.y, back.z, 0.95);
             } else if (far > 17 || !sees) {
                 if (age % 8 == 0) getNavigation().startMovingTo(t, 1.05);
-            } else {
+            } else if (rest > 0) circle(t, far, 0.8);
+            else {
                 getNavigation().stop();
-                if (rest <= 0) {
-                    dataTracker.set(WINDUP, k.warn);
-                    setCurrentHand(Hand.MAIN_HAND);
-                }
+                begin(pick(k, far));
+                setCurrentHand(Hand.MAIN_HAND);
             }
             return;
         }
-        if (k == Kind.STALKER && --stepIn <= 0 && far > 4 && far < 18) { // крок крізь тінь за спину; калюжа видає місце
+        if (k == Kind.STALKER && --stepIn <= 0 && far > 4 && far < 18 // крок крізь тінь за спину; калюжа видає місце
+                && sink(w, t.getPos().add(Vec3d.fromPolar(0, t.getYaw() + 180 + random.nextInt(80) - 40).multiply(2.2)), t.getY(), 13)) {
             stepIn = 110 + random.nextInt(60);
-            Vec3d at = Skills.ground(w, t.getPos().add(Vec3d.fromPolar(0, t.getYaw() + 180 + random.nextInt(80) - 40).multiply(2.2)));
-            if (Math.abs(at.y - t.getY()) < 3 && w.isSpaceEmpty(this, getBoundingBox().offset(at.subtract(getPos())))) {
-                stepTo = at;
-                stepping = 13;
-                getNavigation().stop();
-                ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.1f, 2, 30));
+            return;
+        }
+        if (rest <= 0 && Math.abs(t.getY() - getY()) < 2.6 && canSee(t)) {
+            Trick next = pick(k, far - t.getWidth() * 0.5);
+            if (next != null) {
+                if (k != Kind.GUARDIAN && crowded(w)) { // водночас б'ють не більше двох: інші чекають своєї черги
+                    rest = 6;
+                    return;
+                }
+                begin(next);
                 return;
             }
         }
-        if (k == Kind.GUARDIAN && rest <= 0 && far > 6 && far < 18 && isOnGround() && trick % 2 == 1) { // стрибок із ударом об землю
-            trick++;
-            leap = true;
-            dataTracker.set(WINDUP, 16);
-            return;
-        }
-        if (far < reach && rest <= 0 && Math.abs(t.getY() - getY()) < 2.6) {
-            if (k != Kind.GUARDIAN && crowded(w)) { // водночас б'ють не більше двох: інші чекають своєї черги
-                rest = 6;
-                return;
-            }
-            dataTracker.set(WINDUP, k.warn);
-            ShadowLogic.sound(this, ModSounds.CHARGE, k == Kind.STALKER ? 1.7f : k == Kind.BRUTE ? 0.9f : 0.7f);
-            return;
-        }
-        if (far > reach * 0.75) {
+        double reach = (k == Kind.STALKER ? 2.5 : k == Kind.BRUTE ? 3.1 : 4.3) + t.getWidth() * 0.5;
+        if (rest > 8 && far < (k == Kind.STALKER ? 7 : 5)) circle(t, far, k == Kind.STALKER ? 1.05 : 0.7); // не стовбичить, а обходить здобич
+        else if (far > reach * 0.75) {
             if (age % 6 == 0) getNavigation().startMovingTo(t, 1.1);
         } else getNavigation().stop();
+    }
+
+    /** Обрати прийом, що дістане з такої відстані; двічі поспіль той самий трапляється рідко. */
+    private Trick pick(Kind k, double far) {
+        if (wish != null) {
+            Trick t = wish;
+            wish = null;
+            return t;
+        }
+        List<Trick> can = new ArrayList<>();
+        for (Trick t : Trick.values()) if (t.kind == k && level >= t.level && far >= t.near && far <= t.far) for (int i = 0; i < (t == trick ? 1 : t.often + 1); i++) can.add(t);
+        return can.isEmpty() ? null : can.get(random.nextInt(can.size()));
+    }
+
+    private void begin(Trick t) {
+        if (t == null) return;
+        trick = t;
+        turn++;
+        touched = false;
+        dataTracker.set(WINDUP, t.warn);
+        getNavigation().stop();
+        ShadowLogic.sound(this, ModSounds.CHARGE, switch (kind()) {
+            case STALKER -> 1.7f;
+            case BRUTE -> 0.9f;
+            case ARCHER -> 1.5f;
+            default -> 0.7f;
+        });
+        if (t == Trick.QUAKE || t == Trick.SPIN) ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), t == Trick.SPIN ? 3.4f : 2.4f, 2, t.warn + 8));
+    }
+
+    /** Ходить довкола, тримаючи відстань, і час від часу міняє бік. */
+    private void circle(LivingEntity t, double far, double speed) {
+        if (random.nextInt(50) == 0) circling = -circling;
+        if (age % 5 != 0) return;
+        Vec3d out = getPos().subtract(t.getPos()).multiply(1, 0, 1).normalize();
+        double want = kind() == Kind.STALKER ? 4.6 : kind() == Kind.ARCHER ? Math.max(9, far) : 3.8;
+        Vec3d to = t.getPos().add(out.rotateY(0.6f * circling).multiply(want));
+        getNavigation().startMovingTo(to.x, t.getY(), to.z, speed);
+    }
+
+    /** Розтектися й виринути в іншому місці; false - там не вміститься. */
+    private boolean sink(ServerWorld w, Vec3d to, double y, int ticks) {
+        Vec3d at = Skills.ground(w, to);
+        if (Math.abs(at.y - y) >= 3 || !w.isSpaceEmpty(this, getBoundingBox().offset(at.subtract(getPos())))) return false;
+        stepTo = at;
+        stepping = ticks;
+        getNavigation().stop();
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.1f, 2, ticks + 17));
+        return true;
+    }
+
+    /** Цівка іскор показує, куди полетить важка стріла. */
+    private void aim(ServerWorld w) {
+        Vec3d from = getEyePos(), dir = Vec3d.fromPolar(getPitch(), getYaw());
+        for (int i = 2; i < 24; i += 2) w.spawnParticles(ModParticles.SPARK, from.x + dir.x * i, from.y - 0.1 + dir.y * i, from.z + dir.z * i, 1, 0.02, 0.02, 0.02, 0);
     }
 
     /** Лучник без руки лука не натягне й кидається врукопаш. */
@@ -271,68 +372,266 @@ public class RiftShade extends HostileEntity {
         bodyYaw = headYaw = yaw;
     }
 
-    /** Рух удару починається трохи раніше за саму шкоду. */
-    private void show() {
-        if (leap) return;
-        Skill pose = switch (fights()) {
-            case STALKER -> trick % 2 == 0 ? Skill.BACKSTAB : Skill.ROT;
-            case BRUTE -> Skill.SLAM;
-            case GUARDIAN -> trick % 3 == 2 ? Skill.REAPER : Skill.HARVEST;
-            default -> null;
-        };
-        if (pose == null) return;
+    private void pose(Skill pose) {
         Net.Cast cast = new Net.Cast(getId(), pose.ordinal());
         for (ServerPlayerEntity p : PlayerLookup.tracking(this)) ServerPlayNetworking.send(p, cast);
         ShadowLogic.sound(this, ModSounds.SWING, 0.7f);
     }
 
-    private void strike(ServerWorld w, LivingEntity t) {
-        Kind k = fights();
-        rest = k.rest + random.nextInt(12);
-        trick++;
-        if (leap) {
-            leap = false;
-            leaping = 34;
-            Vec3d to = t.getPos().subtract(getPos());
-            setVelocity(to.x * 0.085, 0.85, to.z * 0.085);
-            ShadowLogic.act(this, Act.MORPH_SWORD);
-            ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.4f, 2, 22));
-            return;
-        }
-        Vec3d look = Vec3d.fromPolar(0, getYaw());
-        switch (k) {
-            case STALKER -> hurt(t, 3.0, 0.2, 1, 0.35);
-            case BRUTE -> {
-                hurt(t, 4.0, -0.1, 1, 1.1);
-                ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(look.multiply(1.2)), 3.4f, 2, 13));
-                ShadowLogic.sound(this, ModSounds.SLAM, 0.9f);
-            }
-            case ARCHER -> {
-                clearActiveItem();
-                Vec3d at = t.getPos().add(0, t.getHeight() * 0.62, 0).add(t.getVelocity().multiply(1, 0, 1).multiply(distanceTo(t) * 0.35)), from = getEyePos(), to = at.subtract(from);
-                ShadowBolt b = new ShadowBolt(this, w, (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), 0);
-                b.setVelocity(to.normalize().add(0, 0.004 * to.length(), 0).multiply(1.9));
-                w.spawnEntity(b);
-                ShadowLogic.sound(this, SoundEvents.ENTITY_ARROW_SHOOT, 0.8f);
-            }
-            case GUARDIAN -> {
-                hurt(t, 5.4, -0.3, 1, 0.8);
-                ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 2, 9));
-                ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
+    /** Рух удару починається трохи раніше за саму шкоду. */
+    private void show() {
+        switch (trick) {
+            case CLAW -> pose(turn % 2 == 0 ? Skill.BACKSTAB : Skill.ROT);
+            case FIST -> pose(turn % 2 == 0 ? Skill.SLAM : Skill.BARRAGE);
+            case QUAKE -> pose(Skill.SLAM);
+            case ROCK -> pose(Skill.THROW);
+            case REAP -> pose(turn % 3 == 2 ? Skill.REAPER : Skill.HARVEST);
+            case SPIN -> pose(Skill.REAP);
+            case FURROW -> pose(Skill.REAPER);
+            case GRASP -> pose(Skill.SOUL_PULL);
+            default -> {
             }
         }
     }
 
-    private void leap(LivingEntity t) {
-        leaping--;
+    private float power() {
+        return (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+    }
+
+    /** Поранений вартовий лютішає: перепочиває вдвічі менше. */
+    private int rests() {
+        return Math.round((trick.rest + random.nextInt(12)) * (kind() == Kind.GUARDIAN && getHealth() < getMaxHealth() * 0.5f ? 0.55f : 1));
+    }
+
+    private void strike(ServerWorld w, LivingEntity t) {
+        rest = rests();
+        Vec3d look = Vec3d.fromPolar(0, getYaw()), to = t.getPos().subtract(getPos()).multiply(1, 0, 1);
+        double far = to.length();
+        switch (trick) {
+            case CLAW -> {
+                hurt(t, 3.0, 0.2, 1, 0.35);
+                if (random.nextInt(5) < 2) hop();
+            }
+            case FLURRY -> {
+                doing = 17;
+                rest += 6;
+            }
+            case POUNCE -> { // падає туди, де гравець буде, а не де був
+                Vec3d aim = Blows.ahead(t, 6).subtract(getPos()).multiply(1, 0, 1);
+                setVelocity(aim.x * 0.125, 0.4, aim.z * 0.125);
+                doing = 20;
+                ShadowLogic.act(this, Act.HIT_DASH);
+                ShadowLogic.sound(this, ModSounds.WHOOSH, 1.4f);
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1, 2, 12));
+            }
+            case FIST -> {
+                hurt(t, 4.0, -0.1, 1, 1.1);
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(look.multiply(1.2)), 3.4f, 2, 13));
+                ShadowLogic.sound(this, ModSounds.SLAM, 0.9f);
+            }
+            case QUAKE -> {
+                Vec3d at = getPos();
+                hurt(t, 2.6, -2, 1, 1);
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 1.8f, 2, 16));
+                Blows.quake(this, at, 8.5f, 20, 2, e -> blow(e, 0.85f, at, 0.9));
+            }
+            case CHARGE -> {
+                course = look;
+                doing = 24;
+                ShadowLogic.act(this, Act.HIT_RUN);
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.6f, 2, 24));
+                ShadowLogic.sound(this, SoundEvents.ENTITY_RAVAGER_ROAR, 1.3f);
+            }
+            case ROCK -> {
+                Vec3d at = Skills.ground(w, Blows.ahead(t, 12));
+                Blows.lump(this, at, 2.2f, 2, e -> blow(e, 1.05f, at, 0.8));
+            }
+            case SHOT -> shoot(w, t, 0, 1.9f, 1);
+            case FAN -> {
+                for (int i = -2; i <= 2; i++) shoot(w, t, i * 9, 1.8f, 0.7f);
+            }
+            case SNIPE -> {
+                ShadowBolt b = new ShadowBolt(this, w, power() * 1.9f, 0);
+                b.setHeavy(true);
+                b.setVelocity(Vec3d.fromPolar(getPitch(), getYaw()).multiply(3.4));
+                w.spawnEntity(b);
+                clearActiveItem();
+                ShadowLogic.sound(this, ModSounds.BURST, 1.4f);
+            }
+            case RAIN -> {
+                clearActiveItem();
+                List<Vec3d> spots = new ArrayList<>();
+                Vec3d lead = Blows.ahead(t, 14);
+                for (int i = 0; i < 6; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 1.9 + random.nextDouble() * 2.6;
+                    spots.add(Skills.ground(w, (i == 1 ? lead : t.getPos()).add(Math.cos(a) * r * (i == 1 ? 0 : 1), 0, Math.sin(a) * r * (i == 1 ? 0 : 1))));
+                }
+                for (int i = 0; i < 3; i++) { // стріли справді йдуть угору
+                    ShadowBolt up = new ShadowBolt(this, w, 0, 0);
+                    up.setVelocity(look.x * 0.2 + (i - 1) * 0.1, 2.2, look.z * 0.2);
+                    w.spawnEntity(up);
+                    ShadowTasks.run(j -> {
+                        if (j < 9) return true;
+                        up.discard();
+                        return false;
+                    });
+                }
+                ShadowLogic.sound(this, SoundEvents.ENTITY_ARROW_SHOOT, 0.7f);
+                Blows.rain(this, spots, 24, power() * 0.9f, 2, null);
+            }
+            case REAP -> {
+                hurt(t, 5.4, -0.3, 1, 0.8);
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 2, 9));
+                ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
+                if (turn % 3 != 0 && random.nextInt(5) < 2 && far < 6) { // одразу другий мах
+                    turn++;
+                    dataTracker.set(WINDUP, 11);
+                }
+            }
+            case SPIN -> doing = 27;
+            case FURROW -> {
+                Set<LivingEntity> done = new HashSet<>();
+                Vec3d from = getPos();
+                int side = level >= 20 || getHealth() < getMaxHealth() * 0.5f ? 1 : 0;
+                for (int i = -side; i <= side; i++) Blows.furrow(this, from, getYaw() + i * 26, 9, 1.55, 1, 2, done, e -> {
+                    blow(e, 0.85f, from, 0.2);
+                    e.addVelocity(0, 0.5, 0);
+                    e.velocityModified = true;
+                });
+                ShadowLogic.sound(this, ModSounds.SLAM, 0.8f);
+            }
+            case LEAP -> {
+                doing = 34;
+                rest = 30;
+                setVelocity(to.x * 0.085, 0.85, to.z * 0.085);
+                ShadowLogic.act(this, Act.MORPH_SWORD);
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, this, 1.4f, 2, 22));
+            }
+            case GRASP -> {
+                Vec3d at = Skills.ground(w, Blows.ahead(t, 8));
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 2.1f, 2, 34));
+                ShadowTasks.run(i -> {
+                    if (isRemoved() || !isAlive()) return false;
+                    if (i < 18) return true;
+                    for (ServerPlayerEntity p : Blows.prey(w, at, 4)) if (p.getPos().subtract(at).horizontalLength() < 2.2 && p.getY() - at.y < 1 && blow(p, 0.35f, at, 0)) seize(p);
+                    return false;
+                });
+            }
+        }
+    }
+
+    private void shoot(ServerWorld w, LivingEntity t, float aside, float speed, float part) {
+        clearActiveItem();
+        Vec3d at = t.getPos().add(0, t.getHeight() * 0.62, 0).add(Blows.ahead(t, 1).subtract(t.getPos()).multiply(distanceTo(t) * 0.35)), to = at.subtract(getEyePos());
+        ShadowBolt b = new ShadowBolt(this, w, power() * part, 0);
+        b.setVelocity(to.normalize().add(0, 0.004 * to.length(), 0).rotateY((float) Math.toRadians(aside)).multiply(speed));
+        w.spawnEntity(b);
+        ShadowLogic.sound(this, SoundEvents.ENTITY_ARROW_SHOOT, 0.8f);
+    }
+
+    /** Відскок назад після удару: наступним буде стрибок. */
+    private void hop() {
+        Vec3d back = Vec3d.fromPolar(0, getYaw()).multiply(-0.72);
+        setVelocity(back.x, 0.32, back.z);
+        ShadowLogic.act(this, Act.DASH_BACK);
+        rest = 12;
+    }
+
+    /** Щупальця тримають гравця й тягнуть до вартового. */
+    private void seize(ServerPlayerEntity p) {
+        ShadowLogic.fx(p, new Net.Fx(Net.FX_BIND, p.getId(), getX(), getY() + 1, getZ(), 0, 0, 24));
+        ShadowLogic.sound(p, ModSounds.BIND, 0.8f);
+        rest = Math.min(rest, 16);
+        ShadowTasks.run(i -> {
+            if (!isAlive() || !p.isAlive() || p.getWorld() != getWorld() || getWorld().getTime() < ShadowData.get(p).dodgeUntil) return false; // перекат звільняє
+            Vec3d way = getPos().subtract(p.getPos()).multiply(1, 0, 1);
+            if (way.length() < 2.6) return false;
+            way = way.normalize().multiply(0.34);
+            p.setVelocity(way.x, Math.min(0.1, p.getVelocity().y), way.z);
+            p.velocityModified = true;
+            return i < 20;
+        });
+    }
+
+    /** Прийом триває: серія кігтів, політ, таран чи вихор. */
+    private void act(ServerWorld w, LivingEntity t) {
+        doing--;
         fallDistance = 0;
-        if (leaping > 28 || !isOnGround() && leaping > 0) return;
-        leaping = 0;
-        rest = 30;
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 4.6f, 2, 15));
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, getPos(), 3.4f, 2, 20));
-        ShadowLogic.sound(this, ModSounds.SLAM, 0.7f);
-        hurt(t, 4.7, -2, 1.15f, 1);
+        Vec3d to = t.getPos().subtract(getPos()).multiply(1, 0, 1);
+        double far = to.length();
+        switch (trick) {
+            case FLURRY -> {
+                face(t);
+                if (doing % 6 == 3) pose(doing > 12 ? Skill.ROT : doing > 6 ? Skill.BACKSTAB : Skill.DANCE);
+                if (doing % 6 == 1) {
+                    if (far > 1.6) setVelocity(to.normalize().multiply(0.42).add(0, 0.05, 0));
+                    hurt(t, 3.1, 0.1, 0.62f, 0.12);
+                }
+                if (doing == 0 && random.nextInt(2) == 0) hop();
+            }
+            case POUNCE -> {
+                if (!touched && far < 1.7 && Math.abs(t.getY() - getY()) < 1.9) {
+                    touched = true;
+                    blow(t, 1.15f, getPos(), 0.6);
+                    setVelocity(getVelocity().multiply(-0.25, 0.6, -0.25));
+                    doing = Math.min(doing, 5);
+                } else if (isOnGround() && doing < 16) {
+                    doing = 0;
+                    if (!touched) { // промахнувся: мить на ногах не стоїть
+                        dazed = 16;
+                        ShadowLogic.puff(this, 6);
+                    }
+                }
+            }
+            case CHARGE -> {
+                setVelocity(course.x * 0.62, getVelocity().y, course.z * 0.62);
+                setYaw((float) Math.toDegrees(Math.atan2(-course.x, course.z)));
+                bodyYaw = headYaw = getYaw();
+                if (doing % 5 == 0) ShadowLogic.sound(this, ModSounds.SPLAT, 0.6f);
+                if (!touched && far < 2 && Math.abs(t.getY() - getY()) < 2.2) {
+                    touched = true;
+                    blow(t, 1.3f, getPos().subtract(course), 1.7);
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, t.getPos().add(0, 1, 0), 1.8f, 2, 11));
+                    ShadowLogic.sound(this, ModSounds.SLAM, 1);
+                    doing = Math.min(doing, 6);
+                }
+                if (horizontalCollision && doing < 21) { // влетів у стіну: стоїть приголомшений
+                    doing = 0;
+                    dazed = 46;
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 3, 2, 12));
+                    ShadowLogic.sound(this, ModSounds.SLAM, 0.7f);
+                    ShadowLogic.puff(this, 16);
+                }
+                if (doing == 0) setVelocity(Vec3d.ZERO);
+            }
+            case SPIN -> { // вихор іде слідом: рятує відстань
+                face(t);
+                if (far > 1.2) setVelocity(to.normalize().multiply(0.19).add(0, getVelocity().y, 0));
+                if (doing % 8 == 2) {
+                    ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 2, 9));
+                    ShadowLogic.sound(this, ModSounds.WHOOSH, 0.8f);
+                    hurt(t, 4.6, -2, 0.7f, 0.5);
+                    if (doing > 8) pose(Skill.REAP);
+                }
+            }
+            case LEAP -> {
+                if (doing > 28 || !isOnGround() && doing > 0) return;
+                doing = 0;
+                rest = 30;
+                Vec3d at = getPos();
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 3.4f, 2, 20));
+                hurt(t, 3.9, -2, 1.15f, 1);
+                Blows.quake(this, at, 7, 17, 2, e -> blow(e, 0.6f, at, 0.7));
+            }
+            default -> doing = 0;
+        }
+    }
+
+    /** Удар, що вже влучив: шкода й поштовх від точки from. */
+    private boolean blow(LivingEntity t, float part, Vec3d from, double knock) {
+        if (!t.damage(getDamageSources().mobAttack(this), power() * part)) return false;
+        if (knock > 0) t.takeKnockback(knock, from.x - t.getX(), from.z - t.getZ());
+        return true;
     }
 
     private void hurt(LivingEntity t, double radius, double dot, float power, double knock) {

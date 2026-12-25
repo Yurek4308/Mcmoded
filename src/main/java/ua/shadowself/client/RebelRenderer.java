@@ -88,6 +88,7 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
 
     @Override
     public void render(RebelShadow e, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        if (e.isInvisible()) return; // сховалась у калюжу
         model = skin(e).model() == SkinTextures.Model.SLIM ? slim : wide;
         boolean legs = Vitals.of(e).rank(tickDelta) < 2.5f;
         model.rightLeg.visible = model.leftLeg.visible = model.rightPants.visible = model.leftPants.visible = legs;

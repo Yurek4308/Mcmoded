@@ -192,6 +192,9 @@ public class ShadowLogic {
     private static void tick(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
         d.shadows.removeIf(Entity::isRemoved);
+        Vec3d here = p.getPos();
+        d.drift = d.wasAt == null || d.wasAt.squaredDistanceTo(here) > 9 ? Vec3d.ZERO : d.drift.lerp(here.subtract(d.wasAt), 0.35);
+        d.wasAt = here;
         if (!p.isAlive() || p.isSpectator()) {
             if (d.active() || d.weapon >= 0) dissolve(p, d);
             sync(p, d);

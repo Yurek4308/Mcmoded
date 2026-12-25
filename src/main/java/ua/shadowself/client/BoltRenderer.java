@@ -38,6 +38,11 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.pop();
             return;
         }
+        if (e.isLump()) {
+            lump(matrices, buffers, dir, a, b, e.getOwner() instanceof ua.shadowself.RiftLord ? WeaponRenderer.COLORS[4] : color, time, light);
+            matrices.pop();
+            return;
+        }
         if (e.isSoul()) {
             SpecialFx.soul(matrices, buffers, new Vector3f(), dir, stage, time, 1.15f);
             matrices.pop();
@@ -97,6 +102,32 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             o.spot(head, 1.2f, 0xB58AFF, 1);
         });
         matrices.pop();
+    }
+
+    /** Жива брила: гладке тіло, що хлюпає в польоті, і хвости, які тягнуться за ним. */
+    private static void lump(MatrixStack matrices, VertexConsumerProvider buffers, Vector3f dir, Vector3f a, Vector3f b, int color, float time, int light) {
+        Liquid.draw(matrices, buffers, light, time, 1.1f, color, 1, q -> {
+            int n = 12;
+            Vector3f[] p = new Vector3f[n];
+            float[] r = new float[n];
+            for (int i = 0; i < n; i++) {
+                float t = i / (n - 1f), u = t * 2 - 1;
+                p[i] = new Vector3f(dir).mul(u * 0.55f).add(new Vector3f(a).mul(0.05f * MathHelper.sin(time * 0.6f + t * 5))).add(new Vector3f(b).mul(0.05f * MathHelper.cos(time * 0.5f + t * 6)));
+                r[i] = 0.5f * MathHelper.sqrt(Math.max(0.0005f, 1 - u * u)) * (1 + 0.1f * MathHelper.sin(time * 0.7f + t * 7));
+            }
+            q.tube(p, r, 12, 0.98f, 0.98f, 0.05f);
+            for (int j = 0; j < 7; j++) {
+                float w = j * 0.9f + time * 0.12f, wide = 0.3f + 0.1f * MathHelper.sin(j * 2.3f);
+                Vector3f[] tail = new Vector3f[8];
+                float[] thin = new float[8];
+                for (int i = 0; i < 8; i++) {
+                    float t = i / 7f, out = wide * (1 - 0.6f * t) + 0.06f * MathHelper.sin(time * 0.5f - t * 6 + j);
+                    tail[i] = new Vector3f(dir).mul(-0.2f - (0.9f + 0.3f * MathHelper.sin(j * 1.7f)) * t).add(new Vector3f(a).mul(MathHelper.cos(w) * out)).add(new Vector3f(b).mul(MathHelper.sin(w) * out));
+                    thin[i] = 0.1f * (1 - t) + 0.004f;
+                }
+                q.tube(tail, thin, 6, 0.96f, 0.2f, 0.1f);
+            }
+        });
     }
 
     private static float[] ring(Vector3f a, Vector3f b, float w, float r) {
