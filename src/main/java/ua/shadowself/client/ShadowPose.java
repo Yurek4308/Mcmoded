@@ -348,6 +348,13 @@ public class ShadowPose {
             case HARVEST -> Moves.SCYTHE_1;
             case REAP -> Moves.SCYTHE_4;
             case REAPER -> Moves.SCYTHE_3;
+            case HUNT, TRAMPLE -> Moves.POINT;
+            case VOLLEY -> Moves.COMMAND;
+            case HOLD, FORMATION -> Moves.HALT;
+            case RALLY, STOMP -> Moves.PULL;
+            case SHADE_LEAP -> Moves.RUSH;
+            case MIRE -> Moves.SWIPE;
+            case HURL -> Moves.LEAP;
         });
     }
 
