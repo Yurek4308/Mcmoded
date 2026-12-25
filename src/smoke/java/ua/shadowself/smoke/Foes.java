@@ -96,7 +96,7 @@ public class Foes extends Alive {
         for (RiftShade.Kind k : RiftShade.Kind.values()) {
             String clip = "fo-" + k.name().toLowerCase();
             boolean big = k == RiftShade.Kind.GUARDIAN;
-            scene(clip, ShadowWeapon.SWORD, 24, DEN, 0.5, 0, 72, 9, big ? 7.4f : 6.2f, big ? 1.5f : 1.1f);
+            scene(clip, ShadowWeapon.SWORD, 24, DEN, 0.5, 0, 72, 9, k == RiftShade.Kind.ARCHER ? 9.5f : big ? 7.4f : 6.2f, big ? 1.5f : 1.1f);
             step("reel " + clip).ticks(72).reel(clip, 2).at(1, () -> hold("")).server(p -> {
                 clear(p);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 400, 4));
