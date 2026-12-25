@@ -162,6 +162,7 @@ public class ShadowWeaponItem extends Item {
         long now = p.getWorld().getTime();
         if (now - d.arcAt < 20 / item.weapon.speed * 0.8 && now >= d.arcAt) return;
         d.arcAt = d.swungAt = now;
+        d.pack.joint(p, d, item.weapon.contact()); // зграя замахується так, щоб влучити разом
     }
 
     /** Лезо пролітає перед гравцем: пряме влучання вже пораховано, черга решти. */

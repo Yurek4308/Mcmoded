@@ -29,7 +29,13 @@ public class ModEntities {
             EntityType.Builder.<RiftEntity>create(RiftEntity::new, SpawnGroup.MISC)
                     .dimensions(1.6f, 3.4f).maxTrackingRange(10).makeFireImmune().disableSaving().build("rift"));
 
+    public static final EntityType<ShadowSteed> STEED = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("steed"),
+            EntityType.Builder.<ShadowSteed>create(ShadowSteed::new, SpawnGroup.MISC)
+                    .dimensions(0.95f, 1.6f).maxTrackingRange(10).trackingTickInterval(1)
+                    .makeFireImmune().disableSaving().build("steed"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(STEED, ShadowSteed.createAttributes());
         FabricDefaultAttributeRegistry.register(SHADE, RiftShade.createAttributes());
         FabricDefaultAttributeRegistry.register(REBEL, RebelShadow.createAttributes());
         FabricDefaultAttributeRegistry.register(SHADOW, ShadowEntity.createAttributes());

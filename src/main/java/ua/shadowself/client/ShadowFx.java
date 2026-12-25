@@ -78,6 +78,16 @@ public class ShadowFx {
             else hit(mc, m);
             return;
         }
+        if (m.kind() == Net.FX_PACK) { // кільце вже є: лише живе далі
+            for (int i = 0; i < LIST.size(); i++) {
+                Fx f = LIST.get(i);
+                if (f.data.kind() != Net.FX_PACK || f.data.entity() != m.entity()) continue;
+                Fx longer = new Fx(new Net.Fx(m.kind(), m.entity(), m.x(), m.y(), m.z(), m.a(), m.b(), f.age + m.ticks()));
+                longer.age = f.age;
+                LIST.set(i, longer);
+                return;
+            }
+        }
         if (m.kind() == Net.FX_BIND) LIST.removeIf(f -> f.data.kind() == Net.FX_BIND && f.data.entity() == m.entity());
         if (LIST.size() < 160) LIST.add(new Fx(m));
         // Важкі удари поруч злегка трусять камеру
@@ -207,6 +217,7 @@ public class ShadowFx {
         Wounds.render(mc.world, m, buffers, cam, delta);
         Stumps.render(mc.world, m, buffers, cam, delta);
         Ghosts.render(m, buffers, cam, delta);
+        SteedLife.prints(mc.world, m, buffers, cam, clock + delta, delta);
         SpecialFx.souls(mc.world, m, buffers, cam, clock + delta, delta);
         for (Fx f : LIST) {
             Net.Fx d = f.data;
@@ -217,7 +228,7 @@ public class ShadowFx {
             }
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
@@ -468,6 +479,33 @@ public class ShadowFx {
                             float w = i * 2.39996f, y = 1 - 2 * (i + 0.5f) / 14, r = MathHelper.sqrt(1 - y * y), far = 0.4f + 1.5f * out;
                             float[] a = {MathHelper.cos(w) * r * far, y * far, MathHelper.sin(w) * r * far}, b = {a[0] * 0.6f, a[1] * 0.6f, a[2] * 0.6f};
                             o.smoke(a, b, 0.02f, 0.12f * fade, Forge.BLACK, 0, 0.8f * fade);
+                        }
+                    });
+                }
+                case Net.FX_PACK -> { // рідке кільце, що стискається довкола здобичі, і язики від тіней до її ніг
+                    float grow = ease(Math.min(1, age / 8) * Math.min(1, left / 8)), ring = d.a() * (1.25f - 0.25f * grow);
+                    Liquid.draw(m, buffers, light, time, 1.1f * grow, color, 1, q -> {
+                        for (int band = 0; band < 2; band++) {
+                            int n = 41;
+                            Vector3f[] p = new Vector3f[n];
+                            float[] r = new float[n];
+                            for (int i = 0; i < n; i++) {
+                                float w = i * MathHelper.TAU / (n - 1), way = band == 0 ? 1 : -1, wave = MathHelper.sin(w * 5 + way * time * 0.22f);
+                                p[i] = new Vector3f(MathHelper.cos(w) * (ring + 0.07f * wave * way), 0.06f + band * 0.05f + 0.07f * Math.max(0, wave), MathHelper.sin(w) * (ring + 0.07f * wave * way));
+                                r[i] = (band == 0 ? 0.085f : 0.045f) * grow * (1 + 0.35f * MathHelper.sin(w * 3 - way * time * 0.3f)) + 0.002f;
+                            }
+                            q.tube(p, r, 5, 0.96f, 0.96f, 0.06f);
+                        }
+                        for (int j = 0; j < 8; j++) {
+                            float w = j * MathHelper.TAU / 8 + time * 0.008f, reach = 0.5f + 0.5f * MathHelper.sin(time * 0.12f + j * 2.1f);
+                            Vector3f[] p = new Vector3f[8];
+                            float[] r = new float[8];
+                            for (int i = 0; i < 8; i++) {
+                                float t = i / 7f, dist = ring * (1 - t * (0.55f + 0.3f * reach)), turn = w + 0.5f * t + 0.12f * MathHelper.sin(t * 7 - time * 0.25f + j);
+                                p[i] = new Vector3f(MathHelper.cos(turn) * dist, 0.04f + 0.24f * reach * t * t, MathHelper.sin(turn) * dist);
+                                r[i] = 0.055f * (1 - t) * grow + 0.003f;
+                            }
+                            q.tube(p, r, 4, 0.95f, 0.7f, 0.08f);
                         }
                     });
                 }

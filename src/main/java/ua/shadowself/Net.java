@@ -19,13 +19,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, WEAPON = 20, AWAKEN = 40, MOVE = 60, STRIKE = 80, SKILL = 100;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
             FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16,
-            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25;
+            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26;
     /** У Cast числа звідси - це Act, а не навичка. */
     public static final int ACT = 1000;
 
@@ -67,6 +67,18 @@ public class Net {
         }
     }
 
+    /** Як біжить скакун: рахує клієнт вершника. Числа ті самі, що в {@link ShadowSteed}. */
+    public record Ride(int state) implements CustomPayload {
+        public static final Id<Ride> ID = new Id<>(ShadowSelf.id("ride"));
+        public static final PacketCodec<RegistryByteBuf, Ride> CODEC =
+                CustomPayload.codecOf((v, b) -> b.writeVarInt(v.state), b -> new Ride(b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** До якої поверхні притиснута калюжа: 0 - ні до якої, інакше Direction.getId() + 1. */
     public record Surface(int side) implements CustomPayload {
         public static final Id<Surface> ID = new Id<>(ShadowSelf.id("surface"));
@@ -80,7 +92,7 @@ public class Net {
     }
 
     public record Sync(int entity, int flags, int level, int xp, float energy, int shadows, float size,
-                       int weapon, String absorbed, String absorbedFrom, int charges, int surface, int combos, int awakened, int special) implements CustomPayload {
+                       int weapon, String absorbed, String absorbedFrom, int charges, int surface, int combos, int awakened, int special, int pack) implements CustomPayload {
         public static final Id<Sync> ID = new Id<>(ShadowSelf.id("sync"));
         public static final PacketCodec<RegistryByteBuf, Sync> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeVarInt(v.entity);
@@ -98,8 +110,9 @@ public class Net {
             b.writeInt(v.combos);
             b.writeInt(v.awakened);
             b.writeInt(v.special);
+            b.writeVarInt(v.pack);
         }, b -> new Sync(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readFloat(),
-                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt()));
+                b.readVarInt() - 1, b.readString(), b.readString(), b.readVarInt(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readVarInt()));
 
         public int souls() {
             return special & 15;
@@ -115,6 +128,23 @@ public class Net {
 
         public boolean riposte() {
             return (special & 64) != 0;
+        }
+
+        public Pack.Formation formation() {
+            return Pack.Formation.values()[(pack & 3) % 3];
+        }
+
+        public Pack.Order order() {
+            return Pack.Order.values()[(pack >> 2 & 3) % 3];
+        }
+
+        public boolean ringed() {
+            return (pack & 16) != 0;
+        }
+
+        /** Скільки охоронців у зграї. */
+        public int guards() {
+            return pack >> 5;
         }
 
         /** Зброя, на яку перетече ця, або -1. */
@@ -269,6 +299,7 @@ public class Net {
         PayloadTypeRegistry.playC2S().register(Action.ID, Action.CODEC);
         PayloadTypeRegistry.playC2S().register(Steer.ID, Steer.CODEC);
         PayloadTypeRegistry.playC2S().register(Surface.ID, Surface.CODEC);
+        PayloadTypeRegistry.playC2S().register(Ride.ID, Ride.CODEC);
         PayloadTypeRegistry.playS2C().register(Sync.ID, Sync.CODEC);
         PayloadTypeRegistry.playS2C().register(Marks.ID, Marks.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
@@ -280,6 +311,9 @@ public class Net {
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));
+        ServerPlayNetworking.registerGlobalReceiver(Ride.ID, (m, ctx) -> {
+            if (ctx.player().getVehicle() instanceof ShadowSteed s && ctx.player().getUuid().equals(s.ownerId())) s.report(m.state());
+        });
         ServerPlayNetworking.registerGlobalReceiver(Steer.ID, (m, ctx) -> {
             ServerPlayerEntity p = ctx.player();
             if (p.getWorld().getEntityById(m.entity()) instanceof ShadowEntity s && p.getUuid().equals(s.ownerId())) {

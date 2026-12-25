@@ -54,6 +54,7 @@ public class ShadowScreen extends Screen {
                 ability("rebel", ShadowData.LV_REBEL, Net.REBEL, 0, 0),
                 ability("recall", 1, Net.RECALL, 0, 0),
                 ability("pocket", ShadowData.LV_POCKET, Net.POCKET, 0, 0),
+                ability("steed", ShadowData.LV_STEED, Net.STEED, ShadowData.STEED, 20),
                 ability("meditate", 1, Net.MEDITATE, ShadowData.MEDITATE, 0)));
         ALL.add(List.of(
                 ability("form", ShadowData.LV_FORM, Net.FORM, ShadowData.FORM, 10),
@@ -248,7 +249,7 @@ public class ShadowScreen extends Screen {
     private static Identifier setIcon(Skill.Set set) {
         return switch (set) {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
-            case FORM, ARMOR, WINGS, CONTROL -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+            case FORM, ARMOR, WINGS, CONTROL, PACK, STEED -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
             default -> WeaponRenderer.icon(ShadowWeapon.valueOf(set.name()), stage());
         };
     }
@@ -258,12 +259,12 @@ public class ShadowScreen extends Screen {
     }
 
     private int bookStep() {
-        return MathHelper.clamp((height - 58) / 6, 24, 32);
+        return MathHelper.clamp((height - 58) / 7, 20, 32);
     }
 
     private int bookAt(double mx, double my) {
         int size = bookStep(), col = (int) Math.floor((mx - bookLeft()) / size), row = (int) Math.floor((my - 24) / size);
-        return col < 0 || col > 1 || row < 0 || row > 5 ? -1 : row * 2 + col;
+        return col < 0 || col > 1 || row < 0 || row > 6 || row * 2 + col >= Skill.Set.values().length ? -1 : row * 2 + col;
     }
 
     private void book(DrawContext ctx, int mouseX, int mouseY) {
@@ -276,7 +277,7 @@ public class ShadowScreen extends Screen {
             boolean on = sets[i] == book, live = sets[i] == SkillBar.current();
             ctx.fill(x + 1, y + 1, x + size - 1, y + size - 1, on ? 0xFFB98CFF : live ? 0xFF7A52B8 : 0xFF35214F);
             ctx.fill(x + 2, y + 2, x + size - 2, y + size - 2, on ? 0xFF3A1D68 : i == over ? 0xFF2A1748 : 0xF0140A22);
-            int in = size >= 32 ? 24 : 18, pad = (size - in) / 2;
+            int in = size >= 32 ? 24 : size >= 24 ? 18 : 16, pad = (size - in) / 2;
             RenderSystem.enableBlend();
             ctx.drawTexture(setIcon(sets[i]), x + pad, y + pad, in, in, 0, 0, 32, 32, 32, 32);
         }

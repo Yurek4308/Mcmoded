@@ -42,6 +42,8 @@ public class Skills {
             ShadowLogic.say(p, "no_energy");
             return false;
         }
+        // Стрибки, ривки й кроки крізь тінь робить сам гравець: вистрибує із сідла
+        if (LEAPS.contains(s) && ShadowSteed.under(p) != null) p.stopRiding();
         d.set(ShadowData.MEDITATE, d.has(ShadowData.MEDITATE) && (s == Skill.SCOUT || s == Skill.GUARD));
         Combo combo = now - d.lastSkillAt <= Combo.WINDOW ? Combo.of(d.lastSkill, s) : null;
         long before = d.comboUntil;
@@ -63,6 +65,9 @@ public class Skills {
         ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), ticks));
         return true;
     }
+
+    private static final java.util.Set<Skill> LEAPS = java.util.EnumSet.of(Skill.STEP, Skill.RAM, Skill.AIR_DASH, Skill.DIVE, Skill.SWAP, Skill.BACKSTAB, Skill.DANCE, Skill.DASH,
+            Skill.SLAM, Skill.METEOR, Skill.BARRAGE, Skill.LUNGE, Skill.UPPERCUT, Skill.DRAGON);
 
     private static void reward(ServerPlayerEntity p, ShadowData d, Combo c) {
         boolean fresh = (d.combos >> c.ordinal() & 1) == 0;
@@ -247,6 +252,44 @@ public class Skills {
             }
             case RETURN -> {
                 return false; // камеру повертає клієнт
+            }
+
+            // ---- Зграя ----
+            case HUNT -> {
+                return d.pack.hunt(p, d);
+            }
+            case VOLLEY -> {
+                return d.pack.volley(p, d);
+            }
+            case FORMATION -> {
+                return d.pack.form(p, d);
+            }
+            case HOLD -> {
+                return d.pack.hold(p, d);
+            }
+            case RALLY -> {
+                return d.pack.rally(p, d);
+            }
+
+            // ---- У сідлі ----
+            case TRAMPLE, STOMP, SHADE_LEAP, MIRE, HURL -> {
+                ShadowSteed steed = ShadowSteed.under(p);
+                if (steed == null) return false;
+                switch (s) {
+                    case TRAMPLE -> steed.charge(16);
+                    case STOMP -> {
+                        if (!steed.isOnGround() && !steed.onFluid()) {
+                            ShadowLogic.say(p, "need_ground");
+                            return false;
+                        }
+                        steed.stomp(p, d);
+                    }
+                    case SHADE_LEAP -> {
+                        return steed.blink(p, 10 + d.level * 0.2);
+                    }
+                    case MIRE -> steed.mires(160);
+                    default -> steed.hurl(p);
+                }
             }
 
             // ---- Кинджал ----

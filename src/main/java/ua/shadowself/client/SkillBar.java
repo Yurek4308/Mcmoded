@@ -33,7 +33,7 @@ public class SkillBar {
     private static final boolean[] DOWN = new boolean[SLOTS + 1];
     private static KeyBinding nextKey;
 
-    private static Skill.Set current = Skill.Set.SHADOW, beforeControl = Skill.Set.SHADOW;
+    private static Skill.Set current = Skill.Set.SHADOW, beforeControl = Skill.Set.SHADOW, beforeRide = Skill.Set.SHADOW;
     private static int seenFlags, seenWeapon = -1, clock;
     private static final int[] READY = new int[Skill.values().length], TOTAL = new int[Skill.values().length];
     private static float flash;
@@ -100,6 +100,10 @@ public class SkillBar {
 
         // Щойно увімкнув форму - її навички одразу на кнопках
         int fresh = s.flags() & ~seenFlags;
+        if ((fresh & ShadowData.STEED) != 0) {
+            beforeRide = current;
+            choose(Skill.Set.STEED);
+        }
         if ((fresh & ShadowData.ARMOR) != 0) choose(Skill.Set.ARMOR);
         if ((fresh & ShadowData.WINGS) != 0) choose(Skill.Set.WINGS);
         if ((fresh & ShadowData.FORM) != 0) choose(Skill.Set.FORM);
@@ -112,7 +116,10 @@ public class SkillBar {
             beforeControl = current;
             choose(Skill.Set.CONTROL);
         } else if (!list.contains(current)) {
-            choose(current == Skill.Set.CONTROL && list.contains(beforeControl) ? beforeControl : list.get(list.size() - 1));
+            Skill.Set back = current == Skill.Set.CONTROL ? beforeControl : current == Skill.Set.STEED ? beforeRide : null;
+            // Зграя чекає наказів завжди, та сама на кнопки не лізе
+            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK) back = set;
+            choose(back);
         }
 
         boolean typing = client.currentScreen != null;

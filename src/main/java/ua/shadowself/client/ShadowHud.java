@@ -10,6 +10,7 @@ import net.minecraft.util.math.MathHelper;
 import ua.shadowself.Combo;
 import ua.shadowself.ModSounds;
 import ua.shadowself.Net;
+import ua.shadowself.Pack;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowSelf;
 import ua.shadowself.ShadowWeaponItem;
@@ -60,6 +61,7 @@ public class ShadowHud {
         if (s.shadows() > 0) {
             String out = "×" + s.shadows();
             ctx.drawText(font, out, x + WIDTH - font.getWidth(out), y - 11, 0xFFFFFFFF, true);
+            if (s.guards() > 0) pack(ctx, s, x + WIDTH + 5, y - 2, time);
         }
         // Заокруглена посудина
         ctx.fill(x, y - 1, x + WIDTH, y + 12, 0xFF6B4A9C);
@@ -101,6 +103,24 @@ public class ShadowHud {
             ctx.drawText(font, t, cx - w / 2, ty, 0xFFC9A6FF, true);
             vignette(ctx, 0.8f);
         }
+    }
+
+    /** Стрій зграї зверху: світла крапка - гравець (або здобич, коли полюють), решта - тіні на своїх місцях. */
+    private static void pack(DrawContext ctx, Net.Sync s, int x, int y, float time) {
+        boolean hunt = s.order() == Pack.Order.HUNT, hold = s.order() == Pack.Order.HOLD;
+        int edge = s.ringed() ? 0xFFFFE3A0 : hunt ? 0xFFFF7480 : hold ? 0xFF8CD0FF : 0xFF6B4A9C;
+        ctx.fill(x, y, x + 15, y + 15, edge);
+        ctx.fill(x + 1, y + 1, x + 14, y + 14, 0xF0140A22);
+        int[][] dots = hunt || s.ringed() ? new int[][]{{7, 2}, {11, 4}, {12, 8}, {10, 11}, {4, 11}, {2, 8}, {3, 4}}
+                : switch (s.formation()) {
+            case WEDGE -> new int[][]{{5, 6}, {9, 6}, {3, 8}, {11, 8}, {1, 10}, {12, 10}};
+            case RING -> new int[][]{{4, 3}, {10, 3}, {2, 7}, {12, 7}, {4, 11}, {10, 11}, {7, 12}};
+            case CRESCENT -> new int[][]{{1, 8}, {12, 8}, {2, 5}, {11, 5}, {4, 2}, {9, 2}};
+        };
+        int own = Math.min(dots.length, s.guards()), color = hunt ? 0xFFFF9AA2 : 0xFFB58AFF;
+        for (int i = 0; i < dots.length; i++) ctx.fill(x + dots[i][0], y + dots[i][1], x + dots[i][0] + 2, y + dots[i][1] + 2, i < own ? color : 0xFF3A2C52);
+        int cy = y + (hunt || s.ringed() || s.formation() != Pack.Formation.WEDGE ? 7 : 3), beat = 170 + (int) (85 * MathHelper.sin(time * 0.2f));
+        ctx.fill(x + 7, cy, x + 9, cy + 2, hunt ? beat << 24 | 0xFF2F48 : 0xFFFFFFFF);
     }
 
     /** Довкола прицілу росте дуга, поки накопичується удар чи натягується лук; після парирування спалахує кільце. */

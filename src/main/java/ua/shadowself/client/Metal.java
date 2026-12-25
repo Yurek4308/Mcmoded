@@ -220,6 +220,42 @@ final class Metal {
         if (m.lightCount > 0 && glow > 0) lights(m, at, buffers.getBuffer(GLOW), glow);
     }
 
+    private static float[] seen = new float[0];
+    private static int[] tone = new int[0];
+
+    /** Гладке тіло: у кожної точки власна нормаль, тож світло перетікає, а не ламається на гранях. */
+    static void skin(Steed.Cast c, MatrixStack matrices, VertexConsumerProvider buffers, int light, float gloss) {
+        Matrix4f at = matrices.peek().getPositionMatrix();
+        org.joml.Matrix3f turn = matrices.peek().getNormalMatrix();
+        VertexConsumer out = buffers.getBuffer(BODY[0]);
+        int n = c.points, block = LightmapTextureManager.getBlockLightCoordinates(light), sky = LightmapTextureManager.getSkyLightCoordinates(light);
+        if (tone.length < n) {
+            tone = new int[n * 2];
+            seen = new float[n * 12];
+        }
+        org.joml.Vector3f v = new org.joml.Vector3f();
+        for (int i = 0; i < n; i++) {
+            move(at, c.pos, i * 3, A);
+            turn.transform(v.set(c.nor[i * 3], c.nor[i * 3 + 1], c.nor[i * 3 + 2]));
+            if (v.lengthSquared() > 1e-10f) v.normalize();
+            Steel.shade(v.x, v.y, v.z, A[0], A[1], A[2], c.color[i], c.lit[i], gloss, COLOR);
+            float gain = c.lit[i] > 0.5f ? 1.1f : 1.25f;
+            tone[i] = 0xFF000000 | mul(255, COLOR[0] * gain) << 16 | mul(255, COLOR[1] * gain) << 8 | mul(255, COLOR[2] * gain);
+            System.arraycopy(A, 0, seen, i * 6, 3);
+            seen[i * 6 + 3] = v.x;
+            seen[i * 6 + 4] = v.y;
+            seen[i * 6 + 5] = v.z;
+        }
+        float u = PLAIN[0][0], w = PLAIN[0][1];
+        for (int q = 0; q < c.count * 4; q++) {
+            int i = c.quads[q], k = i * 6;
+            float lit = c.lit[i];
+            int bright = lit <= 0.05f ? light : LightmapTextureManager.pack(Math.max(block, Math.round(3 + 12 * lit)), sky);
+            if (lit > 0.5f) out.vertex(seen[k], seen[k + 1], seen[k + 2], tone[i], u, w, OverlayTexture.DEFAULT_UV, bright, 0, 1, 0);
+            else out.vertex(seen[k], seen[k + 1], seen[k + 2], tone[i], u, w, OverlayTexture.DEFAULT_UV, bright, seen[k + 3], seen[k + 4], seen[k + 5]);
+        }
+    }
+
     private static void place(Matrix4f at, float[] v, int i) {
         move(at, v, i, A);
         move(at, v, i + 3, B);

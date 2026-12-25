@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.client.ShadowCamera;
+import ua.shadowself.client.SteedRide;
 import ua.shadowself.client.ShadowFx;
 
 /** Камера калюжі й тремтіння від важких ударів. */
@@ -48,6 +49,11 @@ public abstract class CameraMixin {
             pitch = MathHelper.clamp(pitch + ShadowCamera.pitch(tickDelta), -89, 89);
             roll = ShadowCamera.roll(tickDelta) * (inverse ? -1 : 1);
             float[] strike = thirdPerson ? null : ShadowCamera.strike(tickDelta);
+            if (!thirdPerson && MinecraftClient.getInstance().player.hasVehicle()) { // спина скакуна гойдає й вершника
+                Vec3d bob = SteedRide.bob(MinecraftClient.getInstance().player, tickDelta), seat = getPos();
+                setPos(seat.x + bob.x * 0.75, seat.y + bob.y * 0.75, seat.z + bob.z * 0.75);
+                roll += SteedRide.roll(tickDelta);
+            }
             float[] dive = thirdPerson ? null : ShadowCamera.dive(tickDelta);
             if (dive != null) {
                 pitch = MathHelper.clamp(pitch + dive[0], -89, 89);

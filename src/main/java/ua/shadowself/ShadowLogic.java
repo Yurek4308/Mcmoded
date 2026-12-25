@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -33,6 +34,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Formatting;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.ScreenHandlerType;
@@ -70,6 +72,10 @@ public class ShadowLogic {
             for (ShadowEntity s : d.shadows) s.discard();
             if (d.boss != null) d.boss.discard();
             if (d.rift != null) d.rift.vanish();
+            if (d.steed != null) {
+                if (handler.player.getVehicle() == d.steed) handler.player.stopRiding();
+                d.steed.discard();
+            }
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ShadowData d = ShadowData.get(newPlayer);
@@ -98,6 +104,14 @@ public class ShadowLogic {
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity.getCommandTags().contains(Skills.EATEN)) entity.discard();
         });
+        // Звичайним мечем чи кулаком: тіні все одно б'ють услід за власником
+        AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> {
+            if (player instanceof ServerPlayerEntity p && !(p.getMainHandStack().getItem() instanceof ShadowWeaponItem) && target instanceof LivingEntity) {
+                ShadowData d = ShadowData.get(p);
+                d.pack.joint(p, d, 0);
+            }
+            return ActionResult.PASS;
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayerEntity p) || allowDamage(p, source, amount));
     }
@@ -116,6 +130,9 @@ public class ShadowLogic {
         d.souls = 0;
         d.marked = null;
         d.stuck = null;
+        if (d.steed != null) d.steed.discard();
+        d.steed = null;
+        d.pack.reset();
         java.util.Arrays.fill(d.readyAt, 0);
     }
 
@@ -129,6 +146,7 @@ public class ShadowLogic {
         if (attacker == null || attacker == p || p.isInvulnerableTo(source)) return true;
         if (now <= d.parryUntil && Special.parried(p, d, source, attacker, amount)) return false;
 
+        if (!source.isIn(DamageTypeTags.BYPASSES_SHIELD) && d.pack.shield(p, d, attacker)) return false; // тінь зі строю закрила собою
         // Авто-щит ловить удар сам, без кнопок
         if (d.has(ShadowData.SHIELD) && !source.isIn(DamageTypeTags.BYPASSES_SHIELD)) {
             long since = now - d.blockedAt;
@@ -181,6 +199,10 @@ public class ShadowLogic {
             }
         }
 
+        if (d.steed != null && (d.steed.isRemoved() || d.steed.melting())) d.steed = null;
+        ShadowSteed steed = ShadowSteed.under(p);
+        d.set(ShadowData.STEED, steed != null);
+        d.pack.tick(p, d);
         boolean wings = d.has(ShadowData.WINGS);
         d.set(ShadowData.SWIM_READY, d.swim && d.level >= ShadowData.LV_SWIM);
         // У воді руки й ноги самі стають тіньовими, крила для цього не потрібні
@@ -202,6 +224,7 @@ public class ShadowLogic {
         if (d.has(ShadowData.SHIELD)) drain += 0.05f;
         if (d.weapon >= 0) drain += 0.04f;
         drain += Math.min(40, d.shadows.size()) * 0.03f;
+        if (steed != null) drain += 0.07f + (steed.gallops() ? 0.09f : 0) + (steed.wall() != null ? 0.2f : 0) + (steed.onFluid() ? 0.05f : 0);
         if (d.infinite()) {
             d.energy = d.maxEnergy();
         } else {
@@ -286,6 +309,7 @@ public class ShadowLogic {
         d.weapon = -1;
         removeWeapons(p);
         for (ShadowEntity s : d.shadows) s.mode = ShadowEntity.Mode.RETURN;
+        if (d.steed != null) d.steed.melt();
         attributes(p, d);
         puff(p, 25);
     }
@@ -356,7 +380,7 @@ public class ShadowLogic {
     }
 
     private static Net.Sync packet(ServerPlayerEntity p, ShadowData d) {
-        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0, d.combos, d.awakened, Special.state(p, d));
+        return new Net.Sync(p.getId(), d.flags, d.level, d.xp, d.energy, d.shadows.size(), d.size, d.weapon, d.absorbed, d.absorbedFrom, d.charges, d.has(ShadowData.PUDDLE) ? d.surface : 0, d.combos, d.awakened, Special.state(p, d), d.pack.state(d));
     }
 
     // ---- Дії гравця ----
@@ -425,6 +449,9 @@ public class ShadowLogic {
                 }
             }
             case Net.STOP_CONTROL -> d.controlled = null;
+            case Net.STEED -> steed(p, d);
+            case Net.PACK -> d.pack.quick(p, d);
+            case Net.PACK_FORM -> d.pack.form(p, d);
             default -> {
                 if (a >= Net.SKILL) {
                     if (a - Net.SKILL < Skill.values().length) Skills.use(p, Skill.values()[a - Net.SKILL]);
@@ -486,8 +513,43 @@ public class ShadowLogic {
             ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos());
         }
         say(p, "guard");
+        if ((d.awakened & 1 << 26) == 0) {
+            d.awakened |= 1 << 26;
+            p.sendMessage(Text.translatable("msg.shadowself.pack_hint", Text.keybind("key.pickItem"), Text.keybind("key.shadowself.next_set")).formatted(Formatting.LIGHT_PURPLE), false);
+        }
         sound(p, ModSounds.FLOW_IN, 0.7f);
         return true;
+    }
+
+    /** Скакун здіймається просто під гравцем, а друге натискання повертає його в калюжу. */
+    private static void steed(ServerPlayerEntity p, ShadowData d) {
+        ShadowSteed now = ShadowSteed.under(p);
+        if (now != null) {
+            now.melt();
+            say(p, "steed_off");
+            return;
+        }
+        if (locked(p, d, ShadowData.LV_STEED) || disobeys(p, d)) return;
+        if (p.hasVehicle() || d.has(ShadowData.PUDDLE)) return;
+        Vec3d at = null;
+        for (double r = 0; r <= 0.7 && at == null; r += 0.35) for (int i = 0; i < (r == 0 ? 1 : 8) && at == null; i++) {
+            Vec3d c = p.getPos().add(Math.cos(i * Math.PI / 4) * r, 0.01, Math.sin(i * Math.PI / 4) * r);
+            Box box = new Box(c.x - ShadowSteed.HALF, c.y, c.z - ShadowSteed.HALF, c.x + ShadowSteed.HALF, c.y + 1.9, c.z + ShadowSteed.HALF);
+            if (p.getWorld().isSpaceEmpty(p, box)) at = c;
+        }
+        if (at == null) {
+            say(p, "no_space");
+            return;
+        }
+        if (!pay(p, d, 20)) return;
+        if (d.steed != null) d.steed.melt();
+        d.set(ShadowData.MEDITATE, false);
+        ShadowSteed.raise(p, d, at);
+        say(p, "steed_on");
+        if ((d.awakened & 1 << 27) == 0) { // уперше: коротко, на що він здатний
+            d.awakened |= 1 << 27;
+            p.sendMessage(Text.translatable("msg.shadowself.steed_hint", Text.keybind("key.sprint"), Text.keybind("key.jump"), Text.keybind("key.sneak")).formatted(Formatting.LIGHT_PURPLE), false);
+        }
     }
 
     /** Під час бунту чужі тіні на боці ворога. */
@@ -672,11 +734,15 @@ public class ShadowLogic {
     }
 
     private static void unlocks(ServerPlayerEntity p, int level) {
-        String[] names = {"form", "swim", "armor", "pocket", "wings", "shield"};
-        int[] levels = {ShadowData.LV_FORM, ShadowData.LV_SWIM, ShadowData.LV_ARMOR, ShadowData.LV_POCKET, ShadowData.LV_WINGS, ShadowData.LV_SHIELD};
+        String[] names = {"form", "swim", "armor", "pocket", "wings", "shield", "steed"};
+        int[] levels = {ShadowData.LV_FORM, ShadowData.LV_SWIM, ShadowData.LV_ARMOR, ShadowData.LV_POCKET, ShadowData.LV_WINGS, ShadowData.LV_SHIELD, ShadowData.LV_STEED};
         for (int i = 0; i < names.length; i++) if (levels[i] == level) unlocked(p, "menu.shadowself." + names[i]);
         for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) unlocked(p, "item.shadowself.shadow_" + w.id);
-        for (Skill k : Skill.values()) if (k.level == level && level > 1) unlocked(p, "skill.shadowself." + k.id());
+        for (Skill k : Skill.values()) {
+            boolean kit = k.ordinal() >= Skill.HUNT.ordinal() && (level == ShadowData.LV_GUARD || level == ShadowData.LV_STEED); // відкриваються разом: досить назви набору
+            if (k.level == level && level > 1 && !kit) unlocked(p, "skill.shadowself." + k.id());
+        }
+        if (level == ShadowData.LV_GUARD) unlocked(p, "set.shadowself.pack");
         if (level == ShadowData.LV_PREDATOR || level == ShadowData.LV_SHARDS) Special.grown(p, ShadowData.stage(level));
         if (level == ShadowData.LV_RIFT) p.sendMessage(Text.translatable("msg.shadowself.rifts").formatted(Formatting.AQUA), false);
         if (level == ShadowData.LV_REBEL) p.sendMessage(Text.translatable("msg.shadowself.restless").formatted(Formatting.RED), false);

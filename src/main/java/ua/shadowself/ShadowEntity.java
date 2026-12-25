@@ -92,7 +92,7 @@ public class ShadowEntity extends MobEntity {
         ShadowEntity s = new ShadowEntity(ModEntities.SHADOW, w);
         s.dataTracker.set(OWNER, Optional.of(p.getUuid()));
         // Виростає перед гравцем, охоронець - одразу на своєму місці збоку
-        Vec3d start = mode == Mode.GUARD ? post(p, d.shadows.size()) : p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 25).multiply(2.4));
+        Vec3d start = mode == Mode.GUARD ? p.getRootVehicle().getPos().add(Pack.spot(Pack.formation(d), guards(d), guards(d) + 1, p.getYaw(), 1, new float[1], 0)) : p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 25).multiply(2.4));
         s.refreshPositionAndAngles(start.x, start.y, start.z, p.getYaw(), 0);
         s.mode = mode;
         s.center = where;
@@ -110,6 +110,12 @@ public class ShadowEntity extends MobEntity {
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, start, 1.1f, 0, 34));
         ShadowLogic.puff(s, 8);
         return s;
+    }
+
+    private static int guards(ShadowData d) {
+        int n = 0;
+        for (ShadowEntity s : d.shadows) if (s.mode == Mode.GUARD) n++;
+        return n;
     }
 
     public ShadowEntity temporary(int ticks) {
@@ -219,7 +225,7 @@ public class ShadowEntity extends MobEntity {
                     flyTo(home, d.shadowSpeed() * 1.8);
                 }
             }
-            case GUARD -> guard(w, owner, d);
+            case GUARD -> guard(owner);
             case DECOY -> { // стоїть і дражнить усіх довкола
                 setVelocity(Vec3d.ZERO);
                 if (age % 10 == 0) {
@@ -229,55 +235,67 @@ public class ShadowEntity extends MobEntity {
         }
     }
 
-    private void guard(ServerWorld w, ServerPlayerEntity owner, ShadowData d) {
+    // ---- Охоронець у зграї: куди стати й кого бити, вирішує Pack ----
+
+    private Vec3d spot;
+    private int shieldRest;
+
+    private void guard(ServerPlayerEntity owner) {
         if (attackCooldown > 0) attackCooldown--;
-        LivingEntity enemy = null;
-        for (LivingEntity e : new LivingEntity[]{owner.getAttacking(), owner.getAttacker()}) {
-            if (e != null && e.isAlive() && e != owner && !(e instanceof ShadowEntity) && e.squaredDistanceTo(owner) < 24 * 24) {
-                enemy = e;
-                break;
-            }
-        }
-        if (enemy == null && age % 10 == 0) {
-            for (LivingEntity e : ShadowLogic.enemies(owner, owner.getPos(), 12)) {
-                if (e instanceof MobEntity m && m.getTarget() == owner) {
-                    owner.onAttacking(m); // запамʼятати як ціль власника
-                    enemy = e;
-                    break;
-                }
-            }
-        }
-        if (enemy != null) {
-            flyTo(enemy.getPos(), d.shadowSpeed());
-            if (attackCooldown == 0 && squaredDistanceTo(enemy) < 3.5) {
-                attackCooldown = 20;
-                swingHand(net.minecraft.util.Hand.MAIN_HAND);
-                LivingEntity prey = enemy;
-                int contact = getMainHandStack().getItem() instanceof ShadowWeaponItem held ? held.weapon.contact() : 2;
-                ShadowTasks.run(t -> { // шкода разом із лезом, а не разом із замахом
-                    if (isRemoved() || !prey.isAlive() || owner.isRemoved()) return false;
-                    if (t < contact) return true;
-                    if (squaredDistanceTo(prey) < 9) prey.damage(owner.getDamageSources().playerAttack(owner), 2 + d.level * 0.2f);
-                    return false;
-                });
-            }
-            return;
-        }
-        Vec3d spot = post(owner, Math.max(0, d.shadows.indexOf(this)));
-        if (squaredDistanceTo(owner) > 40 * 40) refreshPositionAndAngles(spot.x, spot.y, spot.z, owner.getYaw(), 0);
-        if (squaredDistanceTo(spot) > 0.1) {
-            flyTo(spot, d.shadowSpeed());
-        } else {
-            setVelocity(Vec3d.ZERO);
-            face(owner.getYaw(), 0);
-        }
+        if (shieldRest > 0) shieldRest--;
+        if (spot == null) return;
+        if (squaredDistanceTo(owner) > 56 * 56) leap(spot, owner.getYaw()); // відстала: виринає поруч
     }
 
-    /** Місце охоронця: два крила обабіч власника, щоб не затуляти огляд ні спереду, ні ззаду. */
-    private static Vec3d post(ServerPlayerEntity owner, int index) {
-        int side = index % 2 == 0 ? 1 : -1, column = index / 2 % 4, row = index / 8;
-        Vec3d right = Vec3d.fromPolar(0, owner.getYaw() + 90), back = Vec3d.fromPolar(0, owner.getYaw() + 180);
-        return owner.getPos().add(right.multiply(side * (2.0 + column * 1.25))).add(back.multiply(0.3 + column * 0.55 + row * 1.5));
+    boolean ready() {
+        return age >= RISE && steerTicks == 0 && !isRemoved();
+    }
+
+    boolean rested() {
+        return ready() && attackCooldown == 0;
+    }
+
+    void rest(int ticks) {
+        attackCooldown = ticks;
+    }
+
+    boolean mayShield() {
+        return shieldRest == 0;
+    }
+
+    void shielded(int ticks) {
+        shieldRest = ticks;
+    }
+
+    Vec3d spot() {
+        return spot;
+    }
+
+    /** Іти на місце: розганяється й гальмує плавно, біля самого місця завмирає. */
+    void march(Vec3d to, float yaw, double speed) {
+        spot = to;
+        if (!ready()) return;
+        Vec3d way = to.subtract(getPos());
+        double len = way.length();
+        Vec3d want = len < 0.04 ? Vec3d.ZERO : way.multiply(Math.min(speed, len * 0.42) / len);
+        setVelocity(getVelocity().lerp(want, 0.45));
+        // Далеко від місця дивиться, куди мчить, на місці - куди велить стрій
+        float look = len > 1.4 ? (float) Math.toDegrees(Math.atan2(-way.x, way.z)) : yaw;
+        face(getYaw() + MathHelper.wrapDegrees(look - getYaw()) * 0.34f, 0);
+    }
+
+    void gaze(LivingEntity t) {
+        Vec3d to = t.getPos().subtract(getPos());
+        if (to.horizontalLengthSquared() > 0.01) face((float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
+    }
+
+    /** Перетекти крізь тінь одразу на місце. */
+    void leap(Vec3d to, float yaw) {
+        ShadowLogic.puff(this, 6);
+        refreshPositionAndAngles(to.x, to.y, to.z, yaw, 0);
+        face(yaw, 0);
+        setVelocity(Vec3d.ZERO);
+        spot = to;
     }
 
     private void flyTo(Vec3d to, double speed) {

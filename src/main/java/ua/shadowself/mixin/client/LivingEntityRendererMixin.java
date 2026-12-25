@@ -11,6 +11,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ua.shadowself.client.Wounds;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import net.minecraft.client.render.entity.model.EntityModel;
+import ua.shadowself.client.SteedRide;
 import ua.shadowself.client.Stumps;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
@@ -30,6 +32,7 @@ public abstract class LivingEntityRendererMixin {
     /** Поранений хитається туди, куди його штовхнуло лезо. */
     @Inject(method = "setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("HEAD"))
     private void shadowself$sway(LivingEntity e, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
+        if (e instanceof PlayerEntity) SteedRide.carry(e, matrices, tickDelta);
         Wounds.sway(e, matrices, tickDelta);
     }
 
@@ -52,7 +55,8 @@ public abstract class LivingEntityRendererMixin {
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V"))
     private void shadowself$crawl(EntityModel<?> model, Entity e, float limb, float speed, float age, float headYaw, float headPitch, Operation<Void> original) {
-        original.call(model, e, limb, speed, age, headYaw, headPitch);
+        float[] look = e instanceof PlayerEntity p ? SteedRide.head(p, MathHelper.clamp(age - e.age, 0, 1)) : null;
+        original.call(model, e, limb, speed, age, look == null ? headYaw : look[0], look == null ? headPitch : look[1]);
         if (e instanceof LivingEntity l) Stumps.pose(model, l, limb, speed);
     }
 

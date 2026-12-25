@@ -67,6 +67,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("recall_all", GLFW.GLFW_KEY_PERIOD), Net.RECALL);
         ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
+        ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
 
         WeaponRenderer.init();
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
@@ -74,6 +75,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.SHADE, ShadeRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
+        EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
@@ -89,7 +91,14 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
         // Зброя з тіні в другій руці ні до чого, тож клавіша обміну рук перетікає в іншу форму. Перехопити треба до самої гри
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.currentScreen != null || !(client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem)) return;
+            if (client.player == null || client.currentScreen != null) return;
+            // Середня кнопка командує зграєю, якщо не цілиться в блок із чимось іншим у руці
+            Net.Sync mine = Net.CLIENT.get(client.player.getId());
+            boolean armed = client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem, block = client.crosshairTarget != null && client.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK;
+            if (mine != null && mine.guards() > 0 && controlled == null && (armed || !block)) {
+                while (client.options.pickItemKey.wasPressed()) send(client.options.sneakKey.isPressed() ? Net.PACK_FORM : Net.PACK);
+            }
+            if (!(client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem)) return;
             while (client.options.swapHandsKey.wasPressed()) send(client.options.sneakKey.isPressed() ? Net.WEAPON_NEXT : Net.WEAPON_OTHER);
         });
 
@@ -140,6 +149,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             ShadowFeel.clear();
             Movement.clear();
             Ghosts.clear();
+            SteedLife.clear();
+            SteedRide.clear();
             controlled = null;
             waitForShadow = 0;
         }));
@@ -177,6 +188,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         }
         MarkRenderer.tick(client.world);
         Ghosts.tick();
+        SteedLife.tick(client.world);
+        SteedRide.tick(client);
         ShadowPose.tick(client.world);
         ShadowFx.tick(client.world);
         Blow.tick(client, ShadowPose.clock());
@@ -276,20 +289,27 @@ public class ShadowSelfClient implements ClientModInitializer {
         if (flapCooldown > 0) flapCooldown--;
         Net.Sync s = Net.CLIENT.get(p.getId());
         if (s == null || (s.flags() & ShadowData.WINGS) == 0) return;
-        if (p.isOnGround() || p.isTouchingWater() || p.getAbilities().flying || p.isFallFlying() || client.currentScreen != null) return;
+        // Крила вершника несуть і скакуна
+        Entity body = p.getVehicle() instanceof ua.shadowself.ShadowSteed steed ? steed : p;
+        if (p.hasVehicle() && (body == p || ((ua.shadowself.ShadowSteed) body).footed())) return;
+        if (body.isOnGround() || body.isTouchingWater() || p.getAbilities().flying || p.isFallFlying() || client.currentScreen != null) return;
 
         boolean jump = client.options.jumpKey.isPressed();
-        Vec3d v = p.getVelocity();
+        Vec3d v = body.getVelocity();
         boolean enough = s.level() >= ShadowData.MAX_LEVEL || s.energy() >= 8;
         if (jump && !jumpWasDown && flapCooldown == 0 && enough) {
             flapCooldown = 6;
             double power = 0.6 + s.level() * 0.014;
             Vec3d look = p.getRotationVector();
-            p.setVelocity(v.x * 0.5 + look.x * power, 0.45 + power * 0.4, v.z * 0.5 + look.z * power);
+            Vec3d up = new Vec3d(v.x * 0.5 + look.x * power, 0.45 + power * 0.4, v.z * 0.5 + look.z * power);
+            if (body instanceof ua.shadowself.ShadowSteed steed) steed.flap(up);
+            else p.setVelocity(up);
             send(Net.FLAP);
         } else if (jump && v.y < -0.12) {
             Vec3d look = p.getRotationVector();
-            p.setVelocity(v.x + look.x * 0.03, -0.12, v.z + look.z * 0.03);
+            Vec3d glide = new Vec3d(v.x + look.x * 0.03, -0.12, v.z + look.z * 0.03);
+            if (body instanceof ua.shadowself.ShadowSteed steed) steed.flap(glide);
+            else p.setVelocity(glide);
         }
     }
 }

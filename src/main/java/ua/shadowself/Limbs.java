@@ -138,7 +138,7 @@ public final class Limbs {
         float c = chance(w, ShadowData.stage(d.level), d.rank(w)) * part * (1 - health) * (heavy ? 1.5f : 1) * (dead ? 1.5f : 1) * Math.min(1, 40 / m.getMaxHealth());
         if (from != Agile.NONE) c *= 1.2f;
         Random r = p.getRandom();
-        if (r.nextFloat() >= Math.min(0.25f, c) * often) return;
+        if (r.nextFloat() >= Math.min(0.3f, c) * often) return;
         int bit = pick(m, can, w, from, dead, r);
         if (bit == 0) return;
         sever(p, m, bit, w);

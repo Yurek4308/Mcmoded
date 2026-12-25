@@ -21,12 +21,14 @@ public class ShadowData {
     // Стани, які бачать і сервер, і клієнт
     public static final int FORM = 1, ARMOR = 2, WINGS = 4, MEDITATE = 8, SHIELD = 16, SWIM = 32, SWIM_READY = 64, PUDDLE = 128, TAMED = 256, RESTLESS = 512,
             /** Пози руху: підкат, лежачи, біг стіною ліворуч і праворуч. Не зберігаються. */
-            LOW = 1024, PRONE = 2048, WALL_LEFT = 4096, WALL_RIGHT = 8192;
+            LOW = 1024, PRONE = 2048, WALL_LEFT = 4096, WALL_RIGHT = 8192,
+            /** Є зграя охоронців; сидить на власному скакуні. */
+            PACK = 16384, STEED = 32768;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
-    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5;
+    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15;
     /** На цьому рівні тінь повстає, і далі без перемоги над нею не піднятися. */
     public static final int LV_REBEL = 25;
     /** Зброя росте разом із тінню: спершу чорне вістря, тут прокидається хижак, а тут вона розпадається на вільні уламки. */
@@ -77,7 +79,7 @@ public class ShadowData {
     public int charges;
     /** Відкриті комбо, по біту на кожне. */
     public int combos;
-    /** Ранги пробудження зброї, по два біти на кожен вид; з 16-го біта - про яку вже підказано, на що вона здатна. */
+    /** Ранги пробудження зброї, по два біти на кожен вид; з 16-го біта - про яку вже підказано, на що вона здатна; з 24-го - стрій зграї; 26 і 27 - чи вже підказано про зграю й скакуна. */
     public int awakened;
     /** День останнього розлому й скільки їх уже закрито. */
     public long riftDay = -1;
@@ -128,6 +130,8 @@ public class ShadowData {
     public Vec3d meditatePos = Vec3d.ZERO;
     public ShadowEntity controlled;
     public final List<ShadowEntity> shadows = new ArrayList<>();
+    public final Pack pack = new Pack();
+    public ShadowSteed steed;
 
     public ShadowData() {
     }

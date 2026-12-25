@@ -25,7 +25,11 @@ public enum Skill {
     // Лук
     RAPID(16, 12, 60), FAN(21, 14, 80), WEB(28, 18, 160), STARS(36, 34, 300),
     // Коса
-    REAP(20, 12, 50), HARVEST(25, 14, 80), SOUL_PULL(31, 18, 160), REAPER(40, 40, 360);
+    REAP(20, 12, 50), HARVEST(25, 14, 80), SOUL_PULL(31, 18, 160), REAPER(40, 40, 360),
+    // Накази зграї
+    HUNT(12, 6, 15), VOLLEY(14, 20, 170), FORMATION(12, 0, 6), HOLD(12, 0, 10), RALLY(12, 8, 110),
+    // У сідлі
+    TRAMPLE(15, 14, 100), STOMP(15, 14, 90), SHADE_LEAP(20, 20, 130), MIRE(26, 16, 200), HURL(32, 26, 220);
 
     public final int level, cost, cooldown;
 
@@ -45,6 +49,8 @@ public enum Skill {
         FORM(FEAR, GLOOM, STEP, DECOY, BURST),
         ARMOR(SPIKES, HARDEN, RAM, MIRROR, WILL),
         WINGS(AIR_DASH, DIVE, FEATHERS, GUST, VORTEX),
+        PACK(HUNT, VOLLEY, FORMATION, HOLD, RALLY),
+        STEED(TRAMPLE, STOMP, SHADE_LEAP, MIRE, HURL),
         CONTROL(CLAW, BIND, SWAP, SHADOW_BOOM, RETURN),
         DAGGER(BACKSTAB, KNIVES, ROT, DANCE, BIND),
         SWORD(DASH, BLADE_WAVE, WHIRL, SKY_CLEAVE, BIND),
@@ -75,6 +81,8 @@ public enum Skill {
                 case FORM -> (flags & ShadowData.FORM) != 0;
                 case ARMOR -> (flags & ShadowData.ARMOR) != 0;
                 case WINGS -> (flags & ShadowData.WINGS) != 0;
+                case PACK -> (flags & ShadowData.PACK) != 0;
+                case STEED -> (flags & ShadowData.STEED) != 0;
                 case CONTROL -> controlling;
                 default -> weapon >= 0 && of(ShadowWeapon.values()[weapon]) == this;
             };
