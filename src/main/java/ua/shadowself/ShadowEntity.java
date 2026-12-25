@@ -267,7 +267,7 @@ public class ShadowEntity extends MobEntity {
         shieldRest = ticks;
     }
 
-    Vec3d spot() {
+    public Vec3d spot() {
         return spot;
     }
 
