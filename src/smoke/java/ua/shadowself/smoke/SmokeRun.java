@@ -66,7 +66,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun extends Fury implements ClientModInitializer {
+public class SmokeRun extends Tale implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
@@ -697,6 +697,9 @@ public class SmokeRun extends Fury implements ClientModInitializer {
             r.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, w.getServer());
             r.get(GameRules.DO_MOB_SPAWNING).set(false, w.getServer());
             r.get(GameRules.DO_WEATHER_CYCLE).set(false, w.getServer());
+            // Голос і нові сторінки перевіряє Tale, а решті знімків вони лише заважали б
+            ua.shadowself.Lore.get(p).said = -1;
+            ua.shadowself.Lore.get(p).open = (1L << ua.shadowself.Lore.Page.values().length) - 1;
             w.setTimeOfDay(5000);
             for (int x = -5; x <= 5; x++) for (int y = 0; y < 6; y++) for (int z = 12; z < 16; z++) {
                 w.setBlockState(new BlockPos(x, GROUND + y, z), Blocks.STONE.getDefaultState());
@@ -759,6 +762,12 @@ public class SmokeRun extends Fury implements ClientModInitializer {
                 site();
                 if (reel.isEmpty()) summit();
                 else summitFilms();
+                return;
+            }
+            case "lore" -> {
+                site();
+                if (reel.isEmpty()) tale();
+                else taleFilms();
                 return;
             }
             case "chain" -> {
@@ -1484,6 +1493,7 @@ public class SmokeRun extends Fury implements ClientModInitializer {
         alive();
         foes();
         trail();
+        tale();
         kusari();
         summit();
         wrath();

@@ -39,7 +39,7 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
     }
 
     /** Для перевірки командою: перед гравцем. */
-    static boolean build(ServerPlayerEntity p) {
+    public static boolean build(ServerPlayerEntity p) {
         BlockPos at = p.getBlockPos().offset(p.getHorizontalFacing(), 8);
         return build(p.getServerWorld(), top(p.getServerWorld(), at), p.getRandom());
     }

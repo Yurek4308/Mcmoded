@@ -203,7 +203,7 @@ public final class Lore {
 
     // ---- Літопис ----
 
-    static void join(ServerPlayerEntity p, ShadowData d) {
+    public static void join(ServerPlayerEntity p, ShadowData d) {
         Data l = get(p);
         if (l.open == 0) { // прийшов зі старшої версії: що вже прожито, те записано без галасу
             for (Page g : Page.values()) if (g.ready(d)) l.open |= g.bit();
