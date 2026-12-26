@@ -105,6 +105,7 @@ public class Deep extends Tale {
             p.changeGameMode(net.minecraft.world.GameMode.SPECTATOR);
             go(p, x, y, z, yaw, pitch);
         }).client(() -> {
+            hold();
             camera = null;
             view(Perspective.FIRST_PERSON);
             mc.options.hudHidden = true;
@@ -142,16 +143,16 @@ public class Deep extends Tale {
         step("reel ab-land").ticks(110).reel("ab-land", 1);
         cut(clip);
         sight("ab-shore", 40, 0.5, 66, 17, 180, 2, () -> hold("w"));
-        sight("ab-wide", 30, -62, 112, 62, 225, 27, () -> {
+        sight("ab-wide", 30, -40, 104, 40, 225, 24, () -> {
         });
         sight("ab-forest", 40, 0.5, 74, -104, 180, 6, () -> hold("w"));
-        sight("ab-forge", 30, 70, 68, 106, 60, 14, () -> {
+        sight("ab-forge", 30, 62, 70, 98, -25, 14, () -> {
         });
-        sight("ab-gate", 30, -94, 74, 152, 180, 6, () -> {
+        sight("ab-gate", 30, -94, 74, 100, 0, 6, () -> {
         });
-        sight("ab-house", 30, -112, 86, -46, 90, 12, () -> {
+        sight("ab-house", 30, -128, 88, -46, 90, 14, () -> {
         });
-        sight("ab-bells", 30, 120, 82, -56, -90, 6, () -> {
+        sight("ab-bells", 30, 134, 82, -52, -80, 6, () -> {
         });
         sight("ab-sea", 40, 30, 47, 44, -60, 4, () -> {
         });
