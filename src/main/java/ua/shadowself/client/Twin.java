@@ -93,8 +93,9 @@ public final class Twin extends OtherClientPlayerEntity {
             gone = 24;
             return;
         }
-        if (rides) sit((AbyssWhale) seat, p);
-        else walk(p, (echo & 4) != 0);
+        if (rides) {
+            if (seat instanceof AbyssWhale w) sit(w, p); // господар зіскочив раніше: вона просто тане там, де сиділа
+        } else walk(p, (echo & 4) != 0);
         setSneaking((echo & 1) != 0);
         setPose((echo & 1) != 0 && !rides ? net.minecraft.entity.EntityPose.CROUCHING : net.minecraft.entity.EntityPose.STANDING);
         if ((echo & 2) != 0) swingHand(Hand.MAIN_HAND);

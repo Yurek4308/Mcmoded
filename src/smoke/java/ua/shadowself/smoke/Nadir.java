@@ -47,7 +47,7 @@ public class Nadir extends Past {
         }).check(Abyss::within);
         step("it lets us in").ticks(260).server(p -> go(p, 0.5, AbyssLand.DOCK + 1, 2.5, 180, 0)).client(() -> view(Perspective.FIRST_PERSON)).until(p -> Depths.inside(p) && p.isOnGround() && p.getY() < AbyssLand.FLOOR + 1).check(p -> {
             LOG.info("SMOKE bottom: at {}, she {}", p.getPos(), she());
-            return Depths.inside(p) && she() != null && p.getHealth() > p.getMaxHealth() - 2;
+            return Depths.inside(p) && she() != null && p.getHealth() > 18;
         }).photo();
     }
 

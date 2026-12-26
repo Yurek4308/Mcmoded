@@ -83,7 +83,7 @@ public class FirstLight extends HostileEntity {
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return HostileEntity.createHostileAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 1500)
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 1024)
                 .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 14)
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 64)
@@ -587,7 +587,7 @@ public class FirstLight extends HostileEntity {
             }
             return false;
         }
-        amount = Math.min(MOST, amount);
+        amount = Math.min(MOST, amount) * 0.65f; // більше за 1024 здоровʼя гра не дозволяє, тож міцність тут
         float edge = phase() == 1 ? 0.66f : phase() == 2 ? 0.33f : 0, least = getMaxHealth() * edge + 2;
         if (!shone && getHealth() - amount <= least) { // межа фази: далі пускає лише спалах
             amount = Math.max(0, getHealth() - least);
