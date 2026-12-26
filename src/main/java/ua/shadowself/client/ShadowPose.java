@@ -810,7 +810,7 @@ public class ShadowPose {
         Forge.Skin skin = skin(e);
         multiply(matrices, ShadowFeel.matrix(e, side, tickDelta));
         if (act != null && act.cuts()) {
-            float last = LASTS * 0.8f, from = Math.max(act.cutFrom, tick - last), to = Math.min(tick, act.cutTo + 0.4f); // перед очима слід тане швидше, щоб не затуляти ворога
+            float last = LASTS * 0.7f, from = Math.max(act.cutFrom, tick - last), to = Math.min(tick, act.cutTo + 0.4f); // перед очима слід тане швидше, щоб не затуляти ворога
             if (to - from > 0.05f) {
                 float[][] in = new float[STEPS][], out = new float[STEPS][];
                 float[] fresh = new float[STEPS], display = Rig.display(g);
@@ -822,7 +822,8 @@ public class ShadowPose {
                     out[i] = new float[]{b[1][0] * side, b[1][1] + 0.03f, b[1][2]};
                     fresh[i] = 1 - (tick - t) / last;
                 }
-                Metal.draw(matrices, buffers, light, 1, o -> BladeTrail.draw(o, time, skin, 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3));
+                // Лезо третього покоління велике: щільний мазок закрив би пів екрана
+                Metal.draw(matrices, buffers, light, skin == Forge.skin(2) ? 0.7f : 0.85f, o -> BladeTrail.draw(o, time, skin, 1, in, out, fresh, act.thrusts(), s.chain % 4 == 3));
             }
         }
         views++;

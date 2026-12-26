@@ -35,7 +35,7 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
 
     @Override
     public boolean generate(FeatureContext<DefaultFeatureConfig> ctx) {
-        return build(ctx.getWorld(), ctx.getOrigin(), ctx.getRandom());
+        return ctx.getOrigin().getY() >= ctx.getWorld().getSeaLevel() - 1 && build(ctx.getWorld(), ctx.getOrigin(), ctx.getRandom());
     }
 
     /** Для перевірки командою: перед гравцем. */
@@ -52,7 +52,7 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
 
     private static boolean build(StructureWorldAccess w, BlockPos center, Random r) {
         int y = center.getY();
-        if (y < w.getSeaLevel() - 1 || y > w.getTopY() - 12) return false;
+        if (y > w.getTopY() - 12) return false;
         for (int i = 0; i < 12; i++) { // рівне сухе місце: на схилі коло порветься, у воді потоне
             double a = i * Math.PI / 6;
             BlockPos at = top(w, center.add((int) Math.round(Math.cos(a) * (R + 1)), 0, (int) Math.round(Math.sin(a) * (R + 1))));
