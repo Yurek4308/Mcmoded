@@ -119,7 +119,7 @@
 
 | Капище | Криниця |
 |---|---|
-| ![Капище](docs/reel-lr-shrine.webp) | ![Криниця](docs/reel-lr-well.webp) |
+| ![Капище](docs/reel-wl-2.webp) | ![Криниця](docs/reel-lr-well.webp) |
 
 ## Живе тіло
 
