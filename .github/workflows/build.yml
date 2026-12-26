@@ -78,7 +78,7 @@ jobs:
       # Коміт зі словом [reel] знімає лише плавні плівки
       - name: Only the reel
         if: ${{ contains(github.event.head_commit.message, '[reel]') }}
-        timeout-minutes: 55
+        timeout-minutes: 90
         env:
           CLIPS: ${{ contains(github.event.head_commit.message, '[part ') && 'auto' || contains(github.event.head_commit.message, '[life]') && 'life -Plife' || contains(github.event.head_commit.message, '[herd]') && 'herd -Pherd' || contains(github.event.head_commit.message, '[limbs]') && 'limbs -Plimbs' || contains(github.event.head_commit.message, '[motion]') && 'motion' || 'all' }}
         run: |
