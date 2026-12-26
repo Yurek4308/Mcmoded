@@ -23,7 +23,7 @@ final class RhymeTrial extends Memories.Trial {
         window(false);
         int[] h = AbyssWorks.home();
         girl = echo(AbyssEcho.Who.ZORYA, AbyssEcho.Pose.WAVE, new Vec3d(h[0] + 4.1, h[1] + 1.45, h[2] + 0.1), -90);
-        Lore.say(p, Lore.Line.COUNTING);
+        opening = Lore.Line.COUNTING;
         title("bar", 0);
         show();
     }

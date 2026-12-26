@@ -187,7 +187,7 @@ public class Past extends Deep {
     private void chase(ServerPlayerEntity p) {
         along += 0.24;
         double[] q = AbyssWorks.walk(4 + along), n = AbyssWorks.walk(11 + along);
-        p.teleport(p.getServerWorld(), q[0], q[1] + 0.05, q[2], (float) Math.toDegrees(Math.atan2(q[0] - n[0], n[2] - q[2])), 14);
+        p.teleport(p.getServerWorld(), q[0], q[1] + 0.05, q[2], (float) Math.toDegrees(Math.atan2(q[0] - n[0], n[2] - q[2])), 16);
     }
 
     private void stone(int i) {
@@ -242,7 +242,7 @@ public class Past extends Deep {
                     p.teleport(p.getServerWorld(), h[0] + 26, AbyssLand.top(s, h[0] + 26, h[2] + 6) + 1.1, h[2] + 6, 105, -2);
                 }
             }).client(() -> {
-                view(k == AbyssLand.YAR ? Perspective.THIRD_PERSON_BACK : Perspective.FIRST_PERSON);
+                view(Perspective.FIRST_PERSON);
                 mc.options.hudHidden = k != AbyssLand.VERES && k != AbyssLand.TUR;
             });
             step("reel " + clip + " slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4));

@@ -139,6 +139,8 @@ public final class Memories {
         /** Скільки тіків триває прощання після перемоги; -1 - ще граємо. */
         int won = -1;
         private Net.Trial last;
+        /** Перші слова: звучать, коли назва спогаду вже зійшла з екрана. */
+        Lore.Line opening;
 
         Trial(ServerPlayerEntity p, int memory) {
             this.p = p;
@@ -187,6 +189,7 @@ public final class Memories {
                 return;
             }
             time++;
+            if (time == 62 && opening != null) Lore.say(p, opening);
             if (d.has(ShadowData.WINGS)) {
                 d.set(ShadowData.WINGS, false);
                 ShadowLogic.say(p, "memory_wings");

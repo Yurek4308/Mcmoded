@@ -167,7 +167,7 @@ public final class Recall {
         for (int i = 0; i < n; i++) {
             float w0 = i * MathHelper.TAU / n, w1 = (i + 1) * MathHelper.TAU / n;
             for (int k = 0; k < 4; k++) {
-                float w = k < 2 ? w0 : w1, f = k == 1 || k == 2 ? 1 : 0, u = MathHelper.cos(w) * along * f, v = MathHelper.sin(w) * wide * f;
+                float w = k < 2 ? w1 : w0, f = k == 1 || k == 2 ? 1 : 0, u = MathHelper.cos(w) * along * f, v = MathHelper.sin(w) * wide * f;
                 out.vertex(at, x + dx * u - dz * v, y, z + dz * u + dx * v).color(r, g, b, f == 0 ? light : 0);
             }
         }
@@ -261,18 +261,22 @@ public final class Recall {
 
     private static void stones(WorldRenderContext ctx, MatrixStack m, Vec3d cam, float time) {
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
+        // Спершу всі кола, тоді всі числа: текст закриває буфер, у який пишуться кола
         VertexConsumer out = ctx.consumers().getBuffer(RenderLayer.getLightning());
+        for (int i = 0; i < AbyssWorks.STONES; i++) {
+            float h = HUSH[i], beat = 1 + 0.12f * MathHelper.sin(time * 0.18f);
+            if (h <= 0.05f && !(i == a && b == 0)) continue;
+            int[] q = AbyssWorks.stone(i);
+            m.push();
+            m.translate(q[0] + 0.5 - cam.x, AbyssWorks.stoneTop(i) + 1.03 - cam.y, q[1] + 0.5 - cam.z);
+            hoop(out, m.peek().getPositionMatrix(), i == a ? 1.25f * beat : 1.3f, 0.14f, 1, 0.8f, 0.42f, i == a ? 0.7f : 0.45f * h);
+            m.pop();
+        }
         for (int i = 0; i < AbyssWorks.STONES; i++) {
             int[] q = AbyssWorks.stone(i);
             float y = AbyssWorks.stoneTop(i) + 1, h = HUSH[i], beat = i == a ? 1 + 0.12f * MathHelper.sin(time * 0.18f) : 1;
             m.push();
             m.translate(q[0] + 0.5 - cam.x, y - cam.y, q[1] + 0.5 - cam.z);
-            if (h > 0.05f || i == a && b == 0) {
-                m.push();
-                m.translate(0, 0.03, 0);
-                hoop(out, m.peek().getPositionMatrix(), i == a ? 1.25f * beat : 1.3f, 0.14f, 1, 0.8f, 0.42f, i == a ? 0.7f : 0.45f * h);
-                m.pop();
-            }
             m.translate(0, 1.15 + 0.08 * MathHelper.sin(time * 0.07f + i), 0);
             m.multiply(ctx.camera().getRotation());
             float s = (i == a ? 0.075f : 0.052f) * beat;

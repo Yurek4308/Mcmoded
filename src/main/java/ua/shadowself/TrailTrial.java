@@ -41,7 +41,7 @@ final class TrailTrial extends Memories.Trial {
     @Override
     void begin() {
         boy = echo(AbyssEcho.Who.BOY, AbyssEcho.Pose.WAVE, at(run), yaw(run) + 180);
-        Lore.say(p, Lore.Line.BOY_RUN);
+        opening = Lore.Line.BOY_RUN;
     }
 
     private static float yaw(double s) {
@@ -52,8 +52,8 @@ final class TrailTrial extends Memories.Trial {
     @Override
     void play() {
         double end = AbyssWorks.walk();
-        if (time == 30) boy.pose(AbyssEcho.Pose.STAND);
-        if (time > 30 && run < end) {
+        if (time == 60) boy.pose(AbyssEcho.Pose.STAND);
+        if (time > 60 && run < end) {
             // Коли його наздоганяють, він сміється й додає ходу; далеко не чекає
             run = Math.min(end, run + PACE * (run - mine < 6 ? 1.45 : 1));
             Vec3d to = at(run);
@@ -95,7 +95,7 @@ final class TrailTrial extends Memories.Trial {
     }
 
     private void wolves() {
-        if (time == 90) Lore.say(p, Lore.Line.WOLVES);
+        if (time == 170) Lore.say(p, Lore.Line.WOLVES);
         if (--howl <= 0 && mine > 24) {
             howl = 150 + p.getRandom().nextInt(60);
             pack.removeIf(f -> !f.isAlive());

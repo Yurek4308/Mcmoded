@@ -38,7 +38,7 @@ final class HammerTrial extends Memories.Trial {
         smith.eternal = true;
         smith.getAttributeInstance(EntityAttributes.GENERIC_SCALE).setBaseValue(1.75);
         smith.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
-        Lore.say(p, Lore.Line.HAMMER);
+        opening = Lore.Line.HAMMER;
         title("bar", 0, AbyssWorks.PLATES);
         tell(1, 0, 0);
     }

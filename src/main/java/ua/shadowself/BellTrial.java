@@ -38,7 +38,7 @@ final class BellTrial extends Memories.Trial {
     void begin() {
         double a = AbyssLand.angle(AbyssLand.VILHA);
         archer = echo(AbyssEcho.Who.VILHA, AbyssEcho.Pose.AIM, new Vec3d(isle.x() + 0.5 + Math.cos(a) * 4.5 - Math.sin(a) * 3, isle.top() + 1, isle.z() + 0.5 + Math.sin(a) * 4.5 + Math.cos(a) * 3), (float) Math.toDegrees(a) - 90);
-        Lore.say(p, Lore.Line.BELLS);
+        opening = Lore.Line.BELLS;
         title("bar", 0, AbyssLand.PADS);
         tell(1, 0, 0);
     }

@@ -29,7 +29,7 @@ final class LampTrial extends Memories.Trial {
     @Override
     void begin() {
         tur = echo(AbyssEcho.Who.TUR, AbyssEcho.Pose.GUARD, lamp.add(-3.2, 0, -1.5), 0);
-        Lore.say(p, Lore.Line.LAMP);
+        opening = Lore.Line.LAMP;
         title("bar", 1, WAVES.length, flames);
         show();
     }
