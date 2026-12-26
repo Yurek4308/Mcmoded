@@ -11,9 +11,11 @@ import io.github.yurek4308.livingseasons.LivingSeasons;
 import io.github.yurek4308.livingseasons.SeasonBlocks;
 import io.github.yurek4308.livingseasons.SeasonClock;
 import io.github.yurek4308.livingseasons.SeasonEntities;
+import io.github.yurek4308.livingseasons.SeasonTicker;
 import io.github.yurek4308.livingseasons.Skates;
 import io.github.yurek4308.livingseasons.Skis;
 import io.github.yurek4308.livingseasons.SledEntity;
+import io.github.yurek4308.livingseasons.Snow;
 import io.github.yurek4308.livingseasons.VillageChores;
 import io.github.yurek4308.livingseasons.Wardrobe;
 import io.github.yurek4308.livingseasons.Weather;
@@ -63,6 +65,7 @@ final class WinterLifeTests {
 		wolvesPullTheSled(helper, level);
 		villagersSweepButStackNoFirewoodOutsideAVillage(helper, level);
 		sleetFallsAsRainEvenInWinter(helper, level);
+		newChunksGetTheSnowOfTheLandAround(helper, level);
 		LivingSeasons.changeYear(level.getServer(), SUMMER);
 		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
 	}
@@ -418,6 +421,27 @@ final class WinterLifeTests {
 		}
 		villager.discard();
 		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
+	}
+
+	private static void newChunksGetTheSnowOfTheLandAround(GameTestHelper helper, ServerLevel level) {
+		LivingSeasons.changeYear(level.getServer(), WINTER);
+		SeasonClock.setWeather(Weather.CLEAR, 0.0F, Direction.EAST, 0.1F);
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
+		SeasonTicker.rememberTypicalSnow(level, 3.0, 1000);
+		helper.assertTrue(SeasonTicker.knowsTypicalSnow(level), "the snow of the settled land should be known");
+		BlockPos bare = helper.absolutePos(new BlockPos(3, 2, 3));
+		SeasonTicker.settleColumn(level, bare.getX(), bare.getZ());
+		int depth = Snow.depth(level, bare.getX(), bare.getZ());
+		helper.assertTrue(depth >= 2 && depth <= 4, "a newly loaded column should get about as much snow as the land around, 3 layers, but got " + depth);
+		helper.setBlock(new BlockPos(5, 2, 5), Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 7));
+		BlockPos deep = helper.absolutePos(new BlockPos(5, 2, 5));
+		SeasonTicker.settleColumn(level, deep.getX(), deep.getZ());
+		helper.assertTrue(Snow.depth(level, deep.getX(), deep.getZ()) == 7, "a drift deeper than the land around should be left as it is");
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
+		helper.assertTrue(SeasonTicker.settleColumn(level, bare.getX(), bare.getZ()) == 0 && Snow.depth(level, bare.getX(), bare.getZ()) == 0,
+				"in the summer no snow should be laid on new land");
+		SeasonTicker.rememberTypicalSnow(level, 0.0, 0);
 	}
 
 	private static void sleetFallsAsRainEvenInWinter(GameTestHelper helper, ServerLevel level) {

@@ -211,7 +211,46 @@ final class WinterLifeScenes {
 					if (entity instanceof SledEntity sled) {
 						io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE sled at {} with {} dogs", sled.blockPosition(), sled.dogs());
 					}
-				})));
+				})),
+				new Extra("61-ice-fishing", 80).at(0, 1, -23, 0.0F, 38.0F).withShaders().start(stage -> {
+					calm(stage, 3.45F, 6000);
+					// A frozen pond with a hole cut in it, and a line cast into the hole.
+					for (int x = -5; x <= 5; x++) {
+						for (int z = -27; z <= -15; z++) {
+							set(stage, stage.at(x, -2, z), Blocks.DIRT.defaultBlockState());
+							set(stage, stage.at(x, -1, z), Blocks.WATER.defaultBlockState());
+							set(stage, stage.at(x, 0, z), SeasonBlocks.RIVER_ICE.defaultBlockState());
+							for (int y = 1; y <= 3; y++) {
+								set(stage, stage.at(x, y, z), Blocks.AIR.defaultBlockState());
+							}
+						}
+					}
+					BlockPos hole = stage.at(0, 0, -21);
+					set(stage, hole, Blocks.WATER.defaultBlockState());
+					stage.player().setGameMode(GameType.SURVIVAL);
+					stage.player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.FISHING_ROD));
+				}).everyTick((client, step) -> {
+					// Once the player stands in place, the line goes into the hole.
+					if (step == 10) {
+						net.minecraft.server.level.ServerPlayer player = client.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+						client.getSingleplayerServer().execute(() -> {
+							if (player.fishing == null) {
+								player.getMainHandItem().use(player.level(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+							}
+							if (player.fishing != null) {
+								BlockPos hole = BlockPos.containing(player.getX(), player.getY() - 1.0, player.getZ() + 2.0);
+								player.fishing.moveTo(hole.getX() + 0.5, hole.getY() + 0.75, hole.getZ() + 0.5);
+								player.fishing.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+							}
+						});
+					}
+				}).check(client -> {
+					net.minecraft.server.level.ServerPlayer player = client.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+					BlockPos hole = BlockPos.containing(player.getX(), player.getY() - 1.0, player.getZ() + 2.0);
+					io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE ice hole: {} with ice round it {}, hook {}", player.level().getBlockState(hole),
+							io.github.yurek4308.livingseasons.IceFishing.isHole((net.minecraft.server.level.ServerLevel) player.level(), hole),
+							player.fishing == null ? "none" : player.fishing.blockPosition() + (player.fishing.isInWater() ? " in water" : " not in water"));
+				}));
 	}
 
 	/** Takes the flowers and grass out of the way between the camera and what it looks at. */

@@ -21,6 +21,15 @@ public final class SeasonTicker {
 	/** Snow that settles in winter even without snowfall. */
 	private static final int CLEAR_WEATHER_LAYERS = 2;
 	private static final int SHADOW_DISTANCE = 32;
+	/** Samples of the snow on settled ground needed before new chunks are covered to match it. */
+	private static final int READY = 200;
+	/** Without a single cold column for this long, the snow it remembers is from another winter. */
+	private static final long STALE_TICKS = 6000L;
+
+	/** How deep the snow lies in the chunks that have been loaded a while, in layers. */
+	private static double typicalSnow;
+	private static int typicalSamples;
+	private static long lastSample;
 
 	private SeasonTicker() {
 	}
@@ -105,7 +114,7 @@ public final class SeasonTicker {
 		}
 		if (below.is(Blocks.WATER)) {
 			if (SeasonConfig.get().freezeWater && below.getFluidState().isSource()
-					&& level.getBlockState(pos).isAir()
+					&& level.getBlockState(pos).isAir() && !keepsOpen(level, pos.below(), random)
 					&& !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_DEEP_OCEAN)
 					&& touchesShore(level, pos.below())) {
 				// Shallow water on firm ground freezes into a smooth rink, a lake or a river into ice that can crack.
@@ -129,6 +138,9 @@ public final class SeasonTicker {
 			}
 		}
 		int depth = Snow.depth(level, pos, top);
+		if (settled) {
+			learnSnow(level, depth);
+		}
 		if (depth == 0) {
 			return Snow.add(level, x, z, 1, 1, false);
 		}
@@ -141,6 +153,58 @@ public final class SeasonTicker {
 			return Snow.add(level, target.getX(), target.getZ(), 1, max, false);
 		}
 		return 0;
+	}
+
+	private static void learnSnow(ServerLevel level, int depth) {
+		typicalSamples++;
+		typicalSnow += (depth - typicalSnow) * Math.max(1.0 / typicalSamples, 0.002);
+		lastSample = level.getGameTime();
+	}
+
+	/** Whether the snow of the settled ground is known, so that new chunks can be covered to match. */
+	public static boolean knowsTypicalSnow(ServerLevel level) {
+		if (typicalSamples > 0 && level.getGameTime() - lastSample > STALE_TICKS) {
+			typicalSamples = 0;
+			typicalSnow = 0.0;
+		}
+		return typicalSamples >= READY;
+	}
+
+	/** Takes this as the snow of the settled ground; for the tests, and forgets it with zero samples. */
+	public static void rememberTypicalSnow(ServerLevel level, double layers, int samples) {
+		typicalSnow = layers;
+		typicalSamples = samples;
+		lastSample = level.getGameTime();
+	}
+
+	/**
+	 * Covers a column of a chunk that has just been loaded with as much snow as lies on the ground that has been loaded a while.
+	 * Otherwise new land, or land last seen in the autumn, stays bare in the middle of a snowy winter for minutes, a little way from
+	 * home. Only adds snow where the cold would keep it, and never takes any away.
+	 *
+	 * @return how many layers it added
+	 */
+	public static int settleColumn(ServerLevel level, int x, int z) {
+		BlockPos ground = Snow.ground(level, x, z);
+		Biome biome = level.getBiome(ground).value();
+		if (!SeasonClock.hasSeasons(biome) || biome.coldEnoughToSnow(ground) || !biome.hasPrecipitation() || !SeasonClock.isCold(biome, ground)) {
+			return 0;
+		}
+		BlockState below = level.getBlockState(ground.below());
+		if (!below.getFluidState().isEmpty() || below.is(SeasonBlocks.RIVER_ICE) || below.is(ColdThings.RINK_ICE) || below.is(SeasonBlocks.FLOOD_WATER)
+				|| Roofs.isSteep(below)) {
+			return 0;
+		}
+		BlockPos top = Snow.top(level, ground);
+		if (Climate.warmth(level, top) >= Climate.MELTING) {
+			return 0;
+		}
+		int max = SeasonConfig.get().maxSnowLayers;
+		// A gentle swell, so that the snow is neither the same depth everywhere nor different from one block to the next.
+		double swell = 0.6 * Math.sin(x * 0.23) * Math.cos(z * 0.19);
+		int target = (int) Math.round(Math.min(typicalSnow + swell, max));
+		int depth = Snow.depth(level, ground, top);
+		return depth < target ? Snow.add(level, x, z, target - depth, max, false) : 0;
 	}
 
 	private static int thaw(ServerLevel level, BlockPos pos, Holder<Biome> biome, RandomSource random) {
@@ -264,6 +328,26 @@ public final class SeasonTicker {
 	}
 
 	/** Water freezes from the banks inwards. */
+	/**
+	 * A hole cut in the ice freezes over slowly, and not at all while a hook hangs in it: a fisherman should not find his line frozen
+	 * in. The edge of a lake that is still freezing has open water beside it, so it freezes as fast as ever.
+	 */
+	private static boolean keepsOpen(ServerLevel level, BlockPos water, RandomSource random) {
+		int ice = 0;
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockState beside = level.getBlockState(water.relative(side));
+			if (!beside.getFluidState().isEmpty()) {
+				return false;
+			}
+			ice += beside.is(BlockTags.ICE) ? 1 : 0;
+		}
+		if (ice < 2) {
+			return false;
+		}
+		return random.nextInt(8) != 0
+				|| !level.getEntitiesOfClass(net.minecraft.world.entity.projectile.FishingHook.class, new net.minecraft.world.phys.AABB(water).inflate(1.0)).isEmpty();
+	}
+
 	private static boolean touchesShore(ServerLevel level, BlockPos water) {
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			if (!level.getBlockState(water.relative(side)).is(Blocks.WATER)) {
