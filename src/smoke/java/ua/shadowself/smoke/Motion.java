@@ -555,6 +555,29 @@ public class Motion {
         });
     }
 
+    /** Справжній бій: ті самі кліки, що й у гравця. Збоку, власними очима, на бігу й боком. */
+    void flowFilms() {
+        ShadowWeapon[] all = {ShadowWeapon.SWORD, ShadowWeapon.SCYTHE, ShadowWeapon.SPEAR, ShadowWeapon.DAGGER, ShadowWeapon.GAUNTLETS, ShadowWeapon.CHAIN};
+        int[] levels = {45, 24, 12, 24, 45, 24}, gaps = {13, 21, 16, 8, 9, 16};
+        for (int i = 0; i < all.length; i++) for (int eyes = 0; eyes < 2; eyes++) {
+            String clip = "fl-" + all[i].id + (eyes == 0 ? "-side" : "-eyes");
+            if (eyes == 0) scene(clip, all[i], levels[i], LANE, 0.5, 2.6, 300, 9, 4.3f, 1);
+            else scene(clip, all[i], levels[i], LANE, 0.5, 2.6);
+            Step s = step("reel " + clip).ticks(gaps[i] * 4 + 22).reel(clip, 2);
+            for (int hit = 0; hit < 4; hit++) s.at(2 + hit * gaps[i], () -> click(0));
+            cut(clip);
+        }
+        for (String way : new String[]{"run", "side", "eyes"}) {
+            String clip = "fl-go-" + way;
+            if (way.equals("eyes")) scene(clip, ShadowWeapon.SWORD, 24, LANE, -14.5, 0);
+            else scene(clip, ShadowWeapon.SWORD, 24, LANE, -14.5, 0, way.equals("run") ? 330 : 60, 9, 4.4f, 1);
+            Step s = step("reel " + clip).ticks(76).reel(clip, 2).at(1, () -> hold(way.equals("side") ? "d" : "wr"));
+            for (int hit = 0; hit < 4; hit++) s.at(10 + hit * 13, () -> click(0));
+            s.at(64, this::hold);
+            cut(clip);
+        }
+    }
+
     void drawFilms() {
         // Дістає зброю з власної тіні
         scene("tp-draw", ShadowWeapon.SWORD, 24, LANE, 0.5, 0, 160, 8, 3.8f, 1);

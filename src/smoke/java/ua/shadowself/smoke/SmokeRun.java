@@ -732,6 +732,11 @@ public class SmokeRun extends Fury implements ClientModInitializer {
                 else poolFilms();
                 return;
             }
+            case "flow" -> { // бій так, як його бачить гравець
+                site();
+                flowFilms();
+                return;
+            }
             case "looks" -> { // зброя кожного покоління в русі
                 reels();
                 site();

@@ -26,13 +26,14 @@ final class Flow {
             return;
         }
         if (dt <= 0.001f) { // той самий кадр ще раз: наприклад, для тіней чи обладунку
-            for (int i = Moves.BODY; i < Moves.SPINE; i++) pose[i] += off[i];
+            for (int i = 0; i < Moves.SPINE; i++) pose[i] += off[i];
             return;
         }
         boolean cut = mark != this.mark;
         this.mark = mark;
         float fall = (float) Math.exp(-GRIP * dt);
-        for (int i = Moves.BODY; i < Moves.SPINE; i++) {
+        for (int i = 0; i < Moves.SPINE; i++) {
+            if (i >= Moves.HEAD + 3 && i < Moves.BODY) continue; // очі дивляться туди, куди й гравець, а от шия їде разом із плечима
             if (cut) {
                 float most = angle(i) ? TURN : PUSH, v = Moves.clamp(pace[i], -most, most);
                 float o = last[i] + v * dt - pose[i];

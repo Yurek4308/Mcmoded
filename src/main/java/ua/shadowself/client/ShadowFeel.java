@@ -38,7 +38,7 @@ final class ShadowFeel {
         double dx = p.getX() - p.prevX, dy = p.getY() - p.prevY, dz = p.getZ() - p.prevZ;
         if (dx * dx + dy * dy + dz * dz > 9) dx = dy = dz = 0; // телепорт
         float a = p.getYaw() * MathHelper.RADIANS_PER_DEGREE, side = (float) (-dx * MathHelper.cos(a) - dz * MathHelper.sin(a)), up = (float) MathHelper.clamp(dy, -1.2, 1);
-        boolean busy = ShadowPose.current(p.getId()) != null || p.isUsingItem();
+        boolean busy = !ShadowPose.settled(p.getId()) || p.isUsingItem();
         float[] want = new float[AXES];
         want[YAW] = MathHelper.clamp(dyaw * 0.38f, -11, 11);
         want[PITCH] = MathHelper.clamp(dpitch * 0.34f, -9, 9) + (p.isOnGround() ? 0 : MathHelper.clamp(up * 14, -9, 7));

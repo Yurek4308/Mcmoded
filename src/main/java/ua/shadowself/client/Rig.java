@@ -13,17 +13,17 @@ final class Rig {
     }
 
     /** scale й lift - з моделі предмета, from..to - лезо вздовж осі, grip - де тримає рука, second - де друга, ready - спокій від першого лиця: кисть, лезо, край. */
-    record Gear(float scale, float lift, float viewScale, float from, float to, float grip, float second, boolean hook, float[] ready) {
+    record Gear(ShadowWeapon weapon, float scale, float lift, float viewScale, float from, float to, float grip, float second, boolean hook, float[] ready) {
     }
 
     static Gear gear(ShadowWeapon w) {
         return switch (w) {
-            case DAGGER -> new Gear(0.95f, 3.4f, 0.72f, 0.0f, 0.5f, -0.3f, -0.4f, false, new float[]{0.42f, -0.36f, -0.66f, -0.42f, 0.72f, -0.55f, 0.8f, 0.55f, 0.25f});
-            case SPEAR -> new Gear(1.6f, 4.5f, 0.95f, 0.4f, 0.8f, -0.3f, 0.03f, false, new float[]{0.42f, -0.42f, -0.62f, -0.24f, 0.4f, -0.88f, 0.92f, 0.38f, 0.05f});
-            case JAVELIN -> new Gear(1.5f, 4.5f, 0.92f, 0.42f, 0.77f, -0.3f, 0.03f, false, new float[]{0.5f, -0.34f, -0.66f, -0.34f, 0.5f, -0.8f, 0.9f, 0.42f, 0.05f});
-            case SCYTHE -> new Gear(1.7f, 5, 0.95f, 0, 0, -0.3f, -0.46f, true, new float[]{0.62f, -0.52f, -0.86f, -0.06f, 0.88f, -0.46f, -0.72f, 0.05f, -0.68f});
-            case CHAIN -> new Gear(1.3f, 4.4f, 0.86f, 0.3f, 1, -0.22f, -0.4f, true, new float[]{0.5f, -0.42f, -0.74f, -0.3f, 0.86f, -0.42f, -0.72f, -0.2f, -0.66f});
-            default -> new Gear(1.05f, 4, 0.78f, 0.1f, 0.84f, -0.41f, -0.52f, false, new float[]{0.52f, -0.44f, -0.8f, -0.36f, 0.84f, -0.42f, 0.86f, 0.42f, 0.28f});
+            case DAGGER -> new Gear(w, 0.95f, 3.4f, 0.72f, 0.0f, 0.5f, -0.3f, -0.4f, false, new float[]{0.42f, -0.36f, -0.66f, -0.42f, 0.72f, -0.55f, 0.8f, 0.55f, 0.25f});
+            case SPEAR -> new Gear(w, 1.6f, 4.5f, 0.95f, 0.4f, 0.8f, -0.3f, 0.03f, false, new float[]{0.42f, -0.42f, -0.62f, -0.24f, 0.4f, -0.88f, 0.92f, 0.38f, 0.05f});
+            case JAVELIN -> new Gear(w, 1.5f, 4.5f, 0.92f, 0.42f, 0.77f, -0.3f, 0.03f, false, new float[]{0.5f, -0.34f, -0.66f, -0.34f, 0.5f, -0.8f, 0.9f, 0.42f, 0.05f});
+            case SCYTHE -> new Gear(w, 1.7f, 5, 0.95f, 0, 0, -0.3f, -0.46f, true, new float[]{0.62f, -0.52f, -0.86f, -0.06f, 0.88f, -0.46f, -0.72f, 0.05f, -0.68f});
+            case CHAIN -> new Gear(w, 1.3f, 4.4f, 0.86f, 0.3f, 1, -0.22f, -0.4f, true, new float[]{0.5f, -0.42f, -0.74f, -0.3f, 0.86f, -0.42f, -0.72f, -0.2f, -0.66f});
+            default -> new Gear(w, 1.05f, 4, 0.78f, 0.1f, 0.84f, -0.41f, -0.52f, false, new float[]{0.52f, -0.44f, -0.8f, -0.36f, 0.84f, -0.42f, 0.86f, 0.42f, 0.28f});
         };
     }
 
@@ -90,20 +90,48 @@ final class Rig {
      * stance - {лезо, край, вага} стійки або null.
      */
     static float[] wrist(float[] hand, Moves act, float tick, float weight, float aim, Gear g, float[] stance) {
-        boolean acts = act != null && act.edge != Moves.Edge.FREE && weight > 0.001f, rests = stance != null && stance[6] > 0.001f;
-        if (!acts && !rests) return null;
-        float[] edge = g.hook ? new float[]{0, -EDGE[1], -EDGE[2]} : EDGE, rest = new float[6], b = new float[3], e = new float[3];
-        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-            rest[i] += hand[i * 4 + j] * BLADE[j];
-            rest[i + 3] += hand[i * 4 + j] * edge[j];
-        }
-        if (rests) for (int i = 0; i < 6; i++) rest[i] += (stance[i] - rest[i]) * stance[6];
-        float[] want = acts ? act.blade(tick, weight, aim, rest) : rest;
+        float[] want = want(hand, act, tick, weight, aim, g, stance);
+        if (want == null) return null;
+        float[] edge = g.hook ? new float[]{0, -EDGE[1], -EDGE[2]} : EDGE, b = new float[3], e = new float[3];
         for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) {
             b[j] += hand[i * 4 + j] * want[i];
             e[j] += hand[i * 4 + j] * want[i + 3];
         }
         return mul(move(0, -0.125f, 0.0625f), wide(Moves.align(BLADE, edge, b, e)), move(0, 0.125f, -0.0625f));
+    }
+
+    /** Куди мають дивитися лезо і його край, у просторі моделі; null - зброя лежить у кисті як звичайно. */
+    static float[] want(float[] hand, Moves act, float tick, float weight, float aim, Gear g, float[] stance) {
+        boolean acts = act != null && act.edge != Moves.Edge.FREE && weight > 0.001f, rests = stance != null && stance[6] > 0.001f;
+        if (!acts && !rests) return null;
+        float[] edge = g.hook ? new float[]{0, -EDGE[1], -EDGE[2]} : EDGE, rest = new float[6];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+            rest[i] += hand[i * 4 + j] * BLADE[j];
+            rest[i + 3] += hand[i * 4 + j] * edge[j];
+        }
+        if (rests) rest = toward(rest, stance, stance[6]);
+        return acts ? toward(rest, act.blade(tick, aim, rest), weight) : rest;
+    }
+
+    /** Повертає пару {напрям, край} від a до b на частку k найкоротшою дугою: кисть обертається, а лезо не скорочується й не перестрибує. */
+    static float[] toward(float[] a, float[] b, float k) {
+        if (k <= 0.0005f) return java.util.Arrays.copyOf(a, 6);
+        if (k >= 0.9995f) return java.util.Arrays.copyOf(b, 6);
+        float[] m = Moves.align(new float[]{a[0], a[1], a[2]}, new float[]{a[3], a[4], a[5]}, new float[]{b[0], b[1], b[2]}, new float[]{b[3], b[4], b[5]});
+        float turn = (float) Math.acos(Moves.clamp((m[0] + m[4] + m[8] - 1) / 2, -1, 1));
+        float[] axis = {m[7] - m[5], m[2] - m[6], m[3] - m[1]}, out = java.util.Arrays.copyOf(a, 6);
+        if (turn < 1e-3f) return java.util.Arrays.copyOf(b, 6);
+        if (turn > 3.1f) { // рівно пів оберта: вісь видно лише з діагоналі
+            axis = new float[]{(float) Math.sqrt(Math.max(0, (m[0] + 1) / 2)), (float) Math.sqrt(Math.max(0, (m[4] + 1) / 2)), (float) Math.sqrt(Math.max(0, (m[8] + 1) / 2))};
+            if (axis[0] > 0.01f) {
+                axis[1] = Math.copySign(axis[1], m[1] + m[3]);
+                axis[2] = Math.copySign(axis[2], m[2] + m[6]);
+            } else axis[2] = Math.copySign(axis[2], m[5] + m[7]);
+        }
+        Forge.norm(axis);
+        turn(out, 0, axis, k * turn * 180 / Forge.PI);
+        turn(out, 3, axis, k * turn * 180 / Forge.PI);
+        return out;
     }
 
     /** Предмет цілком: від простору моделі до простору предмета. */
@@ -170,8 +198,8 @@ final class Rig {
     static float[] view(Moves act, float tick, Moves old, float oldTick, Gear g, float breath, float twirl) {
         float[] k = g.ready.clone();
         k[1] += breath;
-        if (old != null && tick < 1.4f) blend(k, old, oldTick);
-        if (act != null) blend(k, act, tick);
+        if (old != null && tick < Moves.JOIN) blend(k, old, oldTick, g);
+        if (act != null) blend(k, act, tick, g);
         if (twirl != 0) { // довкола осі, поперечної до леза й краю
             float[] n = Forge.cross(new float[]{k[3], k[4], k[5]}, new float[]{k[6], k[7], k[8]});
             Forge.norm(n);
@@ -191,11 +219,13 @@ final class Rig {
         k[i + 2] = z * c + (n[0] * y - n[1] * x) * s + n[2] * d;
     }
 
-    private static void blend(float[] k, Moves act, float tick) {
+    private static void blend(float[] k, Moves act, float tick, Gear g) {
         if (act.edge == Moves.Edge.FREE) return;
-        float[] v = act.view(tick);
+        float[] v = Eyes.view(act, tick, g.weapon);
+        if (v == null) v = act.view(tick);
         float w = act.viewWeight(tick);
-        for (int i = 0; i < 9; i++) k[i] += (v[i] - k[i]) * w;
+        for (int i = 0; i < 3; i++) k[i] += (v[i] - k[i]) * w;
+        System.arraycopy(toward(new float[]{k[3], k[4], k[5], k[6], k[7], k[8]}, new float[]{v[3], v[4], v[5], v[6], v[7], v[8]}, w), 0, k, 3, 6);
     }
 
     /** Лук від першого лиця, від осей камери до простору предмета: опущений у спокої, піднятий до ока, коли тягнуть. */

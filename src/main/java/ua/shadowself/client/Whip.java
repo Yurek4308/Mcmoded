@@ -188,7 +188,7 @@ final class Whip {
             h.drive = Lash.mill(1.7f + 1.4f * charge, first(e) ? 0.25f : 0.85f, 0.62f + 0.25f * Math.min(1, charge));
             return clock - h.since + delta;
         }
-        int which = which(act);
+        int which = act != null && act.cutTo < 50 && t > act.cutTo + 5 ? -1 : which(act); // удар завершився: вантаж знову кружляє
         if (which >= 0) {
             if (h.act != act || h.begun != begun) {
                 h.act = act;
@@ -203,7 +203,7 @@ final class Whip {
         }
         h.act = act;
         h.begun = begun;
-        boolean ready = ShadowPose.guard(e.getId(), delta) > 0.45f && act == null;
+        boolean ready = ShadowPose.guard(e.getId(), delta) > 0.45f && ShadowPose.settled(e.getId());
         if (!ready) h.drive = null;
         else if (h.drive == null || h.since < 0) {
             h.drive = Lash.twirl(0.8f * big(e));

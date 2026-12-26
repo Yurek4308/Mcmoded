@@ -53,7 +53,7 @@ public class ShadowArms {
         float dark = armed ? 0 : fists ? WeaponRenderer.formed(p.getId(), tickDelta) : Math.max(ShadowAnim.get(p.getId(), ShadowData.FORM, tickDelta), ShadowAnim.get(p.getId(), ShadowData.ARMOR, tickDelta));
         if (!free && dark < 0.02f) return false;
         float tick = ShadowPose.time(p.getId(), tickDelta), hit = p.getHandSwingProgress(tickDelta);
-        Moves old = free && tick < 1.4f ? ShadowPose.previous(p.getId()) : null;
+        Moves old = free && tick < Moves.JOIN ? ShadowPose.previous(p.getId()) : null;
         float oldTick = ShadowPose.previousTime(p.getId());
         int main = p.getMainArm() == Arm.RIGHT ? 1 : -1;
         matrices.push();
