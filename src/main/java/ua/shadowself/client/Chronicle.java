@@ -32,7 +32,7 @@ public final class Chronicle {
     private static Lore.Part part = Lore.Part.ABYSS;
     /** Коли сторінку розгорнули й чи вона тоді була ще не прочитана: від цього залежить, як швидко проступає чорнило. */
     private static float since = -1;
-    private static boolean slow;
+    private static boolean slow, held;
     private static float scroll, wanted, most;
 
     private Chronicle() {
@@ -133,6 +133,7 @@ public final class Chronicle {
     /** Колесо гортає довгий текст; якщо все й так видно - хай перемикає вкладки. */
     static boolean wheel(double mx, double dy, int width) {
         if (most <= 0 || mx < left(width) + LIST) return false;
+        held = true;
         wanted = MathHelper.clamp(wanted - (float) dy * 24, 0, most);
         return true;
     }
@@ -188,6 +189,7 @@ public final class Chronicle {
             since = time;
             slow = got && !page.in(read);
             scroll = wanted = 0;
+            held = false;
             if (slow) {
                 read |= 1L << page.ordinal();
                 ShadowSelfClient.send(Net.READ + page.ordinal());
@@ -206,8 +208,10 @@ public final class Chronicle {
         List<OrderedText> lines = font.wrapLines(page.text(), w - 30);
         int aw = Math.min(ART_W, w - 24), ah = aw * ART_H / ART_W, tall = ah + 26 + lines.size() * 10 + 8, room = h - 12;
         most = Math.max(0, tall - room);
-        wanted = Math.min(wanted, most);
-        scroll += (wanted - scroll) * 0.35f;
+        // Поки чорнило проступає, аркуш сам іде слідом за рядком; коліщатко це спиняє
+        if (slow && !held && most > 0) wanted = Math.max(wanted, 8 + ah + 22 + Math.min(lines.size(), (t - 14) / 5) * 10 + 18 - room);
+        wanted = MathHelper.clamp(wanted, 0, most);
+        scroll += (wanted - scroll) * (held ? 0.35f : 0.06f);
         ctx.enableScissor(x + 3, y + 6, right - 4, bottom - 6);
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, -scroll + Math.max(0, (room - tall) / 3f), 0);
@@ -268,15 +272,23 @@ public final class Chronicle {
             Shapes.pane(ctx, 2, 2, getWidth() - 5, getHeight() - 4, now / 50f);
             ctx.drawItem(new ItemStack(ModItems.PAGE), 9, 8);
             Text head = pages.size() == 1 ? Text.translatable("toast.shadowself.page") : Text.translatable("toast.shadowself.pages", pages.size());
-            ctx.drawText(font, head, 31, 7, 0xFFB98CFF, true);
-            Text name = pages.get(pages.size() - 1).title();
-            float k = Math.min(1, (getWidth() - 40f) / Math.max(1, font.getWidth(name)));
-            ctx.getMatrices().push();
-            ctx.getMatrices().translate(31, 18, 0);
-            ctx.getMatrices().scale(k, k, 1);
-            ctx.drawText(font, name, 0, 0, 0xFFFFE3A0, true);
-            ctx.getMatrices().pop();
+            fit(ctx, font, head, 7, 0xFFB98CFF);
+            fit(ctx, font, pages.get(pages.size() - 1).title(), 18, 0xFFFFE3A0);
             return now - start < 5200 ? Visibility.SHOW : Visibility.HIDE;
+        }
+
+        @Override
+        public int getWidth() {
+            return 178;
+        }
+
+        private void fit(DrawContext ctx, TextRenderer font, Text text, int y, int color) {
+            float k = Math.min(1, (getWidth() - 42f) / Math.max(1, font.getWidth(text)));
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(31, y + 4 * (1 - k), 0);
+            ctx.getMatrices().scale(k, k, 1);
+            ctx.drawText(font, text, 0, 0, color, true);
+            ctx.getMatrices().pop();
         }
     }
 }

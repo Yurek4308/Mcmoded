@@ -13,6 +13,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.function.BooleanBiFunction;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
@@ -74,7 +75,12 @@ public class ShadowWell extends Block implements BlockEntityProvider {
         w.playSound(null, pos, ModSounds.ABSORB, net.minecraft.sound.SoundCategory.BLOCKS, 0.9f, 0.8f);
         w.spawnParticles(ModParticles.SPARK, pos.getX() + 0.5, pos.getY() + 0.9, pos.getZ() + 0.5, 14, 0.2, 0.2, 0.2, 0.05);
         w.spawnParticles(ModParticles.DROP, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 12, 0.15, 0.1, 0.15, 0.12);
-        ShadowLogic.fx(p, new Net.Fx(Net.FX_TETHER, 0, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, p.getId(), 0, 14));
+        // Краплі одна за одною летять до того, хто пʼє
+        ShadowTasks.run(t -> {
+            Vec3d from = new Vec3d(pos.getX() + 0.35 + p.getRandom().nextDouble() * 0.3, pos.getY() + 0.75, pos.getZ() + 0.35 + p.getRandom().nextDouble() * 0.3), to = p.getPos().add(0, p.getHeight() * 0.55, 0).subtract(from).multiply(0.09).add(0, 0.12, 0);
+            w.spawnParticles(t % 3 == 0 ? ModParticles.SPARK : ModParticles.DROP, from.x, from.y, from.z, 0, to.x, to.y, to.z, 1);
+            return t < 16;
+        });
         w.addSyncedBlockEvent(pos, ModBlocks.WELL, 1, 0);
     }
 

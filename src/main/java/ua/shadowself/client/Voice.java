@@ -136,7 +136,7 @@ public final class Voice {
                 if (al >>> 24 <= 8) continue;
                 ctx.getMatrices().push();
                 // Виринає знизу, ледь погойдується, а наприкінці стікає
-                ctx.getMatrices().translate(x + font.getWidth(row.substring(0, i)), ry + (1 - a) * (1 - a) * 5 + sink * sink * 7 + 0.45f * MathHelper.sin(t * 0.13f + count * 0.55f), 0);
+                ctx.getMatrices().translate(x + font.getWidth(row.substring(0, i)), ry + (1 - a) * (1 - a) * 5 + sink * sink * 7 + 0.9f * Math.max(0, 1 - (written - count) / 26) * MathHelper.sin(t * 0.3f + count * 0.55f), 0);
                 ctx.drawText(font, String.valueOf(c), 0, 0, al | mix(0xFFFFFF, now.color, Math.min(1, (written - count) / 16)), true);
                 ctx.getMatrices().pop();
             }
