@@ -282,6 +282,16 @@ public final class Liquid {
         tube(p, r, 5, alpha, alpha, 0.01f);
     }
 
+    /** Велика крапля: гладка куля з гострою маківкою, по якій перетікає поверхня. */
+    public void orb(float x, float y, float z, float radius, float alpha) {
+        if (radius < 0.01f) return;
+        sheet(9, 14, 1.4f, 1.1f, 0.012f, (s, t, o) -> {
+            float a = s * MathHelper.PI, w = t * MathHelper.TAU, r = MathHelper.sin(a), tip = s < 0.5f ? (float) Math.pow(1 - 2 * s, 2.2) * 0.55f : 0; // s = 0 - верх
+            r *= 1 - 0.42f * tip + 0.05f * MathHelper.sin(w * 3 + time * 0.13f + s * 5);
+            o.set(x + MathHelper.cos(w) * r * radius, y + (MathHelper.cos(a) + tip) * radius, z + MathHelper.sin(w) * r * radius);
+        }, (s, t) -> alpha);
+    }
+
     /** Калюжа з живим краєм на площині y. */
     public void puddle(float x, float y, float z, float radius, float alpha) {
         if (radius < 0.03f) return;

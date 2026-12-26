@@ -150,5 +150,22 @@
    "shadowself:whisper2",
    "shadowself:whisper3"
   ]
+ },
+ "abyss_loop": {
+  "sounds": [
+   {
+    "name": "shadowself:abyss_loop",
+    "stream": true
+   }
+  ]
+ },
+ "abyss_music": {
+  "sounds": [
+   {
+    "name": "shadowself:abyss_music",
+    "stream": true,
+    "volume": 0.7
+   }
+  ]
  }
 }

@@ -57,6 +57,10 @@ public final class Rifts {
     /** Печатка кличе самого Володаря. */
     public static boolean summon(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
+        if (Abyss.within(p)) {
+            ShadowLogic.say(p, "abyss_no_rift");
+            return false;
+        }
         if (d.level < ShadowData.LV_DEEP) {
             ShadowLogic.say(p, "locked", ShadowData.LV_DEEP);
             return false;
@@ -88,6 +92,10 @@ public final class Rifts {
     /** Осколок розлому відкриває його просто зараз. */
     public static boolean call(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
+        if (Abyss.within(p)) {
+            ShadowLogic.say(p, "abyss_no_rift");
+            return false;
+        }
         if (d.level < ShadowData.LV_RIFT) {
             ShadowLogic.say(p, "locked", ShadowData.LV_RIFT);
             return false;

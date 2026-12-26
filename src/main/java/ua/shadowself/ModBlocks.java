@@ -21,6 +21,7 @@ public class ModBlocks {
             BlockEntityType.Builder.create(ShadowWell.Entity::new, WELL).build(null));
 
     static void init() {
+        AbyssBlocks.init();
         Registry.register(Registries.FEATURE, ShadowSelf.id("shrine"), new Shrine(DefaultFeatureConfig.CODEC));
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Feature.SURFACE_STRUCTURES, RegistryKey.of(RegistryKeys.PLACED_FEATURE, ShadowSelf.id("shrine")));
     }

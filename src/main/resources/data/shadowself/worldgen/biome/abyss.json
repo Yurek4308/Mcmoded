@@ -1,0 +1,36 @@
+{
+ "has_precipitation": false,
+ "temperature": 0.5,
+ "downfall": 0.0,
+ "effects": {
+  "fog_color": 2824272,
+  "sky_color": 722456,
+  "water_color": 2757720,
+  "water_fog_color": 787736,
+  "grass_color": 5913242,
+  "foliage_color": 5913242,
+  "particle": {
+   "options": {
+    "type": "shadowself:rise"
+   },
+   "probability": 0.0045
+  },
+  "ambient_sound": "shadowself:abyss_loop",
+  "mood_sound": {
+   "sound": "shadowself:whisper",
+   "tick_delay": 7000,
+   "block_search_extent": 8,
+   "offset": 2.0
+  },
+  "music": {
+   "sound": "shadowself:abyss_music",
+   "min_delay": 600,
+   "max_delay": 2400,
+   "replace_current_music": true
+  }
+ },
+ "spawners": {},
+ "spawn_costs": {},
+ "carvers": {},
+ "features": []
+}

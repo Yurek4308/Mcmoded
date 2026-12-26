@@ -58,6 +58,7 @@ public class ShadowWell extends Block implements BlockEntityProvider {
 
     private static void drink(ServerPlayerEntity p, ServerWorld w, BlockPos pos) {
         ShadowData d = ShadowData.get(p);
+        Abyss.remember(p, w, pos);
         Lore.Data l = Lore.get(p);
         long today = Rifts.day(w);
         boolean gives = l.well != today, thirsty = d.energy < d.maxEnergy() - 1;

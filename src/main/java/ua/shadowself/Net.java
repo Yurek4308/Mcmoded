@@ -300,6 +300,42 @@ public class Net {
         }
     }
 
+    /** Пристань Безодні: чиї озерця де, які спогади пройдено й чи було дно. */
+    public record Shore(List<Abyss.Well> wells, int memories, int bottom) implements CustomPayload {
+        public static final Id<Shore> ID = new Id<>(ShadowSelf.id("shore"));
+        public static final PacketCodec<RegistryByteBuf, Shore> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.wells.size());
+            for (Abyss.Well w : v.wells) {
+                b.writeIdentifier(w.world());
+                b.writeBlockPos(w.pos());
+                b.writeString(w.biome());
+            }
+            b.writeVarInt(v.memories);
+            b.writeVarInt(v.bottom);
+        }, b -> {
+            int n = b.readVarInt();
+            List<Abyss.Well> list = new ArrayList<>();
+            for (int i = 0; i < n; i++) list.add(new Abyss.Well(b.readIdentifier(), b.readBlockPos(), b.readString()));
+            return new Shore(list, b.readVarInt(), b.readVarInt());
+        });
+
+        @Override
+        public Id<Shore> getId() {
+            return ID;
+        }
+    }
+
+    /** Рідина змикається над очима: за стільки тіків. */
+    public record Dive(int ticks) implements CustomPayload {
+        public static final Id<Dive> ID = new Id<>(ShadowSelf.id("dive"));
+        public static final PacketCodec<RegistryByteBuf, Dive> CODEC = CustomPayload.codecOf((v, b) -> b.writeVarInt(v.ticks), b -> new Dive(b.readVarInt()));
+
+        @Override
+        public Id<Dive> getId() {
+            return ID;
+        }
+    }
+
     /** Хтось заговорив: номер репліки й варіант. */
     public record Voice(int line, int variant) implements CustomPayload {
         public static final Id<Voice> ID = new Id<>(ShadowSelf.id("voice"));
@@ -351,6 +387,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Steps.ID, Steps.CODEC);
         PayloadTypeRegistry.playS2C().register(Chronicle.ID, Chronicle.CODEC);
         PayloadTypeRegistry.playS2C().register(Voice.ID, Voice.CODEC);
+        PayloadTypeRegistry.playS2C().register(Shore.ID, Shore.CODEC);
+        PayloadTypeRegistry.playS2C().register(Dive.ID, Dive.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));

@@ -115,7 +115,8 @@ public final class Lore {
         LOW(4, 20 * 150), BACK(4, 20 * 20), IDLE(4, 20 * 60 * 15), SLEEP(3, 20 * 60 * 25),
         REBEL_START(Who.REBEL), REBEL_2(Who.REBEL), REBEL_3(Who.REBEL), REBEL_LEFT(Who.REBEL),
         VERES_START(Who.VERES), VERES_2(Who.VERES), VERES_3(Who.VERES), VERES_LEFT(Who.VERES), VERES_WON(Who.VERES),
-        YAR(Who.YAR), VILHA(Who.VILHA), HLOD(Who.HLOD), TUR(Who.TUR);
+        YAR(Who.YAR), VILHA(Who.VILHA), HLOD(Who.HLOD), TUR(Who.TUR),
+        ABYSS, SEA(3, 20 * 60 * 3), SPARED(3, 20 * 30), SWAPPED, WHALE, POOLS;
 
         public final Who who;
         final Path step;
@@ -162,10 +163,12 @@ public final class Lore {
                 Codec.LONG.optionalFieldOf("open", 0L).forGetter(d -> d.open),
                 Codec.LONG.optionalFieldOf("read", 0L).forGetter(d -> d.read),
                 Codec.LONG.optionalFieldOf("said", 0L).forGetter(d -> d.said),
-                Codec.LONG.optionalFieldOf("well", -1L).forGetter(d -> d.well)
+                Codec.LONG.optionalFieldOf("well", -1L).forGetter(d -> d.well),
+                Codec.LONG.optionalFieldOf("said_more", 0L).forGetter(d -> d.more)
         ).apply(i, Data::new));
 
-        public long open, read, said;
+        /** said - сказані репліки по біту, more - від шістдесят четвертої. */
+        public long open, read, said, more;
         /** День, коли криниця востаннє ділилася досвідом. */
         public long well = -1;
         // Не зберігається
@@ -179,12 +182,22 @@ public final class Lore {
             java.util.Arrays.fill(saidAt, -1_000_000);
         }
 
-        private Data(long open, long read, long said, long well) {
+        private Data(long open, long read, long said, long well, long more) {
             this();
             this.open = open;
             this.read = read;
             this.said = said;
             this.well = well;
+            this.more = more;
+        }
+
+        public boolean heard(Line s) {
+            return ((s.ordinal() < 64 ? said : more) >> s.ordinal() & 1) != 0;
+        }
+
+        public void hear(Line s) {
+            if (s.ordinal() < 64) said |= 1L << s.ordinal();
+            else more |= 1L << s.ordinal();
         }
     }
 
@@ -207,9 +220,9 @@ public final class Lore {
         Data l = get(p);
         if (l.open == 0) { // прийшов зі старшої версії: що вже прожито, те записано без галасу
             for (Page g : Page.values()) if (g.ready(d)) l.open |= g.bit();
-            for (Line s : Line.values()) if (s.step != null && s.step.in(d.path)) l.said |= 1L << s.ordinal();
-            if (d.level >= ShadowData.LV_REBEL || d.tamed) l.said |= 1L << Line.RESTLESS.ordinal();
-            if (d.level >= ShadowData.LV_LORD) l.said |= 1L << Line.LORD_GATE.ordinal();
+            for (Line s : Line.values()) if (s.step != null && s.step.in(d.path)) l.hear(s);
+            if (d.level >= ShadowData.LV_REBEL || d.tamed) l.hear(Line.RESTLESS);
+            if (d.level >= ShadowData.LV_LORD) l.hear(Line.LORD_GATE);
         }
         l.here = l.muse = 0;
         send(p, l);
@@ -256,8 +269,8 @@ public final class Lore {
     public static boolean say(ServerPlayerEntity p, Line s) {
         Data l = get(p);
         long now = p.getServerWorld().getServer().getTicks();
-        if (s.once() ? (l.said >> s.ordinal() & 1) != 0 : now - l.saidAt[s.ordinal()] < s.rest) return false;
-        if (s.once()) l.said |= 1L << s.ordinal();
+        if (s.once() ? l.heard(s) : now - l.saidAt[s.ordinal()] < s.rest) return false;
+        if (s.once()) l.hear(s);
         l.saidAt[s.ordinal()] = now;
         // Варіанти йдуть по колу з випадкового місця, тому двічі поспіль те саме не звучить
         int turn = l.turn[s.ordinal()] == 0 ? 1 + p.getRandom().nextInt(s.variants) : l.turn[s.ordinal()] + 1;

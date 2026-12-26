@@ -11,7 +11,7 @@ import net.minecraft.util.math.Vec3d;
 
 /** Дим, іскри й краплі тіні. */
 public class ShadowParticle extends SpriteBillboardParticle {
-    public enum Kind {WISP, SPARK, DROP}
+    public enum Kind {WISP, SPARK, DROP, RISE}
 
     private final SpriteProvider sprites;
     private final Kind kind;
@@ -38,6 +38,14 @@ public class ShadowParticle extends SpriteBillboardParticle {
                 setVelocity(vx * 1.5, vy + 0.03, vz * 1.5);
                 velocityMultiplier = 0.88f;
                 gravityStrength = -0.02f;
+            }
+            case RISE -> {
+                size = 0.035f + random.nextFloat() * 0.05f;
+                maxAge = 70 + random.nextInt(60);
+                setVelocity(vx, vy + 0.004, vz);
+                velocityMultiplier = 1;
+                gravityStrength = -0.02f - random.nextFloat() * 0.03f;
+                angle = prevAngle = 0;
             }
             default -> {
                 size = 0.05f + random.nextFloat() * 0.04f;
@@ -67,6 +75,9 @@ public class ShadowParticle extends SpriteBillboardParticle {
             velocityZ += MathHelper.cos(phase + age * 0.35f) * 0.003;
             scale = size * (0.6f + 1.1f * MathHelper.sin(Math.min(1, t * 1.15f) * MathHelper.HALF_PI));
             alpha = 0.85f * (1 - t * t);
+        } else if (kind == Kind.RISE) { // набухає, відривається й тане вгорі
+            alpha = Math.min(1, t * 8) * Math.min(1, (1 - t) * 4) * 0.95f;
+            scale = size * Math.min(1, 0.3f + t * 6);
         } else if (kind == Kind.SPARK) {
             alpha = 1 - t;
             scale = size * (1 - 0.6f * t);
@@ -89,7 +100,7 @@ public class ShadowParticle extends SpriteBillboardParticle {
 
     @Override
     public int getBrightness(float tint) {
-        return kind == Kind.SPARK ? Liquid.BRIGHT : super.getBrightness(tint);
+        return kind == Kind.SPARK || kind == Kind.RISE ? Liquid.BRIGHT : super.getBrightness(tint);
     }
 
     @Override

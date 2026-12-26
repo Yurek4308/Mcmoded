@@ -73,6 +73,7 @@ public class ModItems {
                     entries.add(LORD_SEAL);
                     entries.add(PAGE);
                     entries.add(WELL);
+                    AbyssBlocks.ITEMS.forEach(entries::add);
                 }).build());
     }
 

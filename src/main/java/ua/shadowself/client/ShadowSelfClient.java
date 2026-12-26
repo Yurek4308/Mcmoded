@@ -10,7 +10,14 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.DimensionRenderingRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import ua.shadowself.ShadowSelf;
+import ua.shadowself.AbyssBlocks;
+import ua.shadowself.Abyss;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.block.Block;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -83,11 +90,19 @@ public class ShadowSelfClient implements ClientModInitializer {
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
         particles.register(ModParticles.SPARK, sprites -> factory(sprites, ShadowParticle.Kind.SPARK));
+        particles.register(ModParticles.RISE, sprites -> factory(sprites, ShadowParticle.Kind.RISE));
         particles.register(ModParticles.DROP, sprites -> factory(sprites, ShadowParticle.Kind.DROP));
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof PlayerEntityRenderer player) helper.register(new ShadowGearFeature(player, ctx));
         });
 
+        AbyssSea.init();
+        DimensionRenderingRegistry.registerDimensionEffects(ShadowSelf.id("abyss"), new AbyssSky());
+        DimensionRenderingRegistry.registerSkyRenderer(Abyss.WORLD, AbyssSky::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(AbyssSea::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Shore::render);
+        for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
+        BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.FILM, RenderLayer.getTranslucent());
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
         WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
         WorldRenderEvents.AFTER_ENTITIES.register(Whip::render);
@@ -138,6 +153,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Shore.ID, (m, ctx) -> Shore.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Dive.ID, (m, ctx) -> Shore.dive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Voice.ID, (m, ctx) -> Voice.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Limb.ID, (m, ctx) -> Stumps.receive(ctx.client(), m));
@@ -165,6 +182,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Guide.clear();
             Chronicle.clear();
             Voice.clear();
+            Shore.clear();
+            AbyssSea.clear();
             WellRenderer.clear();
             Whip.clear();
             Apparition.clear();
@@ -224,6 +243,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ShadowHud.tick(client);
         Guide.tick(client);
         Voice.tick(client);
+        Shore.tick();
+        AbyssSea.tick(client);
         WellRenderer.tick(client.world);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());

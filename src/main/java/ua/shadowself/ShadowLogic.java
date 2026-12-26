@@ -69,6 +69,7 @@ public class ShadowLogic {
             reset(d);
             Path.join(p, d);
             Lore.join(p, d);
+            Abyss.send(p);
             if (!d.greeted) {
                 d.greeted = true;
                 p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).withColor(ShadowSelf.VIOLET), false);
@@ -236,6 +237,8 @@ public class ShadowLogic {
         d.set(ShadowData.TROPHY, Trophies.any(d));
         d.set(ShadowData.RESTLESS, d.level == ShadowData.LV_REBEL && !d.tamed);
         puddleForm(p, d);
+        if (d.has(ShadowData.PUDDLE)) Abyss.seep(p, d);
+        Abyss.tick(p, d);
         Agile.tick(p, d);
         landing(p, d);
 
@@ -351,6 +354,11 @@ public class ShadowLogic {
         mod(p, EntityAttributes.PLAYER_SNEAKING_SPEED, "puddle_speed", d.has(ShadowData.PUDDLE) ? 0.9 : 0, add);
         mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "form_speed", form ? 0.25 + d.level * 0.012 : 0, mul);
         mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "form_step", form && !d.has(ShadowData.PUDDLE) ? 0.6 : 0, add);
+
+        // Унизу все легше: стрибок вищий, падіння довше
+        boolean deep = Abyss.within(p);
+        mod(p, EntityAttributes.GENERIC_GRAVITY, "abyss_gravity", deep ? -0.38 : 0, mul);
+        mod(p, EntityAttributes.GENERIC_SAFE_FALL_DISTANCE, "abyss_fall", deep ? 12 : 0, add);
 
         mod(p, EntityAttributes.GENERIC_ARMOR, "armor", armor ? tier * 3.5 : 0, add);
         mod(p, EntityAttributes.GENERIC_ARMOR_TOUGHNESS, "toughness", armor ? tier * 2 : 0, add);

@@ -13,6 +13,9 @@ public class ModParticles {
     /** Крапля рідкої тіні. */
     public static final SimpleParticleType DROP = register("drop");
 
+    /** Крапля, що падає вгору. */
+    public static final SimpleParticleType RISE = register("rise");
+
     private static SimpleParticleType register(String name) {
         return Registry.register(Registries.PARTICLE_TYPE, ShadowSelf.id(name), FabricParticleTypes.simple());
     }

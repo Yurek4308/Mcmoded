@@ -27,6 +27,7 @@ public class ShadowSelf implements ModInitializer {
     public void onInitialize() {
         ShadowData.init();
         Lore.init();
+        Abyss.init();
         Limbs.init();
         ModSounds.init();
         ModParticles.init();
@@ -60,6 +61,7 @@ public class ShadowSelf implements ModInitializer {
                 dispatcher.register(CommandManager.literal("shadow")
                         .requires(s -> s.hasPermissionLevel(2))
                         .then(CommandManager.literal("shrine").executes(c -> Shrine.build(c.getSource().getPlayerOrThrow()) ? 1 : 0))
+                        .then(CommandManager.literal("abyss").executes(c -> Abyss.descend(c.getSource().getPlayerOrThrow()) ? 1 : 0))
                         .then(CommandManager.literal("rift").executes(c -> Rifts.call(c.getSource().getPlayerOrThrow()) ? 1 : 0))
                         .then(CommandManager.literal("level")
                                 .then(CommandManager.argument("level", IntegerArgumentType.integer(1, ShadowData.MAX_LEVEL))
