@@ -222,7 +222,7 @@ final class Drift {
         m.translate(-cam.x, -cam.y, -cam.z);
         for (Lost l : LOST.values()) figure(l, m, ctx.consumers(), ctx.world(), time, delta);
         m.pop();
-        Coat coat = Coat.of("whale", Hide.WHALE, WhaleSkin::new, ctx.world().getTime());
+        Coat coat = Coat.of("fish", Hide.WHALE, WhaleSkin::new, 0); // рибкам досить суцільних кольорів, тож ця шкура не перемальовується
         Vec3d me = mc.player.getLerpedPos(delta).add(0, 0.9, 0);
         for (School s : SCHOOLS) fish(s, m, ctx.consumers(), coat, cam, me, time);
     }

@@ -174,6 +174,7 @@ public class FirstLight extends HostileEntity {
             return;
         }
         bar.setPercent(getHealth() / getMaxHealth());
+        if (age % 20 == 0) near.forEach(bar::addPlayer); // хто прийшов посеред бою
         if (turning > 0) {
             hover(new Vec3d(0.5, AbyssLand.FLOOR + 3, 0.5), 0.2);
             face(p, 20);

@@ -9,6 +9,7 @@ import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.DimensionEffects;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.math.MathHelper;
@@ -26,6 +27,10 @@ final class AbyssSky extends DimensionEffects {
     private static final int WELLS = 230;
     /** Криниці: x, z на стелі, розмір, фаза, яскравість, скільки світла падає вниз. */
     private static final float[][] STARS = new float[WELLS][];
+
+    private static final Matrix4f STILL = new Matrix4f();
+    private static VertexBuffer glow;
+    private static long drawn = -1;
 
     static {
         for (int i = 0; i < WELLS; i++) {
@@ -55,7 +60,6 @@ final class AbyssSky extends DimensionEffects {
 
     static void render(WorldRenderContext ctx) {
         if (ctx.world() == null) return;
-        float time = ctx.world().getTime() % 720000 + ctx.tickCounter().getTickDelta(false);
         Matrix4f m = new Matrix4f(ctx.positionMatrix());
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -64,8 +68,24 @@ final class AbyssSky extends DimensionEffects {
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         dome(m);
         RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
-        marble(m, time);
-        wells(m, time);
+        // Кола й розводи пливуть поволі: досить перемалювати їх раз на тік, а не щокадру
+        long tick = ctx.world().getTime();
+        if (glow == null) glow = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+        if (tick != drawn) {
+            drawn = tick;
+            BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            marble(b, STILL, tick % 720000);
+            wells(b, STILL, tick % 720000);
+            BuiltBuffer done = b.endNullable();
+            if (done != null) {
+                glow.bind();
+                glow.upload(done);
+                VertexBuffer.unbind();
+            }
+        }
+        glow.bind();
+        glow.draw(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m), RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorProgram());
+        VertexBuffer.unbind();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
@@ -96,7 +116,7 @@ final class AbyssSky extends DimensionEffects {
     }
 
     /** Повільні розводи світла по той бік поверхні. */
-    private static void marble(Matrix4f m, float time) {
+    private static void marble(BufferBuilder b, Matrix4f m, float time) {
         int n = 34;
         float cell = 26, t = time * 0.0045f;
         float[][] v = new float[n + 1][n + 1];
@@ -106,28 +126,31 @@ final class AbyssSky extends DimensionEffects {
             float w = 1 - Math.abs(a + c * 0.8f);
             v[i][j] = Math.max(0, w) * Math.max(0, w) * MathHelper.clamp(1 - far / 430, 0, 1) * 0.34f;
         }
-        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) for (int k = 0; k < 4; k++) {
+            if (k == 0 && v[i][j] + v[i + 1][j] + v[i + 1][j + 1] + v[i][j + 1] < 0.01f) break;
             int p = i + (k == 1 || k == 2 ? 1 : 0), q = j + (k >= 2 ? 1 : 0);
             b.vertex(m, (p - n / 2f) * cell, ROOF * 1.06f, (q - n / 2f) * cell).color(0x7C, 0x4A, 0xE0, (int) (255 * v[p][q]));
         }
-        draw(b);
     }
 
-    private static void wells(Matrix4f m, float time) {
-        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+    private static void wells(BufferBuilder b, Matrix4f m, float time) {
         for (float[] s : STARS) {
             float far = MathHelper.sqrt(s[0] * s[0] + s[1] * s[1]), dim = s[4] * MathHelper.clamp(1.25f - far / 560, 0.06f, 1), beat = 0.85f + 0.15f * MathHelper.sin(time * 0.05f + s[3] * 40);
-            band(b, m, s[0], s[1], 0, s[2] * 0.55f, 0xF2E8FF, 0.95f * dim * beat, 0xC79CFF, 0.5f * dim * beat, 14);
-            band(b, m, s[0], s[1], s[2] * 0.55f, s[2] * 1.5f, 0xC79CFF, 0.5f * dim * beat, 0x7A46D8, 0, 18);
+            band(b, m, s[0], s[1], 0, s[2] * 0.55f, 0xF2E8FF, 0.95f * dim * beat, 0xC79CFF, 0.5f * dim * beat, round(14, far));
+            band(b, m, s[0], s[1], s[2] * 0.55f, s[2] * 1.5f, 0xC79CFF, 0.5f * dim * beat, 0x7A46D8, 0, round(18, far));
             for (int k = 0; k < 3; k++) { // кола розходяться й тануть
                 float t = (time * 0.0042f + s[3] + k / 3f) % 1, r = s[2] * (1 + 5.2f * t), w = s[2] * (0.16f + 0.2f * t), a = dim * 0.7f * (1 - t) * Math.min(1, t * 8);
-                band(b, m, s[0], s[1], r - w, r, 0x8F5CF0, 0, 0xD9BEFF, a, 26);
-                band(b, m, s[0], s[1], r, r + w * 1.6f, 0xD9BEFF, a, 0x8F5CF0, 0, 26);
+                if (a < 0.025f) continue;
+                band(b, m, s[0], s[1], r - w, r, 0x8F5CF0, 0, 0xD9BEFF, a, round(26, far));
+                band(b, m, s[0], s[1], r, r + w * 1.6f, 0xD9BEFF, a, 0x8F5CF0, 0, round(26, far));
             }
             if (s[5] > 0) shaft(b, m, s, dim * (0.7f + 0.3f * MathHelper.sin(time * 0.017f + s[3] * 9)));
         }
-        draw(b);
+    }
+
+    /** Далеке коло маленьке: йому досить менше кутів. */
+    private static int round(int n, float far) {
+        return Math.max(8, Math.round(n * Math.min(1, 150 / Math.max(1, far))));
     }
 
     private static void band(BufferBuilder b, Matrix4f m, float x, float z, float r0, float r1, int in, float a0, int out, float a1, int n) {

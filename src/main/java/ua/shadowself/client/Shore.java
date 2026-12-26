@@ -72,6 +72,7 @@ public final class Shore {
                 WATER[i].tiles = i == AbyssWorks.POOLS ? 3.2f : 1.2f;
             }
             Pool w = WATER[i];
+            if (far(i, client.player.getX(), client.player.getZ())) continue;
             boolean live = i == AbyssWorks.POOLS || i < wells.size();
             float power = live ? 1 : 0.35f, big = i == AbyssWorks.POOLS ? 6.7f : 2.1f, x0 = i == AbyssWorks.POOLS ? 0 : AbyssWorks.pool(i)[0], z0 = i == AbyssWorks.POOLS ? 0 : AbyssWorks.pool(i)[1];
             for (int k = 0; k < 3; k++) w.touch(0.8f * MathHelper.sin(time * 0.041f + k * 2.1f + i), 0.8f * MathHelper.cos(time * 0.035f + k * 2.1f + i), 0.006f * power * MathHelper.sin(time * 0.3f + k), 0.22f);
@@ -85,9 +86,16 @@ public final class Shore {
     /** Радіус, на якому рахуються хвилі; далі поверхня розтягується до справжнього. */
     private static final float WIDE = 1.3f;
 
+    /** Далеке озерце лишається просто живим блоком: хвиль звідти однаково не видно. */
+    private static boolean far(int i, double x, double z) {
+        if (i == AbyssWorks.POOLS) return x * x + z * z > 55 * 55;
+        int[] p = AbyssWorks.pool(i);
+        return (x - p[0]) * (x - p[0]) + (z - p[1]) * (z - p[1]) > 27 * 27;
+    }
+
     private static void water(WorldRenderContext ctx, MatrixStack m, Vec3d cam, float time, float delta) {
         for (int i = 0; i < WATER.length; i++) {
-            if (WATER[i] == null) continue;
+            if (WATER[i] == null || far(i, cam.x, cam.z)) continue;
             boolean great = i == AbyssWorks.POOLS;
             int[] p = great ? new int[]{0, 0} : AbyssWorks.pool(i);
             float scale = (great ? 7.3f : 2.2f) / WIDE;
