@@ -72,7 +72,7 @@ public class AbyssWhale extends Entity {
                 song = 500 + random.nextInt(500);
                 w.playSound(null, getX(), getY(), getZ(), ModSounds.WHALE, SoundCategory.NEUTRAL, 5, 0.9f + 0.2f * random.nextFloat());
             }
-            if (age % 40 == 0 && !hasPassengers() && w.getClosestPlayer(getX(), getY(), getZ(), 170, false) == null) discard();
+            if (age % 40 == 0 && !hasPassengers() && w.getPlayers(p -> p.squaredDistanceTo(this) < 190 * 190).isEmpty()) discard();
         } else if (random.nextInt(3) == 0) {
             Vec3d at = back(random.nextFloat() * 11 - 7).add((random.nextFloat() - 0.5) * 2.4, 0, (random.nextFloat() - 0.5) * 2.4);
             getWorld().addParticle(ModParticles.RISE, at.x, at.y, at.z, 0, 0.02, 0);
@@ -174,7 +174,7 @@ public class AbyssWhale extends Entity {
 
     // ---- Табун ----
 
-    /** Де є гравці, там є й кити. Викликається щосекунди для кожного гравця внизу. */
+    /** Де є гравці, там є й кити. Перевіряється щосекунди. */
     static void shepherd(ServerWorld w) {
         if (Math.abs(w.getTime() - checked) < 20) return;
         checked = w.getTime();

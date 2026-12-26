@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -90,6 +91,9 @@ public final class Abyss {
     static void init() {
         type = AttachmentRegistry.create(ShadowSelf.id("abyss"), b -> b.initializer(Data::new).persistent(Data.CODEC).copyOnDeath());
         Registry.register(Registries.CHUNK_GENERATOR, ShadowSelf.id("abyss"), AbyssGenerator.CODEC);
+        ServerTickEvents.END_WORLD_TICK.register(w -> {
+            if (w.getRegistryKey() == WORLD && !w.getPlayers().isEmpty()) AbyssWhale.shepherd(w);
+        });
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> !(e instanceof ServerPlayerEntity p) || !within(p) || spare(p));
     }
 
@@ -287,7 +291,6 @@ public final class Abyss {
             Lore.say(p, Lore.Line.SEA);
             dive(p, () -> back(p, to, yaw));
         }
-        if (p.age % 20 == 0) AbyssWhale.shepherd(p.getServerWorld());
         Memories.tick(p, d, a);
     }
 

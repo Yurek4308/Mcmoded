@@ -209,7 +209,7 @@ public class Deep extends Tale {
         });
         sight("ab-sea", 40, 30, 47, 44, -60, 4, () -> {
         });
-        sight("ab-dome", 30, 15, 9, 15, 135, -4, () -> {
+        sight("ab-dome", 30, 17, 9, 17, 135, -8, () -> {
         });
         sight("ab-whale", 60, 0, 0, 0, 0, 0, null);
         rideWhale(true);
