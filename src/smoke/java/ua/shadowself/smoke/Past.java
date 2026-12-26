@@ -156,11 +156,11 @@ public class Past extends Deep {
         won(AbyssLand.TUR);
 
         step("veres waits for the lord").ticks(30).server(p -> {
-            data(p).path &= ~(1L << Path.LORD.ordinal());
+            give(p, Path.LORD, false);
             double[] s = AbyssWorks.start(AbyssLand.VERES);
             go(p, s[0], s[1] + 0.2, s[2], 0, 0);
         }).check(p -> Memories.current(p) == -1);
-        step("the lord is counted").ticks(5).server(p -> data(p).path |= 1L << Path.LORD.ordinal());
+        step("the lord is counted").ticks(5).server(p -> give(p, Path.LORD, true));
         enter(AbyssLand.VERES);
         for (int i = 0; i < 4; i++) stone(i);
         step("the window lights up").ticks(26).server(p -> {
@@ -202,7 +202,7 @@ public class Past extends Deep {
         ServerWorld w = p.getServerWorld();
         int n = 0;
         var line = AbyssWorks.thread(i);
-        for (int[] b : line) if (w.getBlockState(new BlockPos(b[0], b[1], b[2])).isOf(AbyssBlocks.FILM)) n++;
+        for (int[] b : line) if (!w.getBlockState(new BlockPos(b[0], b[1], b[2])).getCollisionShape(w, new BlockPos(b[0], b[1], b[2])).isEmpty()) n++;
         LOG.info("SMOKE thread {}: {} of {}", i, n, line.size());
         return n > line.size() * 0.9;
     }
@@ -218,7 +218,7 @@ public class Past extends Deep {
         step("down for the films").ticks(60).server(p -> {
             Lore.get(p).said = -1;
             Lore.get(p).more = -1;
-            data(p).path |= 1L << Path.LORD.ordinal();
+            give(p, Path.LORD, true);
             go(p, 0.5, AbyssLand.DOCK + 1, 12.5, 180, 0);
         });
         for (int i = 0; i < 5; i++) {
