@@ -163,7 +163,8 @@ public class Motion {
     }
 
     void home(ServerPlayerEntity p) {
-        p.teleport(p.getServerWorld(), 0.5, GROUND, 0.5, 0, 0);
+        if (ua.shadowself.Abyss.within(p)) p.teleport(p.getServerWorld(), 0.5, ua.shadowself.AbyssLand.DOCK + 1, 12.5, 180, 0);
+        else p.teleport(p.getServerWorld(), 0.5, GROUND, 0.5, 0, 0);
         p.setHealth(p.getMaxHealth());
         p.getHungerManager().setFoodLevel(20);
     }

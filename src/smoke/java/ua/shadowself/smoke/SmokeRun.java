@@ -39,7 +39,11 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.entity.LivingEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.shadowself.Abyss;
+import ua.shadowself.AbyssLand;
+import ua.shadowself.AbyssWorks;
 import ua.shadowself.Combo;
+import ua.shadowself.Depths;
 import ua.shadowself.ModEffects;
 import ua.shadowself.ModItems;
 import ua.shadowself.Net;
@@ -124,6 +128,9 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
 
     private void chaos(ServerPlayerEntity p) {
         ShadowData d = data(p);
+        boolean deep = Abyss.within(p);
+        double floor = !deep ? GROUND : Depths.inside(p) ? AbyssLand.FLOOR : Math.max(AbyssLand.SEA + 3, Math.floor(p.getY()));
+        if (deep) stir(p);
         if (p.age % 160 == 0) {
             d.level = new int[]{1, 8, 24, 26, 40, 50}[rnd.nextInt(6)];
             d.tamed = d.level > 25;
@@ -135,7 +142,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
         if (rnd.nextInt(3) == 0) d.energy = Math.min(d.maxEnergy(), d.energy + 40);
         if (rnd.nextInt(12) == 0 && crowd(p, 40).size() < 10) {
             var mob = CROWD.get(rnd.nextInt(CROWD.size())).create(p.getServerWorld());
-            mob.refreshPositionAndAngles(p.getX() + rnd.nextInt(17) - 8, GROUND + 1, p.getZ() + rnd.nextInt(17) - 8, 0, 0);
+            mob.refreshPositionAndAngles(p.getX() + rnd.nextInt(17) - 8, floor + 1, p.getZ() + rnd.nextInt(17) - 8, 0, 0);
             p.getServerWorld().spawnEntity(mob);
         }
         int r = rnd.nextInt(10);
@@ -162,16 +169,39 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             ua.shadowself.Rifts.call(p);
         }
         if (rnd.nextInt(700) == 0 && d.rift != null) d.rift.vanish();
-        if (rnd.nextInt(260) == 0) p.teleport(p.getServerWorld(), rnd.nextInt(20) - 10, GROUND + rnd.nextInt(30), rnd.nextInt(20) - 10, 0, 0);
+        if (!deep && rnd.nextInt(260) == 0) p.teleport(p.getServerWorld(), rnd.nextInt(20) - 10, GROUND + rnd.nextInt(30), rnd.nextInt(20) - 10, 0, 0);
         if (!Double.isFinite(p.getX() + p.getY() + p.getZ())) throw new IllegalStateException("position is broken");
-        if (p.getY() < GROUND - 6 || Math.abs(p.getX()) > 90 || Math.abs(p.getZ()) > 90) {
-            if (p.getY() < GROUND - 6) {
+        double low = Abyss.within(p) ? -12 : GROUND - 6, wide = Abyss.within(p) ? 400 : 90;
+        if (p.getY() < low || Math.abs(p.getX()) > wide || Math.abs(p.getZ()) > wide) {
+            if (p.getY() < low) {
                 fallen++;
                 LOG.error("SMOKE fell out at {}: {}", p.getPos(), recent);
             }
             home(p);
         }
         slowest = Math.max(slowest, p.getServer().getAverageTickTime());
+    }
+
+    /** Унизу безлад свій: спогади, великі озера, спина кита, море й та, що запалила світло. */
+    private void stir(ServerPlayerEntity p) {
+        if (rnd.nextInt(180) != 0) return;
+        ServerWorld w = p.getServerWorld();
+        int r = rnd.nextInt(10);
+        remember("place " + r, p);
+        if (r < 5) {
+            double[] s = AbyssWorks.start(r);
+            p.teleport(w, s[0], s[1] + 0.2, s[2], rnd.nextInt(360), 0);
+        } else if (r < 7) {
+            Abyss.get(p).memories = 31;
+            p.teleport(w, 0.5, AbyssLand.DOCK + 1, 2.5, 180, 0);
+        } else if (r == 7) p.teleport(w, 60.5, AbyssLand.SEA + 2, 60.5, 0, 0);
+        else if (r == 8) {
+            var whales = w.getEntitiesByClass(ua.shadowself.AbyssWhale.class, p.getBoundingBox().expand(300), e -> true);
+            if (!whales.isEmpty()) p.startRiding(whales.get(rnd.nextInt(whales.size())), true);
+        } else {
+            int[] q = AbyssWorks.pool(0);
+            p.teleport(w, q[0] + 0.5, AbyssLand.DOCK + 1, q[1] + 0.5, 0, 0);
+        }
     }
 
     private void remember(String what, ServerPlayerEntity p) {
@@ -638,6 +668,17 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
         }).photo();
     }
 
+    /** Додому у верхній світ, хоч де б безлад його лишив. */
+    private void up(ServerPlayerEntity p) {
+        p.stopRiding();
+        if (Abyss.within(p)) go(p.getServer().getOverworld(), p);
+        home(p);
+    }
+
+    private static void go(ServerWorld w, ServerPlayerEntity p) {
+        p.teleport(w, 0.5, GROUND, 0.5, 0, 0);
+    }
+
     /** Кілька хвилин безладу, а потім усе вимкнути й перевірити, що по ньому нічого не лишилось. */
     private void chaosRound(int n) {
         step("chaos " + n).ticks(3000).server(p -> {
@@ -647,22 +688,24 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             LOG.info("SMOKE chaos seed {}", seed + n);
             p.getServer().getTickManager().setTickRate(50);
             p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
-            home(p);
+            if (n % 2 == 0) go(p, 0.5, AbyssLand.DOCK + 1, 12.5, 180, 0);
+            else home(p);
         }).each(this::chaos, this::fumble);
         step("chaos with the rebel " + n).ticks(700).server(p -> {
             data(p).level = 25;
             data(p).tamed = false;
             data(p).flags = 0;
-            home(p);
+            up(p);
             act(p, Net.REBEL);
         }).each(this::chaos, this::fumble);
         step("calm down " + n).ticks(20).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             if (data(p).rift != null) data(p).rift.vanish();
             crowd(p, 120).forEach(net.minecraft.entity.Entity::discard);
-            home(p);
+            up(p);
         }).client(this::release);
         step("everything off " + n).ticks(120).server(p -> {
+            if (Abyss.within(p)) up(p); // саме стікав униз, коли все спинилось
             ShadowData d = data(p);
             d.level = 50;
             for (int a : new int[]{Net.FORM, Net.ARMOR, Net.WINGS, Net.SHIELD, Net.MEDITATE}) {
@@ -687,7 +730,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
                 }
             }
             LOG.info("SMOKE after chaos: flags {}, weapon {}, shadows {}, entities {}, fell out {} times, slowest tick {} ms, in a wall {}", d.flags, d.weapon, d.shadows.size(), left, fallen, slowest, p.isInsideWall());
-            return !d.active() && d.weapon < 0 && d.shadows.isEmpty() && left == 0 && clean && !p.isInsideWall() && fallen == 0;
+            return !d.active() && d.weapon < 0 && d.shadows.isEmpty() && left == 0 && clean && !p.isInsideWall() && fallen == 0 && !Abyss.within(p) && ua.shadowself.Memories.current(p) == -1;
         }).clientCheck(() -> mc.getCameraEntity() == mc.player && mc.player.getHeight() > 1.7f).photo();
     }
 
@@ -1529,6 +1572,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
         wrath();
         patterns();
         chaosRound(1);
+        chaosRound(2);
 
         // Прогрес не губиться після смерті
         step("death").ticks(30).server(p -> {

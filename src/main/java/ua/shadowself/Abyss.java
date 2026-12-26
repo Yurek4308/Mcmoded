@@ -101,7 +101,8 @@ public final class Abyss {
         ServerTickEvents.END_WORLD_TICK.register(w -> {
             if (w.getRegistryKey() == WORLD && !w.getPlayers().isEmpty()) AbyssWhale.shepherd(w);
         });
-        ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> !(e instanceof ServerPlayerEntity p) || !within(p) || spare(p));
+        ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> !(e instanceof ServerPlayerEntity p) || !within(p)
+                || source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) || spare(p)); // команду /kill Безодня не скасовує
     }
 
     public static Data get(ServerPlayerEntity p) {
@@ -204,7 +205,7 @@ public final class Abyss {
         ServerPlayNetworking.send(p, new Net.Dive(DIVE));
         ShadowLogic.sound(p, ModSounds.FLOW_IN, 0.6f);
         ShadowTasks.run(t -> {
-            if (p.isDisconnected()) return false;
+            if (p.isDisconnected() || p.isRemoved() || !p.isAlive()) return false;
             if (t < DIVE) return true;
             then.run();
             a.busyUntil = p.getWorld().getTime() + 40;
@@ -313,6 +314,11 @@ public final class Abyss {
         if (here == 30) Lore.say(p, Lore.Line.ABYSS);
         else if (here == 260) Lore.say(p, Lore.Line.SWAPPED);
         else if (here == 520 && a.wells.size() > 1) Lore.say(p, Lore.Line.POOLS);
+        // Під морем нема нічого: хто провалиться глибше за дно, одразу знову на камені
+        if (p.getY() < -8 && !p.isSpectator()) {
+            back(p, a.safe == null || a.safe.y < 0 ? new Vec3d(0.5, AbyssLand.DOCK + 1, 12.5) : a.safe, a.safeYaw);
+            return;
+        }
         // Море не вбиває й не тримає: повертає на останній камінь
         a.sunk = p.isTouchingWater() && !p.getAbilities().flying && !p.isSpectator() ? a.sunk + 1 : 0;
         if (a.sunk > 9 && now >= a.busyUntil) {
@@ -326,6 +332,7 @@ public final class Abyss {
     }
 
     static void back(ServerPlayerEntity p, Vec3d to, float yaw) {
+        if (!within(p)) return; // поки рідина змикалась, забрали нагору
         p.stopRiding();
         p.teleport(p.getServerWorld(), to.x, to.y + 0.1, to.z, yaw, p.getPitch());
         p.setVelocity(Vec3d.ZERO);
