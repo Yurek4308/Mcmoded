@@ -62,6 +62,8 @@ public class FirstLight extends HostileEntity {
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.first"), BossBar.Color.YELLOW, BossBar.Style.NOTCHED_12);
     private Trick trick = Trick.FAN, wish;
     private int rest = 40, turn, turning, busy, asked = -1000, calm = -1, blinks;
+    /** Чи був уже спалах у цій фазі: повз нього не проскочити самою силою. */
+    private boolean shone;
     private Vec3d anchor;
     /** Повернута на цей кут між двома тіками: лише для малювання. */
     public float lastAngle;
@@ -81,7 +83,7 @@ public class FirstLight extends HostileEntity {
 
     public static DefaultAttributeContainer.Builder createAttributes() {
         return HostileEntity.createHostileAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 1200)
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 1500)
                 .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 14)
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 64)
@@ -380,6 +382,7 @@ public class FirstLight extends HostileEntity {
     private void flash(ServerWorld w, List<ServerPlayerEntity> all) {
         busy = 26;
         blinks++;
+        shone = true;
         ShadowLogic.act(this, Act.ROAR);
         sound(ModSounds.BURST, 3, 0.5f);
         sound(SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 1.6f, 1.3f);
@@ -481,6 +484,7 @@ public class FirstLight extends HostileEntity {
 
     private void wake(ServerWorld w, ServerPlayerEntity p) {
         phase(1);
+        shone = false;
         turning = TURN;
         rest = 20;
         turn = 0;
@@ -502,6 +506,7 @@ public class FirstLight extends HostileEntity {
         turning = TURN;
         rest = 10;
         turn = phase == 3 ? 2 : 0;
+        shone = false;
         for (ServerPlayerEntity e : Depths.guests(w)) Lore.say(e, phase == 2 ? Lore.Line.FIRST_2 : Lore.Line.FIRST_3);
         ShadowLogic.act(this, Act.ROAR);
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1.6, 0), 9, 3, 20));
@@ -583,6 +588,15 @@ public class FirstLight extends HostileEntity {
             return false;
         }
         amount = Math.min(MOST, amount);
+        float edge = phase() == 1 ? 0.66f : phase() == 2 ? 0.33f : 0, least = getMaxHealth() * edge + 2;
+        if (!shone && getHealth() - amount <= least) { // межа фази: далі пускає лише спалах
+            amount = Math.max(0, getHealth() - least);
+            if (trick != Trick.FLASH || windup() == 0) wish = Trick.FLASH;
+            if (amount <= 0) {
+                if (age % 5 == 0) sound(ModSounds.PARRY, 0.7f, 1.6f);
+                return false;
+            }
+        }
         if (getHealth() - amount <= 1) {
             settle(w);
             return true;

@@ -87,7 +87,7 @@ final class BellTrial extends Memories.Trial {
                 return;
             }
         }
-        if (time % 5 == 0) tell(1, span < 0 && stands + 1 < AbyssLand.PADS ? stands + 1 : 99, 0);
+        if (time % 5 == 0) tell(1, span < 0 && stands + 1 < AbyssLand.PADS ? stands + 1 : 99, span + 1);
     }
 
     private void ring(int i) {
@@ -113,7 +113,7 @@ final class BellTrial extends Memories.Trial {
         span = i;
         since = 0;
         next = Math.max(next, i + 1);
-        tell(1, 99, 0);
+        tell(1, 99, i + 1);
     }
 
     /** Нитка росте від дзвона до стрільця, стоїть, а тоді тане з його ж боку. */

@@ -159,6 +159,20 @@ public final class Shore {
             if (!w.world().equals(World.OVERWORLD.getValue())) line(font, Text.literal(w.world().getPath()), -11, a | 0xFFC88A, m, ctx);
             m.pop();
         }
+        for (int i = 0; i < 5; i++) { // куди веде кожна арка
+            int[] c = AbyssWorks.arch(i);
+            double far = Math.hypot(c[0] + 0.5 - cam.x, c[1] + 0.5 - cam.z);
+            float show = MathHelper.clamp((float) (17 - far) / 5, 0, 1);
+            if (show <= 0.05f) continue;
+            m.push();
+            m.translate(c[0] + 0.5 - cam.x, AbyssLand.DOCK + 4.2 - cam.y, c[1] + 0.5 - cam.z);
+            m.multiply(ctx.camera().getRotation());
+            m.scale(0.03f, -0.03f, 0.03f);
+            int a = (int) (255 * show) << 24;
+            line(font, Text.translatable("memory.shadowself." + Recall.NAMES[i]), 0, a | (has(i) ? 0xFFD98A : 0xF0E4FF), m, ctx);
+            line(font, Text.translatable("voice.shadowself.who." + Recall.NAMES[i]), 11, a | 0xA88AD8, m, ctx);
+            m.pop();
+        }
         for (int i = 0; i < 5; i++) { // над аркою пройденого спогаду висить тепла крапля
             if (!has(i)) continue;
             int[] c = AbyssWorks.arch(i);

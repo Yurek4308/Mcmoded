@@ -54,6 +54,13 @@ public class Nadir extends Past {
     void nadir() {
         down();
         step("she wakes").ticks(90).server(p -> put(p, 0.5, 11.5)).check(p -> she().phase() == 1).photo();
+        step("a blow too strong").ticks(5).server(p -> {
+            she().wound(0.68f);
+            for (int i = 0; i < 3; i++) she().damage(p.getDamageSources().playerAttack(p), 9999);
+        }).check(p -> {
+            LOG.info("SMOKE strong blow: {} of {}, phase {}", she().getHealth(), she().getMaxHealth(), she().phase());
+            return she().phase() == 1 && she().getHealth() > she().getMaxHealth() * 0.66f;
+        });
         for (FirstLight.Trick t : new FirstLight.Trick[]{FirstLight.Trick.RAIN, FirstLight.Trick.FAN, FirstLight.Trick.LANCE, FirstLight.Trick.NOVA}) {
             step("trick " + t).ticks(75).server(p -> {
                 she().wound(0.9f);

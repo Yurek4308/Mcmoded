@@ -136,11 +136,11 @@ public final class AbyssWorks {
     /** Місток-нитка до острівця i: блок за блоком від попереднього. */
     public static List<int[]> thread(int i) {
         AbyssLand.Isle to = AbyssLand.pad(i), from = i == 0 ? AbyssLand.memory(AbyssLand.VILHA) : AbyssLand.pad(i - 1);
-        double dx = to.x() - from.x(), dz = to.z() - from.z(), len = Math.hypot(dx, dz), cut = i == 0 ? 7 : 3, end = len - (i == PADS_LAST ? 8 : 3);
+        double dx = to.x() - from.x(), dz = to.z() - from.z(), len = Math.hypot(dx, dz), cut = i == 0 ? 16.5 : 3, end = len - (i == PADS_LAST ? 8 : 3);
         List<int[]> list = new ArrayList<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (double t = cut; t <= end; t += 0.4) {
-            double k = (t - cut) / (end - cut), y = from.top() + (to.top() - from.top()) * k - 2.2 * Math.sin(k * Math.PI);
+            double k = (t - cut) / (end - cut), y = from.top() + (to.top() - from.top()) * k - 1.6 * Math.sin(k * Math.PI);
             for (int side = 0; side < 2; side++) {
                 int x = (int) Math.round(from.x() + dx / len * t - dz / len * (side - 0.5) * 1.1), z = (int) Math.round(from.z() + dz / len * t + dx / len * (side - 0.5) * 1.1);
                 if (seen.add((long) x << 32 | z & 0xFFFFFFFFL)) list.add(new int[]{x, (int) Math.round(y), z});

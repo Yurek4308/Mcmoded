@@ -18,9 +18,11 @@ import ua.shadowself.AbyssLand;
 import ua.shadowself.AbyssWorks;
 import ua.shadowself.Net;
 
+import java.util.List;
+
 /** Спогади очима гравця: краплі, з яких вони починаються, сліди на траві, дзвін, що чекає, полум'я лампи й числа на плитах. */
 public final class Recall {
-    private static final String[] NAMES = {"yar", "vilha", "hlod", "tur", "veres"};
+    static final String[] NAMES = {"yar", "vilha", "hlod", "tur", "veres"};
     private static final int WARM = 0xFFD28A, PALE = 0xFFF0CC;
     private static int memory = -1, a, b;
     /** Плавний хід того, що сервер надсилає ривками, і тепло всього екрана. */
@@ -168,7 +170,7 @@ public final class Recall {
     }
 
     /** М'який овал на землі: яскравий посередині, прозорий по краю. */
-    static void sole(VertexConsumer out, Matrix4f at, float x, float y, float z, float dx, float dz, float along, float wide, float r, float g, float b, float light) {
+    private static void sole(VertexConsumer out, Matrix4f at, float x, float y, float z, float dx, float dz, float along, float wide, float r, float g, float b, float light) {
         int n = 10;
         for (int i = 0; i < n; i++) {
             float w0 = i * MathHelper.TAU / n, w1 = (i + 1) * MathHelper.TAU / n;
@@ -182,6 +184,22 @@ public final class Recall {
     // ---- Вільга ----
 
     private static void bell(WorldRenderContext ctx, MatrixStack m, Vec3d cam, float time) {
+        if (b > 0) { // натягнута нитка: золото біжить від дзвона до того, хто влучив
+            List<int[]> line = AbyssWorks.thread(b - 1);
+            Metal.draw(m, ctx.consumers(), Liquid.BRIGHT, 1, o -> {
+                float[] last = null;
+                for (int i = 0; i < line.size(); i += 4) {
+                    int[] q = line.get(i);
+                    float[] p = {(float) (q[0] + 0.5 - cam.x), (float) (q[1] + 1.06 - cam.y), (float) (q[2] + 0.5 - cam.z)};
+                    if (last != null) {
+                        float run = (float) Math.pow(0.5 + 0.5 * MathHelper.sin(i * 0.16f + time * 0.24f), 4);
+                        o.beam(last, p, 0.55f, WARM, 0.3f + 0.4f * run);
+                        o.beam(last, p, 0.13f, PALE, 0.8f);
+                    }
+                    last = p;
+                }
+            });
+        }
         if (a < 0 || a >= AbyssLand.PADS) return;
         int[] q = AbyssWorks.bell(a);
         m.push();

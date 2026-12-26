@@ -3,6 +3,7 @@ package ua.shadowself.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.BipedEntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -17,6 +18,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import org.joml.Matrix4f;
 import ua.shadowself.AbyssLand;
 import ua.shadowself.FirstLight;
 
@@ -121,8 +123,7 @@ public class FirstRenderer extends BipedEntityRenderer<FirstLight, PlayerEntityM
             }
         });
         // Світло лягає на дзеркальну підлогу; за спалахом воно заливає весь купол
-        Recall.sole(buffers.getBuffer(RenderLayer.getLightning()), m.peek().getPositionMatrix(), 0, down + 0.03f, 0, 1, 0, 5 + 13 * blaze + 14 * warn, 5 + 13 * blaze + 14 * warn, 1, 0.72f, 0.36f, 0.3f + 0.14f * blaze + 0.4f * warn);
-        Recall.sole(buffers.getBuffer(RenderLayer.getLightning()), m.peek().getPositionMatrix(), 0, down + 0.035f, 0, 1, 0, 2.2f + 2 * blaze, 2.2f + 2 * blaze, 1, 0.86f, 0.6f, 0.4f);
+        pond(buffers.getBuffer(RenderLayer.getLightning()), m.peek().getPositionMatrix(), down + 0.03f, 1.6f + 3 * blaze + 3 * warn, 6 + 15 * blaze + 14 * warn, 0.62f + 0.3f * warn, 0.24f + 0.14f * blaze + 0.4f * warn);
         if (e.rays() <= 0) return;
         float turn = MathHelper.lerp(delta, e.lastAngle, e.angle()), grow = MathHelper.clamp((e.rayAge + delta) / 14, 0, 1);
         Vec3d at = e.getLerpedPos(delta);
@@ -145,6 +146,17 @@ public class FirstRenderer extends BipedEntityRenderer<FirstLight, PlayerEntityM
                 }
                 o.spot(new float[]{c * far, y, s * far}, 1.7f * grow, 0xFFF0C8, 0.9f);
             });
+        }
+    }
+
+    /** Пляма світла на підлозі: яскрава посередині, довга й тиха по краях. Одним шаром, бо два затуляли б один одного. */
+    private static void pond(VertexConsumer out, Matrix4f at, float y, float near, float far, float hot, float soft) {
+        int n = 30;
+        float[] r = {0, near, (near + far) * 0.5f, far}, a = {hot, soft, soft * 0.36f, 0};
+        for (int k = 0; k < 3; k++) for (int i = 0; i < n; i++) for (int q = 0; q < 4; q++) {
+            float w = (i + (q < 2 ? 1 : 0)) * MathHelper.TAU / n;
+            int e = q == 1 || q == 2 ? k + 1 : k;
+            out.vertex(at, MathHelper.cos(w) * r[e], y, MathHelper.sin(w) * r[e]).color(1, 0.76f - 0.05f * e, 0.44f - 0.05f * e, a[e]);
         }
     }
 

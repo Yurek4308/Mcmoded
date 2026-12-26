@@ -232,7 +232,7 @@ public class Past extends Deep {
             }).server(p -> {
                 AbyssLand.Isle s = AbyssLand.memory(k);
                 if (k == AbyssLand.VILHA) {
-                    p.teleport(p.getServerWorld(), s.x() + 5.6, s.top() + 1.1, s.z() - 1.4, -88, 3);
+                    p.teleport(p.getServerWorld(), s.x() + 14.5, s.top() + 2.1, s.z() + 1.5, -96, 1);
                 }
                 if (k == AbyssLand.HLOD) p.teleport(p.getServerWorld(), s.x() - 12, s.top() + 1.1, s.z() - 6, -60, 6);
                 if (k == AbyssLand.TUR) p.teleport(p.getServerWorld(), s.x() - 5.5, s.top() + 1.1, s.z() + 5, -35, 6);
