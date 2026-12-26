@@ -3,6 +3,7 @@ package ua.shadowself;
 import net.minecraft.block.BlockState;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -99,7 +100,7 @@ final class RhymeTrial extends Memories.Trial {
         for (int z = -2; z <= 1; z++) for (int up = 2; up <= 3; up++) {
             BlockPos at = new BlockPos(h[0] + 5, h[1] + up, h[2] + z);
             BlockState s = w.getBlockState(at);
-            if (s.isOf(AbyssBlocks.WINDOW)) w.setBlockState(at, s.with(AbyssBlocks.LIT, on), 2);
+            if (s.isOf(AbyssBlocks.WINDOW)) w.setBlockState(at, s.with(Properties.LIT, on), 2);
         }
     }
 

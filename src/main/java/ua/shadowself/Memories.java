@@ -241,8 +241,8 @@ public final class Memories {
 
         final RiftShade shade(RiftShade.Kind kind, Vec3d at, RiftShade.Will will) {
             RiftShade s = RiftShade.create(w, kind, level(), at);
-            s.will = will;
-            s.experiencePoints = 0;
+            s.will = will == null ? (x, y) -> false : will;
+            s.poor();
             w.spawnEntity(s);
             ShadowLogic.puddle(s, 1.3f, 26);
             ShadowLogic.puff(s, 12);

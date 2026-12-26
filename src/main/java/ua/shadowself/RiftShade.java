@@ -298,6 +298,11 @@ public class RiftShade extends HostileEntity {
         } else getNavigation().stop();
     }
 
+    /** Зі спогаду нічого не винесеш. */
+    void poor() {
+        experiencePoints = 0;
+    }
+
     /** Показати замах, що триватиме стільки тіків. */
     void warn(int ticks) {
         dataTracker.set(WINDUP, ticks);
