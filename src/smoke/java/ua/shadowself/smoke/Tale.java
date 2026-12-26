@@ -182,6 +182,48 @@ public class Tale extends Fury {
         });
     }
 
+    private int looked;
+    private final java.util.List<BlockPos> found = new java.util.ArrayList<>();
+
+    /** Розвідати справжній світ, доки не знайдеться кілька капищ. */
+    void wild() {
+        step("new world").ticks(60).server(p -> {
+            p.changeGameMode(net.minecraft.world.GameMode.SPECTATOR);
+            p.getServerWorld().setTimeOfDay(5000);
+        });
+        step("look for shrines").ticks(6000).each(p -> {
+            ServerWorld w = p.getServerWorld();
+            for (int i = 0; i < 8; i++) { // спіраль чанків від початку світу
+                int n = looked++, k = (int) Math.ceil((Math.sqrt(n + 1) - 1) / 2), side = 2 * k, rest = n - (2 * k - 1) * (2 * k - 1), x = 0, z = 0;
+                if (k > 0) switch (rest / side) {
+                    case 0 -> { x = k; z = -k + 1 + rest % side; }
+                    case 1 -> { x = k - 1 - rest % side; z = k; }
+                    case 2 -> { x = -k; z = k - 1 - rest % side; }
+                    default -> { x = -k + 1 + rest % side; z = -k; }
+                }
+                var chunk = w.getChunk(x, z);
+                for (BlockPos at : chunk.getBlockEntityPositions()) if (w.getBlockState(at).isOf(ModBlocks.WELL)) {
+                    found.add(at.toImmutable());
+                    LOG.info("SMOKE shrine {} at {} in {}, chunk {}", found.size(), at, w.getBiome(at).getIdAsString(), looked);
+                }
+            }
+        }, () -> {
+        }).until(p -> found.size() >= 6 || looked > 5000).check(p -> {
+            LOG.info("SMOKE wild: {} shrines in {} chunks", found.size(), looked);
+            return found.size() >= 3;
+        });
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            step("wild shrine " + i).ticks(110).server(p -> {
+                if (found.size() > n) p.teleport(p.getServerWorld(), found.get(n).getX() + 0.5, found.get(n).getY() + 7, found.get(n).getZ() - 10.5, 0, 33);
+            }).client(() -> {
+                view(Perspective.FIRST_PERSON);
+                mc.options.hudHidden = true;
+            }).check(p -> found.size() <= n || p.getServerWorld().getBlockState(found.get(n)).isOf(ModBlocks.WELL));
+            step("reel wl-" + i).ticks(3).reel("wl-" + i, 1);
+        }
+    }
+
     /** Капище з усіх боків, криниця зблизька, голос і сторінка, що проступає. */
     void taleFilms() {
         String clip = "lr-shrine";

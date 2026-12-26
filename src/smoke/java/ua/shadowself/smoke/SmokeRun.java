@@ -691,6 +691,10 @@ public class SmokeRun extends Tale implements ClientModInitializer {
     }
 
     private void script() {
+        if (System.getProperty("smoke.part", "").equals("wild")) { // справжній світ із горами й водою: чи росте там капище
+            wild();
+            return;
+        }
         step("build the site").ticks(60).server(p -> {
             ServerWorld w = p.getServerWorld();
             GameRules r = w.getGameRules();
@@ -1644,7 +1648,7 @@ public class SmokeRun extends Tale implements ClientModInitializer {
                 mc.createIntegratedServerLoader().createAndStart("smoke",
                         new LevelInfo("smoke", GameMode.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), DataConfiguration.SAFE_MODE),
                         new GeneratorOptions(4308, false, false),
-                        registries -> registries.get(RegistryKeys.WORLD_PRESET).entryOf(WorldPresets.FLAT).value().createDimensionsRegistryHolder(),
+                        registries -> registries.get(RegistryKeys.WORLD_PRESET).entryOf(System.getProperty("smoke.part", "").equals("wild") ? WorldPresets.DEFAULT : WorldPresets.FLAT).value().createDimensionsRegistryHolder(),
                         mc.currentScreen);
             }
             return;
