@@ -47,6 +47,7 @@ import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowLogic;
 import ua.shadowself.ShadowWeapon;
+import ua.shadowself.ShadowTasks;
 import ua.shadowself.ShadowWeaponItem;
 import ua.shadowself.Skill;
 import ua.shadowself.Skills;
@@ -680,7 +681,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             for (Entity e : p.getServerWorld().getEntitiesByClass(Entity.class, p.getBoundingBox().expand(200), e -> !(e instanceof ServerPlayerEntity) && !(e instanceof ItemEntity))) LOG.info("SMOKE still here: {} at {}, age {}", e.getType(), e.getPos(), e.age);
             boolean clean = true;
             for (var a : List.of(EntityAttributes.GENERIC_SCALE, EntityAttributes.GENERIC_MOVEMENT_SPEED, EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_STEP_HEIGHT, EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.PLAYER_SNEAKING_SPEED)) {
-                for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself")) {
+                for (var m : p.getAttributeInstance(a).getModifiers()) if (m.id().getNamespace().equals("shadowself") && !m.id().getPath().startsWith("gift_")) { // дари спогадів лишаються назавжди
                     clean = false;
                     LOG.error("SMOKE left over: {}", m);
                 }
@@ -1437,7 +1438,11 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             data(p).boss.refreshPositionAndAngles(0.5, GROUND, 6.5, 180, 0);
         }).check(p -> data(p).fighting() && data(p).boss.phase() == 3).photo();
         step("rebel fights on").ticks(120).server(p -> home(p)).check(p -> data(p).fighting());
-        step("the shadow obeys").ticks(30).server(p -> data(p).boss.damage(p.getDamageSources().playerAttack(p), 5000)).check(p ->
+        step("the shadow obeys").ticks(110).server(p -> ShadowTasks.run(t -> { // пірнула чи стала дзеркалом: б'ємо, коли знову дістати
+            if (!data(p).fighting()) return false;
+            if (t % 5 == 0) data(p).boss.damage(p.getDamageSources().playerAttack(p), 5000);
+            return t < 105;
+        })).check(p ->
                 data(p).tamed && data(p).level > 25 && !data(p).fighting());
         step("golden eyes").ticks(45).server(p -> {
             home(p);

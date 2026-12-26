@@ -73,6 +73,7 @@ public class Deep extends Tale {
         step("two wells").ticks(20).server(p -> {
             ServerWorld w = p.getServerWorld();
             for (int i = 0; i < 2; i++) w.setBlockState(well(i), ModBlocks.WELL.getDefaultState());
+            Abyss.get(p).wells.clear(); // у повному проході з криниці вже пили
             Lore.get(p).said = -1;
             Lore.get(p).more = -1;
             data(p).level = 24;
