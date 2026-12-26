@@ -172,7 +172,7 @@ public final class Lore {
         private final long[] saidAt = new long[Line.values().length];
         private final int[] turn = new int[Line.values().length];
         private Vec3d stood = Vec3d.ZERO;
-        private int still, here;
+        private int still, here, muse;
         private boolean slept, low;
 
         Data() {
@@ -211,7 +211,7 @@ public final class Lore {
             if (d.level >= ShadowData.LV_REBEL || d.tamed) l.said |= 1L << Line.RESTLESS.ordinal();
             if (d.level >= ShadowData.LV_LORD) l.said |= 1L << Line.LORD_GATE.ordinal();
         }
-        l.here = 0;
+        l.here = l.muse = 0;
         send(p, l);
     }
 
@@ -248,16 +248,22 @@ public final class Lore {
 
     // ---- Голос ----
 
-    public static void say(ServerPlayerEntity p, Line s) {
+    /** Споглядання: не більше одного на півтори хвилини, інакше вперше вночі тінь виговорилась би за все життя. */
+    private static void muse(ServerPlayerEntity p, Data l, Line s) {
+        if (l.here >= l.muse && say(p, s)) l.muse = l.here + 20 * 90;
+    }
+
+    public static boolean say(ServerPlayerEntity p, Line s) {
         Data l = get(p);
         long now = p.getServerWorld().getServer().getTicks();
-        if (s.once() ? (l.said >> s.ordinal() & 1) != 0 : now - l.saidAt[s.ordinal()] < s.rest) return;
+        if (s.once() ? (l.said >> s.ordinal() & 1) != 0 : now - l.saidAt[s.ordinal()] < s.rest) return false;
         if (s.once()) l.said |= 1L << s.ordinal();
         l.saidAt[s.ordinal()] = now;
         // Варіанти йдуть по колу з випадкового місця, тому двічі поспіль те саме не звучить
         int turn = l.turn[s.ordinal()] == 0 ? 1 + p.getRandom().nextInt(s.variants) : l.turn[s.ordinal()] + 1;
         l.turn[s.ordinal()] = turn;
         ServerPlayNetworking.send(p, new Net.Voice(s.ordinal(), turn));
+        return true;
     }
 
     static void back(ServerPlayerEntity p) {
@@ -316,25 +322,25 @@ public final class Lore {
         l.slept = p.isSleeping();
         if (l.here < 20 * 40) return; // спершу хай обживеться
         ServerWorld w = p.getServerWorld();
-        if (w.getRegistryKey() == World.NETHER) say(p, Line.NETHER);
-        else if (w.getRegistryKey() == World.END) say(p, Line.END);
+        if (w.getRegistryKey() == World.NETHER) muse(p, l, Line.NETHER);
+        else if (w.getRegistryKey() == World.END) muse(p, l, Line.END);
         else if (w.getRegistryKey() == World.OVERWORLD) {
             boolean sky = w.isSkyVisible(p.getBlockPos()), night = Rifts.night(w);
             if (night && sky) {
-                say(p, Line.NIGHT);
-                if (d.level >= 10) say(p, Line.RHYME);
-                if (d.level >= 30) say(p, Line.RHYME_MORE);
-                if (w.getMoonPhase() == 0 && d.level >= 6) say(p, Line.MOON);
+                muse(p, l, Line.NIGHT);
+                if (d.level >= 10) muse(p, l, Line.RHYME);
+                if (d.level >= 30) muse(p, l, Line.RHYME_MORE);
+                if (w.getMoonPhase() == 0 && d.level >= 6) muse(p, l, Line.MOON);
             }
-            if (w.isThundering() && sky) say(p, Line.THUNDER);
-            if (p.getY() > 190) say(p, Line.HIGH);
-            if (p.getY() < w.getBottomY() + 9) say(p, Line.BEDROCK);
-            if (w.getBiome(p.getBlockPos()).matchesKey(BiomeKeys.DEEP_DARK)) say(p, Line.DEEP);
+            if (w.isThundering() && sky) muse(p, l, Line.THUNDER);
+            if (p.getY() > 190) muse(p, l, Line.HIGH);
+            if (p.getY() < w.getBottomY() + 9) muse(p, l, Line.BEDROCK);
+            if (w.getBiome(p.getBlockPos()).matchesKey(BiomeKeys.DEEP_DARK)) muse(p, l, Line.DEEP);
         }
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(4), e -> e instanceof VillagerEntity || e instanceof TameableEntity t && p.getUuid().equals(t.getOwnerUuid()))) {
-            if (e instanceof CatEntity) say(p, Line.CAT);
-            else if (e instanceof WolfEntity) say(p, Line.DOG);
-            else if (e instanceof VillagerEntity) say(p, Line.VILLAGER);
+            if (e instanceof CatEntity) muse(p, l, Line.CAT);
+            else if (e instanceof WolfEntity) muse(p, l, Line.DOG);
+            else if (e instanceof VillagerEntity) muse(p, l, Line.VILLAGER);
         }
     }
 
