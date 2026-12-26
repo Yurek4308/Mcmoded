@@ -55,7 +55,20 @@ public class Deep extends Tale {
         }).check(p -> !deep(p));
     }
 
+    private static boolean watched;
+
+    /** Хто й за що б'є гравця внизу: сама Безодня цього робити не має. */
+    static void watch() {
+        if (watched) return;
+        watched = true;
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, s, a) -> {
+            if (e instanceof ServerPlayerEntity p && deep(p)) LOG.info("SMOKE hurt below: {} by {}, health {}, at {}, fell {}", a, s.getName(), p.getHealth(), p.getPos(), p.fallDistance);
+            return true;
+        });
+    }
+
     void abyss() {
+        watch();
         ready("abyss", ShadowWeapon.SWORD, 24, WELLS + 0.5, 0.5);
         step("two wells").ticks(20).server(p -> {
             ServerWorld w = p.getServerWorld();
@@ -71,8 +84,8 @@ public class Deep extends Tale {
             act(p, Net.FORM);
             p.teleport(p.getServerWorld(), well(0).getX() + 0.5, GROUND + 1, well(0).getZ() + 0.5, 0, 60);
         }).client(() -> view(Perspective.FIRST_PERSON)).at(4, () -> hold("c")).at(24, this::hold).until(p -> deep(p) && p.isOnGround()).check(p -> {
-            LOG.info("SMOKE abyss: world {}, at {}, wells {}", p.getWorld().getRegistryKey().getValue(), p.getPos(), Abyss.get(p).wells.size());
-            return deep(p) && Abyss.get(p).wells.size() == 2;
+            LOG.info("SMOKE abyss: world {}, at {}, wells {}, health {}", p.getWorld().getRegistryKey().getValue(), p.getPos(), Abyss.get(p).wells.size(), p.getHealth());
+            return deep(p) && Abyss.get(p).wells.size() == 2 && p.getHealth() > 18;
         });
         step("the shore").ticks(70).client(() -> mc.player.setPitch(5)).check(p -> {
             int[] q = AbyssWorks.pool(0);
@@ -175,6 +188,7 @@ public class Deep extends Tale {
     }
 
     void abyssFilms() {
+        watch();
         ready("abyss films", ShadowWeapon.SWORD, 24, WELLS + 0.5, 0.5);
         step("a well for the fall").ticks(20).server(p -> {
             p.getServerWorld().setBlockState(well(0), ModBlocks.WELL.getDefaultState());
