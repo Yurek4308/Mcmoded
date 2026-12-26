@@ -144,7 +144,7 @@ public class Tale extends Fury {
         step("shrines grow in the world").check(p -> {
             var feature = p.getServerWorld().getRegistryManager().get(RegistryKeys.PLACED_FEATURE).get(ShadowSelf.id("shrine"));
             var biome = p.getServerWorld().getRegistryManager().get(RegistryKeys.BIOME).get(net.minecraft.world.biome.BiomeKeys.FOREST);
-            return feature != null && biome != null && biome.getGenerationSettings().hasFeature(feature);
+            return feature != null && biome != null && biome.getGenerationSettings().isFeatureAllowed(feature);
         });
         step("to the well").ticks(30).server(p -> {
             data(p).energy = 5;
