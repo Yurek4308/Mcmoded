@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.CandleBlock;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.block.PillarBlock;
 import net.minecraft.inventory.LootableInventory;
@@ -65,7 +66,7 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
             double far = Math.sqrt(x * x + z * z);
             if (far > R + 1.3) continue;
             boolean edge = far > R - 0.2;
-            for (int up = 0; up <= 6; up++) { // місце над колом чисте
+            for (int up = 0; up <= 7; up++) { // місце над колом чисте
                 m.set(center, x, up, z);
                 BlockState s = w.getBlockState(m);
                 if (!s.isAir() && !s.isOf(Blocks.BEDROCK) && (!edge || up > 0 || s.isReplaceable())) put(w, m, Blocks.AIR.getDefaultState());
@@ -81,6 +82,20 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
         }
         put(w, center.down(), Blocks.CHISELED_DEEPSLATE.getDefaultState());
         put(w, center, ModBlocks.WELL.getDefaultState());
+        // По кутах криниці стовпчики зі свічками, що давно не горять, а поміж плит просочилась темрява
+        for (int i = 0; i < 4; i++) {
+            BlockPos at = center.add(i % 2 * 2 - 1, 0, i / 2 * 2 - 1);
+            if (r.nextInt(4) == 0) {
+                put(w, at, Blocks.DEEPSLATE_TILE_SLAB.getDefaultState());
+                continue;
+            }
+            put(w, at, Blocks.POLISHED_DEEPSLATE_WALL.getDefaultState());
+            if (r.nextInt(3) > 0) put(w, at.up(), Blocks.BLACK_CANDLE.getDefaultState().with(CandleBlock.CANDLES, 1 + r.nextInt(3)));
+        }
+        for (int i = 0; i < 5; i++) {
+            BlockPos at = center.add(r.nextInt(5) - 2, -1, r.nextInt(5) - 2);
+            if (!at.equals(center.down())) put(w, at, Blocks.SCULK.getDefaultState());
+        }
         double turn = r.nextDouble() * Math.PI * 2;
         int fallen = r.nextInt(5);
         for (int i = 0; i < 5; i++) {
@@ -88,7 +103,7 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
             BlockPos foot = center.add((int) Math.round(Math.cos(a) * R), 0, (int) Math.round(Math.sin(a) * R));
             base(w, foot);
             if (i == fallen) lying(w, foot, a, r);
-            else pillar(w, foot, 2 + r.nextInt(3), r);
+            else pillar(w, foot, 2 + (i + fallen) % 4 + r.nextInt(2), r);
         }
         // Скриня під поваленим стовпом, боком до криниці
         double a = turn + (fallen + 0.5) * Math.PI * 2 / 5;
@@ -97,10 +112,11 @@ public class Shrine extends Feature<DefaultFeatureConfig> {
         Direction face = Direction.getFacing(center.getX() - chest.getX(), 0, center.getZ() - chest.getZ());
         put(w, chest, Blocks.CHEST.getDefaultState().with(ChestBlock.FACING, face.getAxis().isVertical() ? Direction.NORTH : face));
         LootableInventory.setLootTable(w, r, chest, LOOT);
-        for (int i = 0; i < 7; i++) { // час: мох, павутиння, щебінь
+        for (int i = 0; i < 9; i++) { // час: мох, павутиння, щебінь
             BlockPos at = center.add(r.nextInt(R * 2 + 1) - R, 0, r.nextInt(R * 2 + 1) - R);
             if (!w.getBlockState(at).isAir() || !w.getBlockState(at.down()).isSolidBlock(w, at.down())) continue;
-            put(w, at, (i % 3 == 0 ? Blocks.COBWEB : i % 3 == 1 ? Blocks.MOSS_CARPET : Blocks.COBBLED_DEEPSLATE_SLAB).getDefaultState());
+            if (i > 0 && Math.abs(at.getX() - center.getX()) + Math.abs(at.getZ() - center.getZ()) < 3) continue; // до криниці дорога вільна
+            put(w, at, (i == 0 ? Blocks.COBWEB : i % 3 == 1 ? Blocks.DEEPSLATE_BRICK_SLAB : i % 3 == 2 ? Blocks.MOSS_CARPET : Blocks.COBBLED_DEEPSLATE_SLAB).getDefaultState());
         }
         return true;
     }
