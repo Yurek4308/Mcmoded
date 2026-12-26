@@ -28,6 +28,21 @@ jobs:
         with:
           name: shadow-self
           path: build/libs/*.jar
+      # Коміт зі словом [server] піднімає окремий сервер: спершу світ без Безодні, наче створений старою версією, тоді той самий світ із нею
+      - name: A dedicated server and an old world
+        if: ${{ contains(github.event.head_commit.message, '[server]') }}
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          mkdir -p run && echo 'eula=true' > run/eula.txt
+          printf 'online-mode=false\nmax-tick-time=-1\nview-distance=4\nsimulation-distance=4\nspawn-protection=0\n' > run/server.properties
+          mv src/main/resources/data/shadowself/dimension /tmp/dimension
+          (sleep 75; echo 'say OLD WORLD'; echo stop; sleep 5) | timeout 300 ./gradlew runServer --console=plain 2>&1 | tee old.log | tail -40
+          grep -q 'OLD WORLD' old.log
+          mv /tmp/dimension src/main/resources/data/shadowself/dimension
+          (sleep 60; echo 'execute in shadowself:abyss run forceload add -16 -16 16 16'; sleep 12; echo 'execute in shadowself:abyss if block 0 64 0 shadowself:abyss_pool run say ABYSS STANDS'; echo 'execute in shadowself:abyss run summon shadowself:echo 0 70 0'; sleep 5; echo stop; sleep 5) | timeout 300 ./gradlew runServer --console=plain 2>&1 | tee new.log | tail -60
+          grep -q 'ABYSS STANDS' new.log
+          ! grep -E 'NoClassDefFoundError|ClassNotFoundException|Cannot load class|Encountered an unexpected exception' new.log
       # Коміт зі словом [chaos] ганяє лише безлад, зате довго й щоразу інакше
       - name: Only chaos
         if: ${{ contains(github.event.head_commit.message, '[chaos]') }}
@@ -99,7 +114,7 @@ jobs:
           git add docs
           git diff --cached --quiet || { git commit -qm 'New reels'; git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"; git push; }
       - name: Try every ability in the real game
-        if: ${{ !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
+        if: ${{ !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
         timeout-minutes: 50
         run: |
           set -o pipefail
@@ -110,7 +125,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
       - name: The same together with Living Seasons
-        if: ${{ !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
+        if: ${{ !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
         timeout-minutes: 50
         env:
           GH_TOKEN: ${{ github.token }}
