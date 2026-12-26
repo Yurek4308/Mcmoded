@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -25,6 +26,8 @@ public final class Recall {
     /** Плавний хід того, що сервер надсилає ривками, і тепло всього екрана. */
     private static float run, lastRun, warm, lastWarm;
     private static final float[] HUSH = new float[AbyssWorks.STONES];
+
+    private static final RenderLayer STEP = RenderLayer.getEntityTranslucentEmissive(ua.shadowself.ShadowSelf.id("textures/entity/footprint.png"));
 
     private Recall() {
     }
@@ -141,7 +144,7 @@ public final class Recall {
 
     /** Босі сліди: найсвіжіші світяться, давні холонуть і гаснуть. */
     private static void steps(WorldRenderContext ctx, MatrixStack m, Vec3d cam, float run, float time) {
-        VertexConsumer out = ctx.consumers().getBuffer(RenderLayer.getLightning());
+        VertexConsumer out = ctx.consumers().getBuffer(STEP);
         Matrix4f at = m.peek().getPositionMatrix();
         int last = (int) (run / 0.8f);
         for (int i = Math.max(1, last - 56); i <= last; i++) {
@@ -154,15 +157,18 @@ public final class Recall {
             dz /= l;
             float side = i % 2 == 0 ? 0.15f : -0.15f, x = (float) (p[0] - dz * side - cam.x), y = (float) (p[1] + 0.03 - cam.y), z = (float) (p[2] + dx * side - cam.z);
             // Колір холоне: від теплого золота до синього
-            float cold = MathHelper.clamp(age * 1.3f, 0, 1), r = MathHelper.lerp(cold, 1, 0.45f), g = MathHelper.lerp(cold, 0.84f, 0.42f), bl = MathHelper.lerp(cold, 0.5f, 0.95f);
-            sole(out, at, x, y, z, dx, dz, 0.13f, 0.1f, r, g, bl, light * 0.95f);
-            sole(out, at, x - dx * 0.17f, y, z - dz * 0.17f, dx, dz, 0.09f, 0.08f, r, g, bl, light * 0.9f);
-            sole(out, at, x, y + 0.004f, z, dx, dz, 0.5f, 0.42f, r, g, bl, light * 0.13f);
+            float cold = MathHelper.clamp(age * 1.3f, 0, 1);
+            int color = (int) (255 * Math.min(1, light * 1.5f)) << 24 | (int) MathHelper.lerp(cold, 255, 130) << 16 | (int) MathHelper.lerp(cold, 255, 130) << 8 | 255;
+            float half = 0.3f;
+            for (int k = 0; k < 4; k++) {
+                float u = k == 1 || k == 2 ? 1 : 0, v = k >= 2 ? 1 : 0, f = half * (1 - 2 * v), w = half * (2 * u - 1);
+                out.vertex(at, x + dx * f - dz * w, y, z + dz * f + dx * w).color(color).texture(i % 2 == 0 ? u : 1 - u, v).overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(0, 1, 0);
+            }
         }
     }
 
     /** М'який овал на землі: яскравий посередині, прозорий по краю. */
-    private static void sole(VertexConsumer out, Matrix4f at, float x, float y, float z, float dx, float dz, float along, float wide, float r, float g, float b, float light) {
+    static void sole(VertexConsumer out, Matrix4f at, float x, float y, float z, float dx, float dz, float along, float wide, float r, float g, float b, float light) {
         int n = 10;
         for (int i = 0; i < n; i++) {
             float w0 = i * MathHelper.TAU / n, w1 = (i + 1) * MathHelper.TAU / n;

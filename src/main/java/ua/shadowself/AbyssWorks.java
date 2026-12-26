@@ -507,6 +507,7 @@ public final class AbyssWorks {
                 int y = AbyssLand.top(s, x, z);
                 if (y < 0 || built(s, x, z)) continue;
                 float g = rnd(x, 101, z), thick = 0.24f + 0.3f * AbyssLand.noise(x / 9f, z / 9f, 102);
+                if (g < thick * 0.9f || g > 0.985f) if (s.seed() == 900 + AbyssLand.YAR && onTrail(x, z, 1.2)) continue; // сліди на стежці мають бути видні
                 if (g < thick * 0.9f) out.set(x, y + 1, z, GRASS);
                 else if (g > 0.985f) out.set(x, y + 1, z, BLOOM);
             }

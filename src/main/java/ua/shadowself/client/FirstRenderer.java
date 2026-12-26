@@ -45,7 +45,7 @@ public class FirstRenderer extends BipedEntityRenderer<FirstLight, PlayerEntityM
             leftArm.yaw = -rightArm.yaw;
             rightArm.roll = MathHelper.lerp(open, 0.05f, flash ? 0.45f : 0.3f);
             leftArm.roll = -rightArm.roll;
-            head.pitch = e.phase() == 0 || e.phase() == 4 ? 0.5f + 0.03f * sway : MathHelper.lerp(open, 0.1f, flash ? -0.35f : 0);
+            head.pitch = e.phase() == 0 || e.phase() == 4 ? 0.26f + 0.03f * sway : MathHelper.lerp(open, 0.1f, flash ? -0.35f : 0);
         }
     }
 
@@ -120,6 +120,9 @@ public class FirstRenderer extends BipedEntityRenderer<FirstLight, PlayerEntityM
                 o.beam(c, p, 0.5f + 0.9f * warn, 0xFFD890, 0.13f * blaze + 0.4f * warn);
             }
         });
+        // Світло лягає на дзеркальну підлогу; за спалахом воно заливає весь купол
+        Recall.sole(buffers.getBuffer(RenderLayer.getLightning()), m.peek().getPositionMatrix(), 0, down + 0.03f, 0, 1, 0, 5 + 13 * blaze + 14 * warn, 5 + 13 * blaze + 14 * warn, 1, 0.72f, 0.36f, 0.3f + 0.14f * blaze + 0.4f * warn);
+        Recall.sole(buffers.getBuffer(RenderLayer.getLightning()), m.peek().getPositionMatrix(), 0, down + 0.035f, 0, 1, 0, 2.2f + 2 * blaze, 2.2f + 2 * blaze, 1, 0.86f, 0.6f, 0.4f);
         if (e.rays() <= 0) return;
         float turn = MathHelper.lerp(delta, e.lastAngle, e.angle()), grow = MathHelper.clamp((e.rayAge + delta) / 14, 0, 1);
         Vec3d at = e.getLerpedPos(delta);

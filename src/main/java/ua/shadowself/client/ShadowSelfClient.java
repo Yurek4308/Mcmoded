@@ -112,7 +112,6 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Recall::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Twin::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
-        BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.FILM, RenderLayer.getTranslucent());
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
         WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
         WorldRenderEvents.AFTER_ENTITIES.register(Whip::render);

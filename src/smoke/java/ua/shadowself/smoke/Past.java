@@ -232,8 +232,7 @@ public class Past extends Deep {
             }).server(p -> {
                 AbyssLand.Isle s = AbyssLand.memory(k);
                 if (k == AbyssLand.VILHA) {
-                    p.teleport(p.getServerWorld(), s.x() - 5.5, s.top() + 1.1, s.z() + 4.5, -108, -4);
-                    Memories.trial(p).test("");
+                    p.teleport(p.getServerWorld(), s.x() + 5.6, s.top() + 1.1, s.z() - 1.4, -88, 3);
                 }
                 if (k == AbyssLand.HLOD) p.teleport(p.getServerWorld(), s.x() - 12, s.top() + 1.1, s.z() - 6, -60, 6);
                 if (k == AbyssLand.TUR) p.teleport(p.getServerWorld(), s.x() - 5.5, s.top() + 1.1, s.z() + 5, -35, 6);
@@ -249,6 +248,7 @@ public class Past extends Deep {
             step("reel " + clip).ticks(80).each(p -> {
                 heal(p);
                 if (k == AbyssLand.YAR) chase(p);
+                if (k == AbyssLand.VILHA && p.age % 20 == 0 && Memories.state(p).contains("span -1")) Memories.trial(p).test("");
                 if (k == AbyssLand.VERES && p.age % 40 == 0) Memories.trial(p).test("light");
             }, () -> {
             }).reel(clip, 2);
