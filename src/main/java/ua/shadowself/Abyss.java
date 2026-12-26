@@ -297,7 +297,7 @@ public final class Abyss {
         if (a.falling) {
             p.fallDistance = 0;
             // Перші миті після стоку гра ще памʼятає землю верхнього світу під ногами
-            if (p.isOnGround() && p.getY() < a.floor + 2.5 || p.isTouchingWater()) {
+            if (p.isOnGround() && p.getY() < a.floor + 2.5 || p.isTouchingWater() || p.getAbilities().flying) {
                 a.falling = false;
                 a.shore = now;
                 Lore.open(p, Lore.Page.SHORE);

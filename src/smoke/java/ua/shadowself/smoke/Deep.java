@@ -58,7 +58,7 @@ public class Deep extends Tale {
     private static boolean watched;
 
     /** Хто й за що б'є гравця внизу: сама Безодня цього робити не має. */
-    static void watch() {
+    static void vigil() {
         if (watched) return;
         watched = true;
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, s, a) -> {
@@ -68,7 +68,7 @@ public class Deep extends Tale {
     }
 
     void abyss() {
-        watch();
+        vigil();
         ready("abyss", ShadowWeapon.SWORD, 24, WELLS + 0.5, 0.5);
         step("two wells").ticks(20).server(p -> {
             ServerWorld w = p.getServerWorld();
@@ -188,7 +188,7 @@ public class Deep extends Tale {
     }
 
     void abyssFilms() {
-        watch();
+        vigil();
         ready("abyss films", ShadowWeapon.SWORD, 24, WELLS + 0.5, 0.5);
         step("a well for the fall").ticks(20).server(p -> {
             p.getServerWorld().setBlockState(well(0), ModBlocks.WELL.getDefaultState());
