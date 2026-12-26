@@ -716,7 +716,7 @@
   "msg.shadowself.first_again": "She raises her eyes. Strike again if you truly want to fight",
   "msg.shadowself.first_won": "From now on your shadow rests in light as well as in darkness, and you can sink into the Abyss from anywhere: become a puddle and press the meditation key",
   "path.shadowself.abyss": "The Abyss",
-  "path.shadowself.abyss.tip": "Stand on a shadow well, become a shadow (%s) and crouch (%s): it will drink you down",
+  "path.shadowself.abyss.tip": "Find a shadow well in a shrine or craft one, stand on it, become a shadow (%s) and crouch (%s)",
   "path.shadowself.memories": "Five Memories",
   "path.shadowself.memories.tip": "Hold all five moments of the Snuffed in the Abyss",
   "path.shadowself.first": "First Light",

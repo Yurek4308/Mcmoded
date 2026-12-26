@@ -91,6 +91,7 @@ public final class Memories {
             ShadowLogic.say(p, "memory_peaceful");
             return false;
         }
+        if (ON[i] != null && (ON[i].p.isDisconnected() || !Abyss.within(ON[i].p))) ON[i].close();
         if (ON[i] != null) {
             ShadowLogic.say(p, "memory_busy", ON[i].p.getName());
             return false;

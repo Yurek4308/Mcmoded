@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
@@ -92,6 +93,7 @@ public final class Abyss {
 
     static void init() {
         Memories.init();
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Memories.leave(handler.player));
         type = AttachmentRegistry.create(ShadowSelf.id("abyss"), b -> b.initializer(Data::new).persistent(Data.CODEC).copyOnDeath());
         Registry.register(Registries.CHUNK_GENERATOR, ShadowSelf.id("abyss"), AbyssGenerator.CODEC);
         ServerTickEvents.END_WORLD_TICK.register(w -> {
@@ -283,7 +285,10 @@ public final class Abyss {
     // ---- Щотіка внизу ----
 
     static void tick(ServerPlayerEntity p, ShadowData d) {
-        if (!within(p)) return;
+        if (!within(p)) {
+            Memories.leave(p); // забрали звідси командою чи порталом
+            return;
+        }
         Data a = get(p);
         long now = p.getWorld().getTime();
         if (a.falling) {
