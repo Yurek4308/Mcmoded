@@ -128,12 +128,13 @@ public final class Trophies {
             if (i < 14 || (i - 14) % 6 != 0) return i < 46;
             int n = (i - 14) / 6;
             Vec3d side = Vec3d.fromPolar(0, yaw + 90).multiply(n % 3 == 0 ? 0 : n % 3 == 1 ? 1.35 : -1.35), from = stand.add(side).add(0, n % 3 == 0 ? 3.7 : 3, 0);
-            LivingEntity t = ShadowLogic.lookTarget(p, p, 30);
-            if (t == null) {
-                List<LivingEntity> ahead = Skills.cone(p, 24, 0.35); // порівну на всіх, від найближчого
-                ahead.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(p)));
-                if (!ahead.isEmpty()) t = ahead.get(n % ahead.size());
-            }
+            // Кожен другий череп - тому, на кого дивишся, решта порівну між його сусідами
+            LivingEntity main = ShadowLogic.lookTarget(p, p, 30);
+            List<LivingEntity> prey = Skills.cone(p, 24, 0.35);
+            prey.remove(main);
+            prey.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(p)));
+            if (main != null) prey.add(0, main);
+            LivingEntity t = prey.isEmpty() ? null : prey.size() == 1 || n % 2 == 0 ? prey.get(0) : prey.get(1 + n / 2 % (prey.size() - 1));
             Vec3d to = t != null ? t.getPos().add(0, t.getHeight() * 0.5, 0) : p.getEyePos().add(p.getRotationVector().multiply(20));
             ShadowBolt b = new ShadowBolt(p, w, 5 + k * 0.12f, 0);
             b.skull();

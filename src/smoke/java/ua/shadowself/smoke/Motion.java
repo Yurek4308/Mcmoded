@@ -496,7 +496,7 @@ public class Motion {
         move("lie down", 16).at(1, () -> hold("c")).at(3, this::hold).at(5, () -> hold("c")).at(7, this::hold)
                 .check(p -> report("lie down", p, data(p).has(ShadowData.PRONE) && p.getHeight() < 0.7)).clientCheck(() -> mc.player.getHeight() < 0.7).photo();
         move("crawl", 30).at(1, () -> hold("w")).at(28, this::hold).check(p -> report("crawl", p, p.getZ() - place.z > 0.8 && data(p).has(ShadowData.PRONE)));
-        move("spring up", 14).at(1, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).check(p -> report("spring up", p, !data(p).has(ShadowData.PRONE) && p.getHeight() > 1.7 && seen.contains("KIP") && top - place.y > 0.4));
+        move("spring up", 24).at(1, () -> press(GLFW.GLFW_KEY_LEFT_ALT)).check(p -> report("spring up", p, !data(p).has(ShadowData.PRONE) && p.getHeight() > 1.7 && seen.contains("KIP") && top - place.y > 0.4));
         ready("wall jump", ShadowWeapon.SWORD, 24, WALL, 0.5);
         move("wall jump", 40).at(1, () -> hold("j")).at(4, this::hold).at(8, () -> hold("j")).at(10, this::hold).check(p -> report("wall jump", p, seen.contains("WALL_JUMP") && top - place.y > 1.9 && p.getX() < place.x - 0.8));
         ready("wall run", ShadowWeapon.SWORD, 24, WALL, 0.5);
