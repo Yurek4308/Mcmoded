@@ -454,7 +454,7 @@ public class SmokeRun extends Tale implements ClientModInitializer {
                 was = husk.getHealth();
             }).each(this::blow, () -> {
             });
-            step("morph " + w.id + " flow").ticks(17).film(1).server(p -> {
+            step("morph " + w.id + " flow").ticks(24).film(1).server(p -> {
                 number = husk.getHealth();
                 blows.append(" F");
             }).client(SmokeRun::flow).each(this::blow, () -> {

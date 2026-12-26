@@ -190,7 +190,7 @@ public class Fury extends Summit {
         }).check(p -> data(p).dueling());
         for (String t : RiftLord.tricks()) {
             if (t.equals("BACK") || t.equals("CALL") || t.equals("ABYSS") || t.equals("HOLES")) continue;
-            step("lord does " + t).ticks(t.equals("PRISON") || t.equals("HANDS") ? 130 : 100).server(p -> {
+            step("lord does " + t).ticks(t.equals("PRISON") || t.equals("HANDS") ? 130 : 120).server(p -> {
                 sturdy(p, 2);
                 p.setHealth(p.getMaxHealth());
                 p.teleport(p.getServerWorld(), PIT, GROUND, 0.5, 0, 0);
@@ -199,7 +199,11 @@ public class Fury extends Summit {
                 l.refreshPositionAndAngles(PIT, GROUND, t.equals("SWEEP") || t.equals("ROUND") || t.equals("STAR") ? 6 : 8.5, 180, 0);
                 l.wish(t);
                 low = p.getHealth();
-            }).each(this::nurse, () -> {
+            }).at(62, () -> remote(p -> { // промені зірки можуть і розминутися з тим, хто стоїть: тоді ще раз зблизька
+                if (low < p.getMaxHealth() || data(p).lord == null) return;
+                p.teleport(p.getServerWorld(), data(p).lord.getX(), GROUND, data(p).lord.getZ() - 4, 0, 0);
+                data(p).lord.wish(t);
+            })).each(this::nurse, () -> {
             }).check(p -> {
                 LOG.info("SMOKE lord {}: lowest hearts {}, {} blocks away", t, low, data(p).lord == null ? -1 : data(p).lord.distanceTo(p));
                 return low < p.getMaxHealth() && data(p).dueling();
