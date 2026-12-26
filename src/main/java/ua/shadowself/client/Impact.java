@@ -80,12 +80,12 @@ final class Impact {
             case DENT -> {
                 int n = 7;
                 float turn = wild() * 3, r0 = 0.09f * size * open, r1 = 0.2f * size * open;
-                float[][] in = new float[n + 1][], out = new float[n + 1][];
-                for (int i = 0; i <= n; i++) {
-                    int k = i % n;
-                    float w = turn + k * Forge.TAU / n, a = 1 + 0.22f * (float) Math.sin(k * 3.7f + seed), b = 1 + 0.25f * (float) Math.sin(k * 5.1f + seed * 2);
-                    in[i] = new float[]{(float) Math.cos(w) * r0 * a, (float) Math.sin(w) * r0 * a};
-                    out[i] = new float[]{(float) Math.cos(w + 0.3f) * r1 * b, (float) Math.sin(w + 0.3f) * r1 * b};
+                int round = 24;
+                float[][] in = new float[round + 1][], out = new float[round + 1][];
+                for (int i = 0; i <= round; i++) {
+                    float w = i % round * Forge.TAU / round, a = r0 * waver(w, 0.11f), b = r1 * waver(w + 2, 0.1f);
+                    in[i] = new float[]{(float) Math.cos(w) * a, (float) Math.sin(w) * a};
+                    out[i] = new float[]{(float) Math.cos(w + 0.3f) * b, (float) Math.sin(w + 0.3f) * b};
                 }
                 gash(in, wide * 0.5f, left, t);
                 gash(out, wide * 0.3f, left, t);
@@ -185,9 +185,9 @@ final class Impact {
 
     /** Глибока дірка: темне коло в світному обідку. */
     private void hole(float r, float left) {
-        int n = 10;
+        int n = 18;
         for (int i = 0; i < n; i++) {
-            float w = i * Forge.TAU / n, w1 = (i + 1) * Forge.TAU / n, a = 1 + 0.16f * (float) Math.sin(i * 2.6f + seed), b = 1 + 0.16f * (float) Math.sin((i + 1) % n * 2.6f + seed);
+            float w = i * Forge.TAU / n, w1 = (i + 1) * Forge.TAU / n, a = waver(w, 0.09f), b = waver(w1, 0.09f);
             float[] c0 = {(float) Math.cos(w) * r * a, (float) Math.sin(w) * r * a, 0.006f}, c1 = {(float) Math.cos(w1) * r * b, (float) Math.sin(w1) * r * b, 0.006f}, mid = {0, 0, 0.011f};
             o.face(c0, c1, mid, mid, skin.edge(), 1);
             o.face(new float[]{c0[0] * 0.74f, c0[1] * 0.74f, 0.013f}, new float[]{c1[0] * 0.74f, c1[1] * 0.74f, 0.013f}, new float[]{0, 0, 0.014f}, new float[]{0, 0, 0.014f}, Forge.BLACK, 1);
@@ -295,14 +295,21 @@ final class Impact {
         }
     }
 
+    /** Живий край кола: хвилі цілі, тож кінець завжди сходиться з початком. */
+    private float waver(float w, float much) {
+        return 1 + much * (float) Math.sin(3 * w + seed) + 0.6f * much * (float) Math.sin(5 * w - seed * 2.3f);
+    }
+
     private void ring(float r, float wide, float z, float power) {
+        // Коло одним рухом пензля: замкнене, гладке, десь товще, десь тонше
         float[] last = null;
-        for (int i = 0; i <= 20; i++) {
-            float w = i * Forge.TAU / 20, a = r * (1 + 0.05f * (float) Math.sin(i * 2.9f + seed));
+        int n = 44;
+        for (int i = 0; i <= n; i++) {
+            float w = i % n * Forge.TAU / n, a = r * waver(w, 0.045f), t = wide * (0.72f + 0.38f * (float) Math.sin(w * 2 + seed * 1.7f));
             float[] p = {(float) Math.cos(w) * a, (float) Math.sin(w) * a, z};
             if (last != null) {
-                o.smoke(last, p, wide * 2.6f, wide * 2.6f, Forge.BLACK, 0.7f * power, 0.7f * power);
-                o.beam(last, p, wide, skin.edge(), power);
+                o.smoke(last, p, t * 2.6f, t * 2.6f, Forge.BLACK, 0.7f * power, 0.7f * power);
+                o.beam(last, p, t, skin.edge(), power);
             }
             last = p;
         }

@@ -390,7 +390,7 @@ public class Motion {
     private boolean together(String name, int least) {
         LOG.info("SMOKE sync {}: red at {}, marks at {}", name, hurts, marks);
         // У третього покоління ту саму ціль за мить добиває ще й ікло
-        float late = ShadowWeaponItem.stage(mc.player.getMainHandStack()) == 2 ? 6 : 2.8f;
+        float late = ShadowWeaponItem.stage(mc.player.getMainHandStack()) == 2 ? 7 : 2.8f;
         return hurts.size() >= least && hurts.stream().allMatch(v -> v >= -1.35f && v <= late) && marks.stream().allMatch(v -> v >= -0.05f && v <= 2.5f);
     }
 

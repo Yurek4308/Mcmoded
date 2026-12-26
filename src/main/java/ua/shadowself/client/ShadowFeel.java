@@ -64,7 +64,10 @@ final class ShadowFeel {
     static float[] matrix(ClientPlayerEntity p, float side, float tickDelta) {
         float[] v = new float[AXES];
         for (int i = 0; i < AXES; i++) v[i] = MathHelper.lerp(tickDelta, last[i], now[i]);
-        float run = MathHelper.clamp(v[RUN], 0, 1.1f), step = (p.age + tickDelta) * 0.62f;
+        Moves act = ShadowPose.current(p.getId());
+        // Поки рука б'є, біг її не опускає: інакше лезо між ударами тікало б за край екрана
+        float free = act == null || !act.cuts() ? 1 : 1 - act.viewWeight(ShadowPose.time(p.getId(), tickDelta));
+        float run = MathHelper.clamp(v[RUN], 0, 1.1f) * free, step = (p.age + tickDelta) * 0.62f;
         float px = 0.5f * side, py = -0.6f, pz = -0.55f;
         float sway = run * MathHelper.sin(step), bounce = run * Math.abs(MathHelper.cos(step));
         return Rig.mul(Rig.move(px + v[X] - (0.05f * run + 0.02f * sway) * side, py + v[Y] - 0.07f * run + 0.03f * bounce, pz + v[Z]),
