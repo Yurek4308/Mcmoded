@@ -555,6 +555,16 @@ public class Motion {
         });
     }
 
+    void drawFilms() {
+        // Дістає зброю з власної тіні
+        scene("tp-draw", ShadowWeapon.SWORD, 24, LANE, 0.5, 0, 160, 8, 3.8f, 1);
+        draws("tp-draw", 3);
+        cut("tp-draw");
+        scene("fp-draw", ShadowWeapon.SWORD, 24, LANE, 0.5, 0);
+        draws("fp-draw", 3);
+        cut("fp-draw");
+    }
+
     void films() {
         Runnable roll = () -> press(GLFW.GLFW_KEY_LEFT_ALT);
         step("films").ticks(20).server(p -> p.getServerWorld().setTimeOfDay(5000));
@@ -598,13 +608,7 @@ public class Motion {
             strike("reel " + clip, from, from == Agile.FROM_SLIDE ? 36 : 28).reel(clip, 3);
             cut(clip);
         }
-        // Дістає зброю з власної тіні
-        scene("tp-draw", ShadowWeapon.SWORD, 24, LANE, 0.5, 0, 160, 8, 3.8f, 1);
-        draws("tp-draw", 3);
-        cut("tp-draw");
-        scene("fp-draw", ShadowWeapon.SWORD, 24, LANE, 0.5, 0);
-        draws("fp-draw", 3);
-        cut("fp-draw");
+        drawFilms();
         scene("fp-moves", ShadowWeapon.SWORD, 24, LANE, 0.5, 0);
         step("reel fp-moves").ticks(70).reel("fp-moves", 2).at(1, () -> hold("wr")).at(6, roll).at(22, () -> hold("wrc")).at(44, () -> hold("wr")).at(48, () -> hold("wrj")).at(50, () -> hold("wr")).at(53, () -> click(0)).at(64, this::hold);
         cut("fp-moves");
