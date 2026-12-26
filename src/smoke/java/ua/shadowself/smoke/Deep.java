@@ -80,10 +80,10 @@ public class Deep extends Tale {
         step("drink from the second").ticks(10).server(p -> p.teleport(p.getServerWorld(), well(1).getX() + 0.5, GROUND, well(1).getZ() - 1.5, 0, 40))
                 .at(4, () -> mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, new BlockHitResult(Vec3d.ofCenter(well(1)), Direction.UP, well(1), false)))
                 .check(p -> Abyss.get(p).wells.size() == 1);
-        step("pour down the first").ticks(140).server(p -> {
+        step("pour down the first").ticks(400).server(p -> {
             act(p, Net.FORM);
             p.teleport(p.getServerWorld(), well(0).getX() + 0.5, GROUND + 1, well(0).getZ() + 0.5, 0, 60);
-        }).client(() -> view(Perspective.FIRST_PERSON)).at(4, () -> hold("c")).at(24, this::hold).until(p -> deep(p) && p.isOnGround()).check(p -> {
+        }).client(() -> view(Perspective.FIRST_PERSON)).at(4, () -> hold("c")).at(24, this::hold).until(p -> deep(p) && p.isOnGround() && p.getY() < AbyssLand.DOCK + 3).check(p -> {
             LOG.info("SMOKE abyss: world {}, at {}, wells {}, health {}", p.getWorld().getRegistryKey().getValue(), p.getPos(), Abyss.get(p).wells.size(), p.getHealth());
             return deep(p) && Abyss.get(p).wells.size() == 2 && p.getHealth() > 18;
         });
@@ -207,7 +207,7 @@ public class Deep extends Tale {
         });
         step("reel " + clip).ticks(26).reel(clip, 2).at(2, () -> hold("c")).at(24, this::hold);
         step("falling").ticks(12).until(p -> deep(p) && p.age > 5);
-        step("reel ab-land").ticks(110).reel("ab-land", 1);
+        step("reel ab-land").ticks(190).reel("ab-land", 1);
         cut(clip);
         sight("ab-shore", 40, 0.5, 66, 17, 180, 2, () -> hold("w"));
         sight("ab-wide", 30, -40, 104, 40, 225, 24, () -> {

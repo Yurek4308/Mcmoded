@@ -62,6 +62,7 @@ public final class Depths {
             a.safe = new Vec3d(0.5, AbyssLand.FLOOR, 26.5);
             a.safeYaw = 180;
             a.falling = true;
+            a.floor = AbyssLand.FLOOR;
             settle(w, a.bottom > 0);
         });
     }

@@ -65,6 +65,8 @@ public final class Abyss {
         int sunk, wet, wetPool = -1;
         long busyUntil = -1000;
         boolean falling;
+        /** Де та земля, на яку падає. */
+        double floor;
         /** Уже торкнувся краплі: щоб почати знов, треба від неї відійти. */
         boolean left;
         /** До якої миті кит його не підхоплює. */
@@ -189,6 +191,7 @@ public final class Abyss {
             a.safe = new Vec3d(0.5, AbyssLand.DOCK + 1, 12.5);
             a.safeYaw = 180;
             a.falling = true;
+            a.floor = AbyssLand.DOCK + 1;
             send(p);
         });
         return true;
@@ -293,7 +296,8 @@ public final class Abyss {
         long now = p.getWorld().getTime();
         if (a.falling) {
             p.fallDistance = 0;
-            if (p.isOnGround()) {
+            // Перші миті після стоку гра ще памʼятає землю верхнього світу під ногами
+            if (p.isOnGround() && p.getY() < a.floor + 2.5 || p.isTouchingWater()) {
                 a.falling = false;
                 a.shore = now;
                 Lore.open(p, Lore.Page.SHORE);

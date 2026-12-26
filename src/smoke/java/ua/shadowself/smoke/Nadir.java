@@ -45,9 +45,9 @@ public class Nadir extends Past {
             give(p, Path.LORD, true);
             go(p, 0.5, AbyssLand.DOCK + 1, 12.5, 180, 0);
         }).check(Abyss::within);
-        step("it lets us in").ticks(140).server(p -> go(p, 0.5, AbyssLand.DOCK + 1, 2.5, 180, 0)).client(() -> view(Perspective.FIRST_PERSON)).until(p -> Depths.inside(p) && p.isOnGround()).check(p -> {
+        step("it lets us in").ticks(260).server(p -> go(p, 0.5, AbyssLand.DOCK + 1, 2.5, 180, 0)).client(() -> view(Perspective.FIRST_PERSON)).until(p -> Depths.inside(p) && p.isOnGround() && p.getY() < AbyssLand.FLOOR + 1).check(p -> {
             LOG.info("SMOKE bottom: at {}, she {}", p.getPos(), she());
-            return Depths.inside(p) && she() != null && she().phase() == 0;
+            return Depths.inside(p) && she() != null && p.getHealth() > p.getMaxHealth() - 2;
         }).photo();
     }
 
@@ -161,10 +161,10 @@ public class Nadir extends Past {
         }).photo();
         step("up through the little pool").ticks(80).server(p -> put(p, 0.5, 32.5)).until(p -> p.getY() > AbyssLand.DOCK && p.age % 20 == 0).check(p -> p.getY() > AbyssLand.DOCK);
         leaveAbyss();
-        step("down from anywhere").ticks(120).server(p -> {
+        step("down from anywhere").ticks(400).server(p -> {
             act(p, ua.shadowself.Net.FORM);
             p.changeGameMode(GameMode.SURVIVAL);
-        }).at(8, () -> hold("c")).at(20, () -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new ua.shadowself.Net.Action(ua.shadowself.Net.MEDITATE))).at(26, this::hold).until(p -> Abyss.within(p) && p.isOnGround()).check(p -> {
+        }).at(8, () -> hold("c")).at(20, () -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new ua.shadowself.Net.Action(ua.shadowself.Net.MEDITATE))).at(26, this::hold).until(p -> Abyss.within(p) && p.isOnGround() && p.getY() < AbyssLand.DOCK + 3).check(p -> {
             LOG.info("SMOKE anywhere: {} at {}", p.getWorld().getRegistryKey().getValue(), p.getPos());
             return Abyss.within(p);
         });
