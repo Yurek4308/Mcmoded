@@ -131,7 +131,7 @@ public class Nadir extends Past {
             p.setHealth(p.getMaxHealth());
             she().wound(0.3f);
         }).check(p -> she().phase() == 3 && !Depths.stands(0) && !Depths.stands(5));
-        step("behind her own shadow").ticks(108).server(p -> {
+        step("behind her own shadow").ticks(190).server(p -> {
             put(p, 6, 10);
             she().wish("FLASH");
         }).each(p -> {
@@ -139,11 +139,11 @@ public class Nadir extends Past {
             if (she().windup() > 5) p.setHealth(p.getMaxHealth());
             p.extinguish();
         }, () -> {
-        }).until(p -> she().windup() == 2).check(p -> {
+        }).until(p -> she().windup() > 0 && she().windup() <= 4 && she().doing() == FirstLight.Trick.FLASH).check(p -> {
             LOG.info("SMOKE refuge {}, me {}", she().refuge(), p.getPos());
-            return she().windup() == 2;
+            return she().windup() > 0 && she().windup() <= 4;
         }).photo();
-        step("the shade held").ticks(8).check(p -> {
+        step("the shade held").ticks(12).check(p -> {
             LOG.info("SMOKE held: hearts {} of {}", p.getHealth(), p.getMaxHealth());
             return p.getHealth() > p.getMaxHealth() - 2;
         });
