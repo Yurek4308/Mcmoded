@@ -64,6 +64,8 @@ public final class Abyss {
         int sunk, wet, wetPool = -1;
         long busyUntil = -1000;
         boolean falling;
+        /** Уже торкнувся краплі: щоб почати знов, треба від неї відійти. */
+        boolean left;
         /** До якої миті кит його не підхоплює. */
         long offWhale;
         long shore = -100000;
@@ -89,6 +91,7 @@ public final class Abyss {
     }
 
     static void init() {
+        Memories.init();
         type = AttachmentRegistry.create(ShadowSelf.id("abyss"), b -> b.initializer(Data::new).persistent(Data.CODEC).copyOnDeath());
         Registry.register(Registries.CHUNK_GENERATOR, ShadowSelf.id("abyss"), AbyssGenerator.CODEC);
         ServerTickEvents.END_WORLD_TICK.register(w -> {
@@ -271,6 +274,7 @@ public final class Abyss {
             if (p.isOnGround()) {
                 a.falling = false;
                 a.shore = now;
+                Lore.open(p, Lore.Page.SHORE);
                 ShadowLogic.puddle(p, 1.8f, 26);
             } else p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 6, 0, true, false, false));
         }

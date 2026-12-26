@@ -55,7 +55,7 @@ public class ShadowBolt extends ThrownItemEntity {
 
     public ShadowBolt(LivingEntity owner, World world, float damage, int bindTicks) {
         super(ModEntities.BOLT, owner, world);
-        this.damage = damage * (owner instanceof ServerPlayerEntity p ? Skills.power(p) : 1);
+        this.damage = damage * (owner instanceof ServerPlayerEntity p ? Skills.power(p) * (Abyss.get(p).has(AbyssLand.VILHA) ? 1.15f : 1) : 1);
         this.bindTicks = bindTicks;
         // Снаряд того ж кольору, що й зброя господаря
         if (owner instanceof ServerPlayerEntity p) setItem(ShadowWeaponItem.tinted(new ItemStack(ModItems.BOLT), ShadowData.stage(ShadowData.get(p).level)));

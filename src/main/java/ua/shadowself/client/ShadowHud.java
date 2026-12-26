@@ -97,6 +97,7 @@ public class ShadowHud {
         if (rift != null) rift(ctx, client, font, time, delta);
         Guide.render(ctx, client, font, s, delta);
         if (banner != null) banner(ctx, font, bannerTime + delta);
+        Recall.overlay(ctx, delta);
         Voice.render(ctx, font, delta);
         Shore.overlay(ctx, delta);
         if (controlling) {
@@ -226,6 +227,20 @@ public class ShadowHud {
         Shapes.ring(ctx, w / 2f, h / 2f, r - 1.2f, r, (int) (150 * show * (0.4f + 0.6f * breath)) << 24 | 0xB98CFF);
         Shapes.ring(ctx, w / 2f, h / 2f, r + 3, r + 14 + 12 * breath, (int) (46 * show) << 24 | 0x6A35B8, 0x006A35B8);
         Shapes.ring(ctx, w / 2f, h / 2f, 0, r * 0.9f, (int) (70 * show * breath) << 24 | 0x4A2285, 0x004A2285);
+    }
+
+    /** Краї екрана, забарвлені чужою миттю. */
+    static void tint(DrawContext ctx, int color, float power) {
+        int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight(), c = (int) (MathHelper.clamp(power, 0, 1) * 150) << 24 | color;
+        ctx.fillGradient(0, 0, w, h / 4, c, color);
+        ctx.fillGradient(0, h - h / 4, w, h, color, c);
+        int strips = 14, side = w / 7;
+        for (int i = 0; i < strips; i++) {
+            float f = 1 - i / (float) strips;
+            int a = (int) (MathHelper.clamp(power, 0, 1) * 120 * f * f) << 24 | color, x0 = side * i / strips, x1 = side * (i + 1) / strips;
+            ctx.fill(x0, 0, x1, h, a);
+            ctx.fill(w - x1, 0, w - x0, h, a);
+        }
     }
 
     /** Темні краї екрана, що дихають. */

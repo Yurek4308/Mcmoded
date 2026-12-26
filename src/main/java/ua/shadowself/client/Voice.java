@@ -60,7 +60,7 @@ public final class Voice {
         Lore.Line line = Lore.Line.values()[m.line()];
         // Що повторюється, те не стає в чергу; чужий голос у бою перебиває спокійні думки
         if (line.variants() > 1 && (now != null || !QUEUE.isEmpty()) && line != Lore.Line.LOW) return;
-        if (line == Lore.Line.LOW || line.who == Lore.Who.VERES || line.who == Lore.Who.REBEL) {
+        if (line == Lore.Line.LOW || line.who == Lore.Who.VERES || line.who == Lore.Who.REBEL || line.who.warm()) {
             QUEUE.removeIf(s -> s.line.who == Lore.Who.ME);
             if (now != null && now.line.who == Lore.Who.ME) age = Math.max(age, now.lasts() - 8);
         }
@@ -81,6 +81,7 @@ public final class Voice {
             case ME -> 0xDCC2FF;
             case REBEL -> 0xFF7F8E;
             case VERES -> 0x9FC8FF;
+            case ZORYA, BOY, FIRST -> 0xFFDFA8;
             default -> 0x9FEBD6;
         }));
     }
@@ -94,6 +95,7 @@ public final class Voice {
                 case VERES -> 0.55f;
                 case HLOD, TUR -> 0.62f;
                 case REBEL -> 0.8f;
+                case ZORYA, BOY -> 1.5f;
                 default -> 1;
             };
             client.getSoundManager().play(PositionedSoundInstance.master(ModSounds.WHISPER, low * (0.94f + client.player.getRandom().nextFloat() * 0.12f), now.line.who == Lore.Who.ME ? 0.5f : 0.75f));

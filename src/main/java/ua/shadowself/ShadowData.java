@@ -216,12 +216,15 @@ public class ShadowData {
     }
 
     /** Відновлення за тік (20 тіків = 1 секунда). У темряві x3, у медитації ще x2.5. */
+    /** Дар Вереса: тінь відпочиває швидше. Рахується щотіка, не зберігається. */
+    public float gift = 1;
+
     public float regen(boolean dark) {
         float r = 0.07f + level * 0.01f;
         if (dark) r *= 3f;
         if (has(MEDITATE)) r *= 2.5f;
         if (tamed) r *= 1.5f;
-        return r;
+        return r * gift;
     }
 
     /** Чим вищий рівень, тим дешевші здібності. */

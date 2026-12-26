@@ -25,6 +25,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.entity.WolfEntityRenderer;
 import net.minecraft.client.particle.ParticleFactory;
 import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
@@ -85,6 +86,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
         EntityRendererRegistry.register(ModEntities.WHALE, WhaleRenderer::new);
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof WolfEntityRenderer r) helper.register(new WolfEyes(r));
+        });
+        EntityRendererRegistry.register(ModEntities.ECHO, EchoRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.ModBlocks.WELL_ENTITY, WellRenderer::new);
         ua.shadowself.ShadowWell.SPLASH = WellRenderer::splash;
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
@@ -103,6 +108,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(AbyssSea::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Shore::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Drift::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Recall::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Twin::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
         BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.FILM, RenderLayer.getTranslucent());
@@ -158,6 +164,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Shore.ID, (m, ctx) -> Shore.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Trial.ID, (m, ctx) -> Recall.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Dive.ID, (m, ctx) -> Shore.dive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Voice.ID, (m, ctx) -> Voice.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
@@ -189,6 +196,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Shore.clear();
             AbyssSea.clear();
             Drift.clear();
+            Recall.clear();
             Twin.clear();
             WellRenderer.clear();
             Whip.clear();
@@ -252,6 +260,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Shore.tick(client);
         AbyssSea.tick(client);
         Drift.tick(client);
+        Recall.tick(client);
         Twin.tick(client);
         WellRenderer.tick(client.world);
 

@@ -61,6 +61,7 @@ public class ShadowLogic {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ShadowTasks.clear();
             AbyssWhale.forget();
+            Memories.clear();
             Wrath.clear();
         });
 
@@ -360,6 +361,13 @@ public class ShadowLogic {
         boolean deep = Abyss.within(p);
         mod(p, EntityAttributes.GENERIC_GRAVITY, "abyss_gravity", deep ? -0.38 : 0, mul);
         mod(p, EntityAttributes.GENERIC_SAFE_FALL_DISTANCE, "abyss_fall", deep ? 12 : 0, add);
+
+        // Дари Погаслих, чиї спогади вже повернуто
+        Abyss.Data a = Abyss.get(p);
+        d.gift = a.has(AbyssLand.VERES) ? 1.3f : 1;
+        mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "gift_yar", a.has(AbyssLand.YAR) ? 0.08 : 0, mul);
+        mod(p, EntityAttributes.GENERIC_MAX_HEALTH, "gift_tur", a.has(AbyssLand.TUR) ? 6 : 0, add);
+        mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "gift_hlod", a.has(AbyssLand.HLOD) && weapon ? 0.1 : 0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
         mod(p, EntityAttributes.GENERIC_ARMOR, "armor", armor ? tier * 3.5 : 0, add);
         mod(p, EntityAttributes.GENERIC_ARMOR_TOUGHNESS, "toughness", armor ? tier * 2 : 0, add);

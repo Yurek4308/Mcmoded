@@ -72,6 +72,97 @@ public final class AbyssWorks {
         return new int[]{s.x(), s.top() + 1, s.z() + 11};
     }
 
+    private static final int STEPS = 1200;
+    private static final double[] WALK = new double[STEPS + 1];
+
+    static {
+        double[] last = trail(0);
+        for (int i = 1; i <= STEPS; i++) {
+            double[] p = trail(i / (double) STEPS);
+            WALK[i] = WALK[i - 1] + Math.hypot(p[0] - last[0], p[1] - last[1]);
+            last = p;
+        }
+    }
+
+    /** Довжина сліду в блоках. */
+    public static double walk() {
+        return WALK[STEPS];
+    }
+
+    /** Точка на сліду за s блоків від початку: x, y під ногами, z. */
+    public static double[] walk(double s) {
+        s = Math.max(0, Math.min(walk(), s));
+        int lo = 0, hi = STEPS;
+        while (hi - lo > 1) {
+            int m = (lo + hi) >>> 1;
+            if (WALK[m] <= s) lo = m;
+            else hi = m;
+        }
+        double[] p = trail((lo + (s - WALK[lo]) / Math.max(1e-6, WALK[hi] - WALK[lo])) / STEPS);
+        return new double[]{p[0], wood(p[0], p[1]) + 1, p[1]};
+    }
+
+    /** Верх землі на острові Яра: двір вирівняно. */
+    private static int wood(double x, double z) {
+        AbyssLand.Isle s = AbyssLand.memory(AbyssLand.YAR);
+        int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+        double d = Math.hypot(ix - s.x(), iz - s.z());
+        int g = AbyssLand.top(s, ix, iz);
+        return d < 7.5 ? s.top() : d <= 9.6 ? Math.round(s.top() + (g - s.top()) * (float) ((d - 7.5) / 2.1)) : g;
+    }
+
+    /** Де висить крапля, з якої починається спогад: x, y землі, z. */
+    public static double[] start(int i) {
+        AbyssLand.Isle s = AbyssLand.memory(i);
+        double a = AbyssLand.angle(i);
+        return switch (i) {
+            case AbyssLand.YAR -> walk(3);
+            case AbyssLand.VILHA -> new double[]{s.x() + 0.5, s.top() + 1, s.z() + 0.5};
+            case AbyssLand.HLOD -> new double[]{s.x() + 0.5 - Math.cos(a) * 10, s.top() + 1, s.z() + 0.5 - Math.sin(a) * 10};
+            case AbyssLand.TUR -> new double[]{s.x() + 0.5, s.top() + 1, s.z() + 6.5};
+            default -> {
+                double x = s.x() + 0.5 + Math.cos(Math.toRadians(16)) * 22.6, z = s.z() + 0.5 + Math.sin(Math.toRadians(16)) * 22.6;
+                yield new double[]{x, AbyssLand.top(s, (int) Math.floor(x), (int) Math.floor(z)) + 1, z};
+            }
+        };
+    }
+
+    /** Дзвін Вільги номер i: сам блок. */
+    public static int[] bell(int i) {
+        AbyssLand.Isle p = AbyssLand.pad(i);
+        return new int[]{p.x(), p.top() + 4, p.z()};
+    }
+
+    /** Місток-нитка до острівця i: блок за блоком від попереднього. */
+    public static List<int[]> thread(int i) {
+        AbyssLand.Isle to = AbyssLand.pad(i), from = i == 0 ? AbyssLand.memory(AbyssLand.VILHA) : AbyssLand.pad(i - 1);
+        double dx = to.x() - from.x(), dz = to.z() - from.z(), len = Math.hypot(dx, dz), cut = i == 0 ? 7 : 3, end = len - (i == PADS_LAST ? 8 : 3);
+        List<int[]> list = new ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (double t = cut; t <= end; t += 0.4) {
+            double k = (t - cut) / (end - cut), y = from.top() + (to.top() - from.top()) * k - 2.2 * Math.sin(k * Math.PI);
+            for (int side = 0; side < 2; side++) {
+                int x = (int) Math.round(from.x() + dx / len * t - dz / len * (side - 0.5) * 1.1), z = (int) Math.round(from.z() + dz / len * t + dx / len * (side - 0.5) * 1.1);
+                if (seen.add((long) x << 32 | z & 0xFFFFFFFFL)) list.add(new int[]{x, (int) Math.round(y), z});
+            }
+        }
+        return list;
+    }
+
+    private static final int PADS_LAST = AbyssLand.PADS - 1;
+
+    /** Верх землі під плитою лічилки. */
+    public static int stoneTop(int i) {
+        int[] p = stone(i);
+        return AbyssLand.top(AbyssLand.memory(AbyssLand.VERES), p[0], p[1]);
+    }
+
+    /** Середина дому Зорі: x, y підлоги, z. */
+    public static int[] home() {
+        AbyssLand.Isle s = AbyssLand.memory(AbyssLand.VERES);
+        return new int[]{s.x() - 3, AbyssLand.top(s, s.x(), s.z()), s.z()};
+    }
+
     /** Чи близько до сліду: там дерева не ростуть. */
     private static boolean onTrail(int x, int z, double wide) {
         for (int i = 0; i <= 230; i++) {

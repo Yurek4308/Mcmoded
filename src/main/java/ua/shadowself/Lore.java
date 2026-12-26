@@ -30,7 +30,7 @@ import java.util.Locale;
 public final class Lore {
     /** Частини літопису. */
     public enum Part {
-        ABYSS, ORDER, ECHO, DIARY;
+        ABYSS, ORDER, ECHO, DIARY, BOTTOM;
 
         public MutableText title() {
             return Text.translatable("lore.shadowself.part." + name().toLowerCase(Locale.ROOT));
@@ -42,7 +42,8 @@ public final class Lore {
         DROP(Part.ABYSS), LIGHT(Part.ABYSS, 3), OWNER(Part.ABYSS, 6), SHAPE(Part.ABYSS, Path.MORPH), ESSENCE(Part.ABYSS, 9), HORSE(Part.ABYSS, Path.STEED), HUNGER(Part.ABYSS, 20), FIRE(Part.ABYSS, 40),
         ORDER(Part.ORDER, Path.RIFT), YAR(Part.ORDER), VILHA(Part.ORDER), HLOD(Part.ORDER), TUR(Part.ORDER), CORE(Part.ORDER, Path.AWAKEN), VERES(Part.ORDER, Path.HEART),
         WHISPER(Part.ECHO, 25), REBEL(Part.ECHO, Path.REBEL), WITHER(Part.ECHO, Path.WITHER), DRAGON(Part.ECHO, Path.DRAGON), WARDEN(Part.ECHO, Path.WARDEN), GUARDIAN(Part.ECHO, Path.GUARDIAN), LORD(Part.ECHO, Path.LORD), NOON(Part.ECHO, Path.MAX),
-        SPRING(Part.DIARY), SUMMER(Part.DIARY), AUTUMN(Part.DIARY), WINTER(Part.DIARY), RHYME(Part.DIARY), SMITH(Part.DIARY), GATE(Part.DIARY);
+        SPRING(Part.DIARY), SUMMER(Part.DIARY), AUTUMN(Part.DIARY), WINTER(Part.DIARY), RHYME(Part.DIARY), SMITH(Part.DIARY), GATE(Part.DIARY),
+        KEPT_YAR(Part.BOTTOM), KEPT_VILHA(Part.BOTTOM), KEPT_HLOD(Part.BOTTOM), KEPT_TUR(Part.BOTTOM), KEPT_VERES(Part.BOTTOM), FIRST(Part.BOTTOM), SHORE(Part.BOTTOM);
 
         public final Part part;
         /** Рівень або крок шляху, що відкриває; якщо немає ні того, ні того - відкриває подія чи знайдена сторінка. */
@@ -83,7 +84,7 @@ public final class Lore {
         public MutableText hint() {
             if (level > 0) return Text.translatable("lore.shadowself.hint.level", level);
             if (step != null) return Text.translatable("lore.shadowself.hint.step", step.title());
-            return Text.translatable(part == Part.DIARY ? "lore.shadowself.hint.page" : "lore.shadowself.hint.foe");
+            return Text.translatable(part == Part.DIARY ? "lore.shadowself.hint.page" : part == Part.BOTTOM ? "lore.shadowself.hint.abyss" : "lore.shadowself.hint.foe");
         }
 
         public boolean in(long bits) {
@@ -104,7 +105,12 @@ public final class Lore {
 
     /** Хто говорить: своя тінь, бунтівна, Володар і четверо Погаслих. */
     public enum Who {
-        ME, REBEL, VERES, YAR, VILHA, HLOD, TUR
+        ME, REBEL, VERES, YAR, VILHA, HLOD, TUR, ZORYA, BOY, FIRST;
+
+        /** Голос зі спогаду чи з дна, а не з бою. */
+        public boolean warm() {
+            return this == ZORYA || this == BOY || this == FIRST;
+        }
     }
 
     /** Репліки. Одні кажуться раз на все життя (і памʼятаються по біту за номером, тож нові дописувати в кінець), інші мають кілька варіантів і відпочивають між разами. */
@@ -116,7 +122,9 @@ public final class Lore {
         REBEL_START(Who.REBEL), REBEL_2(Who.REBEL), REBEL_3(Who.REBEL), REBEL_LEFT(Who.REBEL),
         VERES_START(Who.VERES), VERES_2(Who.VERES), VERES_3(Who.VERES), VERES_LEFT(Who.VERES), VERES_WON(Who.VERES),
         YAR(Who.YAR), VILHA(Who.VILHA), HLOD(Who.HLOD), TUR(Who.TUR),
-        ABYSS, SEA(3, 20 * 60 * 3), SPARED(3, 20 * 30), SWAPPED, WHALE, POOLS;
+        ABYSS, SEA(3, 20 * 60 * 3), SPARED(3, 20 * 30), SWAPPED, WHALE, POOLS,
+        BOY_RUN(Who.BOY), WOLVES(1, 20 * 60), BOY_FOUND(Who.BOY), YAR_DONE(Who.YAR), BELLS(Who.VILHA), THREAD_PULLED(1, 20 * 60), VILHA_DONE(Who.VILHA), HAMMER(Who.HLOD), HAMMER_HALF(1, 20 * 60), HAMMER_THROUGH(Who.HLOD), HLOD_DONE(Who.HLOD),
+        LAMP(Who.TUR), LAMP_QUIET(1, 20 * 60), ENOUGH(1, 20 * 60), TUR_DONE(Who.TUR), COUNTING(Who.ZORYA), SEEN(3, 20 * 6), COUNTED(Who.ZORYA), VERES_DONE(Who.VERES);
 
         public final Who who;
         final Path step;

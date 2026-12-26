@@ -336,6 +336,22 @@ public class Net {
         }
     }
 
+    /** Що діється у спогаді: котрий (-1 - жоден), етап і два числа, які кожен спогад розуміє по-своєму. */
+    public record Trial(int memory, int stage, int a, int b) implements CustomPayload {
+        public static final Id<Trial> ID = new Id<>(ShadowSelf.id("trial"));
+        public static final PacketCodec<RegistryByteBuf, Trial> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeInt(v.memory);
+            b.writeVarInt(v.stage);
+            b.writeVarInt(v.a);
+            b.writeVarInt(v.b);
+        }, b -> new Trial(b.readInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<Trial> getId() {
+            return ID;
+        }
+    }
+
     /** Хтось заговорив: номер репліки й варіант. */
     public record Voice(int line, int variant) implements CustomPayload {
         public static final Id<Voice> ID = new Id<>(ShadowSelf.id("voice"));
@@ -389,6 +405,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Voice.ID, Voice.CODEC);
         PayloadTypeRegistry.playS2C().register(Shore.ID, Shore.CODEC);
         PayloadTypeRegistry.playS2C().register(Dive.ID, Dive.CODEC);
+        PayloadTypeRegistry.playS2C().register(Trial.ID, Trial.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));

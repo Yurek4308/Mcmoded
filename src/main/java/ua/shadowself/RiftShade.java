@@ -100,6 +100,14 @@ public class RiftShade extends HostileEntity {
     /** Наступний прийом на замовлення: для перевірки в грі. */
     private Trick wish;
     private int circling = 1;
+    /** Чужа воля: у спогадах тінню керує саме випробування. Повертає true, якщо власний розум цього разу мовчить. */
+    interface Will {
+        boolean rule(RiftShade s, ServerWorld w);
+    }
+
+    Will will;
+    /** Такого не поранити: він лише памʼять. */
+    boolean eternal;
 
     public RiftShade(EntityType<? extends RiftShade> type, World world) {
         super(type, world);
@@ -202,6 +210,7 @@ public class RiftShade extends HostileEntity {
         super.mobTick();
         setAttacking(getTarget() != null);
         if (!(getWorld() instanceof ServerWorld w)) return;
+        if (will != null && will.rule(this, w)) return;
         LivingEntity t = choose(w);
         setTarget(t);
         if (t == null) {
@@ -289,6 +298,11 @@ public class RiftShade extends HostileEntity {
         } else getNavigation().stop();
     }
 
+    /** Показати замах, що триватиме стільки тіків. */
+    void warn(int ticks) {
+        dataTracker.set(WINDUP, ticks);
+    }
+
     /** Обрати прийом, що дістане з такої відстані; двічі поспіль той самий трапляється рідко. */
     private Trick pick(Kind k, double far) {
         if (wish != null) {
@@ -360,13 +374,17 @@ public class RiftShade extends HostileEntity {
     }
 
     private void face(LivingEntity t) {
-        Vec3d to = t.getPos().subtract(getPos());
+        face(t.getPos());
+    }
+
+    void face(Vec3d at) {
+        Vec3d to = at.subtract(getPos());
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
         setYaw(yaw);
         bodyYaw = headYaw = yaw;
     }
 
-    private void pose(Skill pose) {
+    void pose(Skill pose) {
         Net.Cast cast = new Net.Cast(getId(), pose.ordinal());
         for (ServerPlayerEntity p : PlayerLookup.tracking(this)) ServerPlayNetworking.send(p, cast);
         ShadowLogic.sound(this, ModSounds.SWING, 0.7f);
@@ -622,7 +640,7 @@ public class RiftShade extends HostileEntity {
     }
 
     /** Удар, що вже влучив: шкода й поштовх від точки from. */
-    private boolean blow(LivingEntity t, float part, Vec3d from, double knock) {
+    boolean blow(LivingEntity t, float part, Vec3d from, double knock) {
         if (!t.damage(getDamageSources().mobAttack(this), power() * part)) return false;
         if (knock > 0) t.takeKnockback(knock, from.x - t.getX(), from.z - t.getZ());
         return true;
@@ -638,6 +656,10 @@ public class RiftShade extends HostileEntity {
     @Override
     public boolean damage(DamageSource source, float amount) {
         if (source.getAttacker() instanceof RiftShade) return false;
+        if (eternal) {
+            if (source.getAttacker() != null && age % 4 == 0) ShadowLogic.sound(this, ModSounds.PARRY, 0.6f);
+            return false;
+        }
         return super.damage(source, amount);
     }
 
@@ -649,7 +671,7 @@ public class RiftShade extends HostileEntity {
     @Override
     protected void dropLoot(DamageSource source, boolean byPlayer) {
         super.dropLoot(source, byPlayer);
-        if (!byPlayer) return;
+        if (!byPlayer || will != null) return;
         if (kind() == Kind.GUARDIAN || random.nextFloat() < 0.04f) dropStack(new ItemStack(ModItems.CORE));
         if (random.nextFloat() < (kind() == Kind.GUARDIAN ? 0.3f : 0.03f)) dropStack(new ItemStack(ModItems.PAGE));
         if (attackingPlayer instanceof ServerPlayerEntity p) Lore.fell(p, kind());
