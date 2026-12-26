@@ -115,7 +115,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
     private final long seed = Long.getLong("smoke.seed", System.currentTimeMillis());
     private final java.util.Random rnd = new java.util.Random(seed);
     private final java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
-    private int chaosErrors, fallen;
+    private int chaosErrors, fallen, calm;
     private float slowest, hurt;
     private long fightStart;
 
@@ -704,7 +704,8 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             crowd(p, 120).forEach(net.minecraft.entity.Entity::discard);
             up(p);
         }).client(this::release);
-        step("everything off " + n).ticks(120).server(p -> {
+        step("everything off " + n).ticks(460).server(p -> {
+            calm = p.age + 120;
             if (Abyss.within(p)) up(p); // саме стікав униз, коли все спинилось
             ShadowData d = data(p);
             d.level = 50;
@@ -717,7 +718,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             if (d.steed != null && p.getVehicle() == d.steed) act(p, Net.STEED); // у сідлі клавіша відпускає скакуна, а пішки кличе нового
             else if (d.steed != null) d.steed.discard();
             act(p, Net.MOVE + ua.shadowself.Agile.STAND);
-        }).check(p -> {
+        }).until(p -> p.age > calm && data(p).shadows.isEmpty()).check(p -> { // розвідниця з краю світу летить додому до двадцяти секунд
             ShadowData d = data(p);
             int left = p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(200), e -> e instanceof ShadowEntity || e instanceof ua.shadowself.ShadowSteed || e instanceof ua.shadowself.RebelShadow || e instanceof ua.shadowself.RiftShade).size()
                     + p.getServerWorld().getEntitiesByClass(ua.shadowself.ShadowBolt.class, p.getBoundingBox().expand(200), e -> e.age > 220).size();
