@@ -18,7 +18,7 @@ import ua.shadowself.ShadowWeapon;
 /** Дно: велике озеро, бій із Першою, сховок від спалаху, тиша після нього й дар. */
 public class Nadir extends Past {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
-    private float before;
+    private float before, low = 99;
 
     private static FirstLight she() {
         return Depths.she();
@@ -60,8 +60,13 @@ public class Nadir extends Past {
                 she().wish(t.name());
                 p.setHealth(p.getMaxHealth());
                 if (t == FirstLight.Trick.NOVA) put(p, she().getX() + 2, she().getZ());
+            }).each(p -> {
+                low = Math.min(low, p.getHealth());
+                if (p.getHealth() < 24) p.setHealth(p.getMaxHealth());
+            }, () -> {
             }).check(p -> {
-                LOG.info("SMOKE {}: hearts {} of {}", t, p.getHealth(), p.getMaxHealth());
+                LOG.info("SMOKE {}: lowest {} of {}", t, low, p.getMaxHealth());
+                low = 99;
                 p.setHealth(p.getMaxHealth());
                 return p.isAlive() && she() != null;
             }).photo();
@@ -98,7 +103,7 @@ public class Nadir extends Past {
             put(p, 0.5, 13.5);
             she().wish("BEAMS");
         }).each(p -> {
-            if (p.getHealth() < 12) p.setHealth(p.getMaxHealth());
+            if (p.getHealth() < 24) p.setHealth(p.getMaxHealth());
         }, () -> {
         }).check(p -> {
             LOG.info("SMOKE beams: rays {}, hearts {}", she().rays(), p.getHealth());
