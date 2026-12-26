@@ -23,7 +23,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -562,7 +561,7 @@ public class RiftLord extends HostileEntity {
         rest = 12;
         step = phase == 3 ? 2 : 1; // нова фаза починається зі свого нового прийому
         getNavigation().stop();
-        p.sendMessage(Text.translatable("msg.shadowself.lord_phase" + phase).formatted(Formatting.AQUA), true);
+        p.sendMessage(Text.translatable("msg.shadowself.lord_phase" + phase).withColor(ShadowSelf.TEAL), true);
         Lore.say(p, phase == 2 ? Lore.Line.VERES_2 : Lore.Line.VERES_3);
         ShadowLogic.act(this, Act.ROAR);
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 7, 4, 18));
@@ -641,7 +640,7 @@ public class RiftLord extends HostileEntity {
         ShadowData d = ShadowData.get(p);
         d.lord = null;
         d.energy = d.maxEnergy();
-        p.sendMessage(Text.translatable("msg.shadowself.lord_won").formatted(Formatting.AQUA), false);
+        p.sendMessage(Text.translatable("msg.shadowself.lord_won").withColor(ShadowSelf.TEAL), false);
         Lore.say(p, Lore.Line.VERES_WON);
         Trophies.win(p, Path.LORD);
         ShadowLogic.addXp(p, d, 400);

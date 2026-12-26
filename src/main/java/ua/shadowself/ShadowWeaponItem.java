@@ -295,7 +295,7 @@ public class ShadowWeaponItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
-        tooltip.add(Text.translatable("stage.shadowself." + stage(stack)).formatted(stage(stack) == 1 ? Formatting.RED : stage(stack) == 2 ? Formatting.GOLD : Formatting.LIGHT_PURPLE)
+        tooltip.add(Text.translatable("stage.shadowself." + stage(stack)).withColor(stage(stack) == 1 ? 0xFF7F8E : stage(stack) == 2 ? 0xFFC46A : ShadowSelf.VIOLET)
                 .append(rank(stack) > 0 ? " " + "◆".repeat(rank(stack)) : ""));
         tooltip.add(Text.translatable("tooltip.shadowself." + weapon.id).formatted(Formatting.GRAY));
         if (stage(stack) == 2) tooltip.add(Text.translatable("tooltip.shadowself.wrath." + rank(stack)).formatted(Formatting.GOLD));

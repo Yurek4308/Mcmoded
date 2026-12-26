@@ -3,7 +3,6 @@ package ua.shadowself;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
@@ -50,7 +49,7 @@ public final class Rifts {
     static RiftEntity open(ServerPlayerEntity p, ShadowData d, Vec3d at, boolean called) {
         RiftEntity r = RiftEntity.tear(p, d, at, called);
         d.rift = r;
-        p.sendMessage(Text.translatable(called ? "msg.shadowself.rift_called" : "msg.shadowself.rift_open", Math.round(Math.sqrt(p.squaredDistanceTo(at)))).formatted(Formatting.AQUA), false);
+        p.sendMessage(Text.translatable(called ? "msg.shadowself.rift_called" : "msg.shadowself.rift_open", Math.round(Math.sqrt(p.squaredDistanceTo(at)))).withColor(ShadowSelf.TEAL), false);
         p.getServerWorld().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.RIFT, net.minecraft.sound.SoundCategory.HOSTILE, 0.8f, 0.8f);
         return r;
     }
@@ -77,7 +76,7 @@ public final class Rifts {
             if (Math.abs(at.y - p.getY()) > 6 || !w.isSpaceEmpty(new net.minecraft.util.math.Box(at.x - 1.2, at.y + 0.1, at.z - 1.2, at.x + 1.2, at.y + 5, at.z + 1.2))) continue;
             for (ShadowEntity s : d.shadows) if (s.mode == ShadowEntity.Mode.SCOUT) s.mode = ShadowEntity.Mode.RETURN;
             d.lord = RiftLord.rise(p, at);
-            p.sendMessage(Text.translatable("msg.shadowself.lord_start").formatted(Formatting.AQUA), false);
+            p.sendMessage(Text.translatable("msg.shadowself.lord_start").withColor(ShadowSelf.TEAL), false);
             Lore.say(p, Lore.Line.VERES_START);
             p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DARKNESS, 70, 0, false, false));
             return true;

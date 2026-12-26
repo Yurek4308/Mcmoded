@@ -34,7 +34,7 @@ public class Skills {
             return false;
         }
         if (s.trophy() != null && !s.trophy().in(d.path)) {
-            p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.trophy_locked", s.trophy().title()).formatted(net.minecraft.util.Formatting.LIGHT_PURPLE), true);
+            p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.trophy_locked", s.trophy().title()).withColor(ShadowSelf.VIOLET), true);
             return false;
         }
         if (!allowed(d, s)) return false;
@@ -834,7 +834,7 @@ public class Skills {
         ShadowLogic.addXp(p, d, Math.min(150, 6 + (int) (t.getMaxHealth() / 3)));
         p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.absorbed", t.getType().getName(),
                 net.minecraft.text.Text.translatable("absorbed.shadowself." + d.absorbed.toLowerCase(java.util.Locale.ROOT)), d.charges)
-                .formatted(net.minecraft.util.Formatting.LIGHT_PURPLE), false);
+                .withColor(ShadowSelf.VIOLET), false);
         ShadowTasks.run(i -> {
             if (t.isRemoved()) return false;
             if (i > 6) t.setPosition(t.getX(), t.getY() - t.getHeight() / 20, t.getZ());

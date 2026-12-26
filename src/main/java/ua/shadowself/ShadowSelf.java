@@ -16,6 +16,8 @@ import net.minecraft.util.Identifier;
 
 public class ShadowSelf implements ModInitializer {
     public static final String ID = "shadowself";
+    /** Кольори слів: ванільні рожевий і блакитний надто кричать поруч із тінню. */
+    public static final int VIOLET = 0xCFA8FF, TEAL = 0x8FEBD8;
 
     public static Identifier id(String path) {
         return Identifier.of(ID, path);

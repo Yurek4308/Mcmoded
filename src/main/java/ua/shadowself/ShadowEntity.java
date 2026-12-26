@@ -30,7 +30,6 @@ import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -438,7 +437,7 @@ public class ShadowEntity extends MobEntity {
 
     private void report(ServerPlayerEntity owner, ShadowData d) {
         if (ores + chests + mobs + dangers > 0) {
-            owner.sendMessage(Text.translatable("msg.shadowself.report", ores, chests, mobs, dangers).formatted(Formatting.LIGHT_PURPLE), false);
+            owner.sendMessage(Text.translatable("msg.shadowself.report", ores, chests, mobs, dangers).withColor(ShadowSelf.VIOLET), false);
         }
         vanish();
     }

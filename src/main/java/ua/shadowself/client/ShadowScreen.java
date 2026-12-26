@@ -299,7 +299,7 @@ public class ShadowScreen extends Screen {
             ctx.drawTexture(SkillBar.icon(k), x + 4, iy, in, in, 0, 0, 32, 32, 32, 32);
             ctx.setShaderColor(1, 1, 1, 1);
             int tx = x + in + 10;
-            MutableText name = Text.literal("[").append(SkillBar.key(i)).append("] ").formatted(Formatting.LIGHT_PURPLE)
+            MutableText name = Text.literal("[").append(SkillBar.key(i)).append("] ").withColor(0xB98CFF)
                     .append(Text.translatable("skill.shadowself." + k.id()).formatted(open ? Formatting.WHITE : Formatting.GRAY));
             ctx.drawText(textRenderer, name, tx, y + 4, 0xFFFFFFFF, true);
             Text info = open ? Text.translatable("menu.shadowself.numbers", Math.round(k.cost * (1 - level * 0.012f)), String.format(java.util.Locale.ROOT, "%.1f", k.cooldown * (1 - level * 0.007f) / 20))
@@ -414,7 +414,7 @@ public class ShadowScreen extends Screen {
         if (arm != null && level >= e.level && s != null) {
             int rank = ShadowData.rank(s.awakened(), arm);
             info.append(rank >= ShadowData.MAX_RANK ? Text.translatable("menu.shadowself.awake_max") : Text.translatable("menu.shadowself.awaken", rank + 1, ShadowData.coresFor(rank), cores())
-                    .formatted(cores() >= ShadowData.coresFor(rank) ? Formatting.AQUA : Formatting.GRAY));
+                    .withColor(cores() >= ShadowData.coresFor(rank) ? ShadowSelf.TEAL : 0xA596BC));
         } else if (level < e.level) {
             info.append(Text.translatable("menu.shadowself.opens", e.level).formatted(Formatting.RED));
         } else {

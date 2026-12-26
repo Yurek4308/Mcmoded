@@ -578,7 +578,7 @@ public final class Special {
 
     /** Тінь доросла до нового покоління зброї. */
     static void grown(ServerPlayerEntity p, int stage) {
-        p.sendMessage(Text.translatable("msg.shadowself.grown." + stage).formatted(stage == 1 ? Formatting.RED : Formatting.AQUA), false);
+        p.sendMessage(Text.translatable("msg.shadowself.grown." + stage).withColor(stage == 1 ? 0xFF7F8E : 0xFFC46A), false);
         ShadowLogic.act(p, Act.AWAKEN);
         ShadowLogic.fx(p, Net.Fx.on(Net.FX_AWAKEN, p, stage, 0, 40));
         ShadowLogic.sound(p, ModSounds.AWAKEN, stage == 1 ? 0.85f : 1.1f);
@@ -615,7 +615,7 @@ public final class Special {
             }
         }
         d.awakened = d.awakened & ~(3 << w.ordinal() * 2) | rank + 1 << w.ordinal() * 2;
-        p.sendMessage(Text.translatable("msg.shadowself.awake." + (rank + 1), name).formatted(Formatting.LIGHT_PURPLE), false);
+        p.sendMessage(Text.translatable("msg.shadowself.awake." + (rank + 1), name).withColor(ShadowSelf.VIOLET), false);
         if (ShadowData.stage(d.level) == 2) p.sendMessage(Text.translatable("msg.shadowself.wrath." + (rank + 1)).formatted(Formatting.GOLD), false);
         ShadowLogic.act(p, Act.AWAKEN);
         ShadowLogic.fx(p, Net.Fx.on(Net.FX_AWAKEN, p, ShadowData.stage(d.level), rank + 1, 40));

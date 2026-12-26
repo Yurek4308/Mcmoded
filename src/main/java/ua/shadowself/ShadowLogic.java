@@ -71,7 +71,7 @@ public class ShadowLogic {
             Lore.join(p, d);
             if (!d.greeted) {
                 d.greeted = true;
-                p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).formatted(Formatting.LIGHT_PURPLE), false);
+                p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).withColor(ShadowSelf.VIOLET), false);
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -545,7 +545,7 @@ public class ShadowLogic {
         say(p, "guard");
         if ((d.awakened & 1 << 26) == 0) {
             d.awakened |= 1 << 26;
-            p.sendMessage(Text.translatable("msg.shadowself.pack_hint", Text.keybind("key.pickItem"), Text.keybind("key.shadowself.next_set")).formatted(Formatting.LIGHT_PURPLE), false);
+            p.sendMessage(Text.translatable("msg.shadowself.pack_hint", Text.keybind("key.pickItem"), Text.keybind("key.shadowself.next_set")).withColor(ShadowSelf.VIOLET), false);
         }
         sound(p, ModSounds.FLOW_IN, 0.7f);
         return true;
@@ -578,7 +578,7 @@ public class ShadowLogic {
         say(p, "steed_on");
         if ((d.awakened & 1 << 27) == 0) { // уперше: коротко, на що він здатний
             d.awakened |= 1 << 27;
-            p.sendMessage(Text.translatable("msg.shadowself.steed_hint", Text.keybind("key.sprint"), Text.keybind("key.jump"), Text.keybind("key.sneak")).formatted(Formatting.LIGHT_PURPLE), false);
+            p.sendMessage(Text.translatable("msg.shadowself.steed_hint", Text.keybind("key.sprint"), Text.keybind("key.jump"), Text.keybind("key.sneak")).withColor(ShadowSelf.VIOLET), false);
         }
     }
 
@@ -617,7 +617,7 @@ public class ShadowLogic {
         d.shadows.clear();
         Vec3d at = Skills.ground(p.getServerWorld(), p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(6)));
         d.boss = RebelShadow.rise(p, at, false);
-        p.sendMessage(Text.translatable("msg.shadowself.rebel_start").formatted(Formatting.LIGHT_PURPLE), false);
+        p.sendMessage(Text.translatable("msg.shadowself.rebel_start").withColor(ShadowSelf.VIOLET), false);
         Lore.say(p, Lore.Line.REBEL_START);
         sound(p, SoundEvents.ENTITY_WITHER_SPAWN, 0.5f);
     }
@@ -628,7 +628,7 @@ public class ShadowLogic {
         d.tamed = true;
         d.boss = null;
         d.energy = d.maxEnergy();
-        p.sendMessage(Text.translatable("msg.shadowself.rebel_won").formatted(Formatting.LIGHT_PURPLE), false);
+        p.sendMessage(Text.translatable("msg.shadowself.rebel_won").withColor(ShadowSelf.VIOLET), false);
         sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.7f);
         fx(p, Net.Fx.on(Net.FX_TORNADO, p, 1.6f, 0, 60));
         addXp(p, d, 1);
@@ -710,11 +710,11 @@ public class ShadowLogic {
         if (fighting) Special.morph(p, d, type);
         if (!d.hinted(type)) { // уперше взяв цю зброю: коротко, на що вона здатна
             d.awakened |= ShadowData.hint(type);
-            p.sendMessage(Text.translatable("msg.shadowself.hint", Text.translatable("item.shadowself.shadow_" + type.id), Text.translatable("special.shadowself." + type.id), Text.keybind("key.swapOffhand")).formatted(Formatting.LIGHT_PURPLE), false);
+            p.sendMessage(Text.translatable("msg.shadowself.hint", Text.translatable("item.shadowself.shadow_" + type.id), Text.translatable("special.shadowself." + type.id), Text.keybind("key.swapOffhand")).withColor(ShadowSelf.VIOLET), false);
         }
         if ((d.awakened & 1 << 23) == 0) { // і один раз про рухи
             d.awakened |= 1 << 23;
-            p.sendMessage(Text.translatable("msg.shadowself.moves", Text.keybind("key.shadowself.dodge"), Text.keybind("key.shadowself.menu")).formatted(Formatting.LIGHT_PURPLE), false);
+            p.sendMessage(Text.translatable("msg.shadowself.moves", Text.keybind("key.shadowself.dodge"), Text.keybind("key.shadowself.menu")).withColor(ShadowSelf.VIOLET), false);
         }
         sound(p, ModSounds.FLOW_IN, 1.35f);
         puff(p, 15);
@@ -781,15 +781,15 @@ public class ShadowLogic {
         }
         if (level == ShadowData.LV_GUARD) unlocked(p, "set.shadowself.pack");
         if (level == ShadowData.LV_PREDATOR || level == ShadowData.LV_SHARDS) Special.grown(p, ShadowData.stage(level));
-        if (level == ShadowData.LV_RIFT) p.sendMessage(Text.translatable("msg.shadowself.rifts").formatted(Formatting.AQUA), false);
-        if (level == ShadowData.LV_DEEP) p.sendMessage(Text.translatable("msg.shadowself.deep").formatted(Formatting.AQUA), false);
-        if (level == ShadowData.LV_LORD && !Path.LORD.in(ShadowData.get(p).path)) p.sendMessage(Text.translatable("msg.shadowself.lord_gate").formatted(Formatting.AQUA), false);
+        if (level == ShadowData.LV_RIFT) p.sendMessage(Text.translatable("msg.shadowself.rifts").withColor(ShadowSelf.TEAL), false);
+        if (level == ShadowData.LV_DEEP) p.sendMessage(Text.translatable("msg.shadowself.deep").withColor(ShadowSelf.TEAL), false);
+        if (level == ShadowData.LV_LORD && !Path.LORD.in(ShadowData.get(p).path)) p.sendMessage(Text.translatable("msg.shadowself.lord_gate").withColor(ShadowSelf.TEAL), false);
         if (level == ShadowData.LV_REBEL) p.sendMessage(Text.translatable("msg.shadowself.restless").formatted(Formatting.RED), false);
-        if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").formatted(Formatting.LIGHT_PURPLE), false);
+        if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").withColor(ShadowSelf.VIOLET), false);
     }
 
     private static void unlocked(ServerPlayerEntity p, String key) {
-        p.sendMessage(Text.translatable("msg.shadowself.unlocked", Text.translatable(key)).formatted(Formatting.LIGHT_PURPLE), false);
+        p.sendMessage(Text.translatable("msg.shadowself.unlocked", Text.translatable(key)).withColor(ShadowSelf.VIOLET), false);
     }
 
     // ---- Допоміжне ----
@@ -825,7 +825,7 @@ public class ShadowLogic {
     }
 
     public static void say(ServerPlayerEntity p, String key, Object... args) {
-        p.sendMessage(Text.translatable("msg.shadowself." + key, args).formatted(Formatting.LIGHT_PURPLE), true);
+        p.sendMessage(Text.translatable("msg.shadowself." + key, args).withColor(ShadowSelf.VIOLET), true);
     }
 
     public static void sound(Entity e, SoundEvent sound, float pitch) {
