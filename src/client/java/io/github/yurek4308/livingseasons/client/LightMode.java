@@ -153,7 +153,7 @@ public final class LightMode {
 				return key.getTranslatedKeyMessage();
 			}
 		}
-		return Component.literal("K");
+		return Component.literal("J");
 	}
 
 	private static boolean isSlow(Minecraft client) {

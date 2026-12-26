@@ -28,7 +28,8 @@ import org.lwjgl.glfw.GLFW;
 final class Menus {
 	private static final String CATEGORY = "key.categories.livingseasons";
 	private static final KeyMapping SETTINGS = KeyBindingHelper.registerKeyBinding(
-			new KeyMapping("key.livingseasons.settings", GLFW.GLFW_KEY_K, CATEGORY));
+			// J, not K: Iris, which most players have for shaders, turns them on and off with K.
+			new KeyMapping("key.livingseasons.settings", GLFW.GLFW_KEY_J, CATEGORY));
 	private static final KeyMapping WARDROBE = KeyBindingHelper.registerKeyBinding(
 			new KeyMapping("key.livingseasons.wardrobe", GLFW.GLFW_KEY_H, CATEGORY));
 
