@@ -95,7 +95,7 @@
   "menu.shadowself.tab.weapon": "Weapons",
   "menu.shadowself.from_level": "level %s",
   "menu.shadowself.opens": "Unlocks at shadow level %s",
-  "menu.shadowself.hint": "Point and click. Wheel or 1-6: tabs",
+  "menu.shadowself.hint": "Point and click. Wheel or 1-8: tabs",
   "menu.shadowself.next": "Next at level %s: %s",
   "menu.shadowself.all_open": "Everything is unlocked",
   "menu.shadowself.key": "Key: %s",
