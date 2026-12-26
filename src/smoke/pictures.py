@@ -58,7 +58,7 @@ fonts = [f for f in glob.glob('/usr/share/fonts/**/*.ttf', recursive=True) if 'D
 sheet, any_look = Image.new('RGB', (3 * 322, 30 + len(kinds) * 202), (14, 8, 24)), False
 if fonts:
     from PIL import ImageFont
-    for col, (text, tint) in enumerate((('Чорне вістря', (181, 138, 255)), ('Хижак, з 20 рівня', (255, 116, 128)), ('Уламки, з 40 рівня', (169, 222, 255)))):
+    for col, (text, tint) in enumerate((('Чорне вістря', (181, 138, 255)), ('Хижак, з 20 рівня', (255, 116, 128)), ('Гнів, з 40 рівня', (255, 190, 92)))):
         ImageDraw.Draw(sheet).text((col * 322 + 161, 15), text, fill=tint, font=ImageFont.truetype(fonts[0], 17), anchor='mm')
 for row, kind in enumerate(kinds):
     for col in range(3):
