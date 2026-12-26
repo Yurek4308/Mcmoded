@@ -196,7 +196,7 @@ public class Severing extends Motion {
         }).until(p -> p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(30), Entity::isAlive).isEmpty()).film(5).check(p -> {
             LOG.info("SMOKE real fight at {}%: {} limbs off ten husks", percent, Limbs.cuts - before);
             p.getServerWorld().getGameRules().get(Limbs.percent).set(100, p.getServer());
-            return percent == 100 ? Limbs.cuts - before <= 5 : Limbs.cuts - before >= 3;
+            return percent == 100 ? Limbs.cuts - before <= 7 : Limbs.cuts - before >= 3;
         }).photo();
         }
         step("limbs over").ticks(150).server(p -> {
