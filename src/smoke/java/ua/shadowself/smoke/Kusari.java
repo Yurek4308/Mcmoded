@@ -176,6 +176,13 @@ public class Kusari extends Trail {
             }).at(2, () -> hold("u")).at(34, this::hold);
             cut(clip);
         }
+        for (int i = 0; i < 2; i++) { // посеред бою меч перетікає в ланцюг і дістає відкинутого
+            String clip = i == 0 ? "ch-flow" : "ch-flow-first";
+            scene(clip, ShadowWeapon.SWORD, 44, YARD, 0.5, 3.2, i == 0 ? new float[]{66, 12, 6.2f, 1} : new float[0]);
+            step("reel " + clip).ticks(46).reel(clip, 1).server(p -> data(p).other = ShadowWeapon.CHAIN.ordinal())
+                    .at(3, () -> mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND)).at(12, SmokeRun::flow);
+            cut(clip);
+        }
         trick("ch-lasso", 30, Skill.LASSO, 44, 1, 48, 18, 6.5f, 1);
         trick("ch-mill", 42, Skill.MILL, 60, 0.55, 40, 22, 6.5f, 1);
         trick("ch-anchor", 34, Skill.ANCHOR, 60, 0.9, 58, 26, 7.5f, 0.6f);

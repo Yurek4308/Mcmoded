@@ -295,7 +295,7 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
         was = husk.getHealth();
     }
 
-    private static void flow() {
+    static void flow() {
         net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.fromKeyCode(GLFW.GLFW_KEY_F, 0));
     }
 
@@ -492,8 +492,8 @@ public class SmokeRun extends Nadir implements ClientModInitializer {
             }).check(p -> {
                 LOG.info("SMOKE blows {}:{}", w.id, blows);
                 LOG.info("SMOKE morph to {}: weapon {}, husk {} -> {}", w.id, data(p).weapon, number, husk.getHealth());
-                // Меч має дістати й самим розрубом, не лише хвилею за ним
-                return data(p).weapon == w.ordinal() && number - husk.getHealth() > (w == ShadowWeapon.SWORD ? 18 : 0) && data(p).other == from.ordinal();
+                // Меч і ланцюг мають дістати й самі, не лише хвилею попереднього удару
+                return data(p).weapon == w.ordinal() && number - husk.getHealth() > (w == ShadowWeapon.SWORD ? 18 : w == ShadowWeapon.CHAIN ? 12 : 4) && data(p).other == from.ordinal();
             });
         }
 

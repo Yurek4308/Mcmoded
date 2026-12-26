@@ -489,7 +489,8 @@ public final class Special {
         ShadowLogic.sound(p, ModSounds.MORPH, 0.95f + p.getRandom().nextFloat() * 0.15f);
         // Удар приходить тоді, коли нова форма вже витекла в руку
         int delay = to == ShadowWeapon.SCYTHE || to == ShadowWeapon.SWORD || to == ShadowWeapon.CHAIN ? 4 : to == ShadowWeapon.SPEAR || to == ShadowWeapon.GAUNTLETS ? 3 : 2;
-        LivingEntity prey = to == ShadowWeapon.SWORD ? ShadowLogic.lookTarget(p, p, 9) : null;
+        LivingEntity prey = to == ShadowWeapon.SWORD || to == ShadowWeapon.CHAIN ? ShadowLogic.lookTarget(p, p, 9) : null;
+        if (prey != null && to == ShadowWeapon.CHAIN && prey.distanceTo(p) > 3) Chains.chain(p, prey, 8); // відкинутого ворога вантаж наздоганяє
         if (to == ShadowWeapon.BOW) {
             p.setVelocity(-flat.x * 0.75, 0.42, -flat.z * 0.75);
             p.velocityModified = true;
@@ -541,7 +542,10 @@ public final class Special {
                     }
                 }
                 case SPEAR -> hit = Skills.cone(p, 6.5, 0.8);
-                case CHAIN -> hit = Skills.cone(p, 6, 0.1);
+                case CHAIN -> { // серп косить поруч, а вантаж дістає далі й підтягує
+                    hit = Skills.cone(p, 6, 0.1);
+                    if (prey != null && prey.isAlive() && !hit.contains(prey) && prey.squaredDistanceTo(p) < 144) hit.add(prey);
+                }
                 case GAUNTLETS -> Skills.slam(p, 4.8, damage * 0.9f);
                 case JAVELIN -> {
                     ShadowBolt b = new ShadowBolt(p, w, damage + 3, 20);
@@ -564,6 +568,11 @@ public final class Special {
             for (LivingEntity e : hit) {
                 Skills.hit(p, e, damage);
                 if (e.isAlive()) ShadowWeaponItem.weigh(p, d, e, true);
+                Vec3d in = p.getPos().subtract(e.getPos());
+                if (to == ShadowWeapon.CHAIN && e == prey && e.isAlive() && e.getMaxHealth() < 100 && in.length() > 3) {
+                    e.setVelocity(in.multiply(0.17).add(0, 0.16, 0));
+                    e.velocityModified = true;
+                }
             }
             if (!hit.isEmpty()) {
                 d.hits++;

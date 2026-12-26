@@ -30,7 +30,7 @@ final class Chains {
     }
 
     /** Ланцюг у ворога на кінці: hold - скільки тіків від кидка до повернення. */
-    private static void chain(ServerPlayerEntity p, LivingEntity t, int hold) {
+    static void chain(ServerPlayerEntity p, LivingEntity t, int hold) {
         ShadowLogic.fx(p, new Net.Fx(Net.FX_CHAIN, p.getId(), t.getX(), t.getY() + t.getHeight() * 0.55, t.getZ(), t.getId(), hold, hold + 7));
     }
 
