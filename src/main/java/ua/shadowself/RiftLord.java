@@ -587,6 +587,15 @@ public class RiftLord extends HostileEntity {
         discard();
     }
 
+    /**
+     * Гравець міг опинитись так далеко, що місце бою вже й не тікає: тоді Володар сам нічого не помітить,
+     * тож за ним стежить і гравець.
+     */
+    static void watch(ServerPlayerEntity p, ShadowData d) {
+        RiftLord l = d.lord;
+        if (l != null && (l.isRemoved() || l.getWorld() != p.getWorld() || l.squaredDistanceTo(p) > 90 * 90)) l.leave((ServerWorld) l.getWorld());
+    }
+
     static void refund(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
         if (d.lord == null) return;

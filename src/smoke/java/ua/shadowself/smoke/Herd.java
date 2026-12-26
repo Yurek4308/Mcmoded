@@ -42,6 +42,7 @@ public class Herd extends Severing {
     private boolean wet, climbed, crossed, choked;
     private int walls, hooves;
     private final List<Integer> bites = new ArrayList<>();
+    private float blow;
     private float before;
     private long tick0;
 
@@ -140,17 +141,21 @@ public class Herd extends Severing {
         step("pack closes in").ticks(46).server(p -> foe(p, RUN, 3.4, 900, true)).client(() -> mc.player.setPitch(8)).at(3, () -> click(2)).check(p -> data(p).pack.closed());
         step("one blow, six blades").ticks(14).server(p -> {
             bites.clear();
+            blow = 0;
             before = foes.get(0).getHealth();
             number = data(p).pack.together;
             guards(p).forEach(s -> s.getWorld().getTime());
         }).each(p -> {
             float now = foes.get(0).getHealth();
-            if (now < before) bites.add((int) (p.getWorld().getTime()));
+            if (now < before) {
+                bites.add((int) (p.getWorld().getTime()));
+                if (bites.get(bites.size() - 1) - bites.get(0) <= 2) blow += before - now;
+            }
             before = now;
         }, () -> {
         }).at(2, () -> click(0)).check(p -> {
-            LOG.info("SMOKE together: {} shadows joined, wounds on ticks {}, husk {}", data(p).pack.joined, bites, foes.get(0).getHealth());
-            return data(p).pack.together > number && data(p).pack.joined >= 4 && !bites.isEmpty() && bites.get(bites.size() - 1) - bites.get(0) <= 4;
+            LOG.info("SMOKE together: {} shadows joined, wounds on ticks {}, at once {}, husk {}", data(p).pack.joined, bites, blow, foes.get(0).getHealth());
+            return data(p).pack.together > number && data(p).pack.joined >= 4 && !bites.isEmpty() && blow > 20; // за мить по тому тіні вже можуть почати власний прийом
         }).photo();
         step("pack hunts the next one").ticks(60).server(p -> {
             foe(p, RUN + 3, 6.5, 400, true);

@@ -144,7 +144,7 @@ public class Summit extends Kusari {
             data(p).lord.timeUntilRegen = 0;
             data(p).lord.damage(p.getDamageSources().playerAttack(p), 40);
         }).check(p -> Path.LORD.in(Path.read(p)) && data(p).level == 50 && data(p).lord == null).photo();
-        step("the seal comes back").ticks(12).server(p -> {
+        step("the seal comes back").ticks(16).server(p -> {
             clean(p);
             p.getInventory().remove(s -> s.isOf(ModItems.LORD_SEAL), -1, p.playerScreenHandler.getCraftingInput());
             Rifts.summon(p);

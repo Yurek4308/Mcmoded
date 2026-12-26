@@ -153,6 +153,8 @@ final class Blows {
     /** Точка, де гравець буде за ticks тіків, якщо бігтиме далі. */
     static Vec3d ahead(LivingEntity t, int ticks) {
         Vec3d v = t instanceof ServerPlayerEntity p ? ShadowData.get(p).drift : t.getVelocity();
-        return t.getPos().add(v.x * ticks, 0, v.z * ticks);
+        Vec3d lead = new Vec3d(v.x * ticks, 0, v.z * ticks); // ривок чи крок крізь тінь не має відводити удар бозна-куди
+        double far = lead.length();
+        return t.getPos().add(far > 7 ? lead.multiply(7 / far) : lead);
     }
 }
