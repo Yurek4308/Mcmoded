@@ -446,6 +446,12 @@ public class ShadowPose {
         return s == null || s.act == null || clock - s.start >= s.act.ticks ? null : s.act;
     }
 
+    /** Давно не бив: тоді перший удар на бігу - довгий випад. */
+    static boolean rested(int entity) {
+        State s = STATES.get(entity);
+        return s == null || clock - s.lastSwing > 45;
+    }
+
     /** Удар уже завершився, і зброя лише повертається в стійку: тіло знову вільне. */
     static boolean settled(int entity) {
         State s = STATES.get(entity);

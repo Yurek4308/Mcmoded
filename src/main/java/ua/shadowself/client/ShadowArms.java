@@ -107,6 +107,8 @@ public class ShadowArms {
     }
 
     private static Vector3f hand(Moves act, float tick, boolean strong, int main, int side) {
+        float[] f = Eyes.fist(act, tick, strong, side);
+        if (f != null) return new Vector3f(f[0], f[1], f[2]);
         float[] d = act.gesture(tick, !strong);
         // Рука, що йде вгору чи назад, не лізе в саме око
         return new Vector3f(side * 0.24f + d[0] * main * 0.74f, -0.3f + d[1] * 0.5f, -0.84f + d[2] * (d[2] < 0 ? 0.42f : 0.7f));

@@ -319,7 +319,8 @@ public final class Movement {
         if (roll > 0) return Agile.NONE;
         if (!p.isOnGround() && airborne > 1) return p.getVelocity().y > -0.02 && plunge == 0 ? Agile.JUMP : Agile.FALL;
         if (p.isSneaking()) return Agile.CROUCH;
-        return p.isSprinting() && speed(p) > 0.2 ? Agile.RUN : Agile.NONE;
+        // Випад із розбігу відкриває бій, а далі на бігу йде звичайна серія: ноги біжать, б'є корпус
+        return p.isSprinting() && speed(p) > 0.2 && ShadowPose.rested(p.getId()) ? Agile.RUN : Agile.NONE;
     }
 
     /** Ліва кнопка: показує удар одразу й підштовхує тіло за ним. true - це удар із руху. */
@@ -329,9 +330,9 @@ public final class Movement {
         send(Net.STRIKE - Net.MOVE + from);
         Vec3d v = p.getVelocity(), l = ahead(p);
         switch (from) {
-            case Agile.JUMP -> p.setVelocity(v.x, Math.max(v.y, 0.1) + 0.16, v.z);
+            case Agile.JUMP -> p.setVelocity(v.x, Math.max(v.y, 0.1) + 0.08, v.z);
             case Agile.FALL -> {
-                if (plunge == 0 && hang == 0) hang = 4;
+                if (plunge == 0 && hang == 0 && v.y < -0.5) hang = 4; // у звичайному стрибку зависати ніколи
             }
             case Agile.RUN -> {
                 p.setVelocity(l.x * 0.72, v.y, l.z * 0.72);
