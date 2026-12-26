@@ -90,6 +90,7 @@ jobs:
           export ALSOFT_DRIVERS=null
           [ "$CLIPS" = auto ] && NAME=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1) && CLIPS="$NAME -Ppart=$NAME"
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -Preel=$CLIPS $EXTRA 2>&1 | tee smoke.log || true
+          ! grep -q 'Game crashed' smoke.log
           mkdir -p docs && python3 -m pip install -q pillow && python3 src/smoke/reel.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
