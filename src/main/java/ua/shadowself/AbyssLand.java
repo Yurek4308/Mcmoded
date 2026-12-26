@@ -137,7 +137,7 @@ public final class AbyssLand {
     }
 
     /** Верх острова в цьому місці, або -1, якщо його тут немає. */
-    static int top(Isle s, int x, int z) {
+    public static int top(Isle s, int x, int z) {
         float q = edge(s, x, z);
         if (q >= 1) return -1;
         float hill = s.wild ? s.r * 0.16f * (1 - q * q) * (0.4f + noise(x / 19f, z / 19f, s.seed)) + 1.4f * noise(x / 7f, z / 7f, s.seed + 5) * (1 - q) : relief(s, x, z, q);

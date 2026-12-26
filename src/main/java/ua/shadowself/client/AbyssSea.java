@@ -1,20 +1,30 @@
 package ua.shadowself.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.fluid.Fluids;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -31,7 +41,7 @@ import java.util.List;
 
 /** Море Безодні: та сама вода, але чорна й зі світними жилами. З неї вгору падають великі краплі, лишаючи по собі кола. */
 final class AbyssSea {
-    private static final RenderLayer LIGHT = RenderLayer.getEnergySwirl(ShadowSelf.id("textures/entity/sea_light.png"), 0, 0);
+    private static final Identifier LIGHT = ShadowSelf.id("textures/entity/sea_light.png");
     private static final int MOST = 34, LIFE = 420;
 
     private static final class Drop {
@@ -131,11 +141,6 @@ final class AbyssSea {
         VertexConsumerProvider buffers = ctx.consumers();
         Vec3d cam = ctx.camera().getPos();
         float delta = ctx.tickCounter().getTickDelta(false), time = ctx.world().getTime() % 100000 + delta;
-        if (cam.y > AbyssLand.SEA) {
-            VertexConsumer light = buffers.getBuffer(LIGHT);
-            veins(m, light, cam, time, 46, 0.9f, 0);
-            veins(m, light, cam, time, 29, 0.45f, 1);
-        }
         for (Drop d : DROPS) {
             float t = d.age + delta, high = d.high(t), end = MathHelper.clamp((LIFE - t) / 60, 0, 1), born = Math.min(1, t / 30), r = d.size * born * (0.4f + 0.6f * end);
             m.push();
@@ -149,6 +154,31 @@ final class AbyssSea {
             Liquid.draw(m, buffers, light, time + d.seed * 300, 1.1f, Liquid.VIOLET, 1, q -> q.orb(0, 0, 0, r, 0.96f));
             m.pop();
         }
+    }
+
+    /** Світло лягає вже після самої води: інакше вона б його сховала. */
+    static void shine(WorldRenderContext ctx) {
+        if (!here(ctx.world()) || ctx.matrixStack() == null) return;
+        Vec3d cam = ctx.camera().getPos();
+        if (cam.y < AbyssLand.SEA + 1) return;
+        float time = ctx.world().getTime() % 100000 + ctx.tickCounter().getTickDelta(false);
+        RenderSystem.setShader(GameRenderer::getRenderTypeEnergySwirlProgram);
+        RenderSystem.setShaderTexture(0, LIGHT);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        veins(ctx.matrixStack(), b, cam, time, 46, 0.9f, 0);
+        veins(ctx.matrixStack(), b, cam, time, 29, 0.45f, 1);
+        BuiltBuffer done = b.endNullable();
+        if (done != null) BufferRenderer.drawWithGlobalProgram(done);
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
     }
 
     /** Великі світні жили на всю широчінь моря: повзуть, вигинаються й тануть у далечі. */

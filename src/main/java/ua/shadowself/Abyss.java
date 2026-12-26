@@ -63,6 +63,9 @@ public final class Abyss {
         int sunk, wet, wetPool = -1;
         long busyUntil = -1000;
         boolean falling;
+        /** До якої миті кит його не підхоплює. */
+        long offWhale;
+        long shore = -100000;
 
         Data() {
         }
@@ -263,6 +266,7 @@ public final class Abyss {
             p.fallDistance = 0;
             if (p.isOnGround()) {
                 a.falling = false;
+                a.shore = now;
                 ShadowLogic.puddle(p, 1.8f, 26);
             } else p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 6, 0, true, false, false));
         }
@@ -270,6 +274,10 @@ public final class Abyss {
             a.safe = p.getPos();
             a.safeYaw = p.getYaw();
         }
+        long here = now - a.shore; // перші хвилини на пристані
+        if (here == 30) Lore.say(p, Lore.Line.ABYSS);
+        else if (here == 260) Lore.say(p, Lore.Line.SWAPPED);
+        else if (here == 520 && a.wells.size() > 1) Lore.say(p, Lore.Line.POOLS);
         // Море не вбиває й не тримає: повертає на останній камінь
         a.sunk = p.isTouchingWater() && !p.getAbilities().flying && !p.isSpectator() ? a.sunk + 1 : 0;
         if (a.sunk > 9 && now >= a.busyUntil) {
@@ -279,6 +287,7 @@ public final class Abyss {
             Lore.say(p, Lore.Line.SEA);
             dive(p, () -> back(p, to, yaw));
         }
+        if (p.age % 20 == 0) AbyssWhale.shepherd(p.getServerWorld());
         Memories.tick(p, d, a);
     }
 

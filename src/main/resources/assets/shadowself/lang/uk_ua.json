@@ -652,6 +652,10 @@
   "block.shadowself.abyss_film": "Плівка",
   "block.shadowself.abyss_pool": "Озерце",
   "block.shadowself.memory_window": "Вікно",
+  "block.shadowself.abyss_pillar": "Стовп Безодні",
+  "block.shadowself.abyss_stairs": "Сходи Безодні",
+  "block.shadowself.abyss_slab": "Плита Безодні",
+  "block.shadowself.abyss_wall": "Мур Безодні",
   "lore.shadowself.drop": "До світла",
   "lore.shadowself.drop.text": "Спочатку не було ні землі, ні неба. Була Безодня: чорна, тепла й рідка, без дна й без берега. Вона текла сама крізь себе й нікуди не поспішала, бо поспішати не було куди.\n\nУ ній не існувало нічого окремого. Жодного «я» і жодного «ти». Тому тіні й досі так легко зливаються: вони пам'ятають, як це, не мати країв.",
   "lore.shadowself.light": "Перше світло",
@@ -823,8 +827,6 @@
   "lore.shadowself.hint.step": "Чорнило ще не проступило. Крок на шляху: «%s»",
   "lore.shadowself.hint.page": "Цю сторінку вирвано. Такі трапляються в капищах Погаслих, у старих скринях і в розломах",
   "lore.shadowself.hint.foe": "Його ім'я знає лише той, хто здолав його тінь у розломі",
-  "block.shadowself.abyss_pillar": "Стовп Безодні",
-  "block.shadowself.abyss_stairs": "Сходи Безодні",
-  "block.shadowself.abyss_slab": "Плита Безодні",
-  "block.shadowself.abyss_wall": "Мур Безодні"
+  "subtitles.shadowself.whale": "Співає кит-тінь",
+  "entity.shadowself.whale": "Кит-тінь"
 }

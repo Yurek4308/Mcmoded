@@ -167,5 +167,18 @@
     "volume": 0.7
    }
   ]
+ },
+ "whale": {
+  "sounds": [
+   {
+    "name": "shadowself:whale1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "shadowself:whale2",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.shadowself.whale"
  }
 }

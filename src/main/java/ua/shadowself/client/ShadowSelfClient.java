@@ -84,6 +84,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
+        EntityRendererRegistry.register(ModEntities.WHALE, WhaleRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.ModBlocks.WELL_ENTITY, WellRenderer::new);
         ua.shadowself.ShadowWell.SPLASH = WellRenderer::splash;
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
@@ -101,12 +102,15 @@ public class ShadowSelfClient implements ClientModInitializer {
         DimensionRenderingRegistry.registerSkyRenderer(Abyss.WORLD, AbyssSky::render);
         WorldRenderEvents.AFTER_ENTITIES.register(AbyssSea::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Shore::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Drift::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Twin::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
         BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.FILM, RenderLayer.getTranslucent());
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
         WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
         WorldRenderEvents.AFTER_ENTITIES.register(Whip::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
+        WorldRenderEvents.LAST.register(AbyssSea::shine);
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
         // Зброя з тіні в другій руці ні до чого, тож клавіша обміну рук перетікає в іншу форму. Перехопити треба до самої гри
@@ -184,6 +188,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Voice.clear();
             Shore.clear();
             AbyssSea.clear();
+            Drift.clear();
+            Twin.clear();
             WellRenderer.clear();
             Whip.clear();
             Apparition.clear();
@@ -245,6 +251,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         Voice.tick(client);
         Shore.tick(client);
         AbyssSea.tick(client);
+        Drift.tick(client);
+        Twin.tick(client);
         WellRenderer.tick(client.world);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());

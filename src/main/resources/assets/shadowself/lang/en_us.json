@@ -652,6 +652,10 @@
   "block.shadowself.abyss_film": "Film",
   "block.shadowself.abyss_pool": "Pool",
   "block.shadowself.memory_window": "Window",
+  "block.shadowself.abyss_pillar": "Abyss Pillar",
+  "block.shadowself.abyss_stairs": "Abyss Stairs",
+  "block.shadowself.abyss_slab": "Abyss Slab",
+  "block.shadowself.abyss_wall": "Abyss Wall",
   "lore.shadowself.drop": "Before the Light",
   "lore.shadowself.drop.text": "At first there was no earth and no sky. There was the Abyss: black, warm and liquid, with no bottom and no shore. It flowed through itself and never hurried, for there was nowhere to hurry to.\n\nNothing in it was separate. No \"me\" and no \"you\". That is why shadows still merge so easily: they remember what it was like to have no edges.",
   "lore.shadowself.light": "The First Light",
@@ -823,8 +827,6 @@
   "lore.shadowself.hint.step": "The ink has not come through yet. A step on the path: “%s”",
   "lore.shadowself.hint.page": "This page was torn out. Such pages turn up in shrines of the Snuffed, in old chests and in rifts",
   "lore.shadowself.hint.foe": "Only those who defeated his shadow in a rift know his name",
-  "block.shadowself.abyss_pillar": "Abyss Pillar",
-  "block.shadowself.abyss_stairs": "Abyss Stairs",
-  "block.shadowself.abyss_slab": "Abyss Slab",
-  "block.shadowself.abyss_wall": "Abyss Wall"
+  "subtitles.shadowself.whale": "A shadow whale sings",
+  "entity.shadowself.whale": "Shadow Whale"
 }

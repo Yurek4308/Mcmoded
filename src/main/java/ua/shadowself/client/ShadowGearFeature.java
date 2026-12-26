@@ -77,6 +77,10 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
                 matrices.pop();
             }
         }
+        else if (AbyssSea.here(MinecraftClient.getInstance().world)) { // темний серед темного: видно очі й тонкий димок
+            getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
+            flames(getContextModel(), matrices, buffers, light, age, 0.22f, Liquid.VIOLET, ShadowAnim.speed(id, tickDelta));
+        }
         if (armorOn > 0 && form < 0.5f) armor(matrices, buffers, light, age, s.level(), armorOn, player, wings < 0.1f);
         if (player.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon == ShadowWeapon.GAUNTLETS && swim < 0.5f) {
             gauntlets(getContextModel(), player, matrices, buffers, light, tickDelta);

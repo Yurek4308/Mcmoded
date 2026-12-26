@@ -38,6 +38,11 @@ public class ModEntities {
                     .dimensions(0.95f, 1.6f).maxTrackingRange(10).trackingTickInterval(1)
                     .makeFireImmune().disableSaving().build("steed"));
 
+    public static final EntityType<AbyssWhale> WHALE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("whale"),
+            EntityType.Builder.<AbyssWhale>create(AbyssWhale::new, SpawnGroup.MISC)
+                    .dimensions(4.2f, 3.2f).maxTrackingRange(14).trackingTickInterval(20)
+                    .makeFireImmune().disableSaving().build("whale"));
+
     public static void init() {
         FabricDefaultAttributeRegistry.register(STEED, ShadowSteed.createAttributes());
         FabricDefaultAttributeRegistry.register(LORD, RiftLord.createAttributes());

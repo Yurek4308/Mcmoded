@@ -60,6 +60,7 @@ public class ShadowLogic {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ShadowTasks.clear();
+            AbyssWhale.forget();
             Wrath.clear();
         });
 

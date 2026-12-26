@@ -9,17 +9,21 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.shadowself.Abyss;
 import ua.shadowself.AbyssBlocks;
 import ua.shadowself.AbyssLand;
+import ua.shadowself.AbyssWhale;
 import ua.shadowself.AbyssWorks;
+import ua.shadowself.WhalePath;
 import ua.shadowself.Lore;
 import ua.shadowself.ModBlocks;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowWeapon;
 import ua.shadowself.client.Shore;
+import ua.shadowself.client.Twin;
 
 /** Безодня: спуск крізь криницю, пристань, море, що повертає, і вихід в іншій криниці. */
 public class Deep extends Tale {
@@ -74,6 +78,11 @@ public class Deep extends Tale {
             int[] q = AbyssWorks.pool(0);
             return p.isOnGround() && p.getServerWorld().getBlockState(new BlockPos(q[0], AbyssLand.DOCK, q[1])).isOf(AbyssBlocks.POOL);
         }).clientCheck(() -> Shore.wells() == 2 && mc.world.getRegistryKey() == Abyss.WORLD).photo();
+        step("someone walks beside").ticks(110).client(() -> view(Perspective.THIRD_PERSON_FRONT)).at(60, () -> hold("w")).at(75, this::hold).check(p -> true).clientCheck(() -> {
+            LOG.info("SMOKE twin: shown {}, at {}, me at {}", Twin.shown(), Twin.where(), mc.player.getPos());
+            return Twin.shown() > 0.9f && Twin.where().distanceTo(mc.player.getPos()) < 5;
+        }).photo();
+        rideWhale(false);
         step("the sea gives back").ticks(70).server(p -> {
             was = p.getPos();
             Abyss.get(p);
@@ -98,12 +107,55 @@ public class Deep extends Tale {
         step("abyss ends").ticks(10).server(p -> p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, p.getBoundingBox().expand(40), e -> true).forEach(Entity::discard));
     }
 
+    /** Наздогнати кита, стрибнути йому на спину, проїхатись і зіскочити. */
+    private void rideWhale(boolean film) {
+        step("where the whale swims").ticks(70).server(p -> {
+            p.changeGameMode(GameMode.SPECTATOR);
+            double[] at = WhalePath.at(WhalePath.along(0, p.getWorld().getTime() + 60));
+            go(p, at[0], at[1] + 7, at[2], 0, 60);
+        }).client(() -> view(Perspective.FIRST_PERSON)).check(p -> {
+            LOG.info("SMOKE whale: {}", AbyssWhale.whale(0));
+            return AbyssWhale.whale(0) != null && AbyssWhale.whale(0).age > 10;
+        });
+        step("onto its back").ticks(26).server(p -> {
+            Vec3d at = AbyssWhale.whale(0).back(1).add(0, 1, 0);
+            go(p, at.x, at.y, at.z, AbyssWhale.whale(0).getYaw(), 10);
+            p.changeGameMode(GameMode.SURVIVAL);
+        }).check(p -> {
+            LOG.info("SMOKE on the whale: vehicle {}, me {}, back {}", p.getVehicle(), p.getPos(), AbyssWhale.whale(0).back(1));
+            return p.getVehicle() instanceof AbyssWhale;
+        }).clientCheck(() -> mc.player.getVehicle() instanceof AbyssWhale);
+        if (film) {
+            step("reel ab-ride slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4)).client(() -> {
+                view(Perspective.THIRD_PERSON_BACK);
+                mc.options.hudHidden = true;
+                mc.player.setYaw(mc.player.getVehicle().getYaw() + 35);
+                mc.player.setPitch(16);
+            });
+            step("reel ab-ride").ticks(60).reel("ab-ride", 2);
+            step("reel ab-ride done").ticks(2).server(p -> p.getServer().getTickManager().setTickRate(20));
+        } else step("the ride").ticks(120).client(() -> view(Perspective.THIRD_PERSON_BACK)).check(p -> p.getVehicle() instanceof AbyssWhale).clientCheck(() -> {
+            LOG.info("SMOKE ride: whale {}, me {}, twin {}", mc.player.getVehicle().getPos(), mc.player.getPos(), Twin.shown());
+            return mc.player.getVehicle().distanceTo(mc.player) < 5;
+        }).photo();
+        step("leap off").ticks(30).at(2, () -> hold("c")).at(6, this::hold).check(p -> !p.hasVehicle());
+        step("back on the shore").ticks(20).server(p -> {
+            p.changeGameMode(GameMode.SURVIVAL);
+            go(p, 0.5, AbyssLand.DOCK + 1, 12.5, 180, 0);
+        }).client(() -> view(Perspective.FIRST_PERSON)).check(p -> p.isOnGround());
+    }
+
     /** Вид: {звідки x, y, z, куди дивитись, нахил}. */
     private void sight(String clip, int ticks, double x, double y, double z, float yaw, float pitch, Runnable during) {
         step("reel " + clip + " ready").ticks(90).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
-            p.changeGameMode(net.minecraft.world.GameMode.SPECTATOR);
-            go(p, x, y, z, yaw, pitch);
+            p.changeGameMode(GameMode.SPECTATOR);
+            if (during == null) { // збоку від кита, попереду на його дорозі
+                double t = p.getWorld().getTime() + 90, s = WhalePath.along(0, t);
+                double[] at = WhalePath.at(s + 16), a = WhalePath.at(s + 6), b = WhalePath.at(s + 7);
+                Vec3d f = new Vec3d(b[0] - a[0], 0, b[2] - a[2]).normalize(), eye = new Vec3d(at[0] - f.z * 13, at[1] + 1.5, at[2] + f.x * 13), to = new Vec3d(a[0], a[1], a[2]).subtract(eye);
+                go(p, eye.x, eye.y, eye.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
+            } else go(p, x, y, z, yaw, pitch);
         }).client(() -> {
             hold();
             camera = null;
@@ -112,10 +164,11 @@ public class Deep extends Tale {
             mc.options.getFov().setValue(75);
         });
         step("reel " + clip + " slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4)).client(() -> {
+            if (during == null) return;
             mc.player.setYaw(yaw);
             mc.player.setPitch(pitch);
         });
-        step("reel " + clip).ticks(ticks).reel(clip, 2).at(1, during).check(p -> {
+        step("reel " + clip).ticks(ticks).reel(clip, 2).at(1, during == null ? this::hold : during).check(p -> {
             LOG.info("SMOKE sight {}: at {}, in {}, below {}", clip, p.getPos(), p.getServerWorld().getBlockState(p.getBlockPos().up()), p.getServerWorld().getBlockState(p.getBlockPos().down(2)));
             return true;
         });
@@ -158,6 +211,17 @@ public class Deep extends Tale {
         });
         sight("ab-dome", 30, 15, 9, 15, 135, -4, () -> {
         });
+        sight("ab-whale", 60, 0, 0, 0, 0, 0, null);
+        rideWhale(true);
+        step("reel ab-twin ready").ticks(110).server(p -> {
+            p.changeGameMode(GameMode.SURVIVAL);
+            go(p, 0.5, AbyssLand.DOCK + 1, 16.5, 200, 4);
+        }).client(() -> {
+            view(Perspective.FIRST_PERSON);
+            mc.options.hudHidden = true;
+        });
+        step("reel ab-twin slow").ticks(3).server(p -> p.getServer().getTickManager().setTickRate(4));
+        step("reel ab-twin").ticks(70).reel("ab-twin", 2).at(22, () -> hold("c")).at(30, this::hold).at(44, () -> click(0));
         step("films end").ticks(5).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             p.changeGameMode(net.minecraft.world.GameMode.SURVIVAL);

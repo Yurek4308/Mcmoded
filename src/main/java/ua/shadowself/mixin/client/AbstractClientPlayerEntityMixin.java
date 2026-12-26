@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 import ua.shadowself.client.ShadowEntityRenderer;
+import ua.shadowself.client.Twin;
 
 /** У формі тіні скін гравця стає чорним силуетом. */
 @Mixin(AbstractClientPlayerEntity.class)
@@ -19,7 +20,9 @@ public abstract class AbstractClientPlayerEntityMixin {
         SkinTextures s = cir.getReturnValue();
         // Звичайний плащ заважав би крилам і плащу з тіні
         if ((flags & (ShadowData.WINGS | ShadowData.ARMOR)) != 0 && s.capeTexture() != null) cir.setReturnValue(s = new SkinTextures(s.texture(), s.textureUrl(), null, s.elytraTexture(), s.model(), s.secure()));
-        if ((flags & ShadowData.FORM) == 0) return;
+        // У Безодні вони міняються місцями: гравець темний, а обличчя в його тіні
+        boolean swapped = !((Object) this instanceof Twin) && ((AbstractClientPlayerEntity) (Object) this).getWorld().getRegistryKey() == ua.shadowself.Abyss.WORLD;
+        if ((flags & ShadowData.FORM) == 0 && !swapped) return;
         cir.setReturnValue(new SkinTextures(ShadowEntityRenderer.SILHOUETTE, null, null, null, s.model(), s.secure()));
     }
 
