@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/abyss_vein"
-  }
+  "": [
+   {
+    "model": "shadowself:block/abyss_vein"
+   },
+   {
+    "model": "shadowself:block/abyss_vein",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/abyss_vein",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/abyss_vein",
+    "y": 270
+   }
+  ]
  }
 }

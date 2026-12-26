@@ -84,7 +84,7 @@ final class AbyssSea {
                 // Великі розводи, щоб море не складалося з однакових квадратів
                 float x = pos.getX() * 0.05f, z = pos.getZ() * 0.05f;
                 float a = MathHelper.sin(x + 1.8f * MathHelper.sin(z * 0.8f)), c = MathHelper.sin(z * 1.3f + 2.1f * MathHelper.sin(x * 0.7f)), w = 1 - Math.min(1, Math.abs(a + 0.8f * c));
-                int k = MathHelper.clamp((int) (118 + 137 * w * w), 0, 255);
+                int k = MathHelper.clamp((int) (150 + 105 * w * w), 0, 255);
                 return k << 16 | (int) (k * 0.93f) << 8 | Math.min(255, k + 14);
             }
 
@@ -119,7 +119,7 @@ final class AbyssSea {
             BlockPos at = BlockPos.ofFloored(x, 0, z);
             // Лише там, де над морем справді порожньо
             if (client.world.isChunkLoaded(at.getX() >> 4, at.getZ() >> 4) && client.world.getTopY(Heightmap.Type.WORLD_SURFACE, at.getX(), at.getZ()) <= AbyssLand.SEA + 1)
-                DROPS.add(new Drop(x, z, 0.35f + 1.3f * RANDOM.nextFloat() * RANDOM.nextFloat(), 0.09f + 0.13f * RANDOM.nextFloat(), RANDOM.nextFloat()));
+                DROPS.add(new Drop(x, z, 0.5f + 1.7f * RANDOM.nextFloat() * RANDOM.nextFloat(), 0.09f + 0.13f * RANDOM.nextFloat(), RANDOM.nextFloat()));
         }
     }
 
@@ -139,7 +139,7 @@ final class AbyssSea {
             m.translate(0, high, 0);
             m.scale(1 / MathHelper.sqrt(stretch), stretch, 1 / MathHelper.sqrt(stretch));
             int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
-            Liquid.draw(m, buffers, light, time + d.seed * 300, 0.75f, Liquid.VIOLET, 1, q -> q.orb(0, 0, 0, r, 0.96f));
+            Liquid.draw(m, buffers, light, time + d.seed * 300, 1.1f, Liquid.VIOLET, 1, q -> q.orb(0, 0, 0, r, 0.96f));
             m.pop();
         }
     }

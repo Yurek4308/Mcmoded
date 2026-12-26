@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/ink_leaf_pale"
-  }
+  "": [
+   {
+    "model": "shadowself:block/ink_leaf_pale"
+   },
+   {
+    "model": "shadowself:block/ink_leaf_pale",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/ink_leaf_pale",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/ink_leaf_pale",
+    "y": 270
+   }
+  ]
  }
 }

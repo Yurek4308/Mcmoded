@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/ink_leaf_ember"
-  }
+  "": [
+   {
+    "model": "shadowself:block/ink_leaf_ember"
+   },
+   {
+    "model": "shadowself:block/ink_leaf_ember",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/ink_leaf_ember",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/ink_leaf_ember",
+    "y": 270
+   }
+  ]
  }
 }

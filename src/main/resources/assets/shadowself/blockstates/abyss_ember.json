@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/abyss_ember"
-  }
+  "": [
+   {
+    "model": "shadowself:block/abyss_ember"
+   },
+   {
+    "model": "shadowself:block/abyss_ember",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/abyss_ember",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/abyss_ember",
+    "y": 270
+   }
+  ]
  }
 }

@@ -9,6 +9,9 @@ import net.minecraft.block.MapColor;
 import net.minecraft.block.PillarBlock;
 import net.minecraft.block.PlantBlock;
 import net.minecraft.block.ShapeContext;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.WallBlock;
 import net.minecraft.block.piston.PistonBehavior;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.BlockItem;
@@ -44,6 +47,10 @@ public final class AbyssBlocks {
     public static final Block VEIN = add("abyss_vein", new Block(rock(1.6f).luminance(s -> 7)));
     public static final Block TILE = add("abyss_tile", new Block(rock(1.8f)));
     public static final Block BRICK = add("abyss_brick", new Block(rock(1.8f)));
+    public static final Block PILLAR = add("abyss_pillar", new PillarBlock(rock(1.8f)));
+    public static final Block STAIRS = add("abyss_stairs", new StairsBlock(BRICK.getDefaultState(), rock(1.8f)));
+    public static final Block SLAB = add("abyss_slab", new SlabBlock(rock(1.8f)));
+    public static final Block WALL = add("abyss_wall", new WallBlock(rock(1.8f).solid()));
     public static final Block MIRROR = add("abyss_mirror", new Block(rock(2.2f).sounds(BlockSoundGroup.GLASS)));
     public static final Block EMBER = add("abyss_ember", new Block(rock(1.6f).luminance(s -> 9)));
     /** Тонке місце: під молотом Глода тріскає. */

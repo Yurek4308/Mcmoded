@@ -57,8 +57,48 @@ public final class Shore {
         dive = 0;
     }
 
-    static void tick() {
+    /** Поверхні десяти озерець і великого озера; останнє - посередині. */
+    private static final Pool[] WATER = new Pool[AbyssWorks.POOLS + 1];
+    private static boolean near;
+
+    static void tick(MinecraftClient client) {
         if (dive >= 0 && ++dive > closing + 34) dive = -1;
+        near = AbyssSea.here(client.world) && client.player != null && Math.hypot(client.player.getX(), client.player.getZ()) < 70;
+        if (!near) return;
+        float time = client.world.getTime() % 100000;
+        for (int i = 0; i < WATER.length; i++) {
+            if (WATER[i] == null) {
+                WATER[i] = new Pool();
+                WATER[i].tiles = i == AbyssWorks.POOLS ? 3.2f : 1.2f;
+            }
+            Pool w = WATER[i];
+            boolean live = i == AbyssWorks.POOLS || i < wells.size();
+            float power = live ? 1 : 0.35f, big = i == AbyssWorks.POOLS ? 6.7f : 2.1f, x0 = i == AbyssWorks.POOLS ? 0 : AbyssWorks.pool(i)[0], z0 = i == AbyssWorks.POOLS ? 0 : AbyssWorks.pool(i)[1];
+            for (int k = 0; k < 3; k++) w.touch(0.8f * MathHelper.sin(time * 0.041f + k * 2.1f + i), 0.8f * MathHelper.cos(time * 0.035f + k * 2.1f + i), 0.006f * power * MathHelper.sin(time * 0.3f + k), 0.22f);
+            if (live && client.world.random.nextInt(26) == 0) w.touch(client.world.random.nextFloat() * 1.6f - 0.8f, client.world.random.nextFloat() * 1.6f - 0.8f, -0.05f, 0.13f);
+            float px = (float) (client.player.getX() - x0 - 0.5) / big * WIDE, pz = (float) (client.player.getZ() - z0 - 0.5) / big * WIDE;
+            if (px * px + pz * pz < 1.6f && client.player.getY() < AbyssLand.DOCK + 1.1 && client.player.getVelocity().horizontalLengthSquared() > 0.001 && client.player.age % 4 == 0) w.touch(px, pz, -0.05f, 0.16f);
+            w.tick(time, 0, 0.004f, WIDE);
+        }
+    }
+
+    /** Радіус, на якому рахуються хвилі; далі поверхня розтягується до справжнього. */
+    private static final float WIDE = 1.3f;
+
+    private static void water(WorldRenderContext ctx, MatrixStack m, Vec3d cam, float time, float delta) {
+        for (int i = 0; i < WATER.length; i++) {
+            if (WATER[i] == null) continue;
+            boolean great = i == AbyssWorks.POOLS;
+            int[] p = great ? new int[]{0, 0} : AbyssWorks.pool(i);
+            float scale = (great ? 7.3f : 2.2f) / WIDE;
+            Pool w = WATER[i];
+            boolean live = great || i < wells.size();
+            m.push();
+            m.translate(p[0] + 0.5 - cam.x, AbyssLand.DOCK + 0.84 - cam.y, p[1] + 0.5 - cam.z);
+            m.scale(scale, great ? 1.7f : 1.2f, scale);
+            Liquid.draw(m, ctx.consumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE, time, live ? great && Integer.bitCount(memories) < 5 ? 0.6f : 1.1f : 0.25f, Liquid.VIOLET, 1, q -> q.pool(w, 0, time, delta, 0.98f));
+            m.pop();
+        }
     }
 
     /** Наскільки рідина закрила очі: 0 - ні, 1 - зовсім. */
@@ -102,6 +142,7 @@ public final class Shore {
         MatrixStack m = ctx.matrixStack();
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
         float time = ctx.world().getTime() % 100000 + ctx.tickCounter().getTickDelta(false);
+        if (near) water(ctx, m, cam, time, ctx.tickCounter().getTickDelta(false));
         for (int i = 0; i < wells.size() && i < AbyssWorks.POOLS; i++) {
             int[] p = AbyssWorks.pool(i);
             Abyss.Well w = wells.get(i);

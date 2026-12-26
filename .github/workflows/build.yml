@@ -88,6 +88,8 @@ jobs:
           mkdir -p build/smoke
           printf 'onboardAccessibility:false\nrenderDistance:5\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:60\nenableVsync:false\nlang:uk_ua\n' > build/smoke/options.txt
           export ALSOFT_DRIVERS=null
+          # Безодню видно лише здалеку
+          git log -1 --pretty=%B | grep -q '\[part abyss\]' && sed -i 's/renderDistance:5/renderDistance:11/' build/smoke/options.txt
           [ "$CLIPS" = auto ] && NAME=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1) && CLIPS="$NAME -Ppart=$NAME"
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -Preel=$CLIPS $EXTRA 2>&1 | tee smoke.log || true
           ! grep -q 'Game crashed' smoke.log

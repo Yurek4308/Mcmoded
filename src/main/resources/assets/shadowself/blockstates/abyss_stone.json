@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/abyss_stone"
-  }
+  "": [
+   {
+    "model": "shadowself:block/abyss_stone"
+   },
+   {
+    "model": "shadowself:block/abyss_stone",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/abyss_stone",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/abyss_stone",
+    "y": 270
+   }
+  ]
  }
 }

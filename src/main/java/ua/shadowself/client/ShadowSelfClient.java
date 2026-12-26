@@ -243,7 +243,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ShadowHud.tick(client);
         Guide.tick(client);
         Voice.tick(client);
-        Shore.tick();
+        Shore.tick(client);
         AbyssSea.tick(client);
         WellRenderer.tick(client.world);
 

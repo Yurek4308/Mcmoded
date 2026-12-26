@@ -2,12 +2,16 @@
  "replace": false,
  "values": [
   "shadowself:shadow_well",
+  "shadowself:abyss_pillar",
+  "shadowself:abyss_stairs",
+  "shadowself:abyss_wall",
   "shadowself:abyss_stone",
   "shadowself:abyss_vein",
   "shadowself:abyss_tile",
   "shadowself:abyss_brick",
   "shadowself:abyss_mirror",
   "shadowself:abyss_ember",
-  "shadowself:abyss_thin"
+  "shadowself:abyss_thin",
+  "shadowself:abyss_slab"
  ]
 }

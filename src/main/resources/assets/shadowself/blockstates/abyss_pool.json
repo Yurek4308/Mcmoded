@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/abyss_pool"
-  }
+  "": [
+   {
+    "model": "shadowself:block/abyss_pool"
+   },
+   {
+    "model": "shadowself:block/abyss_pool",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/abyss_pool",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/abyss_pool",
+    "y": 270
+   }
+  ]
  }
 }

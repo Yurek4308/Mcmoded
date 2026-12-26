@@ -114,7 +114,10 @@ public class Deep extends Tale {
             mc.player.setYaw(yaw);
             mc.player.setPitch(pitch);
         });
-        step("reel " + clip).ticks(ticks).reel(clip, 2).at(1, during);
+        step("reel " + clip).ticks(ticks).reel(clip, 2).at(1, during).check(p -> {
+            LOG.info("SMOKE sight {}: at {}, in {}, below {}", clip, p.getPos(), p.getServerWorld().getBlockState(p.getBlockPos().up()), p.getServerWorld().getBlockState(p.getBlockPos().down(2)));
+            return true;
+        });
     }
 
     void abyssFilms() {
@@ -134,7 +137,9 @@ public class Deep extends Tale {
             mc.options.hudHidden = false;
             mc.options.getFov().setValue(78);
         });
-        step("reel " + clip).ticks(170).reel(clip, 1).at(2, () -> hold("c")).at(24, this::hold);
+        step("reel " + clip).ticks(26).reel(clip, 2).at(2, () -> hold("c")).at(24, this::hold);
+        step("falling").ticks(12).until(p -> deep(p) && p.age > 5);
+        step("reel ab-land").ticks(110).reel("ab-land", 1);
         cut(clip);
         sight("ab-shore", 40, 0.5, 66, 17, 180, 2, () -> hold("w"));
         sight("ab-wide", 30, -62, 112, 62, 225, 27, () -> {

@@ -229,7 +229,7 @@ public final class AbyssWorks {
             put(x + i, y, z + j, PLANK);
             if (wall) for (int up = 1; up <= 3; up++) put(x + i, y + up, z + j, j == 2 && i == 0 && up < 3 ? AIR : corner ? BEAM : up == 2 && (i == 0 || j == 0) ? WINDOW : PLANK);
         }
-        for (int k = 0; k <= 3; k++) for (int j = -3; j <= 3; j++) for (int side = -1; side <= 1; side += 2) put(x + side * (3 - k), y + 3 + k, z + j, ROOF);
+        for (int k = 0; k <= 3; k++) for (int j = -3; j <= 3; j++) for (int side = -1; side <= 1; side += 2) put(x + side * (3 - k), y + 3 + k, z + j, k == 3 ? RIDGE : side < 0 ? ROOF_W : ROOF_E);
     }
 
     // ---- Вільга: стартовий острів і дзвони ----
@@ -353,7 +353,7 @@ public final class AbyssWorks {
         }
         for (int k = 0; k <= 6; k++) for (int x = -6; x <= 6; x++) for (int side = -1; side <= 1; side += 2) { // двосхилий дах
             if (k == 6 && side == 1) continue;
-            put(cx + x, y + 4 + k, cz + side * (6 - k), ROOF);
+            put(cx + x, y + 4 + k, cz + side * (6 - k), k == 6 ? RIDGE : side < 0 ? ROOF_N : ROOF_S);
             if (Math.abs(x) == 5 && k > 0) for (int z = 0; z < 6 - k; z++) put(cx + x, y + 4 + k, cz + side * z, PLANK);
         }
         put(cx - 4, y + 1, cz - 4, BED_HEAD);

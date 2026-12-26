@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "shadowself:block/abyss_slab"
+  },
+  "type=top": {
+   "model": "shadowself:block/abyss_slab_top"
+  },
+  "type=double": {
+   "model": "shadowself:block/abyss_brick"
+  }
+ }
+}

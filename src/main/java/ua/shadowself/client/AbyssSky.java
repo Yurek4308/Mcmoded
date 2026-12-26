@@ -21,16 +21,16 @@ import org.joml.Matrix4f;
  */
 final class AbyssSky extends DimensionEffects {
     /** Колір далечі: у ньому тануть острови. */
-    static final int FAR = 0x2B1850;
+    static final int FAR = 0x382066;
     private static final float ROOF = 100;
-    private static final int WELLS = 190;
+    private static final int WELLS = 230;
     /** Криниці: x, z на стелі, розмір, фаза, яскравість, скільки світла падає вниз. */
     private static final float[][] STARS = new float[WELLS][];
 
     static {
         for (int i = 0; i < WELLS; i++) {
             float a = i * 2.399963f + rnd(i, 1) * 0.9f, far = 26 + 620 * (float) Math.pow(rnd(i, 2), 1.7);
-            STARS[i] = new float[]{MathHelper.cos(a) * far, MathHelper.sin(a) * far, 2.2f + 5.5f * rnd(i, 3) * rnd(i, 4), rnd(i, 5), 0.45f + 0.55f * rnd(i, 6), rnd(i, 7) < 0.13f ? 1 : 0};
+            STARS[i] = new float[]{MathHelper.cos(a) * far, MathHelper.sin(a) * far, 2.4f + 6.5f * rnd(i, 3) * rnd(i, 4), rnd(i, 5), 0.6f + 0.4f * rnd(i, 6), rnd(i, 7) < 0.13f ? 1 : 0};
         }
     }
 
@@ -88,8 +88,8 @@ final class AbyssSky extends DimensionEffects {
         BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) for (int k = 0; k < 4; k++) {
             float up = -0.6f + (i + (k == 1 || k == 2 ? 1 : 0)) / (float) rows * 1.6f, w = (j + (k >= 2 ? 1 : 0)) * MathHelper.TAU / cols, r = MathHelper.sqrt(Math.max(0, 1 - up * up));
-            // На обрії світло, угорі темно, під обрієм море
-            int color = up < 0 ? mix(FAR, 0x0B0618, -up * 3.4f) : up < 0.14f ? mix(FAR, 0x241246, up / 0.14f) : mix(0x241246, 0x080412, (float) Math.pow((up - 0.14f) / 0.86f, 0.55));
+            // Під обрієм те саме, що й далеке море в тумані: інакше там, де світ ще не довантажився, зяяла б яма
+            int color = up < 0.02f ? 0xFF000000 | FAR : up < 0.2f ? mix(FAR, 0x2C1758, (up - 0.02f) / 0.18f) : mix(0x2C1758, 0x0B0519, (float) Math.pow((up - 0.2f) / 0.8f, 0.6));
             b.vertex(m, MathHelper.cos(w) * r * 90, up * 90, MathHelper.sin(w) * r * 90).color(color);
         }
         draw(b);
@@ -104,7 +104,7 @@ final class AbyssSky extends DimensionEffects {
             float x = (i - n / 2f) * cell, z = (j - n / 2f) * cell, far = MathHelper.sqrt(x * x + z * z);
             float a = MathHelper.sin(x * 0.011f + t + 1.7f * MathHelper.sin(z * 0.013f - t * 0.7f)), c = MathHelper.sin(z * 0.017f - t * 1.2f + 1.9f * MathHelper.sin(x * 0.009f + t * 0.5f));
             float w = 1 - Math.abs(a + c * 0.8f);
-            v[i][j] = Math.max(0, w) * Math.max(0, w) * MathHelper.clamp(1 - far / 430, 0, 1) * 0.2f;
+            v[i][j] = Math.max(0, w) * Math.max(0, w) * MathHelper.clamp(1 - far / 430, 0, 1) * 0.34f;
         }
         BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) for (int k = 0; k < 4; k++) {
@@ -121,7 +121,7 @@ final class AbyssSky extends DimensionEffects {
             band(b, m, s[0], s[1], 0, s[2] * 0.55f, 0xF2E8FF, 0.95f * dim * beat, 0xC79CFF, 0.5f * dim * beat, 14);
             band(b, m, s[0], s[1], s[2] * 0.55f, s[2] * 1.5f, 0xC79CFF, 0.5f * dim * beat, 0x7A46D8, 0, 18);
             for (int k = 0; k < 3; k++) { // кола розходяться й тануть
-                float t = (time * 0.0042f + s[3] + k / 3f) % 1, r = s[2] * (1 + 5.2f * t), w = s[2] * (0.16f + 0.2f * t), a = dim * 0.42f * (1 - t) * Math.min(1, t * 8);
+                float t = (time * 0.0042f + s[3] + k / 3f) % 1, r = s[2] * (1 + 5.2f * t), w = s[2] * (0.16f + 0.2f * t), a = dim * 0.7f * (1 - t) * Math.min(1, t * 8);
                 band(b, m, s[0], s[1], r - w, r, 0x8F5CF0, 0, 0xD9BEFF, a, 26);
                 band(b, m, s[0], s[1], r, r + w * 1.6f, 0xD9BEFF, a, 0x8F5CF0, 0, 26);
             }
@@ -149,7 +149,7 @@ final class AbyssSky extends DimensionEffects {
     private static void shaft(BufferBuilder b, Matrix4f m, float[] s, float a) {
         float far = Math.max(1, MathHelper.sqrt(s[0] * s[0] + s[1] * s[1])), nx = -s[1] / far, nz = s[0] / far;
         for (int side = -1; side <= 1; side += 2) for (int k = 0; k < 2; k++) {
-            float top = k == 0 ? ROOF : 20, low = k == 0 ? 20 : -70, wt = s[2] * (k == 0 ? 0.7f : 1.5f), wl = s[2] * (k == 0 ? 1.5f : 2.6f), at = 0.2f * a * (k == 0 ? 1 : 0.5f), al = 0.2f * a * (k == 0 ? 0.5f : 0);
+            float top = k == 0 ? ROOF : 20, low = k == 0 ? 20 : -70, wt = s[2] * (k == 0 ? 0.7f : 1.5f), wl = s[2] * (k == 0 ? 1.5f : 2.6f), at = 0.3f * a * (k == 0 ? 1 : 0.5f), al = 0.3f * a * (k == 0 ? 0.5f : 0);
             beam(b, m, s[0], top, s[1], at);
             beam(b, m, s[0] + nx * wt * side, top, s[1] + nz * wt * side, 0);
             beam(b, m, s[0] + nx * wl * side, low, s[1] + nz * wl * side, 0);

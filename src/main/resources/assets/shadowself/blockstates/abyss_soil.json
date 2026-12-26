@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/abyss_soil"
-  }
+  "": [
+   {
+    "model": "shadowself:block/abyss_soil"
+   },
+   {
+    "model": "shadowself:block/abyss_soil",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/abyss_soil",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/abyss_soil",
+    "y": 270
+   }
+  ]
  }
 }

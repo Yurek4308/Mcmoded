@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "shadowself:block/abyss_turf"
-  }
+  "": [
+   {
+    "model": "shadowself:block/abyss_turf"
+   },
+   {
+    "model": "shadowself:block/abyss_turf",
+    "y": 90
+   },
+   {
+    "model": "shadowself:block/abyss_turf",
+    "y": 180
+   },
+   {
+    "model": "shadowself:block/abyss_turf",
+    "y": 270
+   }
+  ]
  }
 }
