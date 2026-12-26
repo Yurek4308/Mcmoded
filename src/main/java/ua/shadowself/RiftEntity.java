@@ -143,7 +143,9 @@ public class RiftEntity extends Entity {
         }
         if (!coming.isEmpty() && --next <= 0) {
             next = 9;
-            shades.add(RiftShade.step(this, w, coming.remove(0), level));
+            RiftShade.Kind who = coming.remove(0);
+            shades.add(RiftShade.step(this, w, who, level));
+            Lore.meet(p, who);
         }
         shades.removeIf(Entity::isRemoved);
         float left = 0;
@@ -190,6 +192,7 @@ public class RiftEntity extends Entity {
         }
         drop(w, ModItems.ESSENCE, 2 + waves);
         if (random.nextFloat() < 0.35f) drop(w, ModItems.DARK_MATTER, 1);
+        if (random.nextFloat() < 0.5f) drop(w, ModItems.PAGE, 1);
         d.energy = d.maxEnergy();
         ShadowLogic.addXp(p, d, 40 + level * 4);
         p.sendMessage(Text.translatable("msg.shadowself.rift_won", cores).formatted(Formatting.AQUA), false);

@@ -148,7 +148,10 @@ public class RebelShadow extends HostileEntity {
         if (!(getWorld() instanceof ServerWorld w)) return;
         ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
         if (p == null || !p.isAlive() || p.getWorld() != w || squaredDistanceTo(p) > 72 * 72 || isClone() && --life <= 0) {
-            if (p != null && !isClone()) ShadowLogic.say(p, "rebel_left");
+            if (p != null && !isClone()) {
+                ShadowLogic.say(p, "rebel_left");
+                if (p.isAlive()) Lore.say(p, Lore.Line.REBEL_LEFT);
+            }
             ShadowLogic.puff(this, 20);
             discard();
             return;
@@ -162,6 +165,7 @@ public class RebelShadow extends HostileEntity {
         if (phase != phase()) {
             dataTracker.set(PHASE, phase);
             ShadowLogic.say(p, "rebel_phase" + phase);
+            if (phase > 1) Lore.say(p, phase == 2 ? Lore.Line.REBEL_2 : Lore.Line.REBEL_3);
             ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1, 0), 5, 1, 16));
             timer = 30;
             mirror = 0;

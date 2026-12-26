@@ -77,6 +77,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
+        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.ModBlocks.WELL_ENTITY, WellRenderer::new);
+        ua.shadowself.ShadowWell.SPLASH = WellRenderer::splash;
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
@@ -135,6 +137,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Voice.ID, (m, ctx) -> Voice.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Limb.ID, (m, ctx) -> Stumps.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
@@ -159,6 +163,9 @@ public class ShadowSelfClient implements ClientModInitializer {
             Vitals.clear();
             Pools.clear();
             Guide.clear();
+            Chronicle.clear();
+            Voice.clear();
+            WellRenderer.clear();
             Whip.clear();
             Apparition.clear();
             SteedRide.clear();
@@ -216,6 +223,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         WeaponRenderer.tick(client.world);
         ShadowHud.tick(client);
         Guide.tick(client);
+        Voice.tick(client);
+        WellRenderer.tick(client.world);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
         ACTIONS.forEach((key, action) -> {

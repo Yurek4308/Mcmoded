@@ -31,9 +31,19 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.rift_heart").formatted(Formatting.GRAY));
+            lore(tooltip, "heart");
         }
     });
     public static final Item LORD_SEAL = register("lord_seal", new SealItem(new Item.Settings().maxCount(1).rarity(Rarity.EPIC).fireproof()));
+    /** Вирвана сторінка: дописує в літопис чужий запис. */
+    public static final Item PAGE = register("chronicle_page", new PageItem(new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
+    public static final Item WELL = register("shadow_well", new net.minecraft.item.BlockItem(ModBlocks.WELL, new Item.Settings().rarity(Rarity.RARE)) {
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+            tooltip.add(Text.translatable("tooltip.shadowself.well").formatted(Formatting.GRAY));
+            lore(tooltip, "well");
+        }
+    });
     /** Технічний предмет: лише картинка для стріли тіні. */
     public static final Item BOLT = register("shadow_bolt", new Item(new Item.Settings()));
     /** Технічний предмет: значки досягнень із картинок меню. */
@@ -61,7 +71,42 @@ public class ModItems {
                     entries.add(RIFT_KEY);
                     entries.add(HEART);
                     entries.add(LORD_SEAL);
+                    entries.add(PAGE);
+                    entries.add(WELL);
                 }).build());
+    }
+
+    /** Рядок лору під описом предмета. */
+    static void lore(List<Text> tooltip, String id) {
+        tooltip.add(Text.translatable("flavor.shadowself." + id).formatted(Formatting.DARK_GRAY, Formatting.ITALIC));
+    }
+
+    private static class PageItem extends Item {
+        PageItem(Settings s) {
+            super(s);
+        }
+
+        @Override
+        public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+            ItemStack stack = user.getStackInHand(hand);
+            if (user instanceof ServerPlayerEntity p) {
+                p.getItemCooldownManager().set(this, 20);
+                ShadowLogic.sound(p, net.minecraft.sound.SoundEvents.ITEM_BOOK_PAGE_TURN, 0.8f);
+                if (!Lore.found(p)) { // усе вже прочитано: чорнило самої сторінки теж чогось варте
+                    ShadowLogic.say(p, "page_known");
+                    ShadowLogic.addXp(p, ShadowData.get(p), 60);
+                    ShadowLogic.puff(p, 12);
+                }
+                if (!p.getAbilities().creativeMode) stack.decrement(1);
+            }
+            return TypedActionResult.success(stack, world.isClient);
+        }
+
+        @Override
+        public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
+            tooltip.add(Text.translatable("tooltip.shadowself.page").formatted(Formatting.GRAY));
+            lore(tooltip, "page");
+        }
     }
 
     private static class EssenceItem extends Item {
@@ -86,6 +131,7 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.essence").formatted(Formatting.GRAY));
+            lore(tooltip, "essence");
         }
     }
 
@@ -110,7 +156,8 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.core").formatted(Formatting.GRAY));
-            tooltip.add(Text.translatable("tooltip.shadowself.core2").formatted(Formatting.DARK_GRAY));
+            tooltip.add(Text.translatable("tooltip.shadowself.core2").formatted(Formatting.GRAY));
+            lore(tooltip, "core");
         }
     }
 
@@ -133,6 +180,7 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.rift_key").formatted(Formatting.GRAY));
+            lore(tooltip, "key");
         }
     }
 
@@ -159,7 +207,8 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.lord_seal").formatted(Formatting.GRAY));
-            tooltip.add(Text.translatable("tooltip.shadowself.lord_seal.back").formatted(Formatting.DARK_GRAY));
+            tooltip.add(Text.translatable("tooltip.shadowself.lord_seal.back").formatted(Formatting.GRAY));
+            lore(tooltip, "seal");
         }
     }
 
@@ -205,6 +254,7 @@ public class ModItems {
         @Override
         public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {
             tooltip.add(Text.translatable("tooltip.shadowself.dark_matter").formatted(Formatting.GRAY));
+            lore(tooltip, "matter");
         }
     }
 }

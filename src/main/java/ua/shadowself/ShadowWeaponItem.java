@@ -301,5 +301,6 @@ public class ShadowWeaponItem extends Item {
         if (stage(stack) == 2) tooltip.add(Text.translatable("tooltip.shadowself.wrath." + rank(stack)).formatted(Formatting.GOLD));
         tooltip.add(Text.translatable("tooltip.shadowself.sever", Math.round(Limbs.chance(weapon, stage(stack), rank(stack)) * 1000) / 10f).formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("special.shadowself." + weapon.id).formatted(Formatting.DARK_PURPLE));
+        ModItems.lore(tooltip, weapon.id);
     }
 }

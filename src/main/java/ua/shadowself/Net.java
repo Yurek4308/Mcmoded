@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
@@ -285,6 +285,35 @@ public class Net {
         }
     }
 
+    /** Літопис: відкриті й прочитані сторінки, по біту на кожну; fresh - яка відкрилася щойно, або -1. */
+    public record Chronicle(long open, long read, int fresh) implements CustomPayload {
+        public static final Id<Chronicle> ID = new Id<>(ShadowSelf.id("chronicle"));
+        public static final PacketCodec<RegistryByteBuf, Chronicle> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeLong(v.open);
+            b.writeLong(v.read);
+            b.writeVarInt(v.fresh + 1);
+        }, b -> new Chronicle(b.readLong(), b.readLong(), b.readVarInt() - 1));
+
+        @Override
+        public Id<Chronicle> getId() {
+            return ID;
+        }
+    }
+
+    /** Хтось заговорив: номер репліки й варіант. */
+    public record Voice(int line, int variant) implements CustomPayload {
+        public static final Id<Voice> ID = new Id<>(ShadowSelf.id("voice"));
+        public static final PacketCodec<RegistryByteBuf, Voice> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.line);
+            b.writeVarInt(v.variant);
+        }, b -> new Voice(b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<Voice> getId() {
+            return ID;
+        }
+    }
+
     public record Marks(List<Mark> list) implements CustomPayload {
         public static final Id<Marks> ID = new Id<>(ShadowSelf.id("marks"));
         public static final PacketCodec<RegistryByteBuf, Marks> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -320,6 +349,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(ComboDone.ID, ComboDone.CODEC);
         PayloadTypeRegistry.playS2C().register(Rift.ID, Rift.CODEC);
         PayloadTypeRegistry.playS2C().register(Steps.ID, Steps.CODEC);
+        PayloadTypeRegistry.playS2C().register(Chronicle.ID, Chronicle.CODEC);
+        PayloadTypeRegistry.playS2C().register(Voice.ID, Voice.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));

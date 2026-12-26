@@ -651,6 +651,8 @@ public class RiftShade extends HostileEntity {
         super.dropLoot(source, byPlayer);
         if (!byPlayer) return;
         if (kind() == Kind.GUARDIAN || random.nextFloat() < 0.04f) dropStack(new ItemStack(ModItems.CORE));
+        if (random.nextFloat() < (kind() == Kind.GUARDIAN ? 0.3f : 0.03f)) dropStack(new ItemStack(ModItems.PAGE));
+        if (attackingPlayer instanceof ServerPlayerEntity p) Lore.fell(p, kind());
     }
 
     @Override

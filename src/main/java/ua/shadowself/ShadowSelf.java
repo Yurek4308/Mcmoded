@@ -24,10 +24,12 @@ public class ShadowSelf implements ModInitializer {
     @Override
     public void onInitialize() {
         ShadowData.init();
+        Lore.init();
         Limbs.init();
         ModSounds.init();
         ModParticles.init();
         ModEffects.init();
+        ModBlocks.init();
         ModItems.init();
         ModEntities.init();
         Net.initServer();
@@ -45,12 +47,17 @@ public class ShadowSelf implements ModInitializer {
                     .rolls(ConstantLootNumberProvider.create(1))
                     .conditionally(RandomChanceLootCondition.builder(0.15f))
                     .with(ItemEntry.builder(ModItems.DARK_MATTER)));
+            table.pool(LootPool.builder()
+                    .rolls(ConstantLootNumberProvider.create(1))
+                    .conditionally(RandomChanceLootCondition.builder(0.12f))
+                    .with(ItemEntry.builder(ModItems.PAGE)));
         });
 
         // /shadow level 50 - для тестів, потрібні права оператора (чити)
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) ->
                 dispatcher.register(CommandManager.literal("shadow")
                         .requires(s -> s.hasPermissionLevel(2))
+                        .then(CommandManager.literal("shrine").executes(c -> Shrine.build(c.getSource().getPlayerOrThrow()) ? 1 : 0))
                         .then(CommandManager.literal("rift").executes(c -> Rifts.call(c.getSource().getPlayerOrThrow()) ? 1 : 0))
                         .then(CommandManager.literal("level")
                                 .then(CommandManager.argument("level", IntegerArgumentType.integer(1, ShadowData.MAX_LEVEL))

@@ -563,6 +563,7 @@ public class RiftLord extends HostileEntity {
         step = phase == 3 ? 2 : 1; // нова фаза починається зі свого нового прийому
         getNavigation().stop();
         p.sendMessage(Text.translatable("msg.shadowself.lord_phase" + phase).formatted(Formatting.AQUA), true);
+        Lore.say(p, phase == 2 ? Lore.Line.VERES_2 : Lore.Line.VERES_3);
         ShadowLogic.act(this, Act.ROAR);
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 7, 4, 18));
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 10, 4, 20));
@@ -581,6 +582,7 @@ public class RiftLord extends HostileEntity {
         if (p != null) {
             refund(p);
             ShadowLogic.say(p, "lord_left");
+            Lore.say(p, Lore.Line.VERES_LEFT);
         }
         for (RiftShade s : w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(48), e -> true)) s.discard();
         ShadowLogic.puff(this, 40);
@@ -640,6 +642,7 @@ public class RiftLord extends HostileEntity {
         d.lord = null;
         d.energy = d.maxEnergy();
         p.sendMessage(Text.translatable("msg.shadowself.lord_won").formatted(Formatting.AQUA), false);
+        Lore.say(p, Lore.Line.VERES_WON);
         Trophies.win(p, Path.LORD);
         ShadowLogic.addXp(p, d, 400);
     }

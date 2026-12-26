@@ -97,6 +97,7 @@ public class ShadowHud {
         if (rift != null) rift(ctx, client, font, time, delta);
         Guide.render(ctx, client, font, s, delta);
         if (banner != null) banner(ctx, font, bannerTime + delta);
+        Voice.render(ctx, font, delta);
         if (controlling) {
             Text t = Text.translatable("hud.shadowself.controlling", Text.keybind("key.shadowself.control"));
             int w = font.getWidth(t), cx = ctx.getScaledWindowWidth() / 2, ty = ctx.getScaledWindowHeight() - 48;

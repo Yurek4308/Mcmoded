@@ -78,6 +78,7 @@ public final class Rifts {
             for (ShadowEntity s : d.shadows) if (s.mode == ShadowEntity.Mode.SCOUT) s.mode = ShadowEntity.Mode.RETURN;
             d.lord = RiftLord.rise(p, at);
             p.sendMessage(Text.translatable("msg.shadowself.lord_start").formatted(Formatting.AQUA), false);
+            Lore.say(p, Lore.Line.VERES_START);
             p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DARKNESS, 70, 0, false, false));
             return true;
         }

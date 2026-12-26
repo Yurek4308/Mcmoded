@@ -407,7 +407,7 @@ public class Motion {
             }).each(this::track, () -> {
                 listen();
                 aim();
-                if (away() < 4 && clicks[0] < 4 && lastTick - startTick > 3 && lastTick - clicks[1] > 3 && mc.player.getAttackCooldownProgress(0) >= 1 && ShadowPose.current(mc.player.getId()) == null) {
+                if (away() < 4 && clicks[0] < 4 && lastTick - startTick > 3 && lastTick - clicks[1] > 3 && mc.player.getAttackCooldownProgress(0) >= 1 && ShadowPose.settled(mc.player.getId())) {
                     clicks[0]++;
                     clicks[1] = lastTick;
                     click(0);

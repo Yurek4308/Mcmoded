@@ -1,6 +1,5 @@
 package ua.shadowself.client;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -9,16 +8,12 @@ import net.minecraft.registry.Registries;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
-import org.slf4j.LoggerFactory;
 import ua.shadowself.ModItems;
 import ua.shadowself.Net;
 import ua.shadowself.Path;
 import ua.shadowself.ShadowData;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.util.List;
-import java.util.Properties;
 
 /**
  * Провідник: угорі ліворуч підказує наступний крок із клавішею, яку гравець справді має в налаштуваннях,
@@ -26,24 +21,14 @@ import java.util.Properties;
  */
 public final class Guide {
     private static final int OPEN = 260, WIDE = 158;
-    private static final java.nio.file.Path FILE = FabricLoader.getInstance().getConfigDir().resolve("shadowself.properties");
     private static final Path[] ALL = Path.values();
 
     private static long done;
-    private static boolean known, shown = true;
+    private static boolean known, shown = Prefs.on("hints");
     private static Path now;
     /** Скільки тіків ця підказка на екрані; наскільки вона виїхала й розгорнулась. */
     private static int age;
     private static float slide, wasSlide, open, wasOpen;
-
-    static {
-        try (var in = Files.newBufferedReader(FILE)) {
-            Properties p = new Properties();
-            p.load(in);
-            shown = !"false".equals(p.getProperty("hints"));
-        } catch (IOException ignored) { // ще не зберігали
-        }
-    }
 
     static void receive(Net.Steps m) {
         done = m.done();
@@ -77,13 +62,7 @@ public final class Guide {
     static void toggle() {
         shown = !shown;
         age = 0;
-        Properties p = new Properties();
-        p.setProperty("hints", String.valueOf(shown));
-        try (var out = Files.newBufferedWriter(FILE)) {
-            p.store(out, "Shadow Self");
-        } catch (IOException e) {
-            LoggerFactory.getLogger("shadowself").warn("Could not save {}", FILE, e);
-        }
+        Prefs.set("hints", shown);
     }
 
     /** Найближчий крок, який справді можна зробити зараз; якщо таких немає - той, до якого ще треба дорости. */

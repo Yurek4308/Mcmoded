@@ -68,6 +68,7 @@ public class ShadowLogic {
             ShadowData d = ShadowData.get(p);
             reset(d);
             Path.join(p, d);
+            Lore.join(p, d);
             if (!d.greeted) {
                 d.greeted = true;
                 p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).formatted(Formatting.LIGHT_PURPLE), false);
@@ -91,7 +92,9 @@ public class ShadowLogic {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ShadowData d = ShadowData.get(newPlayer);
             reset(d);
-            if (!alive) d.energy = d.maxEnergy() / 2;
+            if (alive) return;
+            d.energy = d.maxEnergy() / 2;
+            Lore.back(newPlayer);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
             if (entity instanceof ServerPlayerEntity p) ServerPlayNetworking.send(watcher, packet(p, ShadowData.get(p)));
@@ -195,6 +198,7 @@ public class ShadowLogic {
         RiftLord.watch(p, d);
         if (d.fighting() && (d.boss.getWorld() != p.getWorld() || d.boss.squaredDistanceTo(p) > 72 * 72)) {
             say(p, "rebel_left");
+            Lore.say(p, Lore.Line.REBEL_LEFT);
             d.boss.discard();
         }
         Vec3d here = p.getPos();
@@ -268,6 +272,7 @@ public class ShadowLogic {
             }
         }
         Path.tick(p, d);
+        Lore.tick(p, d);
         sync(p, d);
     }
 
@@ -407,6 +412,10 @@ public class ShadowLogic {
     // ---- Дії гравця ----
 
     public static void action(ServerPlayerEntity p, int a) {
+        if (a >= Net.READ) {
+            Lore.read(p, a - Net.READ);
+            return;
+        }
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
@@ -609,6 +618,7 @@ public class ShadowLogic {
         Vec3d at = Skills.ground(p.getServerWorld(), p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(6)));
         d.boss = RebelShadow.rise(p, at, false);
         p.sendMessage(Text.translatable("msg.shadowself.rebel_start").formatted(Formatting.LIGHT_PURPLE), false);
+        Lore.say(p, Lore.Line.REBEL_START);
         sound(p, SoundEvents.ENTITY_WITHER_SPAWN, 0.5f);
     }
 

@@ -142,5 +142,13 @@
   "sounds": [
    "shadowself:sever"
   ]
+ },
+ "whisper": {
+  "subtitle": "subtitles.shadowself.whisper",
+  "sounds": [
+   "shadowself:whisper1",
+   "shadowself:whisper2",
+   "shadowself:whisper3"
+  ]
  }
 }

@@ -38,7 +38,7 @@ public class ShadowScreen extends Screen {
     }
 
     private static final int CONTROL = -100;
-    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos", "path"};
+    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos", "path", "lore"};
     /** Ліворуч рухи, праворуч удари з цих положень. */
     private static final String[] MOVES = {"roll", "dash", "slide", "lie", "wall_run", "wall_jump", "tumble", "dodge", "hit_jump", "hit_fall", "hit_crouch", "hit_prone", "hit_run", "hit_roll", "hit_slide", "hit_dash"};
     private static final List<List<Entry>> ALL = new ArrayList<>();
@@ -155,6 +155,7 @@ public class ShadowScreen extends Screen {
             if (tab == 3) book(ctx, mouseX, mouseY);
             else if (tab == 4) moves(ctx, mouseX, mouseY);
             else if (tab == 5) combos(ctx, mouseX, mouseY);
+            else if (tab == 7) Chronicle.page(ctx, textRenderer, width, height, mouseX, mouseY, client.player == null ? 0 : client.player.age + delta);
             else Guide.page(ctx, textRenderer, width, height, mouseX, mouseY, state() == null ? 1 : state().level(), client.player == null ? 0 : client.player.age + delta);
             return;
         }
@@ -243,6 +244,7 @@ public class ShadowScreen extends Screen {
             ctx.fill(x - half, 3, x + half, 19, on ? 0xE0341A5C : over ? 0xC0241440 : 0x90100818);
             ctx.fill(x - half, 18, x + half, 19, on ? 0xFFB98CFF : 0xFF3A2358);
             ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.tab." + TABS[i]), x, 7, on ? 0xFFFFFF : 0xA596BC);
+            if (i == 7 && !on && Chronicle.unread() > 0) Shapes.ring(ctx, x + half - 4, 7, 0, 2.6f, 0xFFFFE3A0, 0xFFFFC04A);
         }
     }
 
@@ -492,6 +494,7 @@ public class ShadowScreen extends Screen {
             }
             return true;
         }
+        if (tab == 7 && Chronicle.click(mx, my, width, height)) click();
         if (tab == 6 && Guide.click(textRenderer, mx, my, width, height)) click();
         if (tab >= 4) return true;
         int h = hovered(mx, my);
@@ -508,6 +511,7 @@ public class ShadowScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (tab == 7 && my > 20 && Chronicle.wheel(mx, dy, width)) return true;
         tab(tab + (dy < 0 ? 1 : -1));
         return true;
     }
@@ -523,9 +527,10 @@ public class ShadowScreen extends Screen {
             book = Skill.Set.values()[Math.floorMod(book.ordinal() + move, Skill.Set.values().length)];
             return true;
         }
+        if (tab == 7 && Chronicle.key(key)) return true;
         int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
-            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7, GLFW.GLFW_KEY_8 -> tab(key - GLFW.GLFW_KEY_1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = n == 0 ? -1 : Math.floorMod(selected + 1, n);
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = n == 0 ? -1 : Math.floorMod(Math.max(selected, 0) - 1, n);

@@ -453,7 +453,7 @@ public class ShadowPose {
     }
 
     /** Удар уже завершився, і зброя лише повертається в стійку: тіло знову вільне. */
-    static boolean settled(int entity) {
+    public static boolean settled(int entity) {
         State s = STATES.get(entity);
         return s == null || s.act == null || clock - s.start >= (s.act.cuts() && s.act.cutTo < 50 ? s.act.cutTo + 3 : s.act.ticks);
     }
