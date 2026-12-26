@@ -167,18 +167,16 @@ public class Fury extends Summit {
         }
         for (String t : RebelShadow.tricks()) {
             ready("rebel trick " + t, ShadowWeapon.SWORD, 25, PIT, 0.5);
-            step("rebel does " + t).ticks(t.equals("CLONES") ? 84 : 100).server(p -> {
+            step("rebel does " + t).ticks(t.equals("CLONES") ? 74 : 100).server(p -> {
                 sweep(p);
                 sturdy(p, 1);
                 low = p.getHealth();
                 RebelShadow r = RebelShadow.rise(p, new Vec3d(PIT, GROUND, t.equals("SERIES") || t.equals("MIRROR") ? 3 : 7.5), false);
                 r.setHealth(r.getMaxHealth() * 0.3f);
+                r.wish(t); // найперший же прийом
                 prey.add(r);
                 count = 0;
-            }).at(34, () -> remote(p -> {
-                low = p.getHealth();
-                ((RebelShadow) prey.get(0)).wish(t);
-            })).at(50, () -> poke(t)).at(58, () -> poke(t)).at(66, () -> poke(t)).at(74, () -> poke(t)).each(this::nurse, () -> {
+            }).at(32, () -> remote(p -> low = p.getHealth())).at(50, () -> poke(t)).at(58, () -> poke(t)).at(66, () -> poke(t)).at(74, () -> poke(t)).each(this::nurse, () -> {
             }).check(p -> {
                 int clones = p.getServerWorld().getEntitiesByClass(RebelShadow.class, p.getBoundingBox().expand(40), RebelShadow::isClone).size();
                 LOG.info("SMOKE rebel {}: lowest hearts {}, clones {}, mirrored {}, hidden {}", t, low, clones, count, prey.get(0).isInvisible());

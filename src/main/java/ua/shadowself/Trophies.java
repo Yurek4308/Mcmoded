@@ -130,8 +130,9 @@ public final class Trophies {
             Vec3d side = Vec3d.fromPolar(0, yaw + 90).multiply(n % 3 == 0 ? 0 : n % 3 == 1 ? 1.35 : -1.35), from = stand.add(side).add(0, n % 3 == 0 ? 3.7 : 3, 0);
             LivingEntity t = ShadowLogic.lookTarget(p, p, 30);
             if (t == null) {
-                List<LivingEntity> ahead = Skills.cone(p, 24, 0.35);
-                if (!ahead.isEmpty()) t = ahead.get(p.getRandom().nextInt(ahead.size()));
+                List<LivingEntity> ahead = Skills.cone(p, 24, 0.35); // порівну на всіх, від найближчого
+                ahead.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(p)));
+                if (!ahead.isEmpty()) t = ahead.get(n % ahead.size());
             }
             Vec3d to = t != null ? t.getPos().add(0, t.getHeight() * 0.5, 0) : p.getEyePos().add(p.getRotationVector().multiply(20));
             ShadowBolt b = new ShadowBolt(p, w, 5 + k * 0.12f, 0);
