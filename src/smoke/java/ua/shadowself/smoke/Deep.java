@@ -155,7 +155,7 @@ public class Deep extends Tale {
         });
         sight("ab-sea", 40, 30, 47, 44, -60, 4, () -> {
         });
-        sight("ab-dome", 30, 13, 9, 13, 135, -4, () -> {
+        sight("ab-dome", 30, 15, 9, 15, 135, -4, () -> {
         });
         step("films end").ticks(5).server(p -> {
             p.getServer().getTickManager().setTickRate(20);

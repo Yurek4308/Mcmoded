@@ -14,6 +14,7 @@
   ],
   "client": [
     "client.AbstractClientPlayerEntityMixin",
+    "client.BackgroundRendererMixin",
     "client.BipedEntityModelMixin",
     "client.CameraMixin",
     "client.ClientPlayerEntityMixin",

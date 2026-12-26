@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -30,6 +31,7 @@ import java.util.List;
 
 /** Море Безодні: та сама вода, але чорна й зі світними жилами. З неї вгору падають великі краплі, лишаючи по собі кола. */
 final class AbyssSea {
+    private static final RenderLayer LIGHT = RenderLayer.getEnergySwirl(ShadowSelf.id("textures/entity/sea_light.png"), 0, 0);
     private static final int MOST = 34, LIFE = 420;
 
     private static final class Drop {
@@ -124,11 +126,16 @@ final class AbyssSea {
     }
 
     static void render(WorldRenderContext ctx) {
-        if (!here(ctx.world()) || DROPS.isEmpty() || ctx.matrixStack() == null || ctx.consumers() == null) return;
+        if (!here(ctx.world()) || ctx.matrixStack() == null || ctx.consumers() == null) return;
         MatrixStack m = ctx.matrixStack();
         VertexConsumerProvider buffers = ctx.consumers();
         Vec3d cam = ctx.camera().getPos();
         float delta = ctx.tickCounter().getTickDelta(false), time = ctx.world().getTime() % 100000 + delta;
+        if (cam.y > AbyssLand.SEA) {
+            VertexConsumer light = buffers.getBuffer(LIGHT);
+            veins(m, light, cam, time, 46, 0.9f, 0);
+            veins(m, light, cam, time, 29, 0.45f, 1);
+        }
         for (Drop d : DROPS) {
             float t = d.age + delta, high = d.high(t), end = MathHelper.clamp((LIFE - t) / 60, 0, 1), born = Math.min(1, t / 30), r = d.size * born * (0.4f + 0.6f * end);
             m.push();
@@ -141,6 +148,31 @@ final class AbyssSea {
             int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
             Liquid.draw(m, buffers, light, time + d.seed * 300, 1.1f, Liquid.VIOLET, 1, q -> q.orb(0, 0, 0, r, 0.96f));
             m.pop();
+        }
+    }
+
+    /** Великі світні жили на всю широчінь моря: повзуть, вигинаються й тануть у далечі. */
+    private static void veins(MatrixStack m, VertexConsumer out, Vec3d cam, float time, float tile, float strength, int which) {
+        final int n = 26;
+        final float cell = 11;
+        int bx = MathHelper.floor(cam.x / cell) - n / 2, bz = MathHelper.floor(cam.z / cell) - n / 2;
+        float t = time * 0.006f, turn = which * 1.1f, c = MathHelper.cos(turn), s = MathHelper.sin(turn), y = (float) (AbyssLand.SEA + 0.95 + which * 0.02 - cam.y);
+        float[][][] v = new float[n + 1][n + 1][];
+        float reach = Math.min(135, MinecraftClient.getInstance().options.getClampedViewDistance() * 16);
+        for (int i = 0; i <= n; i++) for (int j = 0; j <= n; j++) {
+            double wx = (bx + i) * cell, wz = (bz + j) * cell;
+            float x = (float) (wx - cam.x), z = (float) (wz - cam.z), far = MathHelper.sqrt(x * x + z * z);
+            float fade = MathHelper.clamp(1 - (far - 20) / (reach - 20), 0, 1) * strength * (0.75f + 0.25f * MathHelper.sin((float) wx * 0.031f + (float) wz * 0.023f + t * 1.3f));
+            float px = (float) (wx * c - wz * s) + 3.4f * MathHelper.sin(t * 1.7f + (float) wz * 0.06f) + time * 0.013f, pz = (float) (wx * s + wz * c) + 3.4f * MathHelper.sin(t * 1.3f + (float) wx * 0.05f) - time * 0.008f * (which == 0 ? 1 : -1);
+            v[i][j] = new float[]{x, z, px / tile, pz / tile, fade};
+        }
+        Matrix4f at = m.peek().getPositionMatrix();
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+            if (v[i][j][4] + v[i + 1][j][4] + v[i + 1][j + 1][4] + v[i][j + 1][4] <= 0) continue;
+            for (int k = 0; k < 4; k++) {
+                float[] q = v[i + (k == 2 || k == 3 ? 1 : 0)][j + (k == 1 || k == 2 ? 1 : 0)];
+                out.vertex(at, q[0], y, q[1]).color(q[4], q[4], q[4], 1).texture(q[2], q[3]).overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(0, 1, 0);
+            }
         }
     }
 
