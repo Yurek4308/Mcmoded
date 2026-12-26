@@ -62,6 +62,7 @@ public class ShadowLogic {
             ShadowTasks.clear();
             AbyssWhale.forget();
             Memories.clear();
+            Depths.clear();
             Wrath.clear();
         });
 
@@ -461,6 +462,10 @@ public class ShadowLogic {
             case Net.WINGS -> toggle(p, d, ShadowData.WINGS, ShadowData.LV_WINGS, 10, "wings");
             case Net.SHIELD -> toggle(p, d, ShadowData.SHIELD, ShadowData.LV_SHIELD, 15, "shield");
             case Net.MEDITATE -> {
+                if (d.has(ShadowData.PUDDLE) && Abyss.get(p).bottom > 0 && !Abyss.within(p)) {
+                    Abyss.seepAnywhere(p, d);
+                    return;
+                }
                 if (!d.has(ShadowData.MEDITATE) && !p.isOnGround()) return;
                 d.meditatePos = p.getPos();
                 toggle(p, d, ShadowData.MEDITATE, 1, 0, "meditate");
@@ -812,7 +817,7 @@ public class ShadowLogic {
     // ---- Допоміжне ----
 
     public static boolean isDark(ServerPlayerEntity p) {
-        return p.getWorld().getLightLevel(p.getBlockPos()) <= 7;
+        return Abyss.get(p).bottom > 0 || p.getWorld().getLightLevel(p.getBlockPos()) <= 7; // хто домовився з першим світлом, тому воно не заважає
     }
 
     /** Моби, яких можна бити здібностями: вороги та ті, хто полює на гравця. */

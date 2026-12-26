@@ -108,6 +108,10 @@ public final class Memories {
 
     /** Велике озеро посередині пристані. */
     static void bottom(ServerPlayerEntity p, Abyss.Data a) {
+        if (Integer.bitCount(a.memories) >= 5) {
+            Depths.sink(p);
+            return;
+        }
         a.busyUntil = p.getWorld().getTime() + 60;
         ShadowLogic.say(p, "abyss_shut", Integer.bitCount(a.memories), 5);
     }
@@ -275,6 +279,7 @@ public final class Memories {
             boolean first = !a.has(memory);
             a.memories |= 1 << memory;
             Abyss.send(p);
+            if (Integer.bitCount(a.memories) >= 5) Path.done(p, Path.MEMORIES);
             ShadowLogic.addXp(p, d, first ? 300 : 80);
             ShadowTasks.run(t -> {
                 if (t < 60) return true;

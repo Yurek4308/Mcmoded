@@ -29,7 +29,16 @@ public final class Recall {
     private Recall() {
     }
 
+    /** Спалах: скільки він ще сліпить і чи вдалося сховатись. */
+    private static float blind, glare;
+    private static boolean hidden;
+
     static void receive(Net.Trial m) {
+        if (m.memory() == ua.shadowself.Depths.FLASH) {
+            hidden = m.a() <= 0;
+            blind = 1;
+            return;
+        }
         if (m.memory() != memory) {
             run = lastRun = m.a() / 10f;
             java.util.Arrays.fill(HUSH, 0);
@@ -42,7 +51,7 @@ public final class Recall {
 
     static void clear() {
         memory = -1;
-        warm = lastWarm = 0;
+        warm = lastWarm = blind = glare = 0;
     }
 
     /** Котрий спогад триває: для перевірки в грі. */
@@ -55,6 +64,11 @@ public final class Recall {
         lastWarm = warm;
         warm += ((memory >= 0 ? 1 : 0) - warm) * 0.06f;
         lastRun = run;
+        blind = Math.max(0, blind - (hidden ? 0.07f : 0.032f));
+        float want = 0;
+        if (AbyssSea.here(client.world) && client.player != null && client.player.getY() < AbyssLand.DOME_TOP) for (ua.shadowself.FirstLight e : client.world.getEntitiesByClass(ua.shadowself.FirstLight.class, client.player.getBoundingBox().expand(60), e -> true))
+            if (e.windup() > 0 && e.doing() == ua.shadowself.FirstLight.Trick.FLASH) want = 1 - e.windup() / (float) e.doing().warn;
+        glare += (want * want - glare) * 0.3f;
         if (memory == AbyssLand.YAR) run += MathHelper.clamp(a / 10f - run, -2, 2) * 0.25f;
         if (memory == AbyssLand.VERES) for (int i = 0; i < HUSH.length; i++) HUSH[i] += ((i < a ? 1 : 0) - HUSH[i]) * 0.2f;
     }
@@ -275,5 +289,8 @@ public final class Recall {
     static void overlay(DrawContext ctx, float delta) {
         float k = warmth(delta);
         if (k > 0.01f) ShadowHud.tint(ctx, alarm() ? 0xFF6A2A : 0xE8A850, 0.34f * k * (alarm() ? 1.35f : 1));
+        if (glare > 0.01f) ShadowHud.tint(ctx, 0xFFE2A0, 0.9f * glare);
+        float b = Math.max(0, blind - delta * 0.03f);
+        if (b > 0.01f) ctx.fill(0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), (int) (255 * Math.min(1, b * b * (hidden ? 0.45f : 1.25f))) << 24 | 0xFFF6E0);
     }
 }

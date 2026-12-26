@@ -43,12 +43,15 @@ public enum Path {
     STEED("gui/steed", 15, RIFT, "key.shadowself.steed"),
     WALL_RIDE("gui/skill/trample", 15, STEED),
     PREDATOR("item/shadow_scythe", 20, RIFT),
+    ABYSS("gui/abyss", 20, PREDATOR, "key.shadowself.form", "key.sneak"),
     SHIELD("gui/shield", 22, ARMOR, "key.shadowself.shield"),
     REBEL("gui/rebel", 25, PREDATOR, "key.shadowself.menu"),
     SHARDS("item/shadow_javelin", 40, REBEL),
     HEART("item/rift_heart", 40, SHARDS),
     LORD("item/lord_seal", 49, HEART),
     MAX("item/dark_matter", 50, LORD),
+    MEMORIES("item/drop_lamp", 50, ABYSS),
+    FIRST("item/first_lamp", 50, MEMORIES),
     WITHER("gui/skill/skulls", 1, WEAPON),
     DRAGON("gui/skill/breath", 1, WITHER),
     WARDEN("gui/skill/heartbeat", 1, WITHER),
@@ -201,7 +204,7 @@ public enum Path {
         ShadowData d = ShadowData.get(p);
         if (s.in(d.path) || !grant(p, d, s)) return;
         send(p, d);
-        if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.extra() || s == LORD ? 200 : 8 + s.level);
+        if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.extra() || s == LORD || s == FIRST ? 200 : 8 + s.level);
     }
 
     private static boolean grant(ServerPlayerEntity p, ShadowData d, Path s) {

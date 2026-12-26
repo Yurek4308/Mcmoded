@@ -56,6 +56,7 @@ final class Vitals {
             if (e instanceof RiftShade s) of(s).tick(s, ShadeRenderer.look(s), s.windup() > 0);
             else if (e instanceof RebelShadow s) of(s).tick(s, RebelRenderer.look(s), false);
             else if (e instanceof ua.shadowself.RiftLord s) of(s).tick(s, LordRenderer.look(s), s.windup() > 0);
+            else if (e instanceof ua.shadowself.FirstLight s) of(s).tick(s, FirstRenderer.look(s), s.windup() > 0);
         }
     }
 

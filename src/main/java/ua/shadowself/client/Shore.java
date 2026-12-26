@@ -96,7 +96,7 @@ public final class Shore {
             m.push();
             m.translate(p[0] + 0.5 - cam.x, AbyssLand.DOCK + 0.84 - cam.y, p[1] + 0.5 - cam.z);
             m.scale(scale, great ? 1.7f : 1.2f, scale);
-            Liquid.draw(m, ctx.consumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE, time, live ? great && Integer.bitCount(memories) < 5 ? 0.6f : 1.1f : 0.25f, Liquid.VIOLET, 1, q -> q.pool(w, 0, time, delta, 0.98f));
+            Liquid.draw(m, ctx.consumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE, time, live ? great && Integer.bitCount(memories) < 5 ? 0.6f : 1.1f : 0.25f, great && bottom > 0 ? Liquid.GOLD : Liquid.VIOLET, 1, q -> q.pool(w, 0, time, delta, 0.98f));
             m.pop();
         }
     }

@@ -90,6 +90,10 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "shadowself:gui/abyss"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "shadowself:gui/shield"
     },
     {

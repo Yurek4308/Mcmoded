@@ -5,8 +5,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent / "src/main"
 RES = ROOT / "resources"
 code = (ROOT / "java/ua/shadowself/Path.java").read_text()
 steps = re.findall(r'^    ([A-Z_]+)\("([^"]+)", (\d+), ([A-Za-z_]+)((?:, "[^"]+")*)\)[,;]', code, re.M)
-GOAL = {"RIFT", "STEED", "PREDATOR", "SHARDS", "HEART", "WITHER", "DRAGON", "WARDEN", "GUARDIAN"}
-CHALLENGE = {"REBEL", "LORD", "MAX", "ALL_COMBOS", "ALL_AWAKE"}
+GOAL = {"ABYSS", "MEMORIES", "RIFT", "STEED", "PREDATOR", "SHARDS", "HEART", "WITHER", "DRAGON", "WARDEN", "GUARDIAN"}
+CHALLENGE = {"FIRST", "REBEL", "LORD", "MAX", "ALL_COMBOS", "ALL_AWAKE"}
 
 
 def write(path, data):

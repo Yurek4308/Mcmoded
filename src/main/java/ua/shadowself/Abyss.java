@@ -116,8 +116,9 @@ public final class Abyss {
 
     /** Криниці на пристані: найновіші, скільки вміщується; якщо жодної немає - місце, звідки прийшов. */
     private static List<Well> shown(Data a) {
-        if (a.wells.isEmpty()) return a.back == null ? List.of() : List.of(a.back);
-        return a.wells.size() <= AbyssWorks.POOLS ? a.wells : a.wells.subList(a.wells.size() - AbyssWorks.POOLS, a.wells.size());
+        List<Well> list = new ArrayList<>(a.wells);
+        if (a.back != null && !list.contains(a.back)) list.add(a.back); // стік не крізь криницю: вихід там, де й вхід
+        return list.size() <= AbyssWorks.POOLS ? list : list.subList(list.size() - AbyssWorks.POOLS, list.size());
     }
 
     // ---- Униз ----
@@ -156,6 +157,18 @@ public final class Abyss {
             return;
         }
         a.back = remember(p, p.getServerWorld(), well);
+        descend(p);
+    }
+
+    /** Після дна криниця вже не потрібна: калюжа стікає вниз будь-де. */
+    static void seepAnywhere(ServerPlayerEntity p, ShadowData d) {
+        Data a = get(p);
+        if (p.getWorld().getTime() < a.busyUntil || !p.isOnGround()) return;
+        if (d.fighting() || d.dueling()) {
+            ShadowLogic.say(p, "rebel_fight");
+            return;
+        }
+        a.back = new Well(p.getWorld().getRegistryKey().getValue(), p.getBlockPos(), "");
         descend(p);
     }
 
@@ -210,6 +223,10 @@ public final class Abyss {
         }
         if (++a.wet < 14) return;
         a.wet = 0;
+        if (pos.getY() < AbyssLand.DOCK - 10) { // озерце під куполом веде назад на пристань
+            dive(p, () -> back(p, new Vec3d(0.5, AbyssLand.DOCK + 1, 12.5), 180));
+            return;
+        }
         if (pool < 0) {
             Memories.bottom(p, a);
             return;
@@ -275,6 +292,7 @@ public final class Abyss {
                 a.falling = false;
                 a.shore = now;
                 Lore.open(p, Lore.Page.SHORE);
+                Path.done(p, Path.ABYSS);
                 ShadowLogic.puddle(p, 1.8f, 26);
             } else p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 6, 0, true, false, false));
         }

@@ -79,7 +79,7 @@ public final class Twin extends OtherClientPlayerEntity {
         past[clock % past.length] = (p.isSneaking() ? 1 : 0) | (p.handSwinging && p.handSwingTicks <= 1 ? 2 : 0) | (!p.isOnGround() && p.getVelocity().y > 0.25 ? 4 : 0);
         int echo = past[(clock + 1) % past.length];
         Entity seat = p.getVehicle();
-        boolean hide = busy || p.isSpectator() || p.getAbilities().flying || p.isInvisible() || ShadowSelfClient.controlling() || seat != null && !(seat instanceof AbyssWhale) || (ua.shadowself.Net.flags(p) & ua.shadowself.ShadowData.PUDDLE) != 0;
+        boolean hide = busy || p.getY() < ua.shadowself.AbyssLand.DOME_TOP || p.isSpectator() || p.getAbilities().flying || p.isInvisible() || ShadowSelfClient.controlling() || seat != null && !(seat instanceof AbyssWhale) || (ua.shadowself.Net.flags(p) & ua.shadowself.ShadowData.PUDDLE) != 0;
         if (gone > 0) {
             gone--;
             if (gone == 0 && (hide || !arrive(p))) gone = 20;

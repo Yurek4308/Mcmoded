@@ -19,7 +19,7 @@ import java.util.Locale;
 /** Відлуння людини зі спогаду: світла постать, якою керує саме випробування. Її не можна ні вдарити, ні зіштовхнути. */
 public class AbyssEcho extends MobEntity {
     public enum Who {
-        BOY, YAR, VILHA, HLOD, TUR, VERES, ZORYA;
+        BOY, YAR, VILHA, HLOD, TUR, VERES, ZORYA, SELF;
 
         public boolean child() {
             return this == BOY || this == ZORYA;
@@ -33,6 +33,8 @@ public class AbyssEcho extends MobEntity {
 
     private static final TrackedData<Integer> WHO = DataTracker.registerData(AbyssEcho.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> POSE_OF = DataTracker.registerData(AbyssEcho.class, TrackedDataHandlerRegistry.INTEGER);
+    /** Чиє обличчя в постаті: номер гравця, коли це його власна тінь. */
+    private static final TrackedData<Integer> OWNER = DataTracker.registerData(AbyssEcho.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> GOING = DataTracker.registerData(AbyssEcho.class, TrackedDataHandlerRegistry.BOOLEAN);
     static final int FADE = 24;
 
@@ -71,6 +73,7 @@ public class AbyssEcho extends MobEntity {
         b.add(WHO, 0);
         b.add(POSE_OF, 0);
         b.add(GOING, false);
+        b.add(OWNER, 0);
     }
 
     public Who who() {
@@ -79,6 +82,14 @@ public class AbyssEcho extends MobEntity {
 
     public Pose stance() {
         return Pose.values()[MathHelper.clamp(dataTracker.get(POSE_OF), 0, Pose.values().length - 1)];
+    }
+
+    public int owner() {
+        return dataTracker.get(OWNER);
+    }
+
+    void owner(LivingEntity p) {
+        dataTracker.set(OWNER, p.getId());
     }
 
     void pose(Pose p) {

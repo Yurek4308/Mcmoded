@@ -476,6 +476,10 @@ public final class AbyssWorks {
             double d = Math.hypot(x, z);
             if (Math.abs(d - 9.5) < 0.5 || Math.abs(d - 30) < 0.5) put(x, y, z, VEIN);
         }
+        for (int x = -1; x <= 1; x++) for (int z = 31; z <= 33; z++) { // озерце, що веде нагору
+            put(x, y, z, POOL);
+            put(x, y - 1, z, MIRROR);
+        }
         for (int i = 0; i < 8; i++) {
             double a = Math.toRadians(22.5 + i * 45);
             int cx = (int) Math.round(Math.cos(a) * 20), cz = (int) Math.round(Math.sin(a) * 20), high = 7 + (int) (rnd(i, 91, 0) * 8);

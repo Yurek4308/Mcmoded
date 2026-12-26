@@ -1,0 +1,7 @@
+{
+ "parent": "shadowself:block/drop_lamp",
+ "textures": {
+  "d": "shadowself:block/first_lamp",
+  "particle": "shadowself:block/first_lamp"
+ }
+}

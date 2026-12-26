@@ -48,7 +48,13 @@ public class ModEntities {
                     .dimensions(0.6f, 1.8f).maxTrackingRange(10).trackingTickInterval(1)
                     .makeFireImmune().disableSaving().build("echo"));
 
+    public static final EntityType<FirstLight> FIRST = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("first"),
+            EntityType.Builder.<FirstLight>create(FirstLight::new, SpawnGroup.MONSTER)
+                    .dimensions(0.7f, 1.95f).maxTrackingRange(10).trackingTickInterval(1)
+                    .makeFireImmune().disableSaving().build("first"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(FIRST, FirstLight.createAttributes());
         FabricDefaultAttributeRegistry.register(ECHO, AbyssEcho.createAttributes());
         FabricDefaultAttributeRegistry.register(STEED, ShadowSteed.createAttributes());
         FabricDefaultAttributeRegistry.register(LORD, RiftLord.createAttributes());

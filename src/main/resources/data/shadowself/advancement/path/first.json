@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/memories",
+  "display": {
+    "icon": {
+      "id": "shadowself:first_lamp"
+    },
+    "title": {
+      "translate": "path.shadowself.first"
+    },
+    "description": {
+      "translate": "path.shadowself.first.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

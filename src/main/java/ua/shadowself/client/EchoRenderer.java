@@ -1,5 +1,6 @@
 package ua.shadowself.client;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
@@ -34,6 +35,12 @@ public class EchoRenderer extends EntityRenderer<AbyssEcho> {
 
     @Override
     public Identifier getTexture(AbyssEcho e) {
+        if (e.who() == AbyssEcho.Who.SELF) { // обличчя господаря: своє, а не той чорний силует, яким він тут ходить
+            var net = MinecraftClient.getInstance().getNetworkHandler();
+            var p = e.getWorld().getEntityById(e.owner());
+            var entry = net == null || p == null ? null : net.getPlayerListEntry(p.getUuid());
+            return entry == null ? ShadowEntityRenderer.SILHOUETTE : entry.getSkinTextures().texture();
+        }
         return SKINS[e.who().ordinal()];
     }
 
@@ -44,7 +51,7 @@ public class EchoRenderer extends EntityRenderer<AbyssEcho> {
 
     @Override
     public void render(AbyssEcho e, float yaw, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
-        float come = MathHelper.clamp((e.shown + delta) / 14, 0, 1), go = e.going() ? MathHelper.clamp((e.fading + delta) / 24, 0, 1) : 0, alpha = 0.88f * come * (1 - go);
+        float come = MathHelper.clamp((e.shown + delta) / 14, 0, 1), go = e.going() ? MathHelper.clamp((e.fading + delta) / 24, 0, 1) : 0, alpha = (e.who() == AbyssEcho.Who.SELF ? 1 : 0.88f) * come * (1 - go);
         if (alpha <= 0.02f) return;
         float time = e.age + delta, step = e.limbAnimator.getPos(delta), speed = Math.min(1, e.limbAnimator.getSpeed(delta)), low = pose(e, time, step, speed);
         m.push();
@@ -53,8 +60,9 @@ public class EchoRenderer extends EntityRenderer<AbyssEcho> {
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180 - MathHelper.lerpAngleDegrees(delta, e.prevBodyYaw, e.bodyYaw)));
         m.scale(-0.9375f * size, -0.9375f * size, 0.9375f * size);
         m.translate(0, -1.501f, 0);
+        boolean self = e.who() == AbyssEcho.Who.SELF;
         int color = (int) (255 * alpha) << 24 | 0xFFFFFF;
-        VertexConsumer out = buffers.getBuffer(RenderLayer.getEntityTranslucentEmissive(getTexture(e)));
+        VertexConsumer out = buffers.getBuffer(self ? RenderLayer.getEntityTranslucent(getTexture(e)) : RenderLayer.getEntityTranslucentEmissive(getTexture(e)));
         boolean child = e.who().child();
         m.push();
         if (child) { // у дітей голова більша
@@ -65,7 +73,7 @@ public class EchoRenderer extends EntityRenderer<AbyssEcho> {
         draw(model.hat, m, out, color);
         m.pop();
         for (ModelPart p : new ModelPart[]{model.body, model.jacket, model.rightArm, model.rightSleeve, model.leftArm, model.leftSleeve, model.rightLeg, model.rightPants, model.leftLeg, model.leftPants}) draw(p, m, out, color);
-        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> o.spot(new float[]{0, 0.55f, 0}, 2.6f, 0xFFC070, 0.16f * alpha));
+        if (!self) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> o.spot(new float[]{0, 0.55f, 0}, 2.6f, 0xFFC070, 0.16f * alpha));
         m.pop();
     }
 

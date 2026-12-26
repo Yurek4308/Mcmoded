@@ -90,6 +90,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             if (renderer instanceof WolfEntityRenderer r) helper.register(new WolfEyes(r));
         });
         EntityRendererRegistry.register(ModEntities.ECHO, EchoRenderer::new);
+        EntityRendererRegistry.register(ModEntities.FIRST, FirstRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.ModBlocks.WELL_ENTITY, WellRenderer::new);
         ua.shadowself.ShadowWell.SPLASH = WellRenderer::splash;
         EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);

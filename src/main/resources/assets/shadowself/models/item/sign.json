@@ -140,41 +140,47 @@
       "predicate": {
         "custom_model_data": 27
       },
-      "model": "shadowself:item/path/shield"
+      "model": "shadowself:item/path/abyss"
     },
     {
       "predicate": {
         "custom_model_data": 28
       },
+      "model": "shadowself:item/path/shield"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 29
+      },
       "model": "shadowself:item/path/rebel"
-    },
-    {
-      "predicate": {
-        "custom_model_data": 33
-      },
-      "model": "shadowself:item/path/wither"
-    },
-    {
-      "predicate": {
-        "custom_model_data": 34
-      },
-      "model": "shadowself:item/path/dragon"
-    },
-    {
-      "predicate": {
-        "custom_model_data": 35
-      },
-      "model": "shadowself:item/path/warden"
     },
     {
       "predicate": {
         "custom_model_data": 36
       },
-      "model": "shadowself:item/path/guardian"
+      "model": "shadowself:item/path/wither"
     },
     {
       "predicate": {
         "custom_model_data": 37
+      },
+      "model": "shadowself:item/path/dragon"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 38
+      },
+      "model": "shadowself:item/path/warden"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 39
+      },
+      "model": "shadowself:item/path/guardian"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 40
       },
       "model": "shadowself:item/path/all_combos"
     }

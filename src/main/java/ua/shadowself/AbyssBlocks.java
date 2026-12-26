@@ -62,6 +62,7 @@ public final class AbyssBlocks {
     public static final Block GRASS = add("ink_grass", new Plant(plant().replaceable()));
     public static final Block BLOOM = add("star_bloom", new Plant(plant().luminance(s -> 8)));
     public static final Block STRAND = add("ink_strand", new Hanging(plant().luminance(s -> 2), true));
+    public static final Block FIRST_LAMP = add("first_lamp", new Hanging(AbstractBlock.Settings.create().mapColor(MapColor.OFF_WHITE).strength(0.3f).sounds(BlockSoundGroup.AMETHYST_CLUSTER).luminance(s -> 15).nonOpaque().noCollision(), false));
     public static final Block LAMP = add("drop_lamp", new Hanging(AbstractBlock.Settings.create().mapColor(MapColor.ORANGE).strength(0.3f).sounds(BlockSoundGroup.SLIME).luminance(s -> 14).nonOpaque().noCollision(), false));
     public static final Block FILM = only("abyss_film", new Film(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(-1, 3600000).dropsNothing().sounds(BlockSoundGroup.SLIME).luminance(s -> 2).nonOpaque().allowsSpawning((s, w, p, t) -> false).pistonBehavior(PistonBehavior.BLOCK)));
     /** Озерце: крізь нього йдуть. */
