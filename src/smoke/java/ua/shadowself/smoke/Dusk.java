@@ -529,7 +529,7 @@ public class Dusk extends Kin {
             MobEntity g = Dreams.giant(p);
             if (g == null || g.isRemoved()) return;
             if (p.age % 9 == 0) g.damage(p.getDamageSources().playerAttack(p), 1);
-            if (g.getHeight() < 1 && p.age % 14 == 0) p.teleport(p.getServerWorld(), g.getX(), g.getY(), g.getZ(), 0, 30);
+            if (g.getHeight() < 1.5 && p.age % 14 == 0) p.teleport(p.getServerWorld(), g.getX(), g.getY(), g.getZ(), 0, 30);
         }, () -> {
         }).until(p -> !Abyss.within(p)).check(p -> {
             LOG.info("SMOKE after the giant: {} at {}, gunpowder {}, mode {}", Dreams.state(p), p.getPos(), have(p, Items.GUNPOWDER), p.interactionManager.getGameMode());
@@ -566,7 +566,7 @@ public class Dusk extends Kin {
         }).until(p -> !Abyss.within(p)).check(p -> woke(p, true));
 
         dream(Dreams.Dream.CHASE, 60, () -> mc.player.setYaw(0));
-        step("the dark comes").ticks(90).client(() -> {
+        step("the dark comes").ticks(45).client(() -> {
             mc.player.setYaw(170);
             mc.player.setPitch(4);
         }).check(p -> Abyss.within(p)).photo();
