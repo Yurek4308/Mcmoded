@@ -21,7 +21,7 @@ public class OddShadow extends Entity {
     public enum Kind {
         DRAGON(10, 9), MAN(2.6f, 4.6f), TOWER(3.4f, 12), WOLF(4.2f, 3.8f), CHILD(1.7f, 2.4f),
         /** Уві сні: така, як має бути, і ті, що не свої. */
-        VILLAGER(2.2f, 3.6f), CAT(2.2f, 3.2f), HORNED(2.2f, 3.8f), BIRD(2.6f, 3.4f);
+        VILLAGER(2.7f, 4.4f), CAT(2.8f, 4.1f), HORNED(2.7f, 4.6f), BIRD(3.2f, 4.2f);
 
         public final float wide, tall;
 

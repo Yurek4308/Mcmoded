@@ -57,6 +57,8 @@ public class LooseRenderer extends EntityRenderer<LooseShade> {
             e.guise = l;
         }
         LivingEntity g = e.guise;
+        net.minecraft.entity.attribute.EntityAttributeInstance big = g.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_SCALE);
+        if (big != null && big.getBaseValue() != e.getScale()) big.setBaseValue(e.getScale()); // вовк із чужої тіні більший за справжнього
         if (e.posed != e.age) { // раз на тік: усе, з чого рендер бере рух
             e.posed = e.age;
             g.setPos(e.getX(), e.getY(), e.getZ());

@@ -897,7 +897,7 @@ public final class Dreams {
         }
     }
 
-    /** Девʼять однакових селян довкола ліхтаря, і в одного тінь не та. */
+    /** Девʼять однакових селян, за кожним ліхтар, тож тіні лягають до середини. І в одного вона не та. */
     private static final class Crowd extends Run {
         private static final int FOLK = 9;
         private static final OddShadow.Kind[] WRONG = {OddShadow.Kind.HORNED, OddShadow.Kind.BIRD, OddShadow.Kind.CAT};
@@ -917,14 +917,18 @@ public final class Dreams {
                 double a = i * Math.PI / 20;
                 set((int) Math.round(Math.cos(a) * 14.6), 1, (int) Math.round(Math.sin(a) * 14.6), Blocks.WHITE_WOOL);
             }
-            set(0, 1, 0, Blocks.DARK_OAK_FENCE);
-            set(0, 2, 0, Blocks.DARK_OAK_FENCE);
-            set(0, 3, 0, Blocks.SHROOMLIGHT);
+            for (int i = 0; i < FOLK; i++) {
+                double a = i * Math.PI * 2 / FOLK;
+                int x = (int) Math.round(Math.cos(a) * 11.4), z = (int) Math.round(Math.sin(a) * 11.4);
+                set(x, 1, z, Blocks.DARK_OAK_FENCE);
+                set(x, 2, z, Blocks.DARK_OAK_FENCE);
+                set(x, 3, z, Blocks.SHROOMLIGHT);
+            }
         }
 
         @Override
         void ready() {
-            p.teleport(w, start.x, start.y, start.z - 2.5, 0, 12);
+            p.teleport(w, start.x, start.y, start.z, 0, 16);
             start = p.getPos();
             deal();
         }
@@ -934,9 +938,8 @@ public final class Dreams {
             mine.clear();
             casts.clear();
             int bad = random.nextInt(FOLK);
-            double turn = random.nextFloat() * Math.PI * 2;
             for (int i = 0; i < FOLK; i++) {
-                double a = turn + i * Math.PI * 2 / FOLK;
+                double a = i * Math.PI * 2 / FOLK;
                 VillagerEntity v = EntityType.VILLAGER.create(w);
                 if (v == null) continue;
                 float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), Math.sin(a)));
@@ -947,7 +950,7 @@ public final class Dreams {
                 v.setInvulnerable(true);
                 spawn(v);
                 OddShadow s = OddShadow.cast(w, i == bad ? WRONG[Math.min(got, WRONG.length - 1)] : OddShadow.Kind.VILLAGER, null, v.getPos(), OddShadow.LAMP);
-                s.setYaw(yaw);
+                s.setYaw(yaw + 180); // до середини
                 mine.add(s);
                 casts.add(s);
                 if (i == bad) odd = v;

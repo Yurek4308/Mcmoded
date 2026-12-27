@@ -621,6 +621,8 @@ public class Dusk extends Kin {
     private void stage(ServerPlayerEntity p, float yaw) {
         above = true;
         isle = null;
+        began = -1;
+        clicks = 0;
         for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(90), e -> e instanceof LivingEntity || e instanceof OddShadow || e instanceof ItemEntity)) e.discard();
         p.clearStatusEffects();
         p.extinguish();
@@ -682,11 +684,19 @@ public class Dusk extends Kin {
 
     private long began;
 
-    /** Скільки тіків минуло від першого погляду на лічильник після довгої перерви. */
+    /** Скільки тіків минуло від початку цієї плівки. */
     private int beatsOf(ServerPlayerEntity p) {
         long t = p.getServer().getTicks();
-        if (t - began > 2000) began = t;
+        if (began < 0) began = t;
         return (int) (t - began);
+    }
+
+    /** Що знімати цього разу; порожньо - усе. */
+    private static final List<String> ONLY = List.of("fs-wolf", "fs-child", "fs-ores", "fs-crowd", "fs-chase", "fs-angle");
+
+    @Override
+    Step play(String clip, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> ready, java.util.function.Consumer<ServerPlayerEntity> then, Runnable eyes) {
+        return ONLY.isEmpty() || ONLY.contains(clip) ? super.play(clip, ticks, cam, ready, then, eyes) : new Step(clip);
     }
 
     void duskFilms() {
@@ -749,7 +759,7 @@ public class Dusk extends Kin {
         odd("fs-tower", 150, new float[]{-125, -4, 13, 5}, OddShadow.Kind.TOWER, EntityType.COW, () -> {
         });
         odd("fs-wolf", 190, new float[]{40, 10, 5.6f, 0.9f}, OddShadow.Kind.WOLF, EntityType.SHEEP, () -> face(0.6, "", 0));
-        odd("fs-child", 260, new float[]{25, 24, 6, 0.8f}, OddShadow.Kind.CHILD, EntityType.VILLAGER, () -> face(0, "wr", 0.3));
+        odd("fs-child", 260, new float[]{25, 34, 4.6f, 0.4f}, OddShadow.Kind.CHILD, EntityType.VILLAGER, () -> face(0, "wr", 0.3));
         sleep("fs-giant", Dreams.Dream.GIANT, 330, new float[]{12, -6, 5.5f, 0.6f}, p -> {
             MobEntity g = Dreams.giant(p);
             if (g == null) return;
@@ -759,7 +769,7 @@ public class Dusk extends Kin {
                 g.damage(p.getDamageSources().playerAttack(p), 1);
             }
         }, () -> face(2, "w", 3.4));
-        sleep("fs-ores", Dreams.Dream.ORES, 280, new float[]{18, 20, 4.6f, 0.8f}, p -> aim = Dreams.next(p), () -> face(0, "wr", 0.2));
+        sleep("fs-ores", Dreams.Dream.ORES, 280, new float[]{18, 20, 4.6f, 0.8f}, p -> aim = Dreams.next(p), () -> face(0, mc.player.horizontalCollision ? "wrj" : "wr", 0.2));
         sleep("fs-rings", Dreams.Dream.RINGS, 330, new float[]{25, -38, 5.5f, 0}, p -> aim = Dreams.next(p), () -> {
             Vec3d to = aim;
             if (to == null) return;
@@ -768,23 +778,28 @@ public class Dusk extends Kin {
             mc.player.setVelocity(MathHelper.lerp(0.4, v.x, d.x * k), v.y, MathHelper.lerp(0.4, v.z, d.z * k));
             mc.player.setPitch(-70);
         });
-        sleep("fs-crowd", Dreams.Dream.CROWD, 300, null, p -> aim = Dreams.wrong(p) == null ? null : Dreams.wrong(p).getPos(), () -> {
+        sleep("fs-crowd", Dreams.Dream.CROWD, 300, null, p -> {
+            aim = Dreams.wrong(p) == null ? null : Dreams.wrong(p).getPos();
+            if (beatsOf(p) > 262 && Dreams.got(p) == 0) Dreams.point(p, Dreams.wrong(p));
+        }, () -> {
             int t = mc.player.age % 100000;
             if (clicks < 1) clicks = t;
-            if (t - clicks < 210) mc.player.setYaw(mc.player.getYaw() + 1.8f);
+            if (t - clicks < 200) mc.player.setYaw(mc.player.getYaw() + 1.9f);
             else face(1, "", 0);
-            mc.player.setPitch(14);
+            mc.player.setPitch(20);
         });
         sleep("fs-chase", Dreams.Dream.CHASE, 330, new float[]{168, 14, 6.5f, 1}, p -> aim = Dreams.next(p), () -> {
             Vec3d at = mc.player.getPos();
             boolean gap = mc.world.getBlockState(BlockPos.ofFloored(at.x, at.y - 0.5, at.z + 1)).isAir(), wall = !mc.world.getBlockState(BlockPos.ofFloored(at.x, at.y + 0.2, at.z + 1.2)).isAir();
             double side = 0; // держатися середини ковдри
             for (int x = -4; x <= 4; x++) if (!mc.world.getBlockState(BlockPos.ofFloored(at.x + x, at.y - 0.5, at.z + 2)).isAir()) side += x * 0.12;
-            mc.player.setYaw((float) MathHelper.clamp(-side * 30 + (wall ? 35 : 0), -45, 45));
+            for (int z = 1; z <= 3; z++) for (int x = -1; x <= 1; x++) // подушку оминати здалеку
+                if (!mc.world.getBlockState(BlockPos.ofFloored(at.x + x * 0.45, at.y + 0.2, at.z + z)).isAir()) side -= (x == 0 ? mc.world.getBlockState(BlockPos.ofFloored(at.x + 1, at.y + 0.2, at.z + z)).isAir() ? -0.9 : 0.9 : x * 0.5);
+            mc.player.setYaw((float) MathHelper.clamp(-side * 60, -55, 55));
             mc.player.setPitch(6);
-            hold(gap || wall ? "wrj" : "wr");
+            hold(gap ? "wrj" : "wr");
         });
-        play("fs-angle", 300, new float[]{58, 26, 3.6f, 0.2f}, p -> {
+        play("fs-angle", 300, new float[]{198, 34, 3.4f, 0.1f}, p -> {
             stage(p, 90);
             go(p, FX, GROUND, FZ, 60, 66);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
