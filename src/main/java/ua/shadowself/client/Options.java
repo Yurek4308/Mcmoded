@@ -170,6 +170,11 @@ public final class Options {
         return new float[]{p[0] + p[2] / 2, p[1] + MathHelper.floor(Math.min(15, step(height) - 4) / 2)};
     }
 
+    /** Для плівок: своє налаштування за номером рядка. */
+    public static void mine(int row, int value) {
+        Mine.values()[row].set(value);
+    }
+
     public static int now(int column, int row) {
         return value(column, row);
     }

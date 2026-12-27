@@ -647,9 +647,14 @@ public class Kin extends Feast {
             p.changeGameMode(GameMode.SURVIVAL);
             hold(p, null, 0);
             data(p).weapon = -1;
+            p.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(20);
+            p.setHealth(20);
             ready.accept(p);
+            if (isle != null) mow(p);
         }).client(() -> {
             hold();
+            Options.mine(4, 0);
+            Options.mine(5, 0);
             if (cam == null) own();
             else {
                 camera = cam.clone();
@@ -694,6 +699,15 @@ public class Kin extends Feast {
         return new Vec3d(isle.x(), isle.top() + 3 + 1.5 * t, isle.z());
     }
 
+    /** Чи знімати й обльоти країв: вони довгі. */
+    private static final boolean WIDE = false;
+
+    /** Скосити квіти довкола: у кадрі має бути видно звірів. */
+    private void mow(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        for (BlockPos b : BlockPos.iterate(p.getBlockPos().add(-6, -3, -6), p.getBlockPos().add(6, 3, 6))) if (w.getBlockState(b).getBlock() instanceof net.minecraft.block.PlantBlock) w.setBlockState(b, Blocks.AIR.getDefaultState(), 2);
+    }
+
     void kinFilms() {
         vigil();
         descend("films");
@@ -706,7 +720,7 @@ public class Kin extends Feast {
             Vec3d m = mid(p);
             go(p, m.x, m.y, m.z, 90, 0);
         });
-        for (AbyssRealm r : new AbyssRealm[]{AbyssRealm.ICE, AbyssRealm.BLOOM, AbyssRealm.ASH}) {
+        if (WIDE) for (AbyssRealm r : new AbyssRealm[]{AbyssRealm.ICE, AbyssRealm.BLOOM, AbyssRealm.ASH}) {
             step("to the side of " + r).ticks(200).server(p -> {
                 calm(p);
                 p.changeGameMode(GameMode.SPECTATOR);
@@ -730,12 +744,12 @@ public class Kin extends Feast {
             Vec3d m = mid(p);
             go(p, m.x, m.y, m.z, 90, 0);
         });
-        play("fs-orphan", 190, new float[]{150, 13, 4.2f, 0.75f}, p -> {
+        play("fs-orphan", 190, new float[]{168, 12, 3.2f, 0.6f}, p -> {
             Vec3d m = mid(p);
             go(p, m.x, m.y, m.z, 90, 28);
             hold(p, Items.COOKED_BEEF, 9);
             Kennel.test(p, false, 0, "");
-            Kennel.orphan(p, on(p, m.x - 3.4, m.z));
+            Kennel.orphan(p, on(p, m.x - 2.9, m.z));
         }, p -> beats = 0, this::gaze).each(p -> {
             beats++;
             if (beats % 12 == 0 && pup(p) != null && !Kennel.get(p).have && pup(p).distanceTo(p) < 2.7) p.interact(pup(p), Hand.MAIN_HAND);
@@ -747,7 +761,7 @@ public class Kin extends Feast {
             }
             hold("c");
         });
-        play("fs-pet", 150, new float[]{115, 12, 3.1f, 0.6f}, p -> {
+        play("fs-pet", 150, new float[]{106, 12, 2.7f, 0.5f}, p -> {
             Kennel.test(p, true, 10, "Смолка");
             Kennel.get(p).scarf = 0xC23A3A;
             Vec3d m = mid(p);
@@ -759,7 +773,7 @@ public class Kin extends Feast {
             p.swingHand(Hand.MAIN_HAND, true);
             p.interact(pup(p), Hand.MAIN_HAND);
         })).at(104, () -> remote(p -> pup(p).test(ShadeHound.SPIN)));
-        play("fs-fetch", 210, new float[]{128, 15, 5.4f, 0.8f}, p -> {
+        play("fs-fetch", 210, new float[]{128, 14, 4.6f, 0.7f}, p -> {
             Vec3d m = mid(p);
             go(p, m.x, m.y, m.z, 40, -6);
             hold(p, Items.STICK, 3);
@@ -767,7 +781,7 @@ public class Kin extends Feast {
         }).at(16, () -> click(1));
         for (int i = 0; i < 4; i++) { // росте на очах: чотири віки з одного місця
             int care = new int[]{0, 46, 100, 230}[i];
-            play("fs-age" + i, 44, new float[]{120, 9, 3.6f, 0.7f}, p -> {
+            play("fs-age" + i, 44, new float[]{116, 9, 3.1f, 0.6f}, p -> {
                 Kennel.get(p).care = care;
                 Vec3d m = mid(p);
                 go(p, m.x, m.y, m.z, 0, 20);
@@ -792,9 +806,9 @@ public class Kin extends Feast {
         }, () -> {
             mc.options.hudHidden = true;
         });
-        wish("fs-mirror", Lost.Wish.MIRROR, 260, new float[]{40, 10, 4.2f, 1.0f});
-        wish("fs-sit", Lost.Wish.SIT, 150, new float[]{205, 9, 4.4f, 0.9f});
-        wish("fs-dog", Lost.Wish.DOG, 190, new float[]{40, 11, 4.0f, 0.8f});
+        wish("fs-mirror", Lost.Wish.MIRROR, 260, new float[]{42, 8, 3.7f, 0.9f});
+        wish("fs-sit", Lost.Wish.SIT, 150, new float[]{200, 9, 3.9f, 0.7f});
+        wish("fs-dog", Lost.Wish.DOG, 190, new float[]{38, 10, 3.5f, 0.6f});
         step("back up").ticks(5).client(this::own).server(p -> p.getServer().getTickManager().setTickRate(20));
         leaveAbyss();
         step("a field of the film").ticks(60).server(p -> {
@@ -818,18 +832,20 @@ public class Kin extends Feast {
             double far = mc.world.getEntitiesByClass(ShadeHound.class, mc.player.getBoundingBox().expand(40), e -> true).stream().mapToDouble(e -> e.distanceTo(mc.player)).min().orElse(0);
             hold(far > 3.6 ? "w" : "");
         });
-        play("fs-guard", 240, new float[]{75, 14, 6.4f, 1.0f}, p -> {
+        play("fs-guard", 240, new float[]{82, 12, 5.4f, 0.9f}, p -> {
             foes.forEach(Entity::discard);
             foes.clear();
             p.teleport(p.getServerWorld(), LANE, GROUND, -8, 0, 0);
             Kennel.get(p).care = 130;
             put(p, 1.2, 0.8, 0, ShadeHound.STAND);
-            for (int i = 0; i < 3; i++) foes.add(husk(p, 6 + i * 0.7, 26));
+            for (int i = 0; i < 3; i++) foes.add(husk(p, 4.4 + i * 0.9, 20));
         }, p -> p.attack(foes.get(0)), () -> {
         });
         step("the films of kin are over").ticks(5).client(() -> {
             hold();
             own();
+            Options.mine(4, 100);
+            Options.mine(5, 100);
         }).server(p -> {
             above = false;
             p.getServer().getTickManager().setTickRate(20);
