@@ -876,7 +876,7 @@ public class RiftShade extends HostileEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
-        if (source.getAttacker() instanceof RiftShade) return false;
+        if (getWorld().isClient || source.getAttacker() instanceof RiftShade) return false; // удар гравця гра спершу приміряє в себе на екрані
         if (eternal) {
             if (source.getAttacker() != null && age % 4 == 0) ShadowLogic.sound(this, ModSounds.PARRY, 0.6f);
             return false;

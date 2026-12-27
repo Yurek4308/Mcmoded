@@ -28,9 +28,27 @@ final class Realms {
                 Map.entry(AbyssBlocks.LAMP, AbyssRealm.LAMP));
         what.forEach((b, k) -> {
             // Удома, нагорі, усе лишається фіолетовим: барва краю тримається лише внизу
-            ColorProviderRegistry.BLOCK.register((state, view, pos, index) -> pos != null && AbyssSea.here(MinecraftClient.getInstance().world) ? AbyssRealm.color(k, pos.getX(), pos.getZ()) : AbyssRealm.VIOLET.color(k), b);
+            ColorProviderRegistry.BLOCK.register((state, view, pos, index) -> pos != null && AbyssSea.here(MinecraftClient.getInstance().world) ? tint(k, pos) : AbyssRealm.VIOLET.color(k), b);
             ColorProviderRegistry.ITEM.register((stack, index) -> 0xFF000000 | AbyssRealm.VIOLET.color(k), b);
         });
+    }
+
+    private static final class Spot {
+        int x = Integer.MIN_VALUE, z;
+        float[] w;
+    }
+
+    /** Чанки будують кілька потоків, і кожен питає той самий стовпчик десятки разів поспіль. */
+    private static final ThreadLocal<Spot> LAST = ThreadLocal.withInitial(Spot::new);
+
+    private static int tint(int what, BlockPos pos) {
+        Spot s = LAST.get();
+        if (s.w == null || s.x != pos.getX() || s.z != pos.getZ()) {
+            s.x = pos.getX();
+            s.z = pos.getZ();
+            s.w = AbyssRealm.weights(s.x, s.z);
+        }
+        return AbyssRealm.mix(what, s.w);
     }
 
     static void clear() {

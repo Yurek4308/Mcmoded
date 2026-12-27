@@ -68,6 +68,8 @@ public final class Guide {
     /** Найближчий крок, який справді можна зробити зараз; якщо таких немає - той, до якого ще треба дорости. */
     static Path next(ClientPlayerEntity p, int level) {
         Path later = null, night = null;
+        // Замала для Безодні, але глянути вже можна: через день нагадує про криницю, щоб не заступити решту шляху
+        if (level >= Path.GLIMPSE.level && level < Path.ABYSS.level && !Path.GLIMPSE.in(done) && Path.PUDDLE.in(done) && p.getWorld().getTimeOfDay() / 24000 % 2 == 0) return Path.GLIMPSE;
         for (Path s : ALL) {
             if (s.in(done) || s.extra()) continue;
             if (s.level > level || s.grows()) {
@@ -90,7 +92,8 @@ public final class Guide {
         return s == Path.ECLIPSE && ua.shadowself.Eclipse.depth(p.getWorld(), 0) <= 0 && p.getInventory().count(ua.shadowself.Curios.EYE) == 0
                 || (s == Path.FAIR || s == Path.RIDE || s == Path.WINNER) && p.getWorld().getTimeOfDay() / 24000 % 7 != 6
                 || s == Path.CURIOS && p.getInventory().count(ua.shadowself.Curios.BELL) == 0
-                || s == Path.TOYS && p.getWorld().getTimeOfDay() / 24000 % 7 != 6 || (s == Path.HOUNDS || s == Path.EEL) && p.getWorld().getRegistryKey() != ua.shadowself.Abyss.WORLD;
+                || s == Path.TOYS && p.getWorld().getTimeOfDay() / 24000 % 7 != 6 || (s == Path.HOUNDS || s == Path.EEL || s == Path.PUP || s == Path.LOST || s == Path.CHIME || s == Path.REALMS) && p.getWorld().getRegistryKey() != ua.shadowself.Abyss.WORLD
+                || (s == Path.NOSE || s == Path.GROWN) && !Path.PUP.in(done);
     }
 
     static void tick(MinecraftClient client) {
