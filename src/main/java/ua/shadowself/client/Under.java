@@ -34,7 +34,7 @@ public final class Under extends Screen {
         all.sort(Comparator.comparing(s -> I18n.translate(key(s))));
     }
 
-    static void init() {
+    static void listen() {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.getSoundManager().registerListener((sound, set, range) -> {
             Identifier id = sound.getId();
             if (!id.getNamespace().equals(ShadowSelf.ID) || id.getPath().startsWith("under.")) return;

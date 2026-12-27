@@ -116,7 +116,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.ORE, OreRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOBBER, BobberRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.STEP, RenderLayer.getTranslucent());
-        Under.init();
+        Under.listen();
         EntityRendererRegistry.register(ModEntities.GOOD, GoodRenderer::new);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> helper.register(new Drench.Sight<>(renderer)));
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.MothJar.ENTITY, MothJarRenderer::new);
