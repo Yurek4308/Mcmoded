@@ -32,6 +32,7 @@ import ua.shadowself.FairPlan;
 import ua.shadowself.FairSeat;
 import ua.shadowself.FairSpot;
 import ua.shadowself.Fauna;
+import ua.shadowself.Kennel;
 import ua.shadowself.Lore;
 import ua.shadowself.ModItems;
 import ua.shadowself.Path;
@@ -268,7 +269,8 @@ public class Feast extends Novel {
             for (Entity e : flock) if (e instanceof AbyssHound h && h.isAlive()) h.damage(p.getDamageSources().playerAttack(p), 9999);
         }).check(p -> {
             LOG.info("SMOKE after the pack: path {}, page {}", Path.HOUNDS.in(data(p).path), Lore.Page.HOUNDS.in(Lore.get(p).open));
-            return Path.HOUNDS.in(data(p).path) && Lore.Page.HOUNDS.in(Lore.get(p).open);
+            LOG.info("SMOKE after the pack: a pup waits at {}, the body {}", Kennel.get(p).wait, Kennel.get(p).body);
+            return Path.HOUNDS.in(data(p).path) && Lore.Page.HOUNDS.in(Lore.get(p).open) && (Kennel.get(p).have || Kennel.get(p).wait != null);
         });
         step("something long").ticks(120).server(p -> {
             calm(p);
