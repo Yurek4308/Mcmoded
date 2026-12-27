@@ -108,6 +108,11 @@ public final class Under extends Screen {
     }
 
     @Override
+    public boolean shouldPause() {
+        return false;
+    }
+
+    @Override
     public void close() {
         client.setScreen(parent);
     }
