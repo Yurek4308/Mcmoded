@@ -1878,9 +1878,9 @@
   "word.shadowself.re.fetch.none": "Тут нічого не лежить. Я перевірила.",
   "word.shadowself.re.fetch.0": "Тримай. Речей: %s.",
   "word.shadowself.re.fetch.1": "Усе, що погано лежало. Разом: %s.",
-  "word.shadowself.re.find": "Є. %s, блоків %s.",
-  "word.shadowself.re.find.down": "Є. %s, блоків %s, і вниз на %s.",
-  "word.shadowself.re.find.up": "Є. %s, блоків %s, і вгору на %s.",
+  "word.shadowself.re.find": "Є, %s, блоків %s.",
+  "word.shadowself.re.find.down": "Є, %s, блоків %s, і вниз на %s.",
+  "word.shadowself.re.find.up": "Є, %s, блоків %s, і вгору на %s.",
   "word.shadowself.re.find.none": "Поруч такого нема. Відійди далі й спитай ще.",
   "word.shadowself.re.see": "Дивися моїми очима. Хвилину.",
   "word.shadowself.re.hello.0": "Привіт. Я думала, ти ніколи не почнеш.",
@@ -1985,5 +1985,5 @@
   "options.shadowself.world.dreams": "Сни",
   "options.shadowself.world.dreams.about": "Як часто сниться те, що було вдень. Щоб вийти зі сну, присядь надовго",
   "options.shadowself.sounds": "Послухати",
-  "options.shadowself.sounds.about": "Натисни, щоб почути. Якщо щось звучить дивно, запам'ятай назву й скажи мені"
+  "options.shadowself.sounds.about": "Натисни, щоб почути. Загальна гучність у рядку «Звуки мода»"
 }

@@ -368,6 +368,7 @@ public final class Odd {
                 return;
             }
             p.fallDistance = 0;
+            s.released |= !p.isSneaking();
             Vec3d look = p.getRotationVector();
             if (time < 26) v = v.lerp(new Vec3d(look.x * 0.2, 0.62, look.z * 0.2), 0.2);
             else if (!landing) v = v.lerp(look.multiply(0.82), 0.12);
@@ -507,6 +508,12 @@ public final class Odd {
 
         @Override
         void begin() {
+            // Хто на вежі, той не розібʼється, хоч би коли вона розтанула
+            ShadowTasks.run(t -> {
+                if (p.isRemoved() || p.getWorld() != w || t > 1300) return false;
+                if (base != null && t % 10 == 0 && p.getY() > base.getY() + 3 && Math.hypot(p.getX() - base.getX(), p.getZ() - base.getZ()) < 9) p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 60, 0, false, false, true));
+                return true;
+            });
             float[] lie = s.lie(1);
             Vec3d m = s.getPos().add(Vec3d.fromPolar(0, lie[0]).multiply(5));
             Vec3d f = floor(w, m, 4, 6);
@@ -535,8 +542,6 @@ public final class Odd {
             if (p.getY() > to.y - 1.2 && p.squaredDistanceTo(to) < 3.4 * 3.4) {
                 for (ItemEntity i : gifts) i.discard();
                 win(new Item[]{ModItems.CORE, ModItems.DARK_MATTER, ModItems.ESSENCE, Items.EMERALD}, 1, 2, 5, 2 + random.nextInt(3));
-                Skills.after(p, 60, () -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 300, 0, false, false, true)));
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 400, 0, false, false, true));
             }
         }
 

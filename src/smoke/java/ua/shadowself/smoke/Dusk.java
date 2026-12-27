@@ -174,7 +174,7 @@ public class Dusk extends Kin {
         }).check(p -> true);
         step("find diamonds").ticks(24).client(() -> mc.player.networkHandler.sendChatMessage("шукай алмази")).clientCheck(() -> {
             LOG.info("SMOKE find: {}", Voice.words());
-            return Voice.words().startsWith("Є.");
+            return Voice.words().startsWith("Є,");
         }).photo();
         word("a lesson", "гайда це скакун", p -> data(p).steed == null);
         word("the lesson learnt", "Гайда!", p -> data(p).steed != null);
@@ -271,7 +271,7 @@ public class Dusk extends Kin {
     }
 
     private void back() {
-        step("respawn at dusk").ticks(40).client(() -> {
+        step("respawn at dusk").ticks(90).client(() -> {
             hold();
             mc.player.requestRespawn();
             mc.setScreen(null);
@@ -298,7 +298,8 @@ public class Dusk extends Kin {
             p.getServerWorld().setTimeOfDay(3200);
             data(p).level = 30;
             go(p, FX + 3, GROUND, FZ - 6.5, 25, 26);
-            Vec3d at = new Vec3d(FX + 1.5, GROUND, FZ);
+            Vec3d at = who == null ? new Vec3d(FX - 24.5, GROUND, FZ) : new Vec3d(FX + 1.5, GROUND, FZ);
+            if (who == null) go(p, FX - 23, GROUND, FZ - 6.5, 25, 26);
             if (who == null) {
                 for (int y = 0; y < 5; y++) p.getServerWorld().setBlockState(BlockPos.ofFloored(at.x, GROUND + y, at.z), Blocks.OAK_LOG.getDefaultState());
                 for (BlockPos b : BlockPos.iterate(BlockPos.ofFloored(at).add(-2, 4, -2), BlockPos.ofFloored(at).add(2, 6, 2))) if (p.getServerWorld().getBlockState(b).isAir()) p.getServerWorld().setBlockState(b, Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true));
@@ -310,7 +311,7 @@ public class Dusk extends Kin {
             Vec3d on = s.getPos().add(Vec3d.fromPolar(0, s.lie(1)[0]).multiply(1.6));
             go(p, on.x, GROUND, on.z, 0, 20);
         }).client(() -> hold("c")).until(p -> Odd.state(p).contains("begun")).check(p -> {
-            LOG.info("SMOKE odd: {}", Odd.state(p));
+            LOG.info("SMOKE odd: {}, alive {}", Odd.state(p), p.isAlive());
             return Odd.state(p).contains("begun");
         });
     }

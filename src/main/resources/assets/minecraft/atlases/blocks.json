@@ -167,6 +167,18 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/angle"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hounds"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/eel"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/ride"
     }
   ]
 }

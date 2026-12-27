@@ -52,6 +52,11 @@ public abstract class PlayerEntityMixin {
         if (shadowself$isPuddle()) cir.setReturnValue(shadowself$PUDDLE);
     }
 
+    @Inject(method = "shouldDismount", at = @At("HEAD"), cancellable = true)
+    private void shadowself$carried(CallbackInfoReturnable<Boolean> cir) {
+        if (((PlayerEntity) (Object) this).getVehicle() instanceof ua.shadowself.OddShadow s && s.holds()) cir.setReturnValue(false);
+    }
+
     @Inject(method = "clipAtLedge", at = @At("HEAD"), cancellable = true)
     private void shadowself$flowDown(CallbackInfoReturnable<Boolean> cir) {
         if (shadowself$isPuddle()) cir.setReturnValue(false);

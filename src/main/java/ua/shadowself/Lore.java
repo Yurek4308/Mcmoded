@@ -300,7 +300,7 @@ public final class Lore {
 
     /** Споглядання: не більше одного на півтори хвилини, інакше вперше вночі тінь виговорилась би за все життя. */
     private static void muse(ServerPlayerEntity p, Data l, Line s) {
-        if (l.here >= l.muse && say(p, s)) l.muse = l.here + 20 * 90;
+        if (Carry.of(p) == null && l.here >= l.muse && say(p, s)) l.muse = l.here + 20 * 90;
     }
 
     public static boolean say(ServerPlayerEntity p, Line s) {

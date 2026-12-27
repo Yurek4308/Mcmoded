@@ -191,10 +191,13 @@ public final class Carry {
             for (int y = -high; y <= high; y++) {
                 m.set(at.getX() + x, at.getY() + y, at.getZ() + z);
                 double q = m.getSquaredDistance(r.from);
-                if (q < LEAST * LEAST || q >= far || !shines(r.w.getBlockState(m))) continue;
+                if (q < LEAST * LEAST || q >= far) continue;
+                BlockState s = r.w.getBlockState(m);
+                boolean sleeps = s.getBlock() instanceof BedBlock;
+                if (!sleeps && !shines(s)) continue;
                 far = q;
                 best = Vec3d.ofBottomCenter(m);
-                r.kind = Net.Quest.CARRY_LIGHT;
+                r.kind = sleeps ? Net.Quest.CARRY_BED : Net.Quest.CARRY_LIGHT;
             }
         }
         if (best == null) {

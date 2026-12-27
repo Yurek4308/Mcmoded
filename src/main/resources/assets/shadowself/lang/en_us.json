@@ -1878,9 +1878,9 @@
   "word.shadowself.re.fetch.none": "Nothing is lying here. I checked.",
   "word.shadowself.re.fetch.0": "Here. Things: %s.",
   "word.shadowself.re.fetch.1": "Everything that was lying around. In total: %s.",
-  "word.shadowself.re.find": "Got it. %s, %s blocks.",
-  "word.shadowself.re.find.down": "Got it. %s, %s blocks, and %s down.",
-  "word.shadowself.re.find.up": "Got it. %s, %s blocks, and %s up.",
+  "word.shadowself.re.find": "Got it, %s, %s blocks.",
+  "word.shadowself.re.find.down": "Got it, %s, %s blocks, and %s down.",
+  "word.shadowself.re.find.up": "Got it, %s, %s blocks, and %s up.",
   "word.shadowself.re.find.none": "There is none nearby. Go further and ask again.",
   "word.shadowself.re.see": "Look with my eyes. For a minute.",
   "word.shadowself.re.hello.0": "Hello. I thought you would never start.",
@@ -1985,5 +1985,5 @@
   "options.shadowself.world.dreams": "Dreams",
   "options.shadowself.world.dreams.about": "How often you dream of your day. To leave a dream, keep crouching",
   "options.shadowself.sounds": "Listen",
-  "options.shadowself.sounds.about": "Click to hear. If something sounds odd, remember its name and tell the author"
+  "options.shadowself.sounds.about": "Click to hear. The overall volume is in the row Mod sounds"
 }

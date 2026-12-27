@@ -136,6 +136,13 @@ public class OddShadow extends Entity {
         }
     }
 
+    /** Щойно присів, щоб торкнутися: доки не відпустить клавішу, це ще не прохання зійти. */
+    boolean released;
+
+    public boolean holds() {
+        return state() == FLY && !released;
+    }
+
     /** Летить туди, куди дивиться вершник. */
     void soar(Vec3d v) {
         setVelocity(v);
