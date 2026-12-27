@@ -135,7 +135,7 @@ public final class Words {
 
     // ---- Слухає ----
 
-    /** Повертає true, якщо це було до тіні: решта чату такого не бачить. */
+    /** Повертає true, якщо решті чату цього бачити не треба: сказано саме до тіні або більше нікому й почути. */
     public static boolean hear(ServerPlayerEntity p, String raw) {
         String s = clean(raw);
         boolean called = false;
@@ -152,16 +152,18 @@ public final class Words {
             }
             return false;
         }
-        if (teach(p, d, s)) return heard(p, raw);
+        boolean alone = called || p.getServer().getCurrentPlayerCount() < 2;
+        if (teach(p, d, s)) return heard(p, raw, alone);
         Map<String, String> mine = p.getAttachedOrElse(taught, Map.of());
         String meant = mine.getOrDefault(s, s);
-        if (obey(p, d, meant)) return heard(p, raw);
+        if (obey(p, d, meant)) return heard(p, raw, alone);
         if (!called) return false;
         reply(p, "unknown." + p.getRandom().nextInt(3));
-        return heard(p, raw);
+        return heard(p, raw, true);
     }
 
-    private static boolean heard(ServerPlayerEntity p, String raw) {
+    private static boolean heard(ServerPlayerEntity p, String raw, boolean alone) {
+        if (!alone) return false; // «back» на сервері могли сказати й не їй: робить, але чат бачать усі
         p.sendMessage(Text.translatable("word.shadowself.said", raw.strip()).withColor(0x8E78B8), false);
         return true;
     }

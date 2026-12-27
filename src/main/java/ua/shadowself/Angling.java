@@ -102,7 +102,9 @@ public final class Angling {
 
     /** Чи дивиться просто під ноги: тоді вудка летить у калюжу, а не у воду. */
     private static boolean down(PlayerEntity p) {
-        return p.getPitch() > 58 && p.isOnGround() && !p.isTouchingWater() && p.fishHook == null;
+        if (p.getPitch() < 58 || !p.isOnGround() || p.isTouchingWater() || p.fishHook != null) return false;
+        // Дивиться вниз, але у справжню воду: то звичайна риболовля
+        return !(p.raycast(6, 1, true) instanceof net.minecraft.util.hit.BlockHitResult h) || p.getWorld().getFluidState(h.getBlockPos()).isEmpty();
     }
 
     private static TypedActionResult<ItemStack> use(PlayerEntity player, World world, Hand hand) {
@@ -125,7 +127,7 @@ public final class Angling {
         ShadowData d = ShadowData.get(p);
         if (d.level < LEVEL) {
             ShadowLogic.say(p, "fish_small", LEVEL);
-            return TypedActionResult.fail(rod);
+            return TypedActionResult.pass(rod);
         }
         Vec3d at = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(1.7)), f = Odd.floor(p.getServerWorld(), at, 1, 1);
         if (f == null) f = Odd.floor(p.getServerWorld(), at = p.getPos().add(Vec3d.fromPolar(0, p.getYaw()).multiply(0.9)), 1, 1);

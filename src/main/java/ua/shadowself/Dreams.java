@@ -371,7 +371,10 @@ public final class Dreams {
             long t = w.getTimeOfDay() + 24000;
             w.setTimeOfDay(t - t % 24000);
         }
-        for (ServerPlayerEntity o : w.getPlayers()) if (o.isSleeping()) o.wakeUp(false, true);
+        for (ServerPlayerEntity o : w.getPlayers()) {
+            if (dozing(o)) o.resetStat(net.minecraft.stat.Stats.CUSTOM.getOrCreateStat(net.minecraft.stat.Stats.TIME_SINCE_REST)); // виспався: фантомам нема чого прилітати
+            if (o.isSleeping()) o.wakeUp(false, true);
+        }
         if (w.getGameRules().getBoolean(GameRules.DO_WEATHER_CYCLE) && w.isRaining()) w.setWeather(0, 0, false, false);
     }
 
