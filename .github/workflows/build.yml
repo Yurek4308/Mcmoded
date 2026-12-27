@@ -28,6 +28,20 @@ jobs:
         with:
           name: shadow-self
           path: build/libs/*.jar
+      # Тимчасово: назви звуків самої гри, щоб послатися на них
+      - name: The index of sounds
+        if: ${{ contains(github.event.head_commit.message, '[index]') }}
+        run: |
+          ./gradlew downloadAssets -q || true
+          python3 - <<'PY'
+          import glob, json, os
+          for f in glob.glob(os.path.expanduser('~/.gradle/caches/fabric-loom/**/indexes/*.json'), recursive=True):
+              o = json.load(open(f))['objects']
+              n = sorted(k[17:-4] for k in o if k.startswith('minecraft/sounds/') and not k.startswith(('minecraft/sounds/music', 'minecraft/sounds/records')))
+              print('INDEX', f, len(n))
+              for i in range(0, len(n), 40): print('NAMES', ' '.join(n[i:i + 40]))
+          PY
+          exit 1
       # Коміт зі словом [server] піднімає окремий сервер: спершу світ без Безодні, наче створений старою версією, тоді той самий світ із нею
       - name: A dedicated server and an old world
         if: ${{ contains(github.event.head_commit.message, '[server]') }}
