@@ -77,7 +77,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
                 matrices.pop();
             }
         }
-        else if (AbyssSea.here(MinecraftClient.getInstance().world)) { // темний серед темного: видно очі й тонкий димок
+        else if (AbyssSea.here(MinecraftClient.getInstance().world) || (s.flags() & ShadowData.SPIRIT) != 0) { // темний серед темного: видно очі й тонкий димок
             getContextModel().render(matrices, buffers.getBuffer(EYES), Liquid.BRIGHT, OverlayTexture.DEFAULT_UV);
             flames(getContextModel(), matrices, buffers, light, age, 0.22f, Liquid.VIOLET, ShadowAnim.speed(id, tickDelta));
         }

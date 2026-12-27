@@ -25,9 +25,11 @@ public class ShadowData {
             /** Є зграя охоронців; сидить на власному скакуні. */
             PACK = 16384, STEED = 32768,
             /** Має бодай одну тінь боса. */
-            TROPHY = 65536;
+            TROPHY = 65536,
+            /** Тіло впало, а гравець на хвилину сам став тінню: {@link Carry}. */
+            SPIRIT = 131072;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
     public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15;
@@ -91,6 +93,8 @@ public class ShadowData {
     public final SimpleInventory pocket = new SimpleInventory(54);
     /** Пройдені кроки шляху; зберігає їх сама гра як досягнення. */
     public long path;
+    /** Кроки від шістдесят четвертого й далі. */
+    public long path2;
 
     // Живе лише до виходу зі світу
     public int flags;

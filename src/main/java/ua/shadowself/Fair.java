@@ -253,7 +253,10 @@ public final class Fair {
             Vec3d at = at(BAND, BAND_R);
             w.playSound(null, at.x, at.y + 1.5, at.z, ModSounds.FAIR_MUSIC, net.minecraft.sound.SoundCategory.RECORDS, 2.6f, 1);
         }
-        if (server.getTicks() % 300 == 20) w.playSound(null, 0.5, GROUND + 1, 0.5, ModSounds.CROWD, net.minecraft.sound.SoundCategory.AMBIENT, 1.5f, 0.94f + 0.12f * w.random.nextFloat());
+        if (server.getTicks() % 9 == 0 && w.random.nextInt(2) == 0) { // гомін: щоразу інший голос з іншого кутка
+            double turn = w.random.nextFloat() * Math.PI * 2, far = 8 + w.random.nextFloat() * 26;
+            w.playSound(null, Math.cos(turn) * far, GROUND + 1.5, Math.sin(turn) * far, ModSounds.CROWD, net.minecraft.sound.SoundCategory.AMBIENT, 0.55f, 0.62f + 0.6f * w.random.nextFloat());
+        }
         for (int i = 0; i < STALLS; i++) {
             AbyssEcho e = PEOPLE[i];
             if (e == null || e.isRemoved()) continue;

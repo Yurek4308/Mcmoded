@@ -68,7 +68,7 @@ public final class Lair {
     }
 
     public static boolean zone(double x, double z) {
-        return x > AbyssLand.FAR;
+        return x > AbyssLand.FAR && z > -1000;
     }
 
     /** До якого покоління вже доросло. */

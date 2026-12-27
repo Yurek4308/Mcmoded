@@ -23,7 +23,7 @@ public final class Guide {
     private static final int OPEN = 260, WIDE = 158;
     private static final Path[] ALL = Path.values();
 
-    private static long done;
+    private static long done, more;
     private static boolean known, shown = Prefs.on("hints");
     private static Path now, want;
     /** Скільки тіків ця підказка на екрані; наскільки вона виїхала й розгорнулась. */
@@ -32,6 +32,7 @@ public final class Guide {
 
     static void receive(Net.Steps m) {
         done = m.done();
+        more = m.more();
         known = true;
     }
 
@@ -42,7 +43,7 @@ public final class Guide {
     }
 
     public static boolean isDone(Path s) {
-        return s.in(done);
+        return s.in(done, more);
     }
 
     /** Крок, який зараз підказує екран. */
@@ -56,7 +57,7 @@ public final class Guide {
 
     /** Щойно почав: меню відкривається одразу на шляху. */
     static boolean novice() {
-        return known && Long.bitCount(done) < 4;
+        return known && Long.bitCount(done) + Long.bitCount(more) < 4;
     }
 
     static void toggle() {
@@ -71,7 +72,7 @@ public final class Guide {
         // Замала для Безодні, але глянути вже можна: через день нагадує про криницю, щоб не заступити решту шляху
         if (level >= Path.GLIMPSE.level && level < Path.ABYSS.level && !Path.GLIMPSE.in(done) && Path.PUDDLE.in(done) && p.getWorld().getTimeOfDay() / 24000 % 2 == 0) return Path.GLIMPSE;
         for (Path s : ALL) {
-            if (s.in(done) || s.extra()) continue;
+            if (s.in(done, more) || s.extra()) continue;
             if (s.level > level || s.grows()) {
                 if (later == null || s.level < later.level) later = s;
                 continue;
@@ -93,7 +94,9 @@ public final class Guide {
                 || (s == Path.FAIR || s == Path.RIDE || s == Path.WINNER) && p.getWorld().getTimeOfDay() / 24000 % 7 != 6
                 || s == Path.CURIOS && p.getInventory().count(ua.shadowself.Curios.BELL) == 0
                 || s == Path.TOYS && p.getWorld().getTimeOfDay() / 24000 % 7 != 6 || (s == Path.HOUNDS || s == Path.EEL || s == Path.PUP || s == Path.LOST || s == Path.CHIME || s == Path.REALMS) && p.getWorld().getRegistryKey() != ua.shadowself.Abyss.WORLD
-                || (s == Path.NOSE || s == Path.GROWN) && !Path.PUP.in(done);
+                || (s == Path.NOSE || s == Path.GROWN) && !Path.PUP.in(done)
+                || s == Path.CARRY || s == Path.ODD && !Beam.odd(p) || s == Path.DREAM && p.getWorld().isDay()
+                || s == Path.ANGLE && p.getInventory().count(net.minecraft.item.Items.FISHING_ROD) == 0;
     }
 
     static void tick(MinecraftClient client) {
@@ -102,7 +105,7 @@ public final class Guide {
         Net.Sync s = client.player == null ? null : Net.CLIENT.get(client.player.getId());
         if (s == null || !known) return;
         // Бажаний крок памʼятається, поки попередній заїжджає за край: інакше підказка застрягла б на тому, чого зараз не зробиш
-        if (want == null || client.player.age % 8 == 0 || now != null && now.in(done)) want = next(client.player, s.level());
+        if (want == null || client.player.age % 8 == 0 || now != null && now.in(done, more)) want = next(client.player, s.level());
         // У бою з бунтівною тінню чи хвилею, чужими очима й у темряві медитації підказка не заважає
         boolean quiet = !shown || ShadowHud.fighting() || ShadowSelfClient.controlling() || (s.flags() & ShadowData.MEDITATE) != 0 && now != Path.MEDITATE;
         if (want != now || quiet) {
@@ -165,14 +168,14 @@ public final class Guide {
 
     // ---- Сторінка меню ----
 
-    private static final int COLS = 10;
+    private static final int COLS = 12, ROWS = (ALL.length + COLS - 1) / COLS;
 
     private static float cell(int width) {
         return Math.min(46, (width - 16f) / COLS);
     }
 
     private static float row(int height) {
-        return Math.min(50, (height - 72f) / 4);
+        return Math.min(50, (height - 74f) / ROWS);
     }
 
     /** Струмок звивається: парні ряди течуть праворуч, непарні назад. */
@@ -209,7 +212,7 @@ public final class Guide {
         // Русло темне, а пройдений відрізок наповнений живою тінню
         for (int i = 1; i < ALL.length; i++) {
             float[] a = place(i - 1, width, height), b = place(i, width, height);
-            boolean flows = ALL[i].in(done) && ALL[i - 1].in(done);
+            boolean flows = ALL[i].in(done, more) && ALL[i - 1].in(done, more);
             float bow = i % COLS == 0 ? (i / COLS % 2 == 1 ? 1 : -1) * size * 1.1f : 0;
             Shapes.stream(ctx, a[0], a[1], b[0], b[1], bow, 4.2f, 0xFF1B1030, time + i * 3, 0);
             Shapes.stream(ctx, a[0], a[1], b[0], b[1], bow, flows ? 3 : 2, flows ? 0xFF7B45C9 : 0xFF0A0512, time + i * 3, flows ? 1 : 0);
@@ -218,7 +221,7 @@ public final class Guide {
         for (int i = 0; i < ALL.length; i++) {
             Path s = ALL[i];
             float[] c = place(i, width, height);
-            boolean got = s.in(done), can = level >= s.level, here = s == next;
+            boolean got = s.in(done, more), can = level >= s.level, here = s == next;
             float r = size * (i == over ? 1.12f : 1) + (here ? 0.8f * MathHelper.sin(time * 0.15f) : 0);
             int edge = got ? 0xFFC9A0FF : here ? 0xFFFFD98A : can ? 0xFF7A52B8 : 0xFF3A2C52;
             Shapes.ring(ctx, c[0], c[1], 0, r, got ? 0xFF54289A : 0xFF1A0E2C, got ? 0xFF2A1450 : 0xFF0C0716);
@@ -259,9 +262,9 @@ public final class Guide {
             ctx.drawCenteredTextWithShadow(font, Text.translatable("menu.shadowself.path.all"), width / 2, y + 12, 0xF0E4FF);
             return;
         }
-        Text state = s.in(done) ? Text.translatable("menu.shadowself.path.done") : level < s.level ? Text.translatable("menu.shadowself.from_level", s.level)
+        Text state = s.in(done, more) ? Text.translatable("menu.shadowself.path.done") : level < s.level ? Text.translatable("menu.shadowself.from_level", s.level)
                 : over < 0 ? Text.translatable("menu.shadowself.path.next") : Text.empty();
-        Text head = Text.empty().append(s.title()).append(state.getString().isEmpty() ? Text.empty() : Text.literal("   ").append(state.copy().withColor(s.in(done) ? 0xB98CFF : level < s.level ? 0xD08A9A : 0xFFD98A)));
+        Text head = Text.empty().append(s.title()).append(state.getString().isEmpty() ? Text.empty() : Text.literal("   ").append(state.copy().withColor(s.in(done, more) ? 0xB98CFF : level < s.level ? 0xD08A9A : 0xFFD98A)));
         ctx.drawCenteredTextWithShadow(font, head, width / 2, y + 6, 0xF0E4FF);
         Text tip = s.how();
         float fits = Math.min(1, (half * 2 - 10f) / Math.max(1, font.getWidth(tip)));
@@ -270,7 +273,7 @@ public final class Guide {
         ctx.getMatrices().scale(fits, fits, 1);
         ctx.drawCenteredTextWithShadow(font, tip, 0, 0, 0xB9A2DE);
         ctx.getMatrices().pop();
-        Text count = Text.literal(Long.bitCount(done) + " / " + ALL.length);
+        Text count = Text.literal(Long.bitCount(done) + Long.bitCount(more) + " / " + ALL.length);
         ctx.drawText(font, count, width / 2 + half - 5 - font.getWidth(count), b[1] + 3, 0xFF8E7AB0, true);
     }
 }

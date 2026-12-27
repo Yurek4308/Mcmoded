@@ -395,6 +395,25 @@ public final class Pack {
         return true;
     }
 
+    /** Словом, а не клавішею: знову поруч, стояти там, де стоять. */
+    boolean back(ServerPlayerEntity p, ShadowData d) {
+        if (team(d).isEmpty()) return false;
+        if (order == Order.HOLD) return hold(p, d);
+        order = Order.FOLLOW;
+        prey = null;
+        closed = false;
+        call(p, d, "pack_follow");
+        return true;
+    }
+
+    boolean stay(ServerPlayerEntity p, ShadowData d) {
+        return !team(d).isEmpty() && (order == Order.HOLD || hold(p, d));
+    }
+
+    int size(ShadowData d) {
+        return team(d).size();
+    }
+
     /** Усі одразу до власника: перетікають крізь тінь і відкидають тих, хто його тисне. */
     boolean rally(ServerPlayerEntity p, ShadowData d) {
         if (none(p, d)) return false;

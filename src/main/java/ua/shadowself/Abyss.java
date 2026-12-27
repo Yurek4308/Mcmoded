@@ -371,7 +371,7 @@ public final class Abyss {
             return;
         }
         Data a = get(p);
-        if (Pit.tick(p, d, a)) return;
+        if (Dreams.inside(p.getX(), p.getZ()) || Pit.tick(p, d, a)) return;
         if (p.age == 60 && p.squaredDistanceTo(0, p.getY(), 0) < 60 * 60) renew(p.getServerWorld()); // вийшов зі старої гри просто тут, на пристані
         Fauna.tick(p, a);
         Lair.tick(p, d, a);

@@ -73,6 +73,7 @@ public class ModItems {
                     entries.add(LORD_SEAL);
                     entries.add(PAGE);
                     entries.add(WELL);
+                    for (Angling.Catch c : Angling.Catch.values()) if (c.item != null) entries.add(c.item);
                     for (Item i : new Item[]{Curios.SCRAP, Curios.EYE, Curios.BELL, Curios.LANTERN, Curios.YESTERDAY, Curios.HUSH, Curios.SHELL, Curios.MASK, Curios.JAR_ITEM, HouseCandle.ITEM, HoundBed.ITEM,
                             Curios.TOKEN, Curios.BALLOON, Curios.CRACKER, Curios.FOG_CANDY, Curios.HONEY_APPLE, Curios.STAR_COOKIE, Curios.UZVAR}) entries.add(i);
                     for (Item i : Toy.ITEMS) entries.add(i);

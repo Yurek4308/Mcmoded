@@ -79,7 +79,14 @@ public enum Path {
     LOST("gui/lost", 20, ABYSS),
     CHIME("item/drop_lamp", 20, ABYSS),
     GLIMPSE("item/shadow_well", 8, PUDDLE),
-    REALMS("item/frost_shard", 20, ABYSS);
+    REALMS("item/frost_shard", 20, ABYSS),
+    CARRY("gui/carry", 3, FORM, "key.forward"),
+    WORDS("gui/words", 1, AWAKE, "key.chat"),
+    ODD("gui/odd", 2, SCOUT, "key.sneak"),
+    DREAM("gui/dream", 1, AWAKE),
+    ANGLE("gui/angle", 5, PUDDLE, "key.use"),
+    ALL_ODD("gui/skill/decoy", 2, ODD),
+    ALL_FISH("item/noonfish", 5, ANGLE);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -105,7 +112,7 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || trophy();
+        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || trophy();
     }
 
     /** Перемога над босом: лишає його тінь. */
@@ -130,18 +137,39 @@ public enum Path {
         return s;
     }
 
+    /** Лише для перших шістдесяти чотирьох; решта живе в другому числі. */
     public boolean in(long done) {
-        return (done >> ordinal() & 1) != 0;
+        return ordinal() < 64 && (done >> ordinal() & 1) != 0;
+    }
+
+    public boolean in(long done, long more) {
+        return ordinal() < 64 ? in(done) : (more >> ordinal() - 64 & 1) != 0;
+    }
+
+    public boolean in(ShadowData d) {
+        return in(d.path, d.path2);
+    }
+
+    /** Поставити чи зняти позначку, не чіпаючи досягнень. */
+    public void mark(ShadowData d, boolean yes) {
+        long bit = 1L << (ordinal() & 63);
+        if (ordinal() < 64) d.path = yes ? d.path | bit : d.path & ~bit;
+        else d.path2 = yes ? d.path2 | bit : d.path2 & ~bit;
     }
 
     // ---- Сервер ----
 
     /** Що вже пройдено, кажуть самі досягнення: їх могли видати чи забрати й командою. */
     public static long read(ServerPlayerEntity p) {
+        return read(p, 0);
+    }
+
+    /** half - котра шістдесят четвірка кроків. */
+    private static long read(ServerPlayerEntity p, int half) {
         long done = 0;
-        for (Path s : values()) {
-            AdvancementEntry e = s.entry(p);
-            if (e != null && p.getAdvancementTracker().getProgress(e).isDone()) done |= 1L << s.ordinal();
+        for (int i = half * 64; i < Math.min(values().length, half * 64 + 64); i++) {
+            AdvancementEntry e = values()[i].entry(p);
+            if (e != null && p.getAdvancementTracker().getProgress(e).isDone()) done |= 1L << (i & 63);
         }
         return done;
     }
@@ -153,13 +181,14 @@ public enum Path {
     /** До першого пакета з досягненнями: усе, що видано тут, не сипле сповіщеннями на екран. */
     public static void join(ServerPlayerEntity p, ShadowData d) {
         d.path = read(p);
+        d.path2 = read(p, 1);
         if (!AWAKE.in(d.path)) {
             grant(p, d, AWAKE);
             // Прийшов зі старшої версії вже прокачаним: прості кроки давно позаду
             if (d.level > 4) for (Path s : values()) if (s.level < d.level - 1 && !s.extra() && !s.proven()) grant(p, d, s);
             check(p, d);
         }
-        for (Path s : values()) if (s.trophy() && !s.in(d.path) && Trophies.before(p, s)) grant(p, d, s);
+        for (Path s : values()) if (s.trophy() && !s.in(d) && Trophies.before(p, s)) grant(p, d, s);
         if (d.level >= ShadowData.MAX_LEVEL && !LORD.in(d.path)) grant(p, d, LORD); // пʼятдесятий узято ще до появи Володаря
         send(p, d);
     }
@@ -172,9 +201,10 @@ public enum Path {
     static void tick(ServerPlayerEntity p, ShadowData d) {
         if (p.age % 5 != 0) return;
         if (p.age % 60 == 0) {
-            long now = read(p);
-            if (now != d.path) {
+            long now = read(p), more = read(p, 1);
+            if (now != d.path || more != d.path2) {
                 d.path = now;
+                d.path2 = more;
                 send(p, d);
             }
         }
@@ -218,13 +248,13 @@ public enum Path {
     }
 
     private static void when(ServerPlayerEntity p, ShadowData d, Path s, boolean yes) {
-        if (yes && !s.in(d.path)) done(p, s);
+        if (yes && !s.in(d)) done(p, s);
     }
 
     /** Крок зроблено. Кожен новий додає тіні трохи досвіду. */
     static void done(ServerPlayerEntity p, Path s) {
         ShadowData d = ShadowData.get(p);
-        if (s.in(d.path) || !grant(p, d, s)) return;
+        if (s.in(d) || !grant(p, d, s)) return;
         send(p, d);
         Saga.Deed deed = switch (s) {
             case RIFT -> Saga.Deed.RIFT;
@@ -238,12 +268,12 @@ public enum Path {
     }
 
     private static boolean grant(ServerPlayerEntity p, ShadowData d, Path s) {
-        d.path |= 1L << s.ordinal();
+        s.mark(d, true);
         AdvancementEntry e = s.entry(p);
         return e != null && p.getAdvancementTracker().grantCriterion(e, "done");
     }
 
     private static void send(ServerPlayerEntity p, ShadowData d) {
-        ServerPlayNetworking.send(p, new Net.Steps(d.path));
+        ServerPlayNetworking.send(p, new Net.Steps(d.path, d.path2));
     }
 }

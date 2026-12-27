@@ -52,7 +52,7 @@ public class LooseShade extends PathAwareEntity {
     private static final TrackedData<Boolean> GOING = DataTracker.registerData(LooseShade.class, TrackedDataHandlerRegistry.BOOLEAN);
 
     private int body = -1, left = -1;
-    private boolean wild, paid;
+    private boolean wild, paid, stays;
     /** Лише на екрані: скільки вже виростає, скільки тане, і тіло, з якого взято подобу. */
     public int shown, fading, posed = -1;
     public LivingEntity guise;
@@ -82,6 +82,25 @@ public class LooseShade extends PathAwareEntity {
         if (!e.isAlive() || e instanceof LooseShade || e instanceof Calm || e.hasPassengers() || e.hasVehicle() || e instanceof SlimeEntity || e instanceof ShulkerEntity || e instanceof WardenEntity || e instanceof WitherEntity) return false;
         if (Registries.ENTITY_TYPE.getId(e.getType()).getNamespace().equals(ShadowSelf.ID)) return false;
         return e.isOnGround() && e.getWidth() < 2.2f && e.getHeight() < 3.2f && e.getMaxHealth() <= 100;
+    }
+
+    /** Вовк, що ховався в чужій тіні: більший за справжнього. */
+    static LooseShade wolf(ServerWorld w, Vec3d at, double hp, double hit) {
+        LooseShade s = new LooseShade(ModEntities.LOOSE, w);
+        s.dataTracker.set(KIND, Registries.ENTITY_TYPE.getRawId(EntityType.WOLF));
+        s.wild = true;
+        s.dataTracker.set(FIERCE, true);
+        s.getAttributeInstance(EntityAttributes.GENERIC_SCALE).setBaseValue(1.8);
+        s.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(hp);
+        s.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(hit);
+        s.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0.33);
+        s.setHealth((float) hp);
+        s.stays = true;
+        s.calculateDimensions();
+        s.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
+        s.goals();
+        w.spawnEntity(s);
+        return s;
     }
 
     static LooseShade tear(ServerWorld w, MobEntity m) {
@@ -217,7 +236,7 @@ public class LooseShade extends PathAwareEntity {
         }
         if (age % 10 != 0) return;
         ServerWorld w = (ServerWorld) getWorld();
-        if (Eclipse.dark(w)) return;
+        if (stays || Eclipse.dark(w)) return;
         Entity owner = w.getEntityById(body); // сонце вертається: додому, а як тіла вже нема - просто в землю
         if (owner == null || !owner.isAlive() || squaredDistanceTo(owner) > 40 * 40 || Eclipse.depth(w, 0) < 0.15f || squaredDistanceTo(owner) < 2.2 * 2.2) home(owner);
         else {

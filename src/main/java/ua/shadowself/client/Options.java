@@ -13,7 +13,7 @@ import java.util.List;
 public final class Options {
     /** Своє: назва й можливі значення; 0 і 100 читаються як «ні» й «так». */
     private enum Mine {
-        VOICE(100, 0, 100), HINTS(100, 0, 100), SHAKE(100, 0, 50, 100), FALLS(100, 0, 50, 100), TWIN(100, 0, 100), MOTHS(100, 0, 100), BAR(100, 75, 100, 125);
+        VOICE(100, 0, 100), HINTS(100, 0, 100), SHAKE(100, 0, 50, 100), FALLS(100, 0, 50, 100), TWIN(100, 0, 100), MOTHS(100, 0, 100), BAR(100, 75, 100, 125), SOUND(100, 0, 50, 100, 150);
 
         final int usual;
         final int[] choices;
@@ -66,6 +66,11 @@ public final class Options {
         return Mine.MOTHS.get() > 0;
     }
 
+    /** Гучність звуків мода поверх гучності самої гри. */
+    public static float sound() {
+        return Mine.SOUND.get() / 100f;
+    }
+
     static float bar() {
         return Mine.BAR.get() / 100f;
     }
@@ -82,8 +87,10 @@ public final class Options {
         return width / 2 + (column == 0 ? -wide(width) - 4 : 4);
     }
 
+    private static final int ROWS = 8;
+
     private static float step(int height) {
-        return Math.min(25, (height - TOP - 54) / 7f);
+        return Math.min(25, (height - TOP - 54) / (float) ROWS);
     }
 
     private static int rows(int column) {
@@ -120,7 +127,7 @@ public final class Options {
         float step = step(height), tall = Math.min(15, step - 4);
         for (int c = 0; c < 2; c++) {
             int x = left(width, c), w = wide(width);
-            Shapes.pane(ctx, x, TOP, w, 28 + 7 * step, time + c * 40);
+            Shapes.pane(ctx, x, TOP, w, 28 + ROWS * step, time + c * 40);
             Type.HEAD.shaded(ctx, I18n.translate(c == 0 ? "options.shadowself.mine" : "options.shadowself.world"), x + 10, TOP + 16, 13, 0xFFFFE9C4);
             boolean free = c == 0 || may;
             for (int r = 0; r < rows(c); r++) {
@@ -142,15 +149,31 @@ public final class Options {
                 }
             }
         }
+        float[] ear = ear(width);
+        boolean hear = mx >= ear[0] && mx < ear[0] + ear[2] && my >= ear[1] && my < ear[1] + ear[3];
+        ctx.fill(Math.round(ear[0]), Math.round(ear[1]), Math.round(ear[0] + ear[2]), Math.round(ear[1] + ear[3]), hear ? 0xC04A2E88 : 0x90201438);
+        String listen = I18n.translate("options.shadowself.sounds");
+        Type.BODY.centered(ctx, listen, ear[0] + ear[2] / 2, ear[1] + 10, Type.BODY.fit(listen, 8.6f, ear[2] - 6), hear ? 0xFFFFE9C4 : 0xFFA996CC);
         if (about == null) about = I18n.translate(may ? "options.shadowself.about" : "options.shadowself.locked");
-        float y = TOP + 28 + 7 * step + 15;
+        float y = TOP + 28 + ROWS * step + 15;
         for (Type.Row r : Type.SLANT.wrap(about, 9.5f, Math.min(400, width - 24), 0, 0, 0)) {
             Type.SLANT.centered(ctx, r.text(), width / 2f, y, 9.5f, 0xFFCDBBE8);
             y += 11;
         }
     }
 
+    /** Кнопка «послухати» у заголовку лівої половини. */
+    private static float[] ear(int width) {
+        return new float[]{left(width, 0) + wide(width) - 76, TOP + 5, 70, 14};
+    }
+
     static boolean click(double mx, double my, int width, int height) {
+        float[] ear = ear(width);
+        if (mx >= ear[0] && mx < ear[0] + ear[2] && my >= ear[1] && my < ear[1] + ear[3]) {
+            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+            Under.open(mc, mc.currentScreen);
+            return true;
+        }
         float tall = Math.min(15, step(height) - 4);
         for (int c = 0; c < 2; c++) for (int r = 0; r < rows(c); r++) for (int i = 0; i < choices(c, r).length; i++) {
             float[] p = pill(width, height, c, r, i);

@@ -75,6 +75,10 @@ public class ShadowLogic {
             Lost.clear();
             Lair.clear();
             Pit.clear();
+            Carry.clear();
+            Odd.clear();
+            Dreams.clear();
+            Angling.clear();
             Hearth.clear();
             Eclipse.clear();
             Fair.clear();
@@ -320,6 +324,10 @@ public class ShadowLogic {
                 for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(24), m -> m.getTarget() == p)) m.setTarget(null);
             }
         }
+        Carry.tick(p, d);
+        Odd.tick(p, d);
+        Dreams.tick(p, d);
+        Angling.tick(p, d);
         Path.tick(p, d);
         Lore.tick(p, d);
         Saga.tick(p, d);
@@ -381,7 +389,7 @@ public class ShadowLogic {
     }
 
     /** Енергія скінчилась: усе розсіюється. */
-    private static void dissolve(ServerPlayerEntity p, ShadowData d) {
+    static void dissolve(ServerPlayerEntity p, ShadowData d) {
         d.flags = d.has(ShadowData.PUDDLE) && !fitsHuman(p, p.getPos()) ? ShadowData.PUDDLE : 0;
         d.weapon = -1;
         removeWeapons(p);
@@ -419,6 +427,9 @@ public class ShadowLogic {
         mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "pit_blade", 0.15 * Pit.gifts(p, Pit.Gift.BLADE), EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         mod(p, EntityAttributes.GENERIC_MAX_HEALTH, "pit_hide", 4 * Pit.gifts(p, Pit.Gift.HIDE), add);
         mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "pit_step", 0.07 * Pit.gifts(p, Pit.Gift.STEP), mul);
+        mod(p, EntityAttributes.GENERIC_GRAVITY, "dream_gravity", Dreams.lift(p), add);
+        mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "spirit", d.has(ShadowData.SPIRIT) ? -0.08 : 0, mul);
+        mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "spirit_step", d.has(ShadowData.SPIRIT) ? 0.5 : 0, add);
         mod(p, EntityAttributes.GENERIC_GRAVITY, "pit_gravity", Pit.ruled(p, Pit.Rule.LIGHT) ? -0.3 : 0, mul);
 
         mod(p, EntityAttributes.GENERIC_ARMOR, "armor", armor ? tier * 3.5 : 0, add);
@@ -487,6 +498,7 @@ public class ShadowLogic {
         }
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
+        if (d.has(ShadowData.SPIRIT) && !(a >= Net.MOVE && a < Net.STRIKE)) return; // поки тягне власне тіло, вміє лише ривок
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
         if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a == Net.WEAPON_OTHER || a == Net.WEAPON_NEXT || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
         if (a == Net.FAIR_SHOT) {

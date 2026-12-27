@@ -111,6 +111,12 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.EEL, PreyRenderer.OfEel::new);
         EntityRendererRegistry.register(ModEntities.EEL_LINK, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.STALL, StallRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BODY, BodyRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ODD, OddRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ORE, OreRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BOBBER, BobberRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.STEP, RenderLayer.getTranslucent());
+        Under.init();
         EntityRendererRegistry.register(ModEntities.GOOD, GoodRenderer::new);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> helper.register(new Drench.Sight<>(renderer)));
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.MothJar.ENTITY, MothJarRenderer::new);
@@ -142,12 +148,14 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Depth::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Recall::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Twin::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.TURF, AbyssBlocks.SHARD, AbyssBlocks.VEIL, AbyssBlocks.BUD, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
         HudRenderCallback.EVENT.register((ctx, counter) -> {
             Market.render(ctx, counter.getTickDelta(false));
             Booth.render(ctx, counter.getTickDelta(false));
             Paw.render(ctx, counter.getTickDelta(false));
+            Beam.hud(ctx, counter.getTickDelta(false));
             if (!MinecraftClient.getInstance().options.hudHidden) Tally.render(ctx, counter.getTickDelta(false));
         });
         WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
@@ -207,6 +215,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Reply.ID, (m, ctx) -> Voice.reply(m.words().getString()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Saga.ID, (m, ctx) -> Album.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Sun.ID, (m, ctx) -> ua.shadowself.Eclipse.see(m.start()));
@@ -258,6 +268,9 @@ public class ShadowSelfClient implements ClientModInitializer {
             Drift.clear();
             Wild.clear();
             Depth.clear();
+            Beam.clear();
+            BodyRenderer.clear();
+            BobberRenderer.clear();
             Recall.clear();
             Twin.clear();
             WellRenderer.clear();
@@ -330,6 +343,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Drift.tick(client);
         Wild.tick(client);
         Depth.tick(client);
+        Beam.tick(client);
         Recall.tick(client);
         Twin.tick(client);
         WellRenderer.tick(client.world);

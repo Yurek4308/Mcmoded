@@ -9,6 +9,14 @@ import ua.shadowself.ShadowSelf;
 
 /** Чорнило: напівпрозорий шар, який плавно сходить нанівець, не пише глибину й не обрізає тонкі краї, як це роблять звичайні. */
 abstract class Layers extends RenderLayer {
+    private static final java.util.Map<Identifier, RenderLayer> DECALS = new java.util.HashMap<>();
+
+    /** Те саме, але з мʼякими краями й будь-якою картинкою: силуети на землі, промені, мітки. */
+    static RenderLayer decal(String name) {
+        return DECALS.computeIfAbsent(ShadowSelf.id("textures/entity/odd/" + name + ".png"), id -> RenderLayer.of("shadowself_decal", VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.QUADS, 1536, false, true, RenderLayer.MultiPhaseParameters.builder()
+                .program(new ShaderProgram(GameRenderer::getPositionTexColorProgram)).texture(new Texture(id, true, false)).transparency(TRANSLUCENT_TRANSPARENCY).writeMaskState(COLOR_MASK).cull(DISABLE_CULLING).build(false)));
+    }
+
     static final RenderLayer SMOKE = ink("smoke"), INK = ink("ink");
 
     private Layers() {

@@ -275,12 +275,53 @@ public class Net {
 
     /** Знахідки розвідника, які клієнт підсвічує крізь стіни. */
     /** Пройдені кроки шляху, по біту на кожен. */
-    public record Steps(long done) implements CustomPayload {
+    public record Steps(long done, long more) implements CustomPayload {
         public static final Id<Steps> ID = new Id<>(ShadowSelf.id("steps"));
-        public static final PacketCodec<RegistryByteBuf, Steps> CODEC = CustomPayload.codecOf((v, b) -> b.writeLong(v.done), b -> new Steps(b.readLong()));
+        public static final PacketCodec<RegistryByteBuf, Steps> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeLong(v.done);
+            b.writeLong(v.more);
+        }, b -> new Steps(b.readLong(), b.readLong()));
 
         @Override
         public Id<Steps> getId() {
+            return ID;
+        }
+    }
+
+    /**
+     * Справа, що триває просто зараз: донести тіло, наздогнати чужу тінь, догратися уві сні.
+     * kind - яка (0 - жодної), left і total - тіки, got і need - скільки зроблено, body - сутність, довкола якої все, x y z - куди йти.
+     */
+    public record Quest(int kind, int left, int total, int got, int need, int body, double x, double y, double z) implements CustomPayload {
+        public static final int CARRY_BED = 1, CARRY_LIGHT = 2, CARRY_RAY = 3, DRAGON = 4, MAN = 5, TOWER = 6, WOLF = 7, CHILD = 8,
+                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13;
+        public static final Quest NONE = new Quest(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        public static final Id<Quest> ID = new Id<>(ShadowSelf.id("quest"));
+        public static final PacketCodec<RegistryByteBuf, Quest> CODEC = CustomPayload.codecOf((v, b) -> {
+            for (int i : new int[]{v.kind, v.left, v.total, v.got, v.need, v.body}) b.writeVarInt(i);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+        }, b -> new Quest(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble()));
+
+        /** Чи є куди йти. */
+        public boolean aims() {
+            return y > -1000 && (x != 0 || y != 0 || z != 0);
+        }
+
+        @Override
+        public Id<Quest> getId() {
+            return ID;
+        }
+    }
+
+    /** Тінь відповідає на сказане: слова готові, їх лише показати її голосом. */
+    public record Reply(net.minecraft.text.Text words) implements CustomPayload {
+        public static final Id<Reply> ID = new Id<>(ShadowSelf.id("reply"));
+        public static final PacketCodec<RegistryByteBuf, Reply> CODEC = CustomPayload.codecOf((v, b) -> net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.encode(b, v.words), b -> new Reply(net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.decode(b)));
+
+        @Override
+        public Id<Reply> getId() {
             return ID;
         }
     }
@@ -542,6 +583,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Rift.ID, Rift.CODEC);
         PayloadTypeRegistry.playS2C().register(Steps.ID, Steps.CODEC);
         PayloadTypeRegistry.playS2C().register(Chronicle.ID, Chronicle.CODEC);
+        PayloadTypeRegistry.playS2C().register(Quest.ID, Quest.CODEC);
+        PayloadTypeRegistry.playS2C().register(Reply.ID, Reply.CODEC);
         PayloadTypeRegistry.playS2C().register(Voice.ID, Voice.CODEC);
         PayloadTypeRegistry.playS2C().register(Shore.ID, Shore.CODEC);
         PayloadTypeRegistry.playS2C().register(Dive.ID, Dive.CODEC);

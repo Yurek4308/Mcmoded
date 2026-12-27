@@ -28,7 +28,7 @@ public final class LairLand {
 
     /** Чиє це Лігво: номер за місцем, або -1. */
     public static int plot(double x, double z) {
-        if (x < AbyssLand.FAR) return -1;
+        if (x < AbyssLand.FAR || z < -1000) return -1;
         int i = (int) Math.round((x - AbyssLand.FAR - 400) / 320), j = (int) Math.round(z / 320);
         return i < 0 || i > 31 || j < 0 ? -1 : j * 32 + i;
     }

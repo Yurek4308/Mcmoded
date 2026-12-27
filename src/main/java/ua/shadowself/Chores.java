@@ -134,9 +134,9 @@ public final class Chores {
             c.dug = 0;
             c.markDirty();
         }
-        if (p.isSleeping()) s.slept = true;
+        if (p.isSleeping() || Dreams.dozing(p)) s.slept = true;
         if (s.before >= 0 && now - s.before > 1500 && s.slept && s.before % 24000 > 12000) finish(w, pos, c, p, job, level); // ніч проспали: робота зроблена
-        if (!p.isSleeping()) s.slept = false;
+        if (!p.isSleeping() && !Dreams.dozing(p)) s.slept = false;
         s.before = now;
         if (!night) {
             if (!s.hands.isEmpty() && w.getTime() % 20 == 0) {

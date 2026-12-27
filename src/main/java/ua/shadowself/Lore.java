@@ -48,7 +48,8 @@ public final class Lore {
         KEPT_YAR(Part.BOTTOM), KEPT_VILHA(Part.BOTTOM), KEPT_HLOD(Part.BOTTOM), KEPT_TUR(Part.BOTTOM), KEPT_VERES(Part.BOTTOM), FIRST(Part.BOTTOM), SHORE(Part.BOTTOM),
         BEAST_DEER(Part.LIFE), BEAST_FOX(Part.LIFE), BEAST_CRANE(Part.LIFE), BEAST_JELLY(Part.LIFE), BEAST_MOTH(Part.LIFE), BEAST_WHALE(Part.LIFE),
         LAIR(Part.LIFE), DEPTH(Part.LIFE), HOME(Part.LIFE),
-        ECLIPSE(Part.ABYSS), FAIR(Part.BOTTOM), CHORES(Part.ORDER), HOUNDS(Part.LIFE), EEL(Part.LIFE), CAROUSEL(Part.BOTTOM), PUP(Part.LIFE), LOST(Part.LIFE), REALMS(Part.LIFE);
+        ECLIPSE(Part.ABYSS), FAIR(Part.BOTTOM), CHORES(Part.ORDER), HOUNDS(Part.LIFE), EEL(Part.LIFE), CAROUSEL(Part.BOTTOM), PUP(Part.LIFE), LOST(Part.LIFE), REALMS(Part.LIFE),
+        CARRY(Part.ABYSS), WORDS(Part.ABYSS), ODD(Part.LIFE), DREAM(Part.ABYSS), ANGLE(Part.LIFE);
 
         public final Part part;
         /** Рівень або крок шляху, що відкриває; якщо немає ні того, ні того - відкриває подія чи знайдена сторінка. */
@@ -89,7 +90,7 @@ public final class Lore {
         public MutableText hint() {
             if (level > 0) return Text.translatable("lore.shadowself.hint.level", level);
             if (step != null) return Text.translatable("lore.shadowself.hint.step", step.title());
-            return Text.translatable(this == ECLIPSE || this == FAIR || this == CHORES || this == HOUNDS || this == EEL || this == CAROUSEL || this == PUP || this == LOST || this == REALMS ? "lore.shadowself.hint." + id() : part == Part.DIARY ? "lore.shadowself.hint.page" : part == Part.BOTTOM ? "lore.shadowself.hint.abyss" : part == Part.LIFE ? "lore.shadowself.hint." + id() : "lore.shadowself.hint.foe");
+            return Text.translatable(this == ECLIPSE || this == FAIR || this == CHORES || this == HOUNDS || this == EEL || this == CAROUSEL || this == PUP || this == LOST || this == REALMS || ordinal() >= CARRY.ordinal() ? "lore.shadowself.hint." + id() : part == Part.DIARY ? "lore.shadowself.hint.page" : part == Part.BOTTOM ? "lore.shadowself.hint.abyss" : part == Part.LIFE ? "lore.shadowself.hint." + id() : "lore.shadowself.hint.foe");
         }
 
         public boolean in(long bits) {
@@ -144,7 +145,8 @@ public final class Lore {
         PUP_HEARD(1, 20 * 60), FETCH, NOSE, GROWL(3, 20 * 60 * 4), GROWN, RAID(3, 20 * 60), CHIME,
         ASK_BLOOM(Who.LOST, 2, 20), ASK_LIGHT(Who.LOST, 2, 20), ASK_SONG(Who.LOST, 2, 20), ASK_DOG(Who.LOST, 2, 20), ASK_SIT(Who.LOST, 2, 20), ASK_SEEK(Who.LOST, 2, 20), ASK_MIRROR(Who.LOST, 2, 20),
         SIT_TALK(Who.LOST, 4, 20), SEEK_FOUND(Who.LOST, 3, 20), LOST_THANKS(Who.LOST, 6, 20),
-        GLIMPSE, GLIMPSE_END(3, 20 * 60), REALM_ICE, REALM_BLOOM, REALM_ASH;
+        GLIMPSE, GLIMPSE_END(3, 20 * 60), REALM_ICE, REALM_BLOOM, REALM_ASH,
+        TALK, CARRY(3, 20), CARRIED(3, 20), ODD(3, 20 * 60 * 5), ODD_DONE(3, 20), DREAM(3, 20), DREAMT(4, 20), NIGHTMARE(3, 20), ANGLE, ALL_FISH, HAND(2, 20);
 
         public final Who who;
         final Path step;
@@ -394,6 +396,7 @@ public final class Lore {
             }
             if (w.isThundering() && sky) muse(p, l, Line.THUNDER);
             if (p.getY() > 190) muse(p, l, Line.HIGH);
+            if (d.level >= 2) muse(p, l, Line.TALK);
             if (p.getY() < w.getBottomY() + 9) muse(p, l, Line.BEDROCK);
             if (w.getBiome(p.getBlockPos()).matchesKey(BiomeKeys.DEEP_DARK)) muse(p, l, Line.DEEP);
         }

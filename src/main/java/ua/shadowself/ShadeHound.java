@@ -950,6 +950,13 @@ public class ShadeHound extends PathAwareEntity implements Calm {
 
     // ---- Не вмирає ----
 
+    boolean sic(LivingEntity t) {
+        if (owner() == null || !fits(t, owner(), 30)) return false;
+        bitten = t;
+        bark(1);
+        return true;
+    }
+
     @Override
     public boolean damage(DamageSource source, float amount) {
         if (!(getWorld() instanceof ServerWorld)) return false;

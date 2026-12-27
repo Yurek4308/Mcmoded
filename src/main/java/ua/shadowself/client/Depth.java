@@ -44,7 +44,7 @@ public final class Depth {
 
     /** Чи око зараз у шахті: там немає ні моря, ні неба з криницями. */
     static boolean here(Vec3d cam) {
-        return Pit.inside(cam.x, cam.z);
+        return Pit.inside(cam.x, cam.z) || ua.shadowself.Dreams.inside(cam.x, cam.z);
     }
 
     static boolean here() {
@@ -71,7 +71,7 @@ public final class Depth {
 
     static void render(WorldRenderContext ctx) {
         Vec3d cam = ctx.camera().getPos();
-        if (!AbyssSea.here(ctx.world()) || ctx.matrixStack() == null || ctx.consumers() == null || !here(cam)) return;
+        if (!AbyssSea.here(ctx.world()) || ctx.matrixStack() == null || ctx.consumers() == null || !Pit.inside(cam.x, cam.z)) return;
         int[] o = PitLand.origin(Math.max(0, (int) Math.round((-cam.x - ua.shadowself.AbyssLand.FAR - 400) / 320)));
         float time = ctx.world().getTime() % 100000 + ctx.tickCounter().getTickDelta(false);
         MatrixStack m = ctx.matrixStack();

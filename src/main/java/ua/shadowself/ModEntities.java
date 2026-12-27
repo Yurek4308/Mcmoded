@@ -121,7 +121,25 @@ public class ModEntities {
             EntityType.Builder.<ShadeHound>create(ShadeHound::new, SpawnGroup.MISC)
                     .dimensions(0.75f, 0.9f).eyeHeight(0.75f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("shade_hound"));
 
+    public static final EntityType<FallenBody> BODY = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_body"),
+            EntityType.Builder.<FallenBody>create(FallenBody::new, SpawnGroup.MISC)
+                    .dimensions(0.8f, 0.5f).eyeHeight(0.3f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_body"));
+
+    public static final EntityType<OddShadow> ODD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("odd_shadow"),
+            EntityType.Builder.<OddShadow>create(OddShadow::new, SpawnGroup.MISC)
+                    .dimensions(1.2f, 0.4f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("odd_shadow"));
+
+    public static final EntityType<DreamOre> ORE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("dream_ore"),
+            EntityType.Builder.<DreamOre>create(DreamOre::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.75f).eyeHeight(0.5f).maxTrackingRange(6).makeFireImmune().disableSaving().build("dream_ore"));
+
+    public static final EntityType<InkBobber> BOBBER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("ink_bobber"),
+            EntityType.Builder.<InkBobber>create(InkBobber::new, SpawnGroup.MISC)
+                    .dimensions(0.4f, 0.2f).maxTrackingRange(4).trackingTickInterval(5).makeFireImmune().disableSaving().build("ink_bobber"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(BODY, FallenBody.createAttributes());
+        FabricDefaultAttributeRegistry.register(ORE, DreamOre.createAttributes());
         FabricDefaultAttributeRegistry.register(PAL, ShadeHound.createAttributes());
         FabricDefaultAttributeRegistry.register(HOUND, AbyssHound.createAttributes());
         FabricDefaultAttributeRegistry.register(EEL, AbyssEel.createAttributes());

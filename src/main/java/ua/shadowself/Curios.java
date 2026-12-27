@@ -133,7 +133,7 @@ public final class Curios {
     // ---- Предмети ----
 
     /** Те, що їдять або пʼють: окрім звичайного, повертає ще й темну шкалу - на частку energy. */
-    private static Item food(String name, int hunger, float rich, boolean drink, float energy, StatusEffectInstance... effects) {
+    static Item food(String name, int hunger, float rich, boolean drink, float energy, StatusEffectInstance... effects) {
         net.minecraft.component.type.FoodComponent.Builder b = new net.minecraft.component.type.FoodComponent.Builder().nutrition(hunger).saturationModifier(rich).alwaysEdible();
         for (StatusEffectInstance e : effects) b.statusEffect(e, 1);
         return Registry.register(Registries.ITEM, ShadowSelf.id(name), new Item(new Item.Settings().food(b.build()).maxCount(drink ? 16 : 64)) {

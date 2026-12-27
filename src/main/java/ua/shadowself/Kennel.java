@@ -184,7 +184,7 @@ public final class Kennel {
 
     /** Чи їй тут місце: у спогад і на дно з собою не беруть нікого. */
     private static boolean welcome(ServerPlayerEntity p) {
-        return Memories.of(p) == null && !Depths.inside(p) && ShadowSteed.under(p) == null;
+        return !Dreams.inside(p.getX(), p.getZ()) && Memories.of(p) == null && !Depths.inside(p) && ShadowSteed.under(p) == null;
     }
 
     /** Місце на землі біля гравця, де вона не застрягне. */
@@ -324,6 +324,21 @@ public final class Kennel {
             }
         } else h.smell(p, s);
         return ActionResult.CONSUME;
+    }
+
+    /** Почула слово: сісти, де стоїть, або бігти до господаря. */
+    static boolean whistle(ServerPlayerEntity p, boolean stay) {
+        Data d = get(p);
+        if (!d.have || d.body == null || d.body.isRemoved() || d.body.squaredDistanceTo(p) > 48 * 48) return false;
+        if (stay == (d.mode == Mode.WITH)) order(p, d, d.body);
+        else d.body.act(stay ? ShadeHound.SIT : ShadeHound.GREET);
+        return true;
+    }
+
+    /** Почула «фас»: цуценя ще замале, решта біжить. */
+    static boolean sic(ServerPlayerEntity p, net.minecraft.entity.LivingEntity t) {
+        Data d = get(p);
+        return t != null && d.have && d.body != null && !d.body.isRemoved() && d.stage() > 0 && d.body.sic(t);
     }
 
     /** Присів і торкнувся: у Лігві - стерегти, деінде - сидіти. */

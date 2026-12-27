@@ -19,6 +19,9 @@ final class Realms {
     private static float[] now = {1, 0, 0, 0};
     private static final int[] FAR = {AbyssRealm.VIOLET.color(AbyssRealm.FOG), AbyssRealm.VIOLET.color(AbyssRealm.SKY), AbyssRealm.VIOLET.color(AbyssRealm.TOP)};
 
+    /** Далеч, небо над обрієм і зеніт кожного сну. */
+    private static final int[][] DREAMS = {{0xF6B8C8, 0xE89AC0, 0x6A4E9E}, {0x8FB4D8, 0x7A94CC, 0x2E3470}, {0xFFD9B0, 0xF2A0B8, 0x5C7CC8}, {0x5A5C9C, 0x3E3E7C, 0x15142E}, {0x6A2E50, 0x43204A, 0x100818}};
+
     private Realms() {
     }
 
@@ -86,6 +89,13 @@ final class Realms {
         float[] to = AbyssRealm.weights((float) client.player.getX(), (float) client.player.getZ());
         for (int i = 0; i < to.length; i++) now[i] += (to[i] - now[i]) * 0.04f;
         paint();
+        ua.shadowself.Dreams.Dream dream = ua.shadowself.Dreams.at(client.player.getX(), client.player.getZ());
+        if (dream != null) { // у снів небо своє
+            int[] sky = DREAMS[dream.ordinal()];
+            System.arraycopy(sky, 0, FAR, 0, 3);
+            if (!client.isPaused()) fall(client.world, client.world.random, client.gameRenderer.getCamera().getPos(), dream == ua.shadowself.Dreams.Dream.CHASE ? ModParticles.CINDER : dream == ua.shadowself.Dreams.Dream.ORES ? ModParticles.SPARK : ModParticles.PETAL, Options.falls() * 0.7f);
+            return;
+        }
         if (client.isPaused()) return;
         ClientWorld w = client.world;
         Random r = w.random;

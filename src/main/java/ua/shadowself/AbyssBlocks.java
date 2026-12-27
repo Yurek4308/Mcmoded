@@ -71,6 +71,8 @@ public final class AbyssBlocks {
     public static final Block FILM = only("abyss_film", new Film(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(-1, 3600000).dropsNothing().sounds(BlockSoundGroup.SLIME).luminance(s -> 2).nonOpaque().allowsSpawning((s, w, p, t) -> false).pistonBehavior(PistonBehavior.BLOCK)));
     /** Озерце: крізь нього йдуть. */
     public static final Block POOL = only("abyss_pool", new Pool(AbstractBlock.Settings.create().mapColor(MapColor.PURPLE).strength(-1, 3600000).dropsNothing().sounds(BlockSoundGroup.SLIME).luminance(s -> 9).noCollision().nonOpaque().pistonBehavior(PistonBehavior.BLOCK)));
+    /** Сходинка з чужої тіні: стікає сама. */
+    public static final Block STEP = only("shade_step", new ShadeStep(AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(0.2f, 0).dropsNothing().sounds(BlockSoundGroup.SLIME).luminance(s -> 3).nonOpaque().ticksRandomly().allowsSpawning((s, w, p, t) -> false).pistonBehavior(PistonBehavior.DESTROY)));
     /** Вікно дому Зорі: то світиться, то ні. */
     public static final Block WINDOW = only("memory_window", new Window(AbstractBlock.Settings.create().mapColor(MapColor.YELLOW).strength(0.4f).dropsNothing().sounds(BlockSoundGroup.GLASS).luminance(s -> s.get(Window.LIT) ? 14 : 0)));
 

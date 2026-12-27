@@ -180,7 +180,7 @@ public final class Fauna {
         checked = w.getTime();
         JELLIES.removeIf(Entity::isRemoved);
         for (ServerPlayerEntity p : w.getPlayers()) {
-            if (Depths.inside(p) || Pit.inside(p.getX(), p.getZ())) continue;
+            if (Depths.inside(p) || Pit.inside(p.getX(), p.getZ()) || Dreams.inside(p.getX(), p.getZ())) continue;
             if (Lair.zone(p.getX(), p.getZ())) continue; // у Лігві своя громада
             for (AbyssLand.Isle s : AbyssLand.near(p.getBlockX(), p.getBlockZ(), 62)) {
                 people(w, s, p);

@@ -21,7 +21,12 @@ public final class Voice {
     private static final float SIZE = 12.5f, LINE = 15;
     private static final int WIDE = 270;
 
+    /** line немає, коли це відповідь на сказане в чаті: слова прийшли готовими. */
     private record Say(Lore.Line line, List<String> rows, int letters, int color) {
+        Lore.Who who() {
+            return line == null ? Lore.Who.ME : line.who;
+        }
+
         /** Скільки тіків репліка на екрані: доки пишеться, доки читається, доки тане. */
         int lasts() {
             return Math.round(letters / SPEED + 26 + letters * 0.75f);
@@ -62,12 +67,33 @@ public final class Voice {
         // Що повторюється, те не стає в чергу; чужий голос у бою перебиває спокійні думки
         if (line.variants() > 1 && (now != null || !QUEUE.isEmpty()) && line != Lore.Line.LOW) return;
         if (line == Lore.Line.LOW || line.who == Lore.Who.VERES || line.who == Lore.Who.REBEL || line.who.warm()) {
-            QUEUE.removeIf(s -> s.line.who == Lore.Who.ME);
-            if (now != null && now.line.who == Lore.Who.ME) age = Math.max(age, now.lasts() - 8);
+            QUEUE.removeIf(s -> s.who() == Lore.Who.ME);
+            if (now != null && now.who() == Lore.Who.ME) age = Math.max(age, now.lasts() - 8);
         }
         if (QUEUE.size() >= 4) return;
         String text = Text.translatable(line.key(m.variant())).getString();
-        Type font = line.who == Lore.Who.ME ? Type.SLANT : Type.BODY;
+        QUEUE.add(new Say(line, rows(line.who == Lore.Who.ME ? Type.SLANT : Type.BODY, text), text.length(), switch (line.who) {
+            case ME -> 0xDCC2FF;
+            case REBEL -> 0xFF7F8E;
+            case VERES -> 0x9FC8FF;
+            case ZORYA, BOY, FIRST -> 0xFFDFA8;
+            default -> 0x9FEBD6;
+        }));
+    }
+
+    /** Відповідь лунає одразу: розмова не чекає, поки доказано попередню думку. */
+    static void reply(String text) {
+        QUEUE.removeIf(s -> s.who() == Lore.Who.ME);
+        if (now != null && now.who() == Lore.Who.ME) now = null;
+        QUEUE.addFirst(new Say(null, rows(Type.SLANT, text), text.length(), 0xDCC2FF));
+    }
+
+    /** Що зараз на екрані, одним рядком: для перевірки. */
+    public static String words() {
+        return now == null ? "" : String.join(" ", now.rows);
+    }
+
+    private static List<String> rows(Type font, String text) {
         List<String> rows = new ArrayList<>();
         StringBuilder row = new StringBuilder();
         for (String word : text.split(" ")) {
@@ -78,13 +104,7 @@ public final class Voice {
             row.append(row.length() > 0 ? " " : "").append(word);
         }
         rows.add(row.toString());
-        QUEUE.add(new Say(line, rows, text.length(), switch (line.who) {
-            case ME -> 0xDCC2FF;
-            case REBEL -> 0xFF7F8E;
-            case VERES -> 0x9FC8FF;
-            case ZORYA, BOY, FIRST -> 0xFFDFA8;
-            default -> 0x9FEBD6;
-        }));
+        return rows;
     }
 
     static void tick(MinecraftClient client) {
@@ -92,14 +112,14 @@ public final class Voice {
         if (now == null && !QUEUE.isEmpty()) {
             now = QUEUE.poll();
             age = -4;
-            float low = switch (now.line.who) {
+            float low = switch (now.who()) {
                 case VERES -> 0.55f;
                 case HLOD, TUR -> 0.62f;
                 case REBEL -> 0.8f;
                 case ZORYA, BOY -> 1.5f;
                 default -> 1;
             };
-            client.getSoundManager().play(PositionedSoundInstance.master(ModSounds.WHISPER, low * (0.94f + client.player.getRandom().nextFloat() * 0.12f), now.line.who == Lore.Who.ME ? 0.5f : 0.75f));
+            client.getSoundManager().play(PositionedSoundInstance.master(ModSounds.WHISPER, low * (0.94f + client.player.getRandom().nextFloat() * 0.12f), now.who() == Lore.Who.ME ? 0.5f : 0.75f));
         }
     }
 
@@ -107,7 +127,7 @@ public final class Voice {
         if (now == null) return;
         float t = age + delta, gone = MathHelper.clamp((t - now.lasts() + 9) / 9, 0, 1);
         if (t <= 0) return;
-        boolean stranger = now.line.who != Lore.Who.ME;
+        boolean stranger = now.who() != Lore.Who.ME;
         Type face = stranger ? Type.BODY : Type.SLANT;
         float cx = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() - 74 - now.rows.size() * LINE, wide = 0; // y - лінія першого рядка
         for (String r : now.rows) wide = Math.max(wide, face.width(r, SIZE));
@@ -120,7 +140,7 @@ public final class Voice {
         Shapes.ring(ctx, 0, 0, tall * 0.55f, tall, alpha(0.4f * come) | 0x07030F, 0x0007030F);
         ctx.getMatrices().pop();
         if (stranger) { // імʼя й дві риски обабіч
-            String name = Text.translatable("voice.shadowself.who." + now.line.who.name().toLowerCase(java.util.Locale.ROOT)).getString();
+            String name = Text.translatable("voice.shadowself.who." + now.who().name().toLowerCase(java.util.Locale.ROOT)).getString();
             int tone = mix(now.color, 0x6A5488, 0.35f), a = alpha(come);
             float w = Type.HEAD.width(name, 11), ry = y - 16;
             Type.HEAD.shaded(ctx, name, cx - w / 2, ry, 11, a | tone);

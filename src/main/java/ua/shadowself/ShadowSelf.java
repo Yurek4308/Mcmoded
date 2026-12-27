@@ -36,6 +36,11 @@ public class ShadowSelf implements ModInitializer {
         Kennel.init();
         Chimes.init();
         Lost.init();
+        Carry.init();
+        Words.init();
+        Odd.init();
+        Dreams.init();
+        Angling.init();
         Abyss.init();
         Limbs.init();
         ModSounds.init();

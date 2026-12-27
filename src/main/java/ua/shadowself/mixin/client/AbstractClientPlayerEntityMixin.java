@@ -22,7 +22,7 @@ public abstract class AbstractClientPlayerEntityMixin {
         if ((flags & (ShadowData.WINGS | ShadowData.ARMOR)) != 0 && s.capeTexture() != null) cir.setReturnValue(s = new SkinTextures(s.texture(), s.textureUrl(), null, s.elytraTexture(), s.model(), s.secure()));
         // У Безодні вони міняються місцями: гравець темний, а обличчя в його тіні
         boolean swapped = !((Object) this instanceof Twin) && ((AbstractClientPlayerEntity) (Object) this).getWorld().getRegistryKey() == ua.shadowself.Abyss.WORLD;
-        if ((flags & ShadowData.FORM) == 0 && !swapped) return;
+        if ((flags & (ShadowData.FORM | ShadowData.SPIRIT)) == 0 && !swapped) return;
         cir.setReturnValue(new SkinTextures(ShadowEntityRenderer.SILHOUETTE, null, null, null, s.model(), s.secure()));
     }
 
