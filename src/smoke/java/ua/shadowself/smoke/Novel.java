@@ -223,6 +223,9 @@ public class Novel extends Living {
         step("the wild ones bite").ticks(500).server(p -> {
             p.changeGameMode(GameMode.SURVIVAL);
             p.setHealth(p.getMaxHealth());
+            LooseShade s = p.getServerWorld().getEntitiesByClass(LooseShade.class, p.getBoundingBox().expand(60), e -> e.wild() && !e.going()).stream().findFirst().orElse(null);
+            LOG.info("SMOKE wild: {} at {}, me at {}", s == null ? "none" : s.kind(), s == null ? "" : s.getPos(), p.getPos());
+            if (s != null) go(p.getServerWorld(), p, s.getX() + 5, s.getZ()); // здалеку вона могла й не помітити
         }).until(p -> p.getHealth() < p.getMaxHealth()).check(p -> {
             LOG.info("SMOKE wild: health {}", p.getHealth());
             return p.getHealth() < p.getMaxHealth();
