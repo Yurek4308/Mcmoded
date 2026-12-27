@@ -512,6 +512,7 @@ public class Dusk extends Kin {
         step("asleep for real").ticks(260).server(p -> {
             for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(80), e -> e instanceof LivingEntity)) e.discard();
             bed(p.getServerWorld());
+            p.getServer().getGameRules().get(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE).set(true, p.getServer());
             p.getServerWorld().setTimeOfDay(14000);
             clock = p.getServerWorld().getTimeOfDay();
             go(p, BED.getX() + 1.5, GROUND, BED.getZ() + 0.5, 90, 10);
@@ -538,6 +539,7 @@ public class Dusk extends Kin {
         step("and it is morning").ticks(40).check(p -> {
             LOG.info("SMOKE night: from {} to {}, day {}", clock, p.getServerWorld().getTimeOfDay(), p.getServerWorld().isDay());
             Dreams.off = true;
+            p.getServer().getGameRules().get(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE).set(false, p.getServer());
             return p.getServerWorld().isDay() && p.getServerWorld().getTimeOfDay() > clock + 4000;
         });
 
@@ -580,7 +582,8 @@ public class Dusk extends Kin {
         step("too slow").ticks(400).until(p -> !Abyss.within(p)).check(p -> woke(p, false));
         dream(Dreams.Dream.RINGS, 20, () -> {
         });
-        step("crouch to wake").ticks(160).client(() -> hold("c")).until(p -> !Abyss.within(p)).check(p -> woke(p, false));
+        step("crouch to wake").ticks(160).each(p -> {
+        }, () -> hold("c")).until(p -> !Abyss.within(p)).check(p -> woke(p, false));
         step("nothing left behind").ticks(20).client(this::hold).check(p -> {
             ServerWorld w = p.getServer().getWorld(Abyss.WORLD);
             int n = 0;
@@ -621,6 +624,10 @@ public class Dusk extends Kin {
         for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(90), e -> e instanceof LivingEntity || e instanceof OddShadow || e instanceof ItemEntity)) e.discard();
         p.clearStatusEffects();
         p.extinguish();
+        if (p.hasVehicle()) p.stopRiding();
+        if (data(p).steed != null) data(p).steed.discard();
+        p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.RESISTANCE, 1_000_000, 4, false, false, false));
+        for (BlockPos b : BlockPos.iterate((int) FX - 16, GROUND, -16, (int) FX + 18, GROUND + 30, 16)) if (p.getServerWorld().getBlockState(b).isOf(AbyssBlocks.STEP)) p.getServerWorld().setBlockState(b, Blocks.AIR.getDefaultState(), 2);
         data(p).level = 40;
         data(p).flags = 0;
         data(p).energy = data(p).maxEnergy();
@@ -673,6 +680,15 @@ public class Dusk extends Kin {
         }).until(p -> !Abyss.within(p)).check(p -> !Abyss.within(p));
     }
 
+    private long began;
+
+    /** Скільки тіків минуло від першого погляду на лічильник після довгої перерви. */
+    private int beatsOf(ServerPlayerEntity p) {
+        long t = p.getServer().getTicks();
+        if (t - began > 2000) began = t;
+        return (int) (t - began);
+    }
+
     void duskFilms() {
         field("films", 40);
         step("a stage").ticks(20).server(p -> {
@@ -699,12 +715,16 @@ public class Dusk extends Kin {
             p.getServerWorld().spawnEntity(z);
         }, () -> {
         }).at(14, () -> remote(p -> {
+            p.clearStatusEffects();
             p.timeUntilRegen = 0;
             p.damage(p.getDamageSources().generic(), 999);
             if (Carry.of(p) != null) aim = Carry.of(p).to;
         })).at(20, () -> aim = null).each(p -> {
             if (Carry.of(p) != null) aim = Carry.of(p).to;
-            if (Carry.of(p) == null && p.age % 5 == 0) aim = null;
+            if (Carry.of(p) == null && beatsOf(p) > 40) {
+                aim = null;
+                for (var e : p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HuskEntity.class, p.getBoundingBox().expand(40), e -> true)) e.discard();
+            }
         }, () -> {
             if (aim == null) hold();
             else face(1, "w", 0.4);
