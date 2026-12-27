@@ -589,7 +589,7 @@ public final class Dreams {
         void build() {
             blanket(26);
             for (int i = 0; i < 6; i++) { // іграшкові хатки
-                int x = (int) Math.round(Math.cos(i * Math.PI / 3 + 0.4) * 15), z = (int) Math.round(Math.sin(i * Math.PI / 3 + 0.4) * 15);
+                int x = (int) Math.round(Math.cos(i * Math.PI / 3) * 15), z = (int) Math.round(Math.sin(i * Math.PI / 3) * 15);
                 Block wall = new Block[]{Blocks.WHITE_TERRACOTTA, Blocks.BIRCH_PLANKS, Blocks.PINK_TERRACOTTA}[i % 3], roof = new Block[]{Blocks.RED_WOOL, Blocks.BLUE_WOOL, Blocks.GREEN_WOOL}[i % 3];
                 for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
                     for (int y = 1; y <= 2; y++) if (a != 0 || b != 0) set(x + a, y, z + b, y == 2 && a == 0 ? Blocks.GLOWSTONE : wall);

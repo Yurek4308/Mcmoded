@@ -85,7 +85,7 @@ public class BobberRenderer extends EntityRenderer<InkBobber> {
             m.push();
             m.translate(fx, 0.085f, fz);
             m.multiply(RotationAxis.POSITIVE_Y.rotation(a + (e.shape() == 4 ? 0 : MathHelper.HALF_PI) + 0.22f * MathHelper.sin(time * 0.5f)));
-            flat(m, buffers, e.shape() == 4 ? "box" : "fish", size, size, (int) (210 * open) << 24 | 0xB58CFF, turn);
+            flat(m, buffers, e.shape() == 4 ? "box" : "fish", size, size, (int) (225 * open) << 24 | 0xEBDFFF, turn);
             m.pop();
         }
         if (s.phase == InkBobber.TIRED || s.phase == InkBobber.BITE) { // кільце стискається: тисни, доки не зімкнулося
