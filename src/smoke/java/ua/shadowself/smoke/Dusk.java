@@ -477,10 +477,6 @@ public class Dusk extends Kin {
         step("bag closed").ticks(4).client(() -> mc.player.closeHandledScreen()).check(p -> true);
     }
 
-    static int have(ServerPlayerEntity p, Item i) {
-        return p.getInventory().count(i);
-    }
-
     private InkBobber bobber() {
         return mc.world.getEntitiesByClass(InkBobber.class, mc.player.getBoundingBox().expand(8), b -> b.phase() != InkBobber.GONE).stream().findFirst().orElse(null);
     }
