@@ -81,6 +81,11 @@ public class BobberRenderer extends EntityRenderer<InkBobber> {
         // Силует ходить колами й підпливає ближче
         if (e.shape() > 0 && s.phase != InkBobber.GONE) {
             float a = MathHelper.lerp(delta, s.lastSwim, s.swim), r = MathHelper.lerp(delta, s.lastNear, s.near), size = e.shape() == 4 ? 0.34f : 0.24f + 0.13f * e.shape(), fx = x + r * MathHelper.sin(a), fz = z + r * MathHelper.cos(a);
+            float room = WIDE - 0.85f * size, far = MathHelper.sqrt(fx * fx + fz * fz); // хвіст не вилазить на траву
+            if (far > room) {
+                fx *= room / far;
+                fz *= room / far;
+            }
             float turn = s.phase == InkBobber.BITE || s.phase == InkBobber.TIRED ? 0.1f : 0;
             m.push();
             m.translate(fx, 0.085f, fz);
@@ -100,7 +105,8 @@ public class BobberRenderer extends EntityRenderer<InkBobber> {
         m.push();
         m.translate(x, y + 0.06f, z);
         m.push();
-        m.scale(0.42f, 0.42f, 0.42f);
+        float body = s.phase == InkBobber.GONE ? 0.42f * Math.min(1, open * 1.6f) : 0.42f; // тоне разом із калюжею
+        m.scale(body, body, body);
         m.multiply(dispatcher.getRotation());
         VertexConsumer v = buffers.getBuffer(RenderLayer.getEntityCutout(HOOK));
         MatrixStack.Entry p = m.peek();

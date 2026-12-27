@@ -85,6 +85,11 @@ public class InkBobber extends Entity {
         dataTracker.set(Z, MathHelper.cos(a) * far);
     }
 
+    /** Як далеко від середини може смикати: велетенській тісно. */
+    private float room() {
+        return shape() == 4 ? 0.68f : 0.87f - 0.12f * shape();
+    }
+
     private int wait(ServerPlayerEntity p) {
         return Math.max(30, (int) ((70 + random.nextInt(130)) * (1 - 0.18f * Angling.lure(p))));
     }
@@ -141,7 +146,7 @@ public class InkBobber extends Entity {
             }
             case FIGHT -> {
                 if (timer % 7 == 0) {
-                    place(0.45f + random.nextFloat() * 0.4f);
+                    place(room() * (0.6f + 0.4f * random.nextFloat()));
                     w.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_FISH_SWIM, getSoundCategory(), 0.6f, 0.7f);
                 }
                 if (timer <= 0) {
@@ -165,7 +170,7 @@ public class InkBobber extends Entity {
                 ShadowLogic.sound(this, SoundEvents.ENTITY_FISHING_BOBBER_RETRIEVE, 0.7f + 0.1f * rounds);
                 if (rounds-- > 0) {
                     phase(FIGHT, 18 + random.nextInt(16));
-                    place(0.7f);
+                    place(room());
                 } else {
                     Angling.land(p, this, what);
                     end();

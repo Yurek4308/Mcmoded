@@ -692,7 +692,7 @@ public class Dusk extends Kin {
     }
 
     /** Що знімати цього разу; порожньо - усе. */
-    private static final List<String> ONLY = List.of("fs-wolf", "fs-child", "fs-ores", "fs-crowd", "fs-chase", "fs-angle");
+    private static final List<String> ONLY = List.of("fs-child", "fs-angle");
 
     @Override
     Step play(String clip, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> ready, java.util.function.Consumer<ServerPlayerEntity> then, Runnable eyes) {
@@ -759,7 +759,7 @@ public class Dusk extends Kin {
         odd("fs-tower", 150, new float[]{-125, -4, 13, 5}, OddShadow.Kind.TOWER, EntityType.COW, () -> {
         });
         odd("fs-wolf", 190, new float[]{40, 10, 5.6f, 0.9f}, OddShadow.Kind.WOLF, EntityType.SHEEP, () -> face(0.6, "", 0));
-        odd("fs-child", 260, new float[]{25, 34, 4.6f, 0.4f}, OddShadow.Kind.CHILD, EntityType.VILLAGER, () -> face(0, "wr", 0.3));
+        odd("fs-child", 260, new float[]{25, 50, 5.6f, 0.2f}, OddShadow.Kind.CHILD, EntityType.VILLAGER, () -> face(0, "wr", 0.3));
         sleep("fs-giant", Dreams.Dream.GIANT, 330, new float[]{12, -6, 5.5f, 0.6f}, p -> {
             MobEntity g = Dreams.giant(p);
             if (g == null) return;

@@ -262,7 +262,8 @@ public final class Angling {
         ShadowLogic.addXp(p, d, 6 + c.rounds * 5);
         ItemEntity e = new ItemEntity(w, at.x, at.y, at.z, s);
         Vec3d to = p.getPos().subtract(at);
-        e.setVelocity(to.x * 0.1, to.y * 0.1 + Math.sqrt(to.length()) * 0.08 + 0.18, to.z * 0.1);
+        e.setVelocity(to.x * 0.055, 0.36, to.z * 0.055); // злітає дугою, щоб роздивитися, що впіймав
+        e.setPickupDelay(14);
         w.spawnEntity(e);
         w.spawnEntity(new net.minecraft.entity.ExperienceOrbEntity(w, p.getX(), p.getY() + 0.5, p.getZ() + 0.5, 1 + p.getRandom().nextInt(6)));
     }
