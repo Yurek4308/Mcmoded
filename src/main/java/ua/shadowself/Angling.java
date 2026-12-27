@@ -205,6 +205,17 @@ public final class Angling {
         return Catch.INKLING;
     }
 
+    /** Для перевірки. */
+    public static void gain(ServerPlayerEntity p, Catch c) {
+        InkBobber b = cast(p, p.getPos());
+        land(p, b, c);
+        b.discard();
+    }
+
+    public static Catch test(ServerPlayerEntity p, Random r) {
+        return pick(p, r);
+    }
+
     /** Витягнув. */
     static void land(ServerPlayerEntity p, InkBobber b, Catch c) {
         ServerWorld w = p.getServerWorld();

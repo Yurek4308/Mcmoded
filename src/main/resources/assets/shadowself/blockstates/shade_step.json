@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "shadowself:block/shade_step"
+    },
+    "type=top": {
+      "model": "shadowself:block/shade_step_top"
+    },
+    "type=double": {
+      "model": "shadowself:block/shade_step_double"
+    }
+  }
+}

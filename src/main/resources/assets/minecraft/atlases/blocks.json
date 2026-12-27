@@ -147,6 +147,26 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/lost"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/carry"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/words"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/odd"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/dream"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/angle"
     }
   ]
 }

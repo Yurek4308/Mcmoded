@@ -162,6 +162,12 @@ public final class Options {
         }
     }
 
+    /** Для перевірки: середина кнопки «послухати». */
+    public static float[] ears(int width) {
+        float[] e = ear(width);
+        return new float[]{e[0] + e[2] / 2, e[1] + e[3] / 2};
+    }
+
     /** Кнопка «послухати» у заголовку лівої половини. */
     private static float[] ear(int width) {
         return new float[]{left(width, 0) + wide(width) - 76, TOP + 5, 70, 14};

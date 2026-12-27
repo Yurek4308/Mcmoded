@@ -243,6 +243,42 @@
         "custom_model_data": 60
       },
       "model": "shadowself:item/path/lost"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 64
+      },
+      "model": "shadowself:item/path/carry"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 65
+      },
+      "model": "shadowself:item/path/words"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 66
+      },
+      "model": "shadowself:item/path/odd"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 67
+      },
+      "model": "shadowself:item/path/dream"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 68
+      },
+      "model": "shadowself:item/path/angle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 69
+      },
+      "model": "shadowself:item/path/all_odd"
     }
   ]
 }

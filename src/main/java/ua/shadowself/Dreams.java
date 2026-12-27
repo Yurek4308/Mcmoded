@@ -319,6 +319,10 @@ public final class Dreams {
         return r == null ? null : r.goal();
     }
 
+    public static void point(ServerPlayerEntity p, Entity e) {
+        if (ON.get(p.getUuid()) instanceof Crowd c) c.point(e);
+    }
+
     public static Entity wrong(ServerPlayerEntity p) {
         return ON.get(p.getUuid()) instanceof Crowd c ? c.odd : null;
     }

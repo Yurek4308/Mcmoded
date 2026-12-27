@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/angle",
+  "display": {
+    "icon": {
+      "id": "shadowself:noonfish"
+    },
+    "title": {
+      "translate": "path.shadowself.all_fish"
+    },
+    "description": {
+      "translate": "path.shadowself.all_fish.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

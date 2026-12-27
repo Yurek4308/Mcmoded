@@ -63,6 +63,7 @@ public final class Odd {
         }
     }
 
+    public static boolean off;
     private static AttachmentType<Data> type;
     private static final Map<UUID, Run> ON = new HashMap<>();
 
@@ -110,6 +111,12 @@ public final class Odd {
         return r == null ? null : r.to;
     }
 
+    /** Для перевірки: наступна чужа тінь уже може лягти. */
+    public static void hurry(ServerPlayerEntity p, int done) {
+        get(p).next = 0;
+        get(p).done = done;
+    }
+
     public static int done(ServerPlayerEntity p) {
         return get(p).done;
     }
@@ -131,7 +138,7 @@ public final class Odd {
             r.close();
             return;
         }
-        if (p.age % 40 != 7 || d.level < 2 || p.isSpectator() || Carry.of(p) != null) return;
+        if (off || p.age % 40 != 7 || d.level < 2 || p.isSpectator() || Carry.of(p) != null) return;
         ServerWorld w = p.getServerWorld();
         Data a = get(p);
         long now = w.getServer().getOverworld().getTime();

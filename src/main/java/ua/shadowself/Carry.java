@@ -73,6 +73,8 @@ public final class Carry {
         }
     }
 
+    /** Для перевірки: старі сценарії мають помирати по-старому. */
+    public static boolean off;
     private static final Map<UUID, Run> ON = new HashMap<>();
     private static AttachmentType<Long> last;
 
@@ -134,7 +136,7 @@ public final class Carry {
 
     private static boolean fall(ServerPlayerEntity p, DamageSource source) {
         ShadowData d = ShadowData.get(p);
-        if (ON.containsKey(p.getUuid()) || p.isCreative() || p.isSpectator() || d.level < LEVEL || Abyss.within(p) || !Rules.on(p.getServerWorld(), Rules.Rule.CARRY) || !ready(p)) return false;
+        if (off || ON.containsKey(p.getUuid()) || p.isCreative() || p.isSpectator() || d.level < LEVEL || Abyss.within(p) || !Rules.on(p.getServerWorld(), Rules.Rule.CARRY) || !ready(p)) return false;
         if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD) || p.getY() < p.getWorld().getBottomY() || source.getAttacker() instanceof PlayerEntity) return false;
         if (p.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING) || p.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return false;
         if (d.fighting() || d.lord != null) return false; // бій із собою чи з Володарем вирішується до кінця
