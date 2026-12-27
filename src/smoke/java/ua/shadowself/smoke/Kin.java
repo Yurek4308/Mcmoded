@@ -191,7 +191,8 @@ public class Kin extends Feast {
         }).at(30, () -> remote(p -> {
             data(p).energy = data(p).maxEnergy();
             if (!data(p).has(ShadowData.FORM)) act(p, Net.FORM);
-        })).client(() -> hold("c")).check(p -> {
+        })).each(p -> {
+        }, () -> hold("c")).check(p -> {
             LOG.info("SMOKE again: within {}, flags {}, energy {}, at {}", Abyss.within(p), data(p).flags, data(p).energy, p.getPos());
             return !Abyss.within(p) && data(p).has(ShadowData.PUDDLE);
         });
@@ -201,13 +202,7 @@ public class Kin extends Feast {
             step("an isle of " + r).ticks(160).server(p -> {
                 p.changeGameMode(GameMode.SPECTATOR);
                 data(p).path &= ~(1L << Path.REALMS.ordinal());
-                AbyssLand.Isle best = null;
-                for (int d = 360; d < 900 && best == null; d += 15) for (int k = -4; k <= 4; k++) {
-                    double a = (r == AbyssRealm.ICE ? -90 : r == AbyssRealm.BLOOM ? 0 : r == AbyssRealm.ASH ? 90 : 180) + k * 6;
-                    for (AbyssLand.Isle s : AbyssLand.near((int) (Math.cos(Math.toRadians(a)) * d), (int) (Math.sin(Math.toRadians(a)) * d), 10))
-                        if (best == null && s.wild() && s.r() > 14 && AbyssRealm.at(s.x(), s.z()) == r) best = s;
-                }
-                isle = best;
+                AbyssLand.Isle best = isle = of(r);
                 LOG.info("SMOKE realm {}: {}", r, best);
                 go(p, best.x() + 0.5, best.top() + 12, best.z() + best.r() + 9, 180, 26);
             }).client(this::own).check(p -> isle != null).photo();
@@ -223,6 +218,16 @@ public class Kin extends Feast {
             return did(p, Path.REALMS) && Lore.Page.REALMS.in(Lore.get(p).open);
         });
         leaveAbyss();
+    }
+
+    /** Просторий острів цього краю. */
+    private static AbyssLand.Isle of(AbyssRealm r) {
+        for (int d = 360; d < 900; d += 15) for (int k = -4; k <= 4; k++) {
+            double a = (r == AbyssRealm.ICE ? -90 : r == AbyssRealm.BLOOM ? 0 : r == AbyssRealm.ASH ? 90 : 180) + k * 6;
+            for (AbyssLand.Isle s : AbyssLand.near((int) (Math.cos(Math.toRadians(a)) * d), (int) (Math.sin(Math.toRadians(a)) * d), 10))
+                if (s.wild() && s.r() > 14 && AbyssRealm.at(s.x(), s.z()) == r) return s;
+        }
+        return null;
     }
 
     // ---- Знайти й приручити ----
@@ -593,7 +598,11 @@ public class Kin extends Feast {
             Kennel.get(p).mode = Kennel.Mode.WITH;
             Kennel.get(p).care = 120;
             go(p, l[0] + 0.5, AbyssLand.DOCK + 1, l[1] + 0.5, 0, 0);
-        }).until(p -> Lair.zone(p.getX(), p.getZ()) && pup(p) != null).check(p -> Lair.zone(p.getX(), p.getZ()) && pup(p) != null);
+        }).until(p -> Lair.zone(p.getX(), p.getZ()) && pup(p) != null).check(p -> {
+            Kennel.Data d = Kennel.get(p);
+            LOG.info("SMOKE lair pup: zone {}, pup {}, rest {}, have {} {} ground {} vehicle {} at {} {}", Lair.zone(p.getX(), p.getZ()), pup(p) == null ? "none" : pup(p).mind(), d.rest, d.have, d.mode, p.isOnGround(), p.getVehicle(), p.getPos(), p.interactionManager.getGameMode());
+            return Lair.zone(p.getX(), p.getZ()) && pup(p) != null;
+        });
         step("the lair has grown").ticks(900).until(p -> Abyss.get(p).stage >= 2).check(p -> Abyss.get(p).stage >= 1);
         step("guard this").ticks(20).server(p -> {
             tough(p);
@@ -675,14 +684,48 @@ public class Kin extends Feast {
         h.test(what);
     }
 
+    /** Обліт острова: здалеку й знизу, а тоді над самою галявиною. */
+    private Vec3d fly(float t) {
+        double a = 1.1 - 1.9 * t, far = isle.r() * (1.75 - 0.75 * t) + 6 * (1 - t), up = 13 - 5.5 * t;
+        return new Vec3d(isle.x() + Math.cos(a) * far, isle.top() + up, isle.z() + Math.sin(a) * far);
+    }
+
+    private Vec3d eye(float t) {
+        return new Vec3d(isle.x(), isle.top() + 3 + 1.5 * t, isle.z());
+    }
+
     void kinFilms() {
         vigil();
         descend("films");
         step("an isle of the film").ticks(120).server(p -> {
-            isle = wild(15);
+            isle = of(AbyssRealm.BLOOM);
             for (Saga.Deed d : Saga.Deed.values()) Saga.write(p, d, null, null);
             data(p).path = -1L;
             Lore.get(p).open = -1L;
+            tough(p);
+            Vec3d m = mid(p);
+            go(p, m.x, m.y, m.z, 90, 0);
+        });
+        for (AbyssRealm r : new AbyssRealm[]{AbyssRealm.ICE, AbyssRealm.BLOOM, AbyssRealm.ASH}) {
+            step("to the side of " + r).ticks(200).server(p -> {
+                calm(p);
+                p.changeGameMode(GameMode.SPECTATOR);
+                isle = of(r);
+                go(p, isle.x() + 0.5, isle.top() + 8, isle.z() + isle.r() + 8, 180, 20);
+                flock = Fauna.graze(p.getServerWorld(), isle, 5);
+            });
+            shot("fs-" + r.id(), 190, 2, p -> look(p, fly(0), eye(0)), null, () -> {
+                float t = MathHelper.clamp(beat++ / 190f, 0, 1);
+                Vec3d at = fly(t), to = eye(t).subtract(at);
+                mc.player.setPosition(at.x, at.y - mc.player.getStandingEyeHeight(), at.z);
+                mc.player.setVelocity(Vec3d.ZERO);
+                mc.player.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+                mc.player.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
+            }).client(() -> beat = 0);
+        }
+        step("back to the isle of the film").ticks(120).server(p -> {
+            calm(p);
+            isle = of(AbyssRealm.BLOOM);
             tough(p);
             Vec3d m = mid(p);
             go(p, m.x, m.y, m.z, 90, 0);
