@@ -1,0 +1,141 @@
+package ua.shadowself;
+
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+
+public class ModEntities {
+    public static final EntityType<ShadowEntity> SHADOW = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("shadow"),
+            EntityType.Builder.<ShadowEntity>create(ShadowEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 1.8f).maxTrackingRange(12).trackingTickInterval(1)
+                    .makeFireImmune().disableSaving().build("shadow"));
+
+    public static final EntityType<ShadowBolt> BOLT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("bolt"),
+            EntityType.Builder.<ShadowBolt>create(ShadowBolt::new, SpawnGroup.MISC)
+                    .dimensions(0.35f, 0.35f).maxTrackingRange(6).trackingTickInterval(10)
+                    .disableSaving().build("bolt"));
+
+    public static final EntityType<RebelShadow> REBEL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rebel"),
+            EntityType.Builder.<RebelShadow>create(RebelShadow::new, SpawnGroup.MONSTER)
+                    .dimensions(0.6f, 1.8f).maxTrackingRange(8).makeFireImmune().disableSaving().build("rebel"));
+
+    public static final EntityType<RiftShade> SHADE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rift_shade"),
+            EntityType.Builder.<RiftShade>create(RiftShade::new, SpawnGroup.MONSTER)
+                    .dimensions(0.6f, 1.8f).maxTrackingRange(8).makeFireImmune().disableSaving().build("rift_shade"));
+
+    public static final EntityType<RiftLord> LORD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rift_lord"),
+            EntityType.Builder.<RiftLord>create(RiftLord::new, SpawnGroup.MONSTER)
+                    .dimensions(0.7f, 1.95f).maxTrackingRange(10).makeFireImmune().disableSaving().build("rift_lord"));
+
+    public static final EntityType<RiftEntity> RIFT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rift"),
+            EntityType.Builder.<RiftEntity>create(RiftEntity::new, SpawnGroup.MISC)
+                    .dimensions(1.6f, 3.4f).maxTrackingRange(10).makeFireImmune().disableSaving().build("rift"));
+
+    public static final EntityType<ShadowSteed> STEED = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("steed"),
+            EntityType.Builder.<ShadowSteed>create(ShadowSteed::new, SpawnGroup.MISC)
+                    .dimensions(0.95f, 1.6f).maxTrackingRange(10).trackingTickInterval(1)
+                    .makeFireImmune().disableSaving().build("steed"));
+
+    public static final EntityType<AbyssWhale> WHALE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("whale"),
+            EntityType.Builder.<AbyssWhale>create(AbyssWhale::new, SpawnGroup.MISC)
+                    .dimensions(4.2f, 3.2f).maxTrackingRange(14).trackingTickInterval(20)
+                    .makeFireImmune().disableSaving().build("whale"));
+
+    public static final EntityType<AbyssEcho> ECHO = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("echo"),
+            EntityType.Builder.<AbyssEcho>create(AbyssEcho::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 1.8f).maxTrackingRange(10).trackingTickInterval(1)
+                    .makeFireImmune().disableSaving().build("echo"));
+
+    public static final EntityType<FirstLight> FIRST = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("first"),
+            EntityType.Builder.<FirstLight>create(FirstLight::new, SpawnGroup.MONSTER)
+                    .dimensions(0.7f, 1.95f).maxTrackingRange(10).trackingTickInterval(1)
+                    .makeFireImmune().disableSaving().build("first"));
+
+    public static final EntityType<AbyssDeer> DEER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("ink_deer"),
+            EntityType.Builder.<AbyssDeer>create(AbyssDeer::new, SpawnGroup.MISC)
+                    .dimensions(0.8f, 1.5f).maxTrackingRange(8).makeFireImmune().disableSaving().build("ink_deer"));
+
+    public static final EntityType<AbyssFox> FOX = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("dusk_fox"),
+            EntityType.Builder.<AbyssFox>create(AbyssFox::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.7f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("dusk_fox"));
+
+    public static final EntityType<AbyssCrane> CRANE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rhyme_crane"),
+            EntityType.Builder.<AbyssCrane>create(AbyssCrane::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 1.6f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("rhyme_crane"));
+
+    public static final EntityType<AbyssJelly> JELLY = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("sky_jelly"),
+            EntityType.Builder.<AbyssJelly>create(AbyssJelly::new, SpawnGroup.MISC)
+                    .dimensions(1.1f, 1.7f).maxTrackingRange(8).trackingTickInterval(20).makeFireImmune().disableSaving().build("sky_jelly"));
+
+    public static final EntityType<AbyssTurtle> TURTLE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("old_turtle"),
+            EntityType.Builder.<AbyssTurtle>create(AbyssTurtle::new, SpawnGroup.MISC)
+                    .dimensions(1, 1).maxTrackingRange(14).trackingTickInterval(20).makeFireImmune().disableSaving().build("old_turtle"));
+
+    public static final EntityType<PitGift> GIFT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("pit_gift"),
+            EntityType.Builder.<PitGift>create(PitGift::new, SpawnGroup.MISC)
+                    .dimensions(0.8f, 0.8f).maxTrackingRange(5).trackingTickInterval(20).makeFireImmune().disableSaving().build("pit_gift"));
+
+    public static final EntityType<LooseShade> LOOSE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("loose_shade"),
+            EntityType.Builder.<LooseShade>create(LooseShade::new, SpawnGroup.MISC)
+                    .dimensions(0.9f, 1.4f).maxTrackingRange(8).trackingTickInterval(2).makeFireImmune().disableSaving().build("loose_shade"));
+
+    public static final EntityType<ShadeCat> SHADE_CAT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("shade_cat"),
+            EntityType.Builder.<ShadeCat>create(ShadeCat::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.7f).eyeHeight(0.35f).maxTrackingRange(8).makeFireImmune().build("shade_cat"));
+
+    public static final EntityType<FairStall> STALL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fair_stall"),
+            EntityType.Builder.<FairStall>create(FairStall::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.5f).maxTrackingRange(6).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_stall"));
+
+    public static final EntityType<FairGood> GOOD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fair_good"),
+            EntityType.Builder.<FairGood>create(FairGood::new, SpawnGroup.MISC)
+                    .dimensions(0.7f, 0.8f).maxTrackingRange(5).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_good"));
+
+    public static final EntityType<AbyssHound> HOUND = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("abyss_hound"),
+            EntityType.Builder.<AbyssHound>create(AbyssHound::new, SpawnGroup.MONSTER)
+                    .dimensions(0.75f, 0.9f).eyeHeight(0.75f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("abyss_hound"));
+
+    public static final EntityType<AbyssEel> EEL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("abyss_eel"),
+            EntityType.Builder.<AbyssEel>create(AbyssEel::new, SpawnGroup.MONSTER)
+                    .dimensions(1.1f, 0.9f).eyeHeight(0.4f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("abyss_eel"));
+
+    public static final EntityType<EelLink> EEL_LINK = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("eel_link"),
+            EntityType.Builder.<EelLink>create(EelLink::new, SpawnGroup.MISC)
+                    .dimensions(1.1f, 0.95f).maxTrackingRange(5).trackingTickInterval(1).makeFireImmune().disableSaving().build("eel_link"));
+
+    public static final EntityType<FairPiece> PIECE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fair_piece"),
+            EntityType.Builder.<FairPiece>create(FairPiece::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.5f).maxTrackingRange(12).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_piece"));
+
+    public static final EntityType<FairSeat> SEAT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fair_seat"),
+            EntityType.Builder.<FairSeat>create(FairSeat::new, SpawnGroup.MISC)
+                    .dimensions(1.1f, 1.5f).maxTrackingRange(8).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_seat"));
+
+    public static final EntityType<FairSpot> SPOT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fair_spot"),
+            EntityType.Builder.<FairSpot>create(FairSpot::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.6f).maxTrackingRange(5).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_spot"));
+
+    public static final EntityType<ShadeHound> PAL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("shade_hound"),
+            EntityType.Builder.<ShadeHound>create(ShadeHound::new, SpawnGroup.MISC)
+                    .dimensions(0.75f, 0.9f).eyeHeight(0.75f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("shade_hound"));
+
+    public static void init() {
+        FabricDefaultAttributeRegistry.register(PAL, ShadeHound.createAttributes());
+        FabricDefaultAttributeRegistry.register(HOUND, AbyssHound.createAttributes());
+        FabricDefaultAttributeRegistry.register(EEL, AbyssEel.createAttributes());
+        FabricDefaultAttributeRegistry.register(SHADE_CAT, net.minecraft.entity.passive.CatEntity.createCatAttributes());
+        FabricDefaultAttributeRegistry.register(LOOSE, LooseShade.createAttributes());
+        FabricDefaultAttributeRegistry.register(DEER, AbyssBeast.createAttributes());
+        FabricDefaultAttributeRegistry.register(FOX, AbyssBeast.createAttributes());
+        FabricDefaultAttributeRegistry.register(CRANE, AbyssBeast.createAttributes());
+        FabricDefaultAttributeRegistry.register(FIRST, FirstLight.createAttributes());
+        FabricDefaultAttributeRegistry.register(ECHO, AbyssEcho.createAttributes());
+        FabricDefaultAttributeRegistry.register(STEED, ShadowSteed.createAttributes());
+        FabricDefaultAttributeRegistry.register(LORD, RiftLord.createAttributes());
+        FabricDefaultAttributeRegistry.register(SHADE, RiftShade.createAttributes());
+        FabricDefaultAttributeRegistry.register(REBEL, RebelShadow.createAttributes());
+        FabricDefaultAttributeRegistry.register(SHADOW, ShadowEntity.createAttributes());
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "DED",
+    "EME",
+    "DED"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:deepslate_tiles"
+    },
+    "E": {
+      "item": "shadowself:shadow_essence"
+    },
+    "M": {
+      "item": "shadowself:dark_matter"
+    }
+  },
+  "result": {
+    "id": "shadowself:shadow_well",
+    "count": 1
+  }
+}

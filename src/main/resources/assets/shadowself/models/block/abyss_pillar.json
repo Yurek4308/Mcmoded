@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "shadowself:block/abyss_pillar",
+  "end": "shadowself:block/abyss_tile"
+ }
+}

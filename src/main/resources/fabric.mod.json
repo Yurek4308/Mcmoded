@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "shadowself",
+  "version": "${version}",
+  "name": "Shadow Self",
+  "description": "Твоя власна тінь: розвідка, зброя, броня, крила і форма тіні.",
+  "authors": ["Yurek4308"],
+  "license": "MIT",
+  "icon": "assets/shadowself/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["ua.shadowself.ShadowSelf"],
+    "client": ["ua.shadowself.client.ShadowSelfClient"]
+  },
+  "mixins": ["shadowself.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.1", "java": ">=21", "fabric-api": "*" }
+}

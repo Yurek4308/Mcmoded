@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/abyss",
+  "display": {
+    "icon": {
+      "id": "shadowself:star_bloom"
+    },
+    "title": {
+      "translate": "path.shadowself.beast"
+    },
+    "description": {
+      "translate": "path.shadowself.beast.tip",
+      "with": []
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

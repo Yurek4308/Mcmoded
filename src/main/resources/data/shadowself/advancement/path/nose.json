@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/pup",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 58
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.nose"
+    },
+    "description": {
+      "translate": "path.shadowself.nose.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "job=0": {
+      "model": "shadowself:block/house_candle_0"
+    },
+    "job=1": {
+      "model": "shadowself:block/house_candle_1"
+    },
+    "job=2": {
+      "model": "shadowself:block/house_candle_2"
+    },
+    "job=3": {
+      "model": "shadowself:block/house_candle_3"
+    }
+  }
+}

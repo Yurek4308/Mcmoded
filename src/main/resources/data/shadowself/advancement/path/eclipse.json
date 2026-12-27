@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/rift",
+  "display": {
+    "icon": {
+      "id": "shadowself:eclipse_eye"
+    },
+    "title": {
+      "translate": "path.shadowself.eclipse"
+    },
+    "description": {
+      "translate": "path.shadowself.eclipse.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,210 @@
+package ua.shadowself;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Зграя гончих: полює разом. Нишпорить низкою, почує здобич - ватажок завиє; далі підкрадаються, поки на них не дивляться,
+ * беруть у коло й кусають зі спини, а той, хто попереду, лише лякає. Без ватажка зграя сиплеться.
+ */
+final class Hunt {
+    enum Mode {ROAM, HOWL, STALK, RING, HUNT, BREAK}
+
+    final List<AbyssHound> all = new ArrayList<>();
+    Mode mode = Mode.ROAM;
+    int time;
+    LivingEntity prey;
+    Herd herd;
+    Vec3d goal;
+    /** Кут, від якого зграя рахує свої місця в колі, і в який бік кружляє. */
+    double turn;
+    int way = 1, swap = 90, next = 40, last = -1;
+    private long thought = -1;
+    private int bored, lost;
+    boolean headless;
+
+    void add(AbyssHound h) {
+        all.add(h);
+        h.pack = this;
+    }
+
+    AbyssHound alpha() {
+        for (AbyssHound h : all) if (h.alpha()) return h;
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    private void turn(Mode m) {
+        mode = m;
+        time = 0;
+    }
+
+    Vec3d middle() {
+        Vec3d m = Vec3d.ZERO;
+        for (AbyssHound d : all) m = m.add(d.getPos());
+        return m.multiply(1.0 / Math.max(1, all.size()));
+    }
+
+    void think(ServerWorld w) {
+        if (thought == w.getTime()) return;
+        thought = w.getTime();
+        boolean had = all.stream().anyMatch(AbyssHound::alpha);
+        all.removeIf(h -> h.isRemoved() || !h.isAlive());
+        if (all.isEmpty()) return;
+        AbyssHound a = alpha();
+        Random r = a.getRandom();
+        time++;
+        if (had && !headless && !a.alpha()) { // ватажка немає: врозтіч
+            headless = true;
+            for (AbyssHound h : all) h.scare(70 + r.nextInt(40), prey);
+            turn(Mode.BREAK);
+            ShadowLogic.sound(a, ModSounds.HOUND, 1.5f);
+            return;
+        }
+        if (prey != null && (!prey.isAlive() || prey.isRemoved() || prey.getWorld() != w || prey instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()) || prey.squaredDistanceTo(middle()) > 34 * 34 || !a.home(prey.getPos(), 9) && ++lost > 60)) {
+            prey = null;
+            lost = 0;
+            turn(Mode.ROAM);
+        }
+        if (prey == null && mode != Mode.HUNT && mode != Mode.HOWL && time % 7 == 0) seek(w, a);
+        switch (mode) {
+            case ROAM -> {
+                if (goal == null || time % 260 == 0 || a.getPos().subtract(goal).horizontalLength() < 1.5) goal = a.somewhere(w, 6, 20);
+                if (time % 20 == 0 && --bored < 0) hunt(w, a);
+            }
+            case HOWL -> {
+                if (time > 46) turn(prey != null ? Mode.STALK : herd != null ? Mode.HUNT : Mode.ROAM);
+            }
+            case STALK -> {
+                double near = 99;
+                for (AbyssHound h : all) near = Math.min(near, h.distanceTo(prey));
+                if (time > 170 || near < 4.6) ring();
+            }
+            case RING -> {
+                turn += way * 0.036;
+                if (--swap < 0) { // усі разом міняють бік: збиває з ліку
+                    way = -way;
+                    swap = 70 + r.nextInt(90);
+                }
+                if (--next < 0) send(r);
+            }
+            case HUNT -> {
+                if (herd == null || herd.all.isEmpty() || time > 360) {
+                    herd = null;
+                    bored = 40 + r.nextInt(40);
+                    turn(Mode.ROAM);
+                } else if (time % 30 == 1) herd.bolt(w, a);
+            }
+            case BREAK -> {
+                if (all.size() <= 1) { // останній не вертається
+                    if (time > 60) {
+                        if (prey instanceof net.minecraft.server.network.ServerPlayerEntity p && p.isAlive()) Kennel.orphan(p, all.get(0).home());
+                        all.get(0).slink();
+                    }
+                } else if (time > 110) {
+                    next = 30;
+                    turn(prey == null ? Mode.ROAM : Mode.RING);
+                }
+            }
+        }
+    }
+
+    /** Хтось ударив: ховатися вже нема чого. */
+    void ring() {
+        if (mode == Mode.RING || mode == Mode.BREAK) return;
+        turn(Mode.RING);
+        next = 24;
+        if (prey != null) {
+            Vec3d to = alpha().getPos().subtract(prey.getPos());
+            turn = Math.atan2(to.z, to.x);
+        }
+    }
+
+    void provoke(LivingEntity e) {
+        if (prey == null) prey = e;
+        if (mode == Mode.ROAM || mode == Mode.HOWL || mode == Mode.HUNT || mode == Mode.STALK) ring();
+    }
+
+    private void seek(ServerWorld w, AbyssHound a) {
+        ServerPlayerEntity best = null;
+        for (ServerPlayerEntity p : w.getPlayers()) {
+            if (p.isCreative() || p.isSpectator() || !p.isAlive() || !a.home(p.getPos(), 5) || Curios.quiet(p)) continue;
+            double far = p.distanceTo(a), hear = p.isSneaking() ? 9 : p.isSprinting() ? 26 : 19;
+            if (far < hear && (best == null || far < best.distanceTo(a))) best = p;
+        }
+        if (best == null) return;
+        prey = best;
+        lost = 0;
+        turn(Mode.HOWL);
+        a.howl();
+        Lore.say(best, Lore.Line.HOUNDS);
+    }
+
+    /** Сарни неподалік: погнати їх. */
+    private void hunt(ServerWorld w, AbyssHound a) {
+        bored = 25 + a.getRandom().nextInt(40);
+        for (AbyssDeer d : w.getEntitiesByClass(AbyssDeer.class, a.getBoundingBox().expand(30, 9, 30), k -> k.herd != null && !k.kept())) {
+            herd = d.herd;
+            turn(Mode.HOWL);
+            a.howl();
+            return;
+        }
+    }
+
+    /** Кого послати цього разу: того, хто за спиною. Той, хто перед очима, водночас удає напад. */
+    private void send(Random r) {
+        next = 26 + r.nextInt(22) + (headless ? 22 : 0) - Math.min(8, all.size() * 2);
+        int busy = 0;
+        for (AbyssHound h : all) if (h.striking()) busy++;
+        if (prey == null || busy >= (all.size() > 3 ? 2 : 1)) return;
+        Vec3d look = Vec3d.fromPolar(0, prey.getHeadYaw());
+        AbyssHound back = null, front = null;
+        double low = 9, high = -9;
+        for (AbyssHound h : all) {
+            if (!h.ready()) continue;
+            Vec3d to = h.getPos().subtract(prey.getPos()).multiply(1, 0, 1).normalize();
+            double dot = to.dotProduct(look) + (h.getId() == last ? 0.7 : 0) + r.nextDouble() * 0.5;
+            if (dot < low) {
+                low = dot;
+                back = h;
+            }
+            if (dot > high) {
+                high = dot;
+                front = h;
+            }
+        }
+        if (back == null) return;
+        last = back.getId();
+        if (front != back && high > 0.2) front.feint();
+        back.strike(front != back && r.nextInt(3) == 0 ? AbyssHound.RUSH : AbyssHound.COIL);
+    }
+
+    /** Місце цього пса в колі. */
+    Vec3d slot(AbyssHound h, double wide) {
+        int i = Math.max(0, all.indexOf(h));
+        double a = turn + i * MathHelper.TAU / Math.max(1, all.size()) + 0.22 * Math.sin(h.age * 0.05 + i), r = wide + 0.7 * Math.sin(h.age * 0.071 + i * 2);
+        return prey.getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+
+    /** Під час скрадання - півколом, щораз ближче. */
+    Vec3d arc(AbyssHound h) {
+        int i = Math.max(0, all.indexOf(h)), n = Math.max(1, all.size() - 1);
+        Vec3d from = middle().subtract(prey.getPos());
+        double a = Math.atan2(from.z, from.x) + (i / (double) n - 0.5) * 2.3, r = Math.max(4, 10.5 - time * 0.045);
+        return prey.getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+
+    static Entity nearest(List<? extends Entity> list, Vec3d at) {
+        Entity best = null;
+        for (Entity e : list) if (best == null || e.squaredDistanceTo(at) < best.squaredDistanceTo(at)) best = e;
+        return best;
+    }
+}

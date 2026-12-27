@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "minecraft:candles"
+    },
+    "E": {
+      "item": "shadowself:shadow_essence"
+    },
+    "D": {
+      "item": "shadowself:dark_matter"
+    }
+  },
+  "pattern": [
+    " E ",
+    "ECE",
+    " ED"
+  ],
+  "result": {
+    "id": "shadowself:house_candle",
+    "count": 1
+  }
+}

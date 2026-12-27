@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/tinted_cross",
+ "textures": {
+  "cross": "shadowself:block/ink_strand"
+ }
+}

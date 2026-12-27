@@ -1,0 +1,36 @@
+package ua.shadowself;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntPredicate;
+
+/** Дії, розтягнуті в часі: серії ударів, дощ копій, вихор. */
+public class ShadowTasks {
+    private static class Task {
+        final IntPredicate step;
+        int tick;
+
+        Task(IntPredicate step) {
+            this.step = step;
+        }
+    }
+
+    private static final List<Task> LIST = new ArrayList<>();
+    private static final List<Task> NEW = new ArrayList<>();
+
+    /** step отримує номер тіка від 0 і повертає false, коли закінчив. */
+    public static void run(IntPredicate step) {
+        NEW.add(new Task(step));
+    }
+
+    static void tick() {
+        LIST.addAll(NEW);
+        NEW.clear();
+        LIST.removeIf(t -> !t.step.test(t.tick++));
+    }
+
+    static void clear() {
+        LIST.clear();
+        NEW.clear();
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/rift",
+  "display": {
+    "icon": {
+      "id": "shadowself:shadow_scythe"
+    },
+    "title": {
+      "translate": "path.shadowself.predator"
+    },
+    "description": {
+      "translate": "path.shadowself.predator.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

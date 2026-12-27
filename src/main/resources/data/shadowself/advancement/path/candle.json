@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/pack",
+  "display": {
+    "icon": {
+      "id": "shadowself:house_candle"
+    },
+    "title": {
+      "translate": "path.shadowself.candle"
+    },
+    "description": {
+      "translate": "path.shadowself.candle.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

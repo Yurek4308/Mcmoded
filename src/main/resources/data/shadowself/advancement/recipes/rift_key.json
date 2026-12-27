@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_essence": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "shadowself:shadow_essence"
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "shadowself:rift_key"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_the_recipe",
+   "has_essence"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "shadowself:rift_key"
+  ]
+ }
+}

@@ -1,0 +1,450 @@
+package ua.shadowself.client;
+
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.util.ActionResult;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.DimensionRenderingRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import ua.shadowself.ShadowSelf;
+import ua.shadowself.AbyssBlocks;
+import ua.shadowself.Abyss;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.block.Block;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.entity.WolfEntityRenderer;
+import net.minecraft.client.particle.ParticleFactory;
+import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.particle.SimpleParticleType;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
+import ua.shadowself.Combo;
+import ua.shadowself.ModEntities;
+import ua.shadowself.ModParticles;
+import ua.shadowself.Act;
+import ua.shadowself.ShadowWeaponItem;
+import ua.shadowself.Net;
+import ua.shadowself.ShadowData;
+import ua.shadowself.ShadowEntity;
+import ua.shadowself.Skill;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class ShadowSelfClient implements ClientModInitializer {
+    private static final Map<KeyBinding, Integer> ACTIONS = new LinkedHashMap<>();
+    private static KeyBinding menuKey, controlKey, momentKey;
+
+    /** Тінь, очима якої зараз дивиться гравець. */
+    private static ShadowEntity controlled;
+    private static int waitForShadow;
+    private static boolean jumpWasDown;
+    private static int flapCooldown;
+    private static ClientPlayerEntity body;
+
+    @Override
+    public void onInitializeClient() {
+        SkillBar.init();
+        menuKey = key("menu", GLFW.GLFW_KEY_Y);
+        controlKey = key("control", GLFW.GLFW_KEY_U);
+        Movement.key = key("dodge", GLFW.GLFW_KEY_LEFT_ALT);
+        ACTIONS.put(key("weapon", GLFW.GLFW_KEY_GRAVE_ACCENT), Net.WEAPON_LAST);
+        ACTIONS.put(key("form", GLFW.GLFW_KEY_N), Net.FORM);
+        ACTIONS.put(key("armor", GLFW.GLFW_KEY_J), Net.ARMOR);
+        ACTIONS.put(key("wings", GLFW.GLFW_KEY_O), Net.WINGS);
+        ACTIONS.put(key("shield", GLFW.GLFW_KEY_COMMA), Net.SHIELD);
+        ACTIONS.put(key("meditate", GLFW.GLFW_KEY_M), Net.MEDITATE);
+        ACTIONS.put(key("pocket", GLFW.GLFW_KEY_I), Net.POCKET);
+        ACTIONS.put(key("recall_all", GLFW.GLFW_KEY_PERIOD), Net.RECALL);
+        ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
+        ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
+        ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
+        momentKey = key("moment", GLFW.GLFW_KEY_K);
+
+        WeaponRenderer.init();
+        EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SHADE, ShadeRenderer::new);
+        EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
+        EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
+        EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
+        EntityRendererRegistry.register(ModEntities.WHALE, WhaleRenderer::new);
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof WolfEntityRenderer r) helper.register(new WolfEyes(r));
+        });
+        EntityRendererRegistry.register(ModEntities.ECHO, EchoRenderer::new);
+        EntityRendererRegistry.register(ModEntities.FIRST, FirstRenderer::new);
+        EntityRendererRegistry.register(ModEntities.DEER, BeastRenderer.OfDeer::new);
+        EntityRendererRegistry.register(ModEntities.FOX, BeastRenderer.OfFox::new);
+        EntityRendererRegistry.register(ModEntities.CRANE, BeastRenderer.OfCrane::new);
+        EntityRendererRegistry.register(ModEntities.JELLY, BeastRenderer.OfJelly::new);
+        EntityRendererRegistry.register(ModEntities.TURTLE, TurtleRenderer::new);
+        EntityRendererRegistry.register(ModEntities.GIFT, GiftRenderer::new);
+        EntityRendererRegistry.register(ModEntities.LOOSE, LooseRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SHADE_CAT, ShadeCatRenderer::new);
+        EntityRendererRegistry.register(ModEntities.PIECE, PieceRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SEAT, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SPOT, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.Toy.ENTITY, ToyRenderer::new);
+        ToyRenderer.register();
+        EntityRendererRegistry.register(ModEntities.HOUND, PreyRenderer.OfHound::new);
+        EntityRendererRegistry.register(ModEntities.PAL, PalRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.HoundBed.BLOCK, RenderLayer.getCutout());
+        EntityRendererRegistry.register(ModEntities.EEL, PreyRenderer.OfEel::new);
+        EntityRendererRegistry.register(ModEntities.EEL_LINK, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.STALL, StallRenderer::new);
+        EntityRendererRegistry.register(ModEntities.GOOD, GoodRenderer::new);
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> helper.register(new Drench.Sight<>(renderer)));
+        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.MothJar.ENTITY, MothJarRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.Curios.JAR, RenderLayer.getTranslucent());
+        BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.HouseCandle.BLOCK, RenderLayer.getCutout());
+        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.ModBlocks.WELL_ENTITY, WellRenderer::new);
+        ua.shadowself.ShadowWell.SPLASH = WellRenderer::splash;
+        EntityModelLayerRegistry.registerModelLayer(ShadowGearFeature.ARMOR, ShadowGearFeature::armorModel);
+        ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
+        particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
+        particles.register(ModParticles.SPARK, sprites -> factory(sprites, ShadowParticle.Kind.SPARK));
+        particles.register(ModParticles.RISE, sprites -> factory(sprites, ShadowParticle.Kind.RISE));
+        particles.register(ModParticles.DROP, sprites -> factory(sprites, ShadowParticle.Kind.DROP));
+        particles.register(ModParticles.FLAKE, sprites -> factory(sprites, ShadowParticle.Kind.FLAKE));
+        particles.register(ModParticles.PETAL, sprites -> factory(sprites, ShadowParticle.Kind.PETAL));
+        particles.register(ModParticles.CINDER, sprites -> factory(sprites, ShadowParticle.Kind.CINDER));
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof PlayerEntityRenderer player) helper.register(new ShadowGearFeature(player, ctx));
+        });
+
+        AbyssSea.init();
+        Realms.init();
+        DimensionRenderingRegistry.registerDimensionEffects(ShadowSelf.id("abyss"), new AbyssSky());
+        DimensionRenderingRegistry.registerSkyRenderer(Abyss.WORLD, AbyssSky::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(AbyssSea::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Shore::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Drift::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Wild::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Depth::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Recall::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Twin::render);
+        for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.TURF, AbyssBlocks.SHARD, AbyssBlocks.VEIL, AbyssBlocks.BUD, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
+        HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
+        HudRenderCallback.EVENT.register((ctx, counter) -> {
+            Market.render(ctx, counter.getTickDelta(false));
+            Booth.render(ctx, counter.getTickDelta(false));
+            Paw.render(ctx, counter.getTickDelta(false));
+            if (!MinecraftClient.getInstance().options.hudHidden) Tally.render(ctx, counter.getTickDelta(false));
+        });
+        WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
+        WorldRenderEvents.AFTER_ENTITIES.register(Whip::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
+        WorldRenderEvents.LAST.register(AbyssSea::shine);
+        WorldRenderEvents.LAST.register(MarkRenderer::render);
+        ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
+        // Зброя з тіні в другій руці ні до чого, тож клавіша обміну рук перетікає в іншу форму. Перехопити треба до самої гри
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.currentScreen != null) return;
+            SetWheel.before(client, controlled == null && SkillBar.holding(client));
+            // Середня кнопка командує зграєю, якщо не цілиться в блок із чимось іншим у руці
+            Net.Sync mine = Net.CLIENT.get(client.player.getId());
+            boolean armed = client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem, block = client.crosshairTarget != null && client.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK;
+            if (mine != null && mine.guards() > 0 && controlled == null && (armed || !block)) {
+                while (client.options.pickItemKey.wasPressed()) send(client.options.sneakKey.isPressed() ? Net.PACK_FORM : Net.PACK);
+            }
+            if (!(client.player.getMainHandStack().getItem() instanceof ShadowWeaponItem)) return;
+            while (client.options.swapHandsKey.wasPressed()) send(client.options.sneakKey.isPressed() ? Net.WEAPON_NEXT : Net.WEAPON_OTHER);
+        });
+
+        // Очима тіні ліва кнопка - це її пазурі. Без цього гра била б власне тіло, а за таке сервер викидає зі світу
+        ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
+            if (Booth.shooting()) { // у тирі ліва кнопка кидає краплю
+                if (clicks > 0) {
+                    send(Net.FAIR_SHOT);
+                    player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+                }
+                return true;
+            }
+            if (controlled == null) return false;
+            if (clicks > 0) send(Net.SKILL + Skill.CLAW.ordinal());
+            return true;
+        });
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> entity == player ? ActionResult.FAIL : ActionResult.PASS);
+
+        ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> {
+            Net.Sync old = Net.CLIENT.put(m.entity(), m);
+            // Калюжа змінює розмір тіла: перерахувати одразу
+            boolean changed = (((old == null ? 0 : old.flags()) ^ m.flags()) & (ShadowData.PUDDLE | ShadowData.LOW | ShadowData.PRONE)) != 0;
+            Entity e = ctx.client().world == null ? null : ctx.client().world.getEntityById(m.entity());
+            if (changed && e != null) e.calculateDimensions();
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Net.Cast.ID, (m, ctx) -> {
+            if (m.skill() >= Net.ACT && m.skill() < Net.ACT + Act.values().length) {
+                Act a = Act.values()[m.skill() - Net.ACT];
+                ShadowPose.act(m.entity(), a);
+                if (a == Act.THROW) WeaponRenderer.regrow(m.entity()); // кинуте копйо рука вирощує заново
+                return;
+            }
+            if (m.skill() < 0 || m.skill() >= Skill.values().length) return;
+            ShadowPose.skill(m.entity(), Skill.values()[m.skill()]);
+            if (ctx.player() != null && m.entity() == ctx.player().getId()) SkillBar.used(Skill.values()[m.skill()]);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Net.ComboDone.ID, (m, ctx) -> ShadowHud.combo(Combo.values()[m.combo() % Combo.values().length], m.fresh()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Saga.ID, (m, ctx) -> Album.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Sun.ID, (m, ctx) -> ua.shadowself.Eclipse.see(m.start()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Cram.ID, (m, ctx) -> Market.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Tally.ID, (m, ctx) -> Tally.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Shore.ID, (m, ctx) -> Shore.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Trial.ID, (m, ctx) -> Recall.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Dive.ID, (m, ctx) -> Shore.dive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Depth.ID, (m, ctx) -> Depth.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Voice.ID, (m, ctx) -> Voice.receive(ctx.client(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Laws.ID, (m, ctx) -> Options.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Naming.ID, (m, ctx) -> ctx.client().setScreen(new NameScreen(m.name())));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Limb.ID, (m, ctx) -> Stumps.receive(ctx.client(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            Net.CLIENT.clear();
+            MarkRenderer.clear();
+            ShadowFx.clear();
+            ShadowPose.clear();
+            Drape.clear();
+            Shroud.clear();
+            WeaponRenderer.clear();
+            ShadowHud.rift(null);
+            ShadowAnim.clear();
+            SkillBar.clear();
+            PuddleCrawl.reset();
+            ShadowPuddle.clear();
+            ShadowCamera.clear();
+            ShadowFeel.clear();
+            Movement.clear();
+            Ghosts.clear();
+            SteedLife.clear();
+            Vitals.clear();
+            Pools.clear();
+            Guide.clear();
+            Chronicle.clear();
+            Album.clear();
+            Market.clear();
+            Booth.clear();
+            Paw.clear();
+            Tally.clear();
+            ua.shadowself.Eclipse.see(-1);
+            Snap.clear();
+            Voice.clear();
+            Shore.clear();
+            AbyssSea.clear();
+            Realms.clear();
+            Drift.clear();
+            Wild.clear();
+            Depth.clear();
+            Recall.clear();
+            Twin.clear();
+            WellRenderer.clear();
+            Whip.clear();
+            Apparition.clear();
+            SteedRide.clear();
+            controlled = null;
+            waitForShadow = 0;
+        }));
+    }
+
+    /** Гравець зараз дивиться очима тіні. */
+    public static boolean controlling() {
+        return controlled != null;
+    }
+
+    static KeyBinding key(String name, int code) {
+        return KeyBindingHelper.registerKeyBinding(
+                new KeyBinding("key.shadowself." + name, InputUtil.Type.KEYSYM, code, "key.categories.shadowself"));
+    }
+
+    private static ParticleFactory<SimpleParticleType> factory(SpriteProvider sprites, ShadowParticle.Kind kind) {
+        return (type, world, x, y, z, vx, vy, vz) -> new ShadowParticle(world, x, y, z, vx, vy, vz, sprites, kind);
+    }
+
+    public static boolean isMenuKey(int key, int scan) {
+        return menuKey.matchesKey(key, scan);
+    }
+
+    public static void send(int action) {
+        if (ClientPlayNetworking.canSend(Net.Action.ID)) ClientPlayNetworking.send(new Net.Action(action));
+    }
+
+    private static void tick(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.world == null) return;
+        if (client.isPaused()) return;
+        Snap.tick(client);
+        if (p != body) { // відродження чи інший вимір: старі перезарядки вже не діють
+            if (body != null) SkillBar.clear();
+            body = p;
+        }
+        MarkRenderer.tick(client.world);
+        Ghosts.tick();
+        SteedLife.tick(client.world);
+        Vitals.tick(client.world);
+        Pools.tick(client.world);
+        SteedRide.tick(client);
+        Drape.tick(client.world);
+        Shroud.tick(client.world);
+        ShadowPose.tick(client.world);
+        Whip.tick(client.world);
+        ShadowFx.tick(client.world);
+        Blow.tick(client, ShadowPose.clock());
+        ShadowAnim.tick();
+        ShadowPuddle.tick(client.world);
+        ShadowCamera.tick(client);
+        ShadowFeel.tick(client);
+        WeaponRenderer.tick(client.world);
+        ShadowHud.tick(client);
+        Guide.tick(client);
+        Voice.tick(client);
+        Market.tick(client);
+        Booth.tick(client);
+        Paw.tick(client);
+        Tally.tick(client);
+        Shore.tick(client);
+        AbyssSea.tick(client);
+        Realms.tick(client);
+        Drift.tick(client);
+        Wild.tick(client);
+        Depth.tick(client);
+        Recall.tick(client);
+        Twin.tick(client);
+        WellRenderer.tick(client.world);
+
+        while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());
+        ACTIONS.forEach((key, action) -> {
+            while (key.wasPressed()) send(action);
+        });
+        while (controlKey.wasPressed()) toggleControl(client, p);
+        while (momentKey.wasPressed()) Album.send(0, 2);
+
+        control(client, p);
+        SkillBar.tick(client, controlled != null);
+        if (controlled == null) wings(client, p);
+        Movement.tick(client);
+        jumpWasDown = client.options.jumpKey.isPressed();
+    }
+
+    // ---- Керування тінню напряму ----
+
+    public static void toggleControl(MinecraftClient client, ClientPlayerEntity p) {
+        if (controlled != null) {
+            release(client, p);
+            return;
+        }
+        ShadowEntity mine = nearestShadow(client, p);
+        if (mine == null) {
+            send(Net.SCOUT); // тіні ще немає: випустити й одразу вселитися
+            waitForShadow = 30;
+        } else {
+            possess(client, mine);
+        }
+    }
+
+    private static ShadowEntity nearestShadow(MinecraftClient client, ClientPlayerEntity p) {
+        ShadowEntity best = null;
+        for (Entity e : client.world.getEntities()) {
+            if (e instanceof ShadowEntity s && p.getUuid().equals(s.ownerId())
+                    && (best == null || s.squaredDistanceTo(p) < best.squaredDistanceTo(p))) best = s;
+        }
+        return best;
+    }
+
+    private static void possess(MinecraftClient client, ShadowEntity s) {
+        controlled = s;
+        waitForShadow = 0;
+        client.setCameraEntity(s);
+        client.player.sendMessage(Text.translatable("msg.shadowself.control"), true);
+    }
+
+    private static void release(MinecraftClient client, ClientPlayerEntity p) {
+        controlled = null;
+        client.setCameraEntity(p);
+        send(Net.STOP_CONTROL);
+    }
+
+    private static void control(MinecraftClient client, ClientPlayerEntity p) {
+        if (controlled == null) {
+            if (waitForShadow > 0) {
+                waitForShadow--;
+                ShadowEntity s = nearestShadow(client, p);
+                if (s != null) possess(client, s);
+            }
+            return;
+        }
+        // Тіло поранили або тінь зникла - одразу назад
+        if (controlled.isRemoved() || !p.isAlive() || p.hurtTime > 0 || client.getCameraEntity() != controlled) {
+            release(client, p);
+            return;
+        }
+        GameOptions o = client.options;
+        int keys = 0;
+        if (client.currentScreen == null) {
+            if (o.forwardKey.isPressed()) keys |= 1;
+            if (o.backKey.isPressed()) keys |= 2;
+            if (o.leftKey.isPressed()) keys |= 4;
+            if (o.rightKey.isPressed()) keys |= 8;
+            if (o.jumpKey.isPressed()) keys |= 16;
+            if (o.sneakKey.isPressed()) keys |= 32;
+        }
+        ClientPlayNetworking.send(new Net.Steer(controlled.getId(), p.getYaw(), p.getPitch(), keys));
+        // Камера бере кут голови тіні, тож крутимо її мишкою гравця
+        controlled.prevHeadYaw = controlled.headYaw;
+        controlled.headYaw = p.getYaw();
+        controlled.prevPitch = controlled.getPitch();
+        controlled.setPitch(p.getPitch());
+    }
+
+    // ---- Крила: пробіл у повітрі - помах, утримання - планерування ----
+
+    private static void wings(MinecraftClient client, ClientPlayerEntity p) {
+        if (flapCooldown > 0) flapCooldown--;
+        Net.Sync s = Net.CLIENT.get(p.getId());
+        if (s == null || (s.flags() & ShadowData.WINGS) == 0) return;
+        // Крила вершника несуть і скакуна
+        Entity body = p.getVehicle() instanceof ua.shadowself.ShadowSteed steed ? steed : p;
+        if (p.hasVehicle() && (body == p || ((ua.shadowself.ShadowSteed) body).footed())) return;
+        if (body.isOnGround() || body.isTouchingWater() || p.getAbilities().flying || p.isFallFlying() || client.currentScreen != null) return;
+
+        boolean jump = client.options.jumpKey.isPressed();
+        Vec3d v = body.getVelocity();
+        boolean enough = s.level() >= ShadowData.MAX_LEVEL || s.energy() >= 8;
+        if (jump && !jumpWasDown && flapCooldown == 0 && enough) {
+            flapCooldown = 6;
+            double power = 0.6 + s.level() * 0.014;
+            Vec3d look = p.getRotationVector();
+            Vec3d up = new Vec3d(v.x * 0.5 + look.x * power, 0.45 + power * 0.4, v.z * 0.5 + look.z * power);
+            if (body instanceof ua.shadowself.ShadowSteed steed) steed.flap(up);
+            else p.setVelocity(up);
+            send(Net.FLAP);
+        } else if (jump && v.y < -0.12) {
+            Vec3d look = p.getRotationVector();
+            Vec3d glide = new Vec3d(v.x + look.x * 0.03, -0.12, v.z + look.z * 0.03);
+            if (body instanceof ua.shadowself.ShadowSteed steed) steed.flap(glide);
+            else p.setVelocity(glide);
+        }
+    }
+}

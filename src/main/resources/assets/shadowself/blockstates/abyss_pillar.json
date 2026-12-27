@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "shadowself:block/abyss_pillar"
+  },
+  "axis=x": {
+   "model": "shadowself:block/abyss_pillar",
+   "x": 90,
+   "y": 90
+  },
+  "axis=z": {
+   "model": "shadowself:block/abyss_pillar",
+   "x": 90
+  }
+ }
+}

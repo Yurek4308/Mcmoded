@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=true": {
+   "model": "shadowself:block/memory_window"
+  },
+  "lit=false": {
+   "model": "shadowself:block/memory_window_dark"
+  }
+ }
+}

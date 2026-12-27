@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "shadowself:block/ink_log"
+  },
+  "axis=x": {
+   "model": "shadowself:block/ink_log",
+   "x": 90,
+   "y": 90
+  },
+  "axis=z": {
+   "model": "shadowself:block/ink_log",
+   "x": 90
+  }
+ }
+}

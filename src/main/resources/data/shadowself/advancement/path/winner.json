@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/fair",
+  "display": {
+    "icon": {
+      "id": "shadowself:fair_token"
+    },
+    "title": {
+      "translate": "path.shadowself.winner"
+    },
+    "description": {
+      "translate": "path.shadowself.winner.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

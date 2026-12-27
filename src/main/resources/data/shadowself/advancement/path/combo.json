@@ -1,0 +1,37 @@
+{
+  "parent": "shadowself:path/special",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 14
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.combo"
+    },
+    "description": {
+      "translate": "path.shadowself.combo.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.skill5",
+          "color": "gold"
+        },
+        {
+          "keybind": "key.shadowself.skill1",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

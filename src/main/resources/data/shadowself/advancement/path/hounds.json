@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/abyss",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 52
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.hounds"
+    },
+    "description": {
+      "translate": "path.shadowself.hounds.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

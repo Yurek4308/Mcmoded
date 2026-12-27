@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/fair",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 54
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.ride"
+    },
+    "description": {
+      "translate": "path.shadowself.ride.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

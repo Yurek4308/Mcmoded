@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "shadowself:abyss_stone"
+ },
+ "result": {
+  "id": "shadowself:abyss_wall",
+  "count": 1
+ }
+}

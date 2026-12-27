@@ -1,0 +1,186 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Запис потрібен для оновлення фото в docs і для релізів
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadow-self
+          path: build/libs/*.jar
+      # Коміт зі словом [server] піднімає окремий сервер: спершу світ без Безодні, наче створений старою версією, тоді той самий світ із нею
+      - name: A dedicated server and an old world
+        if: ${{ contains(github.event.head_commit.message, '[server]') }}
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          mkdir -p run && echo 'eula=true' > run/eula.txt
+          printf 'online-mode=false\nmax-tick-time=-1\nview-distance=4\nsimulation-distance=4\nspawn-protection=0\n' > run/server.properties
+          mv src/main/resources/data/shadowself/dimension /tmp/dimension
+          (sleep 75; echo 'say OLD WORLD'; echo stop; sleep 5) | timeout 300 ./gradlew runServer --console=plain 2>&1 | tee old.log | tail -40
+          grep -q 'OLD WORLD' old.log
+          mv /tmp/dimension src/main/resources/data/shadowself/dimension
+          (sleep 60; echo 'execute in shadowself:abyss run forceload add -16 -16 16 16'; sleep 12; echo 'execute in shadowself:abyss if block 0 64 0 shadowself:abyss_pool run say ABYSS STANDS'; echo 'execute in shadowself:abyss run summon shadowself:echo 0 70 0'; for k in ink_deer dusk_fox rhyme_crane sky_jelly old_turtle pit_gift loose_shade shade_cat fair_stall fair_good; do echo "execute in shadowself:abyss run summon shadowself:$k 0 70 3"; done; echo 'execute in shadowself:abyss if entity @e[type=shadowself:ink_deer] if entity @e[type=shadowself:dusk_fox] if entity @e[type=shadowself:rhyme_crane] run say BEASTS LIVE'; echo 'execute in shadowself:abyss if entity @e[type=shadowself:shade_cat] if entity @e[type=shadowself:fair_stall] if entity @e[type=shadowself:fair_good] run say FAIR FOLK LIVE'; echo 'setblock 0 100 0 shadowself:house_candle'; echo 'setblock 0 101 0 shadowself:moth_jar'; sleep 5; echo stop; sleep 5) | timeout 300 ./gradlew runServer --console=plain 2>&1 | tee new.log | tail -60
+          grep -q 'ABYSS STANDS' new.log
+          grep -q 'BEASTS LIVE' new.log
+          grep -q 'FAIR FOLK LIVE' new.log
+          ! grep -E 'NoClassDefFoundError|ClassNotFoundException|Cannot load class|Encountered an unexpected exception' new.log
+      # Коміт зі словом [chaos] ганяє лише безлад, зате довго й щоразу інакше
+      - name: Only chaos
+        if: ${{ contains(github.event.head_commit.message, '[chaos]') }}
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p build/smoke
+          printf 'onboardAccessibility:false\nrenderDistance:6\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:30\nlang:uk_ua\n' > build/smoke/options.txt
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -Pchaos=6 2>&1 | tee smoke.log
+          grep -q 'SMOKE OK' smoke.log
+      # Коміт зі словом [sodium] ганяє вибрану частину або плівки разом із Sodium
+      - name: Take Sodium along
+        if: ${{ contains(github.event.head_commit.message, '[sodium]') }}
+        run: |
+          mkdir -p build/other
+          url=$(curl -fsSL -G 'https://api.modrinth.com/v2/project/sodium/version' --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.1"]' | python3 -c "import json,sys; print(next(f['url'] for v in json.load(sys.stdin) if v['version_type']=='release' for f in v['files'] if f['primary']))")
+          echo "SMOKE with $url"
+          curl -fsSL -o build/other/fresh.jar "$url"
+          # Зібраний новішим Loom, ніж тут: у копії для перевірки міняємо лише напис про версію
+          python3 - <<'PY'
+          import re, zipfile
+          with zipfile.ZipFile('build/other/fresh.jar') as a, zipfile.ZipFile('build/other/sodium.jar', 'w', zipfile.ZIP_DEFLATED) as b:
+              for i in a.infolist():
+                  d = a.read(i)
+                  if i.filename == 'META-INF/MANIFEST.MF':
+                      d = re.sub(rb'Fabric-Loom-Version: [^\r\n]+', b'Fabric-Loom-Version: 1.11.8', d)
+                  b.writestr(i, d)
+          PY
+          rm build/other/fresh.jar
+          echo 'EXTRA=-PwithSodium' >> "$GITHUB_ENV"
+      # Коміт зі словом [arsenal] перевіряє лише зброю й розломи та знімає їх, [motion] - лише рухи, [part foes] - частину з такою назвою
+      - name: Only a part
+        if: ${{ contains(github.event.head_commit.message, '[arsenal]') || contains(github.event.head_commit.message, '[motion]') || (contains(github.event.head_commit.message, '[limbs]') || contains(github.event.head_commit.message, '[herd]') || contains(github.event.head_commit.message, '[life]') || contains(github.event.head_commit.message, '[part ')) && !contains(github.event.head_commit.message, '[reel]') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PART: ${{ contains(github.event.head_commit.message, '[part ') && 'auto' || contains(github.event.head_commit.message, '[life]') && 'life' || contains(github.event.head_commit.message, '[herd]') && 'herd' || contains(github.event.head_commit.message, '[limbs]') && 'limbs' || contains(github.event.head_commit.message, '[motion]') && 'motion' || 'arsenal' }}
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p build/smoke
+          printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nlang:uk_ua\n' > build/smoke/options.txt
+          export ALSOFT_DRIVERS=null
+          if git log -1 --pretty=%B | grep -q '\[with seasons\]'; then # частина разом із Living Seasons
+            mkdir -p build/other && gh release download --repo Yurek4308/Mcmoded --pattern 'living-seasons-*.jar' --dir build/other
+            rm -f build/other/*-sources.jar && mv build/other/living-seasons-*.jar build/other/living-seasons.jar; EXTRA="$EXTRA -PwithSeasons"
+          fi
+          [ $PART = auto ] && PART=part=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1)
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -P$PART $EXTRA 2>&1 | tee smoke.log || true
+          mkdir -p pictures && cp -r build/smoke/screenshots pictures/alone
+      # Коміт зі словом [reel] знімає лише плавні плівки
+      - name: Only the reel
+        if: ${{ contains(github.event.head_commit.message, '[reel]') }}
+        timeout-minutes: 90
+        env:
+          CLIPS: ${{ contains(github.event.head_commit.message, '[part ') && 'auto' || contains(github.event.head_commit.message, '[life]') && 'life -Plife' || contains(github.event.head_commit.message, '[herd]') && 'herd -Pherd' || contains(github.event.head_commit.message, '[limbs]') && 'limbs -Plimbs' || contains(github.event.head_commit.message, '[motion]') && 'motion' || 'all' }}
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          rm -rf build/smoke/saves build/smoke/screenshots
+          mkdir -p build/smoke
+          printf 'onboardAccessibility:false\nrenderDistance:5\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:60\nenableVsync:false\nlang:uk_ua\n' > build/smoke/options.txt
+          export ALSOFT_DRIVERS=null
+          # Безодню видно лише здалеку
+          git log -1 --pretty=%B | grep -qE '\[part (abyss|past|bottom|living|news|feast|beasts|kin)\]' && sed -i 's/renderDistance:5/renderDistance:10/' build/smoke/options.txt
+          [ "$CLIPS" = auto ] && NAME=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1) && CLIPS="$NAME -Ppart=$NAME"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -Preel=$CLIPS $EXTRA 2>&1 | tee smoke.log || true
+          ! grep -q 'Game crashed' smoke.log
+          which ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p docs && python3 -m pip install -q pillow && python3 src/smoke/reel.py
+          bash src/smoke/hand.sh docs/reel-*.webp docs/film-*.mp4
+      # Коміт зі словом [seasons] ганяє повну перевірку лише разом із Living Seasons
+      - name: Try every ability in the real game
+        if: ${{ !contains(github.event.head_commit.message, '[seasons]') && !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
+        timeout-minutes: 75
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p build/smoke
+          printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nlang:uk_ua\n' > build/smoke/options.txt
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
+          grep -q 'SMOKE OK' smoke.log
+      - name: The same together with Living Seasons
+        if: ${{ !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
+        timeout-minutes: 75
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          mkdir -p build/other && gh release download --repo Yurek4308/Mcmoded --pattern 'living-seasons-*.jar' --dir build/other
+          rm -f build/other/*-sources.jar && mv build/other/living-seasons-*.jar build/other/living-seasons.jar
+          if [ -d build/smoke/screenshots ]; then mkdir -p pictures && mv build/smoke/screenshots pictures/alone && rm -rf build/smoke/saves; else
+            sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null; mkdir -p build/smoke
+            printf 'onboardAccessibility:false\nrenderDistance:8\ntutorialStep:none\npauseOnLostFocus:false\nmaxFps:20\nlang:uk_ua\n' > build/smoke/options.txt
+          fi
+          export ALSOFT_DRIVERS=null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -PwithSeasons 2>&1 | tee seasons.log
+          grep -q 'livingseasons' seasons.log
+          grep -q 'SMOKE OK' seasons.log
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-pictures
+          path: |
+            pictures/alone/*.png
+            build/smoke/screenshots/*.png
+            build/smoke/logs/latest.log
+            build/smoke/crash-reports/*
+          if-no-files-found: ignore
+      # Коміт зі словом [pictures] оновлює фото в docs
+      - name: Refresh the pictures in docs
+        if: ${{ !cancelled() && github.event_name == 'push' && (contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[show]')) }}
+        env:
+          FILM: ${{ contains(github.event.head_commit.message, '[film]') }}
+          SHOW: ${{ contains(github.event.head_commit.message, '[show]') }}
+        run: |
+          mkdir -p docs
+          python3 -m pip install -q pillow
+          python3 src/smoke/pictures.py
+          if [ "$SHOW" = true ]; then bash src/smoke/hand.sh docs/check-*.jpg; git checkout -q -- docs; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs
+          git diff --cached --quiet || { git commit -qm 'Refresh the pictures'; git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"; git push; }
+      - name: Publish the jar
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          jar="build/libs/shadow-self-$version.jar"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            gh release upload "v$version" "$jar" --clobber
+          else
+            gh release create "v$version" "$jar" --target "$GITHUB_SHA" --latest --title "Shadow Self $version" --notes-file CHANGELOG.md
+          fi

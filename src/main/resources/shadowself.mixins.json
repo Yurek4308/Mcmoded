@@ -1,0 +1,40 @@
+{
+  "required": true,
+  "package": "ua.shadowself.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractBlockStateMixin",
+    "DimensionOptionsRegistryHolderMixin",
+    "ItemEntityMixin",
+    "LivingEntityMixin",
+    "MobEntityAccessor",
+    "PlayerEntityMixin",
+    "ServerPlayerEntityMixin",
+    "ServerPlayNetworkHandlerMixin",
+    "WorldMixin"
+  ],
+  "client": [
+    "client.AnimalModelAccessor",
+    "client.AbstractClientPlayerEntityMixin",
+    "client.BackgroundRendererMixin",
+    "client.BipedEntityModelMixin",
+    "client.CameraMixin",
+    "client.ClientPlayerEntityMixin",
+    "client.GameRendererAccessor",
+    "client.HeldItemRendererMixin",
+    "client.IllagerEntityModelMixin",
+    "client.LivingEntityRendererMixin",
+    "client.PlayerEntityRendererMixin",
+    "client.PlayerTravelMixin",
+    "client.HeldItemFeatureRendererMixin",
+    "client.MinecraftClientInvoker",
+    "client.MinecraftClientMixin",
+    "client.LeaningMixin", "client.ModelPartMixin",
+    "client.PlayerEntityModelMixin",
+    "client.ClientWorldMixin",
+    "client.WorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

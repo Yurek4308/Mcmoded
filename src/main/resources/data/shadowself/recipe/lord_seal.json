@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "DHD",
+  "HKH",
+  "DHD"
+ ],
+ "key": {
+  "D": {
+   "item": "shadowself:dark_matter"
+  },
+  "H": {
+   "item": "shadowself:rift_heart"
+  },
+  "K": {
+   "item": "shadowself:rift_key"
+  }
+ },
+ "result": {
+  "id": "shadowself:lord_seal",
+  "count": 1
+ }
+}

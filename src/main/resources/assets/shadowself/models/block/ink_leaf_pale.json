@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/leaves",
+ "textures": {
+  "all": "shadowself:block/ink_leaf_pale"
+ }
+}

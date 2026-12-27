@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/abyss",
+  "display": {
+    "icon": {
+      "id": "shadowself:frost_shard"
+    },
+    "title": {
+      "translate": "path.shadowself.realms"
+    },
+    "description": {
+      "translate": "path.shadowself.realms.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

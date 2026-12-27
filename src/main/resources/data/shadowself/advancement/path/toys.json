@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/winner",
+  "display": {
+    "icon": {
+      "id": "shadowself:toy_fox"
+    },
+    "title": {
+      "translate": "path.shadowself.toys"
+    },
+    "description": {
+      "translate": "path.shadowself.toys.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

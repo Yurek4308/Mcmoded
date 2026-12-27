@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "shadowself:block/hound_bed"
+    },
+    "facing=east": {
+      "model": "shadowself:block/hound_bed",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "shadowself:block/hound_bed",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "shadowself:block/hound_bed",
+      "y": 270
+    }
+  }
+}

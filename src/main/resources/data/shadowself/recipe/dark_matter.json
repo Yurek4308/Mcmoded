@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "shadowself:shadow_essence"
+  },
+  {
+   "item": "shadowself:shadow_essence"
+  },
+  {
+   "item": "shadowself:shadow_essence"
+  },
+  {
+   "item": "shadowself:shadow_essence"
+  },
+  {
+   "item": "minecraft:glass_bottle"
+  }
+ ],
+ "result": {
+  "id": "shadowself:dark_matter",
+  "count": 1
+ }
+}

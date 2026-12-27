@@ -1,0 +1,108 @@
+package ua.shadowself;
+
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Правила світу з екрана налаштувань. Зберігаються разом зі світом, міняти їх може господар світу або оператор сервера. */
+public final class Rules {
+    public enum Rule {
+        /** Скільки досвіду дістає тінь. */
+        XP(100, 50, 100, 200, 300),
+        /** Як часто відлітають кінцівки: це те саме ігрове правило, що й у команді. */
+        LIMBS(100, 0, 50, 100, 200),
+        /** Як часто вночі відкриваються розломи. */
+        RIFTS(100, 0, 50, 100),
+        /** Які міцні чужі тіні, гончі й мурена. */
+        FOES(100, 75, 100, 150, 200),
+        /** Чи полюють у Безодні хижаки. */
+        HUNTERS(100, 0, 100),
+        /** Чи лізуть чужі до Лігва. */
+        RAIDS(100, 0, 100);
+
+        public final int usual;
+        public final int[] choices;
+
+        Rule(int usual, int... choices) {
+            this.usual = usual;
+            this.choices = choices;
+        }
+
+        public String id() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    private static AttachmentType<Map<String, Integer>> type;
+
+    private Rules() {
+    }
+
+    static void init() {
+        type = AttachmentRegistry.create(ShadowSelf.id("rules"), b -> b.persistent(Codec.unboundedMap(Codec.STRING, Codec.INT)));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> send(handler.player)));
+    }
+
+    public static int get(MinecraftServer s, Rule r) {
+        if (r == Rule.LIMBS) return s.getGameRules().getInt(Limbs.percent);
+        Map<String, Integer> all = s.getOverworld().getAttached(type);
+        return all == null ? r.usual : all.getOrDefault(r.id(), r.usual);
+    }
+
+    static float part(ServerWorld w, Rule r) {
+        return get(w.getServer(), r) / 100f;
+    }
+
+    static boolean on(ServerWorld w, Rule r) {
+        return get(w.getServer(), r) > 0;
+    }
+
+    private static boolean may(ServerPlayerEntity p) {
+        return p.hasPermissionLevel(2) || p.getServer().isHost(p.getGameProfile());
+    }
+
+    public static void set(ServerPlayerEntity p, int rule, int value) {
+        if (!may(p) || rule < 0 || rule >= Rule.values().length) return;
+        Rule r = Rule.values()[rule];
+        boolean known = false;
+        for (int c : r.choices) known |= c == value;
+        if (!known) return;
+        MinecraftServer s = p.getServer();
+        if (r == Rule.LIMBS) s.getGameRules().get(Limbs.percent).set(value, s);
+        else {
+            Map<String, Integer> all = new HashMap<>(s.getOverworld().getAttachedOrElse(type, Map.of()));
+            all.put(r.id(), value);
+            s.getOverworld().setAttached(type, all);
+        }
+        for (ServerPlayerEntity each : s.getPlayerManager().getPlayerList()) send(each);
+    }
+
+    private static void send(ServerPlayerEntity p) {
+        List<Integer> all = new ArrayList<>();
+        for (Rule r : Rule.values()) all.add(get(p.getServer(), r));
+        if (ServerPlayNetworking.canSend(p, Net.Laws.ID)) ServerPlayNetworking.send(p, new Net.Laws(all, may(p)));
+    }
+
+    /** Міцність ворога за правилом світу. */
+    static void harden(LivingEntity e, ServerWorld w) {
+        float k = part(w, Rule.FOES);
+        if (k == 1) return;
+        var hp = e.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+        var hit = e.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        hp.setBaseValue(hp.getBaseValue() * k);
+        if (hit != null) hit.setBaseValue(hit.getBaseValue() * (1 + k) / 2);
+        e.setHealth(e.getMaxHealth());
+    }
+}

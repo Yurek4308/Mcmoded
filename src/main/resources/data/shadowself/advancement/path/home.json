@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/first",
+  "display": {
+    "icon": {
+      "id": "shadowself:shadow_well"
+    },
+    "title": {
+      "translate": "path.shadowself.home"
+    },
+    "description": {
+      "translate": "path.shadowself.home.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

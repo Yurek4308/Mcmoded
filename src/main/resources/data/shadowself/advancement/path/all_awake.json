@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/awaken",
+  "display": {
+    "icon": {
+      "id": "shadowself:rift_key"
+    },
+    "title": {
+      "translate": "path.shadowself.all_awake"
+    },
+    "description": {
+      "translate": "path.shadowself.all_awake.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

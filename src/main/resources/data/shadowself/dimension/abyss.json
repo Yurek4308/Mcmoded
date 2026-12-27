@@ -1,0 +1,10 @@
+{
+ "type": "shadowself:abyss",
+ "generator": {
+  "type": "shadowself:abyss",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "shadowself:abyss"
+  }
+ }
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/awake",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 1
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.scout"
+    },
+    "description": {
+      "translate": "path.shadowself.scout.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.skill1",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

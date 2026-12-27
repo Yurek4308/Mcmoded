@@ -1,0 +1,22 @@
+{
+  "parent": "shadowself:block/hound_bed",
+  "display": {
+    "gui": {
+      "rotation": [
+        34,
+        215,
+        0
+      ],
+      "translation": [
+        0,
+        2.2,
+        0
+      ],
+      "scale": [
+        0.64,
+        0.64,
+        0.64
+      ]
+    }
+  }
+}

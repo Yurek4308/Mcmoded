@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/move",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 13
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.plunge"
+    },
+    "description": {
+      "translate": "path.shadowself.plunge.tip",
+      "with": [
+        {
+          "keybind": "key.attack",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}
