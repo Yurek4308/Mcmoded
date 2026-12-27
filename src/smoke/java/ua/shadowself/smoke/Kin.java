@@ -641,7 +641,7 @@ public class Kin extends Feast {
     // ---- Плівки ----
 
     /** Сценка з гравцем і гончою: камера збоку, час уповільнено для плавності. */
-    private Step play(String clip, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> ready, java.util.function.Consumer<ServerPlayerEntity> then, Runnable eyes) {
+    Step play(String clip, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> ready, java.util.function.Consumer<ServerPlayerEntity> then, Runnable eyes) {
         step("reel " + clip + " ready").ticks(70).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             p.changeGameMode(GameMode.SURVIVAL);

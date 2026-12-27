@@ -24,7 +24,7 @@ import java.util.Map;
 /** Калюжа під ногами рибалки: жива поверхня, силует унизу, поплавець і волосінь до вудки. */
 public class BobberRenderer extends EntityRenderer<InkBobber> {
     private static final Identifier HOOK = Identifier.ofVanilla("textures/entity/fishing_hook.png");
-    private static final float WIDE = 1.25f;
+    private static final float WIDE = 1.05f;
     private static final Map<Integer, State> ALL = new HashMap<>();
 
     private static final class State {
@@ -75,15 +75,15 @@ public class BobberRenderer extends EntityRenderer<InkBobber> {
         open = open * open * (3 - 2 * open);
         float wide = WIDE * open, x = MathHelper.lerp(delta, e.lastBx, e.bx), z = MathHelper.lerp(delta, e.lastBz, e.bz), dip = MathHelper.lerp(delta, e.lastDip, e.dip);
         m.push();
-        m.scale(wide, 1, wide);
-        Liquid.draw(m, buffers, light, time, 0.8f, Liquid.VIOLET, 1, q -> q.pool(s.pool, 0, time, delta, 0.96f));
+        m.scale(wide, 0.45f, wide);
+        Liquid.draw(m, buffers, light, time, 0.3f, Liquid.VIOLET, 1, q -> q.pool(s.pool, 0, time, delta, 0.96f));
         m.pop();
         // Силует ходить колами й підпливає ближче
         if (e.shape() > 0 && s.phase != InkBobber.GONE) {
-            float a = MathHelper.lerp(delta, s.lastSwim, s.swim), r = MathHelper.lerp(delta, s.lastNear, s.near), size = e.shape() == 4 ? 0.34f : 0.26f + 0.16f * e.shape(), fx = x + r * MathHelper.sin(a), fz = z + r * MathHelper.cos(a);
+            float a = MathHelper.lerp(delta, s.lastSwim, s.swim), r = MathHelper.lerp(delta, s.lastNear, s.near), size = e.shape() == 4 ? 0.34f : 0.24f + 0.13f * e.shape(), fx = x + r * MathHelper.sin(a), fz = z + r * MathHelper.cos(a);
             float turn = s.phase == InkBobber.BITE || s.phase == InkBobber.TIRED ? 0.1f : 0;
             m.push();
-            m.translate(fx, 0.062f, fz);
+            m.translate(fx, 0.085f, fz);
             m.multiply(RotationAxis.POSITIVE_Y.rotation(a + (e.shape() == 4 ? 0 : MathHelper.HALF_PI) + 0.22f * MathHelper.sin(time * 0.5f)));
             flat(m, buffers, e.shape() == 4 ? "box" : "fish", size, size, (int) (210 * open) << 24 | 0xB58CFF, turn);
             m.pop();
@@ -91,7 +91,7 @@ public class BobberRenderer extends EntityRenderer<InkBobber> {
         if (s.phase == InkBobber.TIRED || s.phase == InkBobber.BITE) { // кільце стискається: тисни, доки не зімкнулося
             float left = 1 - (s.since + delta) / (s.phase == InkBobber.TIRED ? 15 : 24), big = 0.16f + 0.5f * MathHelper.clamp(left, 0, 1);
             m.push();
-            m.translate(x, 0.09f, z);
+            m.translate(x, 0.105f, z);
             flat(m, buffers, "ring", big, big, 0xFFFFD98A, 0);
             m.pop();
         }

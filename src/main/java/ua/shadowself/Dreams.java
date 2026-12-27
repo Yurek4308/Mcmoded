@@ -419,12 +419,16 @@ public final class Dreams {
             p.networkHandler.sendPacket(new TitleFadeS2CPacket(14, 52, 18));
             p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.translatable("dream.shadowself." + kind.id() + ".goal").withColor(0xE8D9F6)));
             p.networkHandler.sendPacket(new TitleS2CPacket(name().withColor(0xFFE3F2)));
-            Lore.say(p, Lore.Line.DREAM);
             send();
         }
 
-        net.minecraft.text.MutableText name() {
+        final net.minecraft.text.MutableText name() {
             return Text.translatable("dream.shadowself." + kind.id());
+        }
+
+        /** Для літопису: про що був сон. */
+        net.minecraft.text.MutableText tale() {
+            return Text.translatable("dream.shadowself." + kind.id() + ".tale");
         }
 
         abstract void build();
@@ -447,6 +451,7 @@ public final class Dreams {
             time++;
             p.fallDistance = 0;
             p.setFireTicks(0);
+            if (time == 96) Lore.say(p, Lore.Line.DREAM); // коли назва сну вже зійшла
             ShadowData d = ShadowData.get(p);
             for (int f : new int[]{ShadowData.FORM, ShadowData.WINGS}) d.set(f, false);
             Abyss.Data a = Abyss.get(p);
@@ -498,7 +503,7 @@ public final class Dreams {
             DOZING.put(p.getUuid(), 6);
             ServerPlayNetworking.send(p, Net.Quest.NONE);
             Lore.open(p, Lore.Page.DREAM);
-            Saga.write(p, Saga.Deed.DREAM, name(), null);
+            Saga.write(p, Saga.Deed.DREAM, tale(), null);
             if (won) {
                 Object[] g = gift();
                 for (int i = 0; i < g.length; i += 2) {
@@ -528,7 +533,7 @@ public final class Dreams {
             set(o.add(x, y, z), b.getDefaultState());
         }
 
-        private static final Block[] WOOL = {Blocks.PINK_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.WHITE_WOOL, Blocks.YELLOW_WOOL, Blocks.MAGENTA_WOOL, Blocks.LIME_WOOL};
+        private static final Block[] WOOL = {Blocks.PINK_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.WHITE_WOOL, Blocks.YELLOW_WOOL, Blocks.ORANGE_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.PINK_WOOL};
 
         /** Клаптикова ковдра: латки по пʼять, білий шов між ними. */
         final Block quilt(int x, int z) {
@@ -576,8 +581,8 @@ public final class Dreams {
         }
 
         @Override
-        net.minecraft.text.MutableText name() {
-            return Text.translatable("dream.shadowself.giant", who.getName());
+        net.minecraft.text.MutableText tale() {
+            return Text.translatable("dream.shadowself.giant.tale", who.getName());
         }
 
         @Override

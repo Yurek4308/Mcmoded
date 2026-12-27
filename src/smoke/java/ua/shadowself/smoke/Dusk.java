@@ -362,7 +362,7 @@ public class Dusk extends Kin {
         }).client(() -> {
             own();
             hold("w");
-        }).check(p -> p.getY() > GROUND + 0.9);
+        }).until(p -> p.getY() > GROUND + 1.4).check(p -> p.getY() > GROUND + 1.4);
         step("at the top").ticks(60).client(this::hold).server(p -> {
             Vec3d t = Odd.aim(p);
             go(p, t.x + 0.6, t.y - 0.2, t.z, 90, 20);
@@ -516,8 +516,7 @@ public class Dusk extends Kin {
             clock = p.getServerWorld().getTimeOfDay();
             go(p, BED.getX() + 1.5, GROUND, BED.getZ() + 0.5, 90, 10);
             Dreams.off = false;
-            LOG.info("SMOKE to bed: {}", p.trySleep(BED.south()));
-        }).until(p -> !Dreams.state(p).equals("awake")).check(p -> {
+        }).at(10, () -> remote(p -> LOG.info("SMOKE to bed: {}", p.trySleep(BED.south())))).until(p -> !Dreams.state(p).equals("awake")).check(p -> {
             LOG.info("SMOKE dream: {}", Dreams.state(p));
             return Dreams.state(p).startsWith("GIANT") && Abyss.within(p) && p.interactionManager.getGameMode() == GameMode.ADVENTURE;
         });
@@ -567,7 +566,7 @@ public class Dusk extends Kin {
         }).until(p -> !Abyss.within(p)).check(p -> woke(p, true));
 
         dream(Dreams.Dream.CHASE, 60, () -> mc.player.setYaw(0));
-        step("the dark comes").ticks(200).client(() -> {
+        step("the dark comes").ticks(90).client(() -> {
             mc.player.setYaw(170);
             mc.player.setPitch(4);
         }).check(p -> Abyss.within(p)).photo();
@@ -615,6 +614,169 @@ public class Dusk extends Kin {
 
     // ---- Плівки ----
 
+    /** Де ставити все для плівок: рівне поле з кількома деревами. */
+    private void stage(ServerPlayerEntity p, float yaw) {
+        above = true;
+        isle = null;
+        for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(90), e -> e instanceof LivingEntity || e instanceof OddShadow || e instanceof ItemEntity)) e.discard();
+        p.clearStatusEffects();
+        p.extinguish();
+        data(p).level = 40;
+        data(p).flags = 0;
+        data(p).energy = data(p).maxEnergy();
+        p.getServerWorld().setTimeOfDay(2600);
+        p.getServerWorld().setWeather(9000, 0, false, false);
+        go(p, FX, GROUND, FZ, yaw, 4);
+    }
+
+    private void tree(ServerWorld w, int x, int z) {
+        for (int y = 0; y < 5; y++) w.setBlockState(new BlockPos(x, GROUND + y, z), Blocks.OAK_LOG.getDefaultState());
+        for (BlockPos b : BlockPos.iterate(x - 2, GROUND + 3, z - 2, x + 2, GROUND + 6, z + 2))
+            if (w.getBlockState(b).isAir() && Math.hypot(b.getX() - x, b.getZ() - z) < (b.getY() > GROUND + 4 ? 1.7 : 2.7)) w.setBlockState(b, Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true));
+    }
+
+    private void odd(String clip, int ticks, float[] cam, OddShadow.Kind k, EntityType<? extends MobEntity> who, Runnable eyes) {
+        play(clip, ticks, cam, p -> {
+            stage(p, 90);
+            p.getServerWorld().setTimeOfDay(k == OddShadow.Kind.TOWER ? 1800 : 3000);
+            Vec3d at = new Vec3d(who == null ? 676.5 : FX + 3.2, GROUND, FZ + 0.6);
+            if (who == null) go(p, 672.5, GROUND, FZ - 1.6, 90, 4);
+            Odd.test(p, k, who == null ? null : mob(p, who, at.x, at.z), at);
+        }, p -> {
+        }, eyes).at(46, () -> remote(Odd::touch)).each(p -> {
+            aim = Odd.shadow(p) == null ? null : k == OddShadow.Kind.DRAGON ? Odd.aim(p) : Odd.shadow(p).getPos();
+            if (k == OddShadow.Kind.WOLF) for (var e : p.getServerWorld().getEntitiesByClass(ua.shadowself.LooseShade.class, p.getBoundingBox().expand(30), e -> true)) aim = e.getPos();
+        }, eyes);
+    }
+
+    private void face(double up, String keys, double near) {
+        Vec3d to = aim;
+        if (to == null) return;
+        Vec3d d = to.add(0, up, 0).subtract(mc.player.getEyePos());
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalLength()));
+        mc.player.setYaw(mc.player.getYaw() + MathHelper.wrapDegrees(yaw - mc.player.getYaw()) * 0.3f);
+        mc.player.setPitch(MathHelper.lerp(0.3f, mc.player.getPitch(), pitch));
+        hold(d.horizontalLength() > near ? keys : "");
+    }
+
+    private void sleep(String clip, Dreams.Dream k, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> each, Runnable eyes) {
+        play(clip, ticks, cam, p -> {
+            stage(p, 0);
+            Dreams.off = false;
+            if (k == Dreams.Dream.GIANT) Dreams.get(p).what.put("bit:minecraft:creeper", 9);
+            Dreams.begin(p, k);
+        }, p -> {
+        }, eyes).each(each, eyes);
+        step("awake after " + clip).ticks(80).server(p -> p.getServer().getTickManager().setTickRate(20)).client(() -> {
+            own();
+            hold("c");
+        }).until(p -> !Abyss.within(p)).check(p -> !Abyss.within(p));
+    }
+
     void duskFilms() {
+        field("films", 40);
+        step("a stage").ticks(20).server(p -> {
+            ServerWorld w = p.getServerWorld();
+            for (int[] t : new int[][]{{676, 1}, {664, 22}, {688, 34}, {720, 30}, {712, -24}, {684, -22}, {650, -8}, {735, 6}}) tree(w, t[0], t[1]);
+            for (int i = 0; i < 260; i++) {
+                BlockPos b = new BlockPos((int) FX - 60 + w.random.nextInt(120), GROUND, -50 + w.random.nextInt(100));
+                if (w.getBlockState(b).isAir()) w.setBlockState(b, (i % 9 == 0 ? Blocks.POPPY : i % 7 == 0 ? Blocks.OXEYE_DAISY : Blocks.SHORT_GRASS).getDefaultState(), 2);
+            }
+            bed(w);
+            for (int[] c : new int[][]{{698, 21}, {702, 21}}) {
+                w.setBlockState(new BlockPos(c[0], GROUND, c[1]), Blocks.OAK_FENCE.getDefaultState());
+                w.setBlockState(new BlockPos(c[0], GROUND + 1, c[1]), Blocks.LANTERN.getDefaultState());
+            }
+        }).check(p -> true);
+        play("fs-carry", 260, new float[]{-62, 12, 4.4f, 0.9f}, p -> {
+            stage(p, 0);
+            p.getServerWorld().setTimeOfDay(13200);
+            Carry.off = false;
+            Carry.rested(p);
+        }, p -> {
+            MobEntity z = EntityType.HUSK.create(p.getServerWorld());
+            z.refreshPositionAndAngles(FX - 0.4, GROUND, FZ - 1.7, 0, 0);
+            p.getServerWorld().spawnEntity(z);
+        }, () -> {
+        }).at(14, () -> remote(p -> {
+            p.timeUntilRegen = 0;
+            p.damage(p.getDamageSources().generic(), 999);
+            if (Carry.of(p) != null) aim = Carry.of(p).to;
+        })).at(20, () -> aim = null).each(p -> {
+            if (Carry.of(p) != null) aim = Carry.of(p).to;
+            if (Carry.of(p) == null && p.age % 5 == 0) aim = null;
+        }, () -> {
+            if (aim == null) hold();
+            else face(1, "w", 0.4);
+        });
+        step("after the carrying").ticks(5).client(this::hold).server(p -> Carry.off = true).check(p -> true);
+        play("fs-words", 330, null, p -> {
+            stage(p, 90);
+            go(p, FX, GROUND, FZ, 128, 6);
+            Words.hear(p, "гайда це скакун");
+        }, p -> {
+        }, () -> {
+        }).at(14, () -> mc.player.networkHandler.sendChatMessage("привіт")).at(96, () -> mc.player.networkHandler.sendChatMessage("дай косу")).at(150, () -> mc.player.networkHandler.sendChatMessage("гайда")).at(236, () -> mc.player.networkHandler.sendChatMessage("розкажи жарт"));
+        step("off the horse again").ticks(20).server(p -> {
+            p.stopRiding();
+            if (data(p).steed != null) data(p).steed.melt();
+            data(p).weapon = -1;
+        }).check(p -> true);
+        odd("fs-dragon", 330, new float[]{-150, 14, 7.5f, 1.1f}, OddShadow.Kind.DRAGON, EntityType.CHICKEN, () -> {
+            if (mc.player.hasVehicle()) fly();
+        });
+        odd("fs-man", 260, new float[]{35, 16, 5.2f, 1}, OddShadow.Kind.MAN, null, () -> face(0, "w", 3.2));
+        odd("fs-tower", 150, new float[]{-125, -4, 13, 5}, OddShadow.Kind.TOWER, EntityType.COW, () -> {
+        });
+        odd("fs-wolf", 190, new float[]{40, 10, 5.6f, 0.9f}, OddShadow.Kind.WOLF, EntityType.SHEEP, () -> face(0.6, "", 0));
+        odd("fs-child", 260, new float[]{25, 24, 6, 0.8f}, OddShadow.Kind.CHILD, EntityType.VILLAGER, () -> face(0, "wr", 0.3));
+        sleep("fs-giant", Dreams.Dream.GIANT, 330, new float[]{12, -6, 5.5f, 0.6f}, p -> {
+            MobEntity g = Dreams.giant(p);
+            if (g == null) return;
+            aim = g.getPos();
+            if (p.age % 11 == 0 && g.distanceTo(p) < g.getWidth() / 2 + 2.6) {
+                p.swingHand(Hand.MAIN_HAND, true);
+                g.damage(p.getDamageSources().playerAttack(p), 1);
+            }
+        }, () -> face(2, "w", 3.4));
+        sleep("fs-ores", Dreams.Dream.ORES, 280, new float[]{18, 20, 4.6f, 0.8f}, p -> aim = Dreams.next(p), () -> face(0, "wr", 0.2));
+        sleep("fs-rings", Dreams.Dream.RINGS, 330, new float[]{25, -38, 5.5f, 0}, p -> aim = Dreams.next(p), () -> {
+            Vec3d to = aim;
+            if (to == null) return;
+            Vec3d v = mc.player.getVelocity(), d = to.subtract(mc.player.getPos()).multiply(1, 0, 1);
+            double k = Math.min(0.22, d.length() * 0.18) / Math.max(0.01, d.length());
+            mc.player.setVelocity(MathHelper.lerp(0.4, v.x, d.x * k), v.y, MathHelper.lerp(0.4, v.z, d.z * k));
+            mc.player.setPitch(-70);
+        });
+        sleep("fs-crowd", Dreams.Dream.CROWD, 300, null, p -> aim = Dreams.wrong(p) == null ? null : Dreams.wrong(p).getPos(), () -> {
+            int t = mc.player.age % 100000;
+            if (clicks < 1) clicks = t;
+            if (t - clicks < 210) mc.player.setYaw(mc.player.getYaw() + 1.8f);
+            else face(1, "", 0);
+            mc.player.setPitch(14);
+        });
+        sleep("fs-chase", Dreams.Dream.CHASE, 330, new float[]{168, 14, 6.5f, 1}, p -> aim = Dreams.next(p), () -> {
+            Vec3d at = mc.player.getPos();
+            boolean gap = mc.world.getBlockState(BlockPos.ofFloored(at.x, at.y - 0.5, at.z + 1)).isAir(), wall = !mc.world.getBlockState(BlockPos.ofFloored(at.x, at.y + 0.2, at.z + 1.2)).isAir();
+            double side = 0; // держатися середини ковдри
+            for (int x = -4; x <= 4; x++) if (!mc.world.getBlockState(BlockPos.ofFloored(at.x + x, at.y - 0.5, at.z + 2)).isAir()) side += x * 0.12;
+            mc.player.setYaw((float) MathHelper.clamp(-side * 30 + (wall ? 35 : 0), -45, 45));
+            mc.player.setPitch(6);
+            hold(gap || wall ? "wrj" : "wr");
+        });
+        play("fs-angle", 300, new float[]{58, 26, 3.6f, 0.2f}, p -> {
+            stage(p, 90);
+            go(p, FX, GROUND, FZ, 60, 66);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
+            Angling.forget(p);
+        }, p -> {
+            for (BlockPos b : BlockPos.iterate(p.getBlockPos().add(-4, 0, -4), p.getBlockPos().add(4, 0, 4))) p.getServerWorld().setBlockState(b, Blocks.AIR.getDefaultState(), 2);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
+        }, () -> {
+        }).at(12, this::rod).at(64, () -> remote(p -> Angling.of(p).test(Angling.Catch.LANTERN_EEL))).each(p -> {
+        }, () -> {
+            InkBobber b = bobber();
+            if (b != null && (b.phase() == InkBobber.BITE || b.phase() == InkBobber.TIRED) && ++clicks % 8 == 0) rod();
+        });
     }
 }

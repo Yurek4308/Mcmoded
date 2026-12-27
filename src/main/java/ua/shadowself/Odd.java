@@ -101,6 +101,12 @@ public final class Odd {
         return r == null ? "none" : r.s.kind() + (r.begun ? " begun t" + r.time + " got " + r.got : " waits");
     }
 
+    /** Для плівок: торкнутися, не присідаючи. */
+    public static void touch(ServerPlayerEntity p) {
+        Run r = ON.get(p.getUuid());
+        if (r != null) r.start();
+    }
+
     public static OddShadow shadow(ServerPlayerEntity p) {
         Run r = ON.get(p.getUuid());
         return r == null ? null : r.s;
