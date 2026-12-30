@@ -75,11 +75,39 @@ public class Gala extends Dusk {
     }
 
     void gala() {
+        pages();
         paintings();
         dances();
         skins();
         witness();
         guest();
+    }
+
+    private void leaf(String name, int tab, Lore.Page g) {
+        step("page " + name).ticks(16).client(() -> {
+            ua.shadowself.client.ShadowScreen s = new ua.shadowself.client.ShadowScreen();
+            mc.setScreen(s);
+            s.open(tab);
+            if (g != null) ua.shadowself.client.Chronicle.show(g);
+        }).clientCheck(() -> mc.currentScreen instanceof ua.shadowself.client.ShadowScreen).photo();
+    }
+
+    /** Нові сторінки меню: набори під R, шлях, опції, літопис. */
+    private void pages() {
+        field("pages", 50);
+        step("everything on").ticks(30).server(p -> {
+            Morph.teach(p, EntityType.WOLF);
+            Morph.become(p, data(p), "minecraft:wolf", 1);
+            for (Lore.Page g : new Lore.Page[]{Lore.Page.CANVAS, Lore.Page.WITNESS, Lore.Page.GUEST, Lore.Page.DANCE}) Lore.get(p).open |= 1L << g.ordinal();
+            Lore.test(p);
+        });
+        step("nine sets").ticks(14).client(() -> ua.shadowself.client.SkillBar.test = true).clientCheck(() -> ua.shadowself.client.SetWheel.shown() > 0.9f && ua.shadowself.client.SkillBar.current() == Skill.Set.BEAST).photo();
+        step("no more sets").ticks(16).client(() -> ua.shadowself.client.SkillBar.test = false).server(p -> Morph.become(p, data(p), "", 0)).check(p -> Morph.of(p) == null);
+        leaf("path", 6, null);
+        leaf("options", 8, null);
+        leaf("skills", 3, null);
+        for (Lore.Page g : new Lore.Page[]{Lore.Page.CANVAS, Lore.Page.WITNESS, Lore.Page.GUEST, Lore.Page.DANCE}) leaf(g.id(), 7, g);
+        step("pages closed").ticks(4).client(() -> mc.setScreen(null)).check(p -> true);
     }
 
     private static void sweep(ServerPlayerEntity p, double r) {
@@ -318,6 +346,17 @@ public class Gala extends Dusk {
             LOG.info("SMOKE climb: {}", p.getPos());
             return p.getY() > GROUND + 4;
         }).photo();
+        for (int rate : new int[]{20, 4}) step("from afar at " + rate).ticks(120).server(p -> {
+            p.getServer().getTickManager().setTickRate(rate);
+            Morph.become(p, data(p), "minecraft:spider", 1);
+            go(p, WALL - 7, GROUND, 20.5, -90, 0);
+        }).client(() -> hold("w")).each(p -> {
+        }, () -> {
+            if (mc.player.age % 12 == 0) LOG.info("SMOKE wall: {} v {} hits {} climbs {} ground {} flags {} step {}", mc.player.getPos(), mc.player.getVelocity(), mc.player.horizontalCollision, mc.player.isClimbing(), mc.player.isOnGround(), Net.flags(mc.player), mc.player.getStepHeight());
+        }).check(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            return p.getY() > GROUND + 4;
+        });
         step("on wings").ticks(40).client(this::hold).server(p -> {
             go(p, FX, GROUND, FZ, 0, 8);
             Morph.become(p, data(p), "minecraft:bat", 1);
@@ -684,7 +723,7 @@ public class Gala extends Dusk {
         art("fc-water", "water", 300);
         art("fc-match", "match", 300);
         art("fc-earth", "earth", 300);
-        play("fc-trace", 150, new float[]{150, 4, 3.2f, 0.4f}, p -> {
+        play("fc-trace", 150, new float[]{22, 2, 2.6f, 0.5f}, p -> {
             stage(p, 0);
             hang(p, "minecraft:pointer", 6);
             Canvas.mark(p, "minecraft:pointer");
@@ -696,21 +735,21 @@ public class Gala extends Dusk {
             sweep(p, 30);
             for (BlockPos b : BlockPos.iterate(694, GROUND, 7, 707, GROUND + 7, 7)) p.getServerWorld().setBlockState(b, Blocks.AIR.getDefaultState(), 2);
         }).client(this::hold);
-        play("fc-dance", 420, new float[]{28, 12, 4.8f, 0.3f}, p -> {
+        play("fc-dance", 420, new float[]{118, 13, 5.2f, 0.2f}, p -> {
             stage(p, 0);
             spin(p, null);
         }, p -> spin(p, Items.MUSIC_DISC_CAT), () -> {
             if (Disco.partner(mc.player.getId()) > 0.9f && mc.player.age > 0 && ++clicks > 90 && (Net.flags(mc.player) & ShadowData.DANCE) == 0) tap();
             else hold();
         });
-        play("fc-stal", 260, new float[]{28, 12, 4.8f, 0.3f}, p -> {
+        play("fc-stal", 260, new float[]{118, 13, 5.2f, 0.2f}, p -> {
             stage(p, 0);
             spin(p, null);
         }, p -> spin(p, Items.MUSIC_DISC_STAL), () -> {
             if (Disco.partner(mc.player.getId()) > 0.9f && (Net.flags(mc.player) & ShadowData.DANCE) == 0) tap();
             else hold();
         });
-        play("fc-pack", 320, new float[]{12, 20, 8, 0.1f}, p -> {
+        play("fc-pack", 320, new float[]{158, 17, 6.6f, 0.1f}, p -> {
             stage(p, 0);
             for (int i = 0; i < 4; i++) ShadowEntity.release(p, data(p), ShadowEntity.Mode.GUARD, p.getPos());
             Kennel.test(p, true, 80, "Смолка");
@@ -725,38 +764,55 @@ public class Gala extends Dusk {
             Kennel.test(p, false, 0, "");
             p.getServerWorld().setBlockState(BOX, Blocks.AIR.getDefaultState());
         });
-        step("someone was here").ticks(90).server(p -> {
+        step("someone was here").ticks(280).server(p -> {
             stage(p, 90);
             Witness.off = false;
             p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
             ServerWorld w = p.getServerWorld();
-            w.setBlockState(new BlockPos(700, GROUND, 4), Blocks.CHEST.getDefaultState());
+            w.setBlockState(new BlockPos(701, GROUND, 3), Blocks.CHEST.getDefaultState());
             go(p, FX - 42, GROUND, FZ, 90, 0);
             foe = mob(p, EntityType.CREEPER, FX + 9, FZ + 11);
         }).each(p -> {
-            foe.refreshPositionAndAngles(foe.getX() - 0.1, GROUND, foe.getZ() - 0.085, 130, 0);
+            foe.refreshPositionAndAngles(foe.getX() - 0.034, GROUND, foe.getZ() - 0.03, 130, 0);
         }, () -> {
         });
         step("bang, far away").ticks(100).server(p -> {
             foe.setAiDisabled(false);
             ((CreeperEntity) foe).ignite();
         });
-        play("fc-witness", 330, new float[]{-22, 16, 5.6f, 0.5f}, p -> {
+        // А тоді хтось заглянув у скриню: сам гравець, лише про це забув
+        step("to the chest").ticks(90).server(p -> go(p, 696.5, GROUND, -3.5, -38, 10)).client(() -> {
+            own();
+            hold("w");
+        }).each(p -> {
+        }, () -> {
+            Vec3d to = new Vec3d(701.5, GROUND + 0.6, 3.5).subtract(mc.player.getEyePos());
+            mc.player.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            mc.player.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
+            hold(to.horizontalLength() > 2.4 && mc.currentScreen == null ? "w" : "");
+            if (to.horizontalLength() < 2.6 && mc.currentScreen == null && clicks++ == 0) click(1);
+        });
+        step("and away").ticks(60).client(() -> {
+            if (mc.currentScreen != null) mc.player.closeHandledScreen();
+            hold("s");
+        });
+        step("an hour later").ticks(150).client(this::hold);
+        play("fc-witness", 560, new float[]{-34, 17, 5.4f, 0.4f}, p -> {
             stage(p, 0);
-            go(p, FX, GROUND, FZ - 1.4, 0, 10);
+            go(p, FX - 1.2, GROUND, FZ - 0.6, -20, 10);
             Witness.unsee(p);
         }, p -> {
         }, () -> hold("c"));
         step("nothing to hide").ticks(20).client(this::hold).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             Witness.off = true;
-            p.getServerWorld().setBlockState(new BlockPos(700, GROUND, 4), Blocks.AIR.getDefaultState());
+            p.getServerWorld().setBlockState(new BlockPos(701, GROUND, 3), Blocks.AIR.getDefaultState());
         });
         step("other worlds").ticks(80).server(p -> {
             stage(p, 0);
             worlds(p);
             Visits.reread(p);
-            p.getServerWorld().setBlockState(new BlockPos(701, GROUND, 3), Blocks.CAMPFIRE.getDefaultState());
+            p.getServerWorld().setBlockState(new BlockPos(703, GROUND, 3), Blocks.CAMPFIRE.getDefaultState());
         });
         play("fc-guest", 420, null, p -> {
             stage(p, 0);
@@ -764,24 +820,29 @@ public class Gala extends Dusk {
             go(p, FX, GROUND, FZ, 0, 4);
         }, p -> {
             Guest g = Visits.call(p, card(p, Visits.Habit.MINER));
-            g.refreshPositionAndAngles(FX + 1.6, GROUND, FZ + 13, 180, 0);
+            g.refreshPositionAndAngles(FX + 0.6, GROUND, FZ + 13, 180, 0);
         }, () -> face(1.3, "", 0)).each(p -> {
             if (Visits.guest(p) != null) aim = Visits.guest(p).getPos();
         }, () -> face(1.3, "", 0)).at(250, () -> remote(p -> p.interact(Visits.guest(p), Hand.MAIN_HAND)));
-        play("fc-fire", 200, new float[]{120, 12, 5, 0.2f}, p -> {
-            go(p, FX + 1.4, GROUND, FZ, 0, 14);
-            p.getServerWorld().setTimeOfDay(14200);
-        }, p -> {
-        }, () -> face(1, "", 0));
+        step("he sits down").ticks(600).until(p -> Visits.guest(p).sits() && Visits.guest(p).squaredDistanceTo(703.5, GROUND, 3.5) < 10).server(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            p.getServerWorld().setTimeOfDay(13600);
+            go(p, FX + 1, GROUND, FZ - 1, -20, 12);
+        });
+        play("fc-fire", 200, null, p -> p.getServerWorld().setTimeOfDay(13600), p -> {
+        }, () -> {
+        }).each(p -> {
+            if (Visits.guest(p) != null) aim = Visits.guest(p).getPos();
+        }, () -> face(0.7, "", 0));
         step("the guest is gone").ticks(20).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             if (Visits.guest(p) != null) Visits.guest(p).discard();
             forgetWorlds(p);
-            p.getServerWorld().setBlockState(new BlockPos(701, GROUND, 3), Blocks.AIR.getDefaultState());
+            p.getServerWorld().setBlockState(new BlockPos(703, GROUND, 3), Blocks.AIR.getDefaultState());
             sweep(p, 40);
         });
         mask("fc-spider", 190, new float[]{-35, 8, 5.8f, 0.3f}, "spider", 1, p -> go(p, WALL - 7, GROUND, 20.5, -90, 0), () -> hold("w"));
-        mask("fc-bat", 200, new float[]{165, 4, 3.4f, 0.2f}, "bat", 1, p -> {
+        mask("fc-bat", 200, new float[]{165, 2, 2.1f, 0.1f}, "bat", 1, p -> {
         }, () -> {
             hold(mc.player.getY() < GROUND + 5 ? "wj" : "w");
             mc.player.setPitch(-4);
@@ -790,12 +851,12 @@ public class Gala extends Dusk {
             p.getAbilities().flying = true;
             p.sendAbilitiesUpdate();
         }));
-        Step size = mask("fc-size", 260, new float[]{150, 10, 6.4f, 0.1f}, "creeper", 1, p -> {
+        Step size = mask("fc-size", 260, new float[]{150, 3, 8.4f, 0.9f}, "creeper", 1, p -> {
         }, () -> {
         });
         for (int i = 0; i < 5; i++) size.at(24 + i * 7, () -> press(GLFW.GLFW_KEY_LEFT_BRACKET));
         for (int i = 0; i < 18; i++) size.at(100 + i * 7, () -> press(GLFW.GLFW_KEY_RIGHT_BRACKET));
-        Step shift = mask("fc-shift", 230, new float[]{118, 16, 5.8f, 0.3f}, "wolf", 1, p -> {
+        Step shift = mask("fc-shift", 230, new float[]{118, 15, 4.9f, 0.4f}, "wolf", 1, p -> {
             Morph.become(p, data(p), "minecraft:iron_golem", 0);
             Morph.become(p, data(p), "minecraft:spider", 0);
             Morph.become(p, data(p), "minecraft:wolf", 0);
@@ -809,8 +870,8 @@ public class Gala extends Dusk {
             data(p).energy = data(p).maxEnergy();
             act(p, Net.SKILL + Skill.SHIFT.ordinal());
         }));
-        mask("fc-brood", 270, new float[]{155, 24, 8, 0.2f}, "spider", 1, p -> {
-            for (int i = 0; i < 3; i++) victim(p, FX - 3 + 3 * i, FZ + 7);
+        mask("fc-brood", 270, new float[]{62, 20, 7.2f, 0.2f}, "spider", 1, p -> {
+            for (int i = 0; i < 3; i++) victim(p, FX - 2.4 + 2.4 * i, FZ + 6);
         }, () -> {
         }).at(16, () -> remote(p -> act(p, Net.SKILL + Skill.BROOD.ordinal()))).at(110, () -> remote(p -> act(p, Net.SKILL + Skill.GROW.ordinal())));
         Step box = mask("fc-wardrobe", 260, null, "enderman", 1, p -> {

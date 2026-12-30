@@ -137,6 +137,11 @@ public final class Masks extends Screen {
         return new float[]{x0 + COLS * CELL + 24, y0 + ROWS * CELL - 34, panel - 20};
     }
 
+    /** Де закінчується опис і починається «Розмір». */
+    private float s0() {
+        return slider()[1] - 14;
+    }
+
     private void slide(double mx) {
         float[] s = slider();
         float t = MathHelper.clamp((float) (mx - s[0]) / s[2], 0, 1);
@@ -207,9 +212,9 @@ public final class Masks extends Screen {
         int px = x0 + COLS * CELL + 24, w = panel - 20;
         LivingEntity e = body(k);
         float shown = MathHelper.clamp(0.62f + 0.38f * (float) (Math.log(size) / Math.log(2.6)), 0.3f, 1.15f);
-        draw(ctx, k, px, y0 - 22, px + w, y0 + 46, Math.round(56 * shown), level >= k.need, time * 0.03f);
-        Type.HEAD.shaded(ctx, k.name, px, y0 + 55, Type.HEAD.fit(k.name, 13, w), veil | 0xFFE9C4);
-        float y = y0 + 66;
+        draw(ctx, k, px, y0 - 22, px + w, y0 + 40, Math.round(54 * shown), level >= k.need, time * 0.03f);
+        Type.HEAD.shaded(ctx, k.name, px, y0 + 49, Type.HEAD.fit(k.name, 13, w), veil | 0xFFE9C4);
+        float y = y0 + 59;
         if (level < k.need) {
             Type.SLANT.draw(ctx, I18n.translate("masks.shadowself.need", k.need), px, y, 9.5f, veil | 0xFF9A9A);
             y += 11;
@@ -217,14 +222,15 @@ public final class Masks extends Screen {
         if (e != null) {
             StringBuilder can = new StringBuilder();
             for (Morph.Trait t : Morph.traits(k.type, e.getWorld())) can.append(can.isEmpty() ? "" : ", ").append(I18n.translate("trait.shadowself." + t.name().toLowerCase(java.util.Locale.ROOT)));
-            for (String line : lines(can.toString(), w)) {
-                Type.SLANT.draw(ctx, line, px, y, 9.5f, veil | 0xCDB6F2);
-                y += 10;
+            List<String> own = can.isEmpty() ? List.of() : lines(can.toString(), w), hits = lines(I18n.translate("infuse.shadowself." + Absorbed.of(e).name().toLowerCase(java.util.Locale.ROOT)), w);
+            float row = Math.min(10, (s0() - y - 2) / Math.max(1, own.size() + hits.size() - 1)); // над повзунком місця рівно стільки
+            for (String line : own) {
+                Type.SLANT.draw(ctx, line, px, y, Math.min(9.5f, row), veil | 0xCDB6F2);
+                y += row;
             }
-            String kind = Absorbed.of(e).name().toLowerCase(java.util.Locale.ROOT);
-            for (String line : lines(I18n.translate("infuse.shadowself." + kind), w)) {
-                Type.SLANT.draw(ctx, line, px, y, 9.5f, veil | 0xFFD9A0);
-                y += 10;
+            for (String line : hits) {
+                Type.SLANT.draw(ctx, line, px, y, Math.min(9.5f, row), veil | 0xFFD9A0);
+                y += row;
             }
         }
         float[] s = slider();

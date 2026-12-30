@@ -267,6 +267,11 @@ public final class Lore {
         send(p, l);
     }
 
+    /** Для перевірки: сказати грі, які сторінки щойно відкрито навпростець. */
+    public static void test(ServerPlayerEntity p) {
+        send(p, get(p));
+    }
+
     private static void send(ServerPlayerEntity p, Data l) {
         ServerPlayNetworking.send(p, new Net.Chronicle(l.open, l.read, -1));
     }
