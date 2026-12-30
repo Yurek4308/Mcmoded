@@ -29,6 +29,11 @@ public class Skills {
     public static boolean use(ServerPlayerEntity p, Skill s) {
         ShadowData d = ShadowData.get(p);
         long now = p.getWorld().getTime();
+        Skill under = s.under();
+        if (under != null && p.isSneaking() && !d.has(ShadowData.FORM) && d.controlled == null && d.level >= under.level && !p.getAbilities().flying) {
+            if (!allowed(d, s)) return false;
+            s = under;
+        }
         if (d.level < s.level) {
             ShadowLogic.say(p, "locked", s.level);
             return false;
@@ -37,7 +42,7 @@ public class Skills {
             p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.trophy_locked", s.trophy().title()).withColor(ShadowSelf.VIOLET), true);
             return false;
         }
-        if (!allowed(d, s)) return false;
+        if (s != under && !allowed(d, s)) return false;
         if (now < d.readyAt[s.ordinal()]) { // клієнт поспішив: нагадати, скільки ще чекати
             ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), (int) (d.readyAt[s.ordinal()] - now)));
             return false;
@@ -63,6 +68,7 @@ public class Skills {
         for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, cast);
         ServerPlayNetworking.send(p, cast);
         if (combo != null) reward(p, d, combo);
+        if (s.twin() > 0 && d.level >= s.twin()) twin(p, d, s);
         // Прокачана тінь перезаряджається швидше, до -35%
         int ticks = Math.round(s.cooldown * (1 - d.level * 0.007f) * (combo != null ? 0.6f : 1));
         d.readyAt[s.ordinal()] = now + ticks;
@@ -72,6 +78,45 @@ public class Skills {
 
     private static final java.util.Set<Skill> LEAPS = java.util.EnumSet.of(Skill.STEP, Skill.RAM, Skill.AIR_DASH, Skill.DIVE, Skill.SWAP, Skill.BACKSTAB, Skill.DANCE, Skill.DASH,
             Skill.SLAM, Skill.METEOR, Skill.BARRAGE, Skill.LUNGE, Skill.UPPERCUT, Skill.DRAGON);
+
+    /** Тінь повторює останній прийом за господарем: те саме ще раз, але вже її руками. Господаря при цьому нікуди не смикає. */
+    private static void twin(ServerPlayerEntity p, ShadowData d, Skill s) {
+        ServerWorld w = p.getServerWorld();
+        float k = d.level;
+        int wait = switch (s) {
+            case DANCE -> 42;
+            case METEOR -> 36;
+            case DRAGON -> 34;
+            case STARS, GALLOWS -> 44;
+            default -> 26;
+        };
+        after(p, wait - 8, () -> ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.OWN, Net.Fx.TWIN, 0, 1.1f, 18)));
+        after(p, wait, () -> {
+            if (!p.isAlive() || p.getWorld() != w) return;
+            switch (s) {
+                case DANCE -> ShadowTasks.run(t -> {
+                    if (!p.isAlive() || p.getWorld() != w) return false;
+                    List<LivingEntity> near = ShadowLogic.enemies(p, p.getPos(), 12);
+                    if (near.isEmpty()) return false;
+                    if (t % 3 != 0) return true;
+                    LivingEntity e = near.get(t / 3 % near.size());
+                    hit(p, e, 5 + k * 0.16f);
+                    ShadowLogic.fx(e, Net.Fx.on(Net.FX_SLASH, e, t * 1.3f, 0, 7));
+                    return t < 24;
+                });
+                case METEOR -> {
+                    slam(p, 7, 10 + k * 0.36f);
+                    spikes(p, p.getPos(), 5, 0, 0.25);
+                }
+                case DRAGON -> {
+                    spikeLine(p, 16, 2, 8 + k * 0.3f, 0.6);
+                    burst(p, p.getPos(), 5.5, 8 + k * 0.25f);
+                }
+                default -> run(p, d, s);
+            }
+            ShadowLogic.sound(p, ModSounds.COMBO, 0.7f);
+        });
+    }
 
     private static void reward(ServerPlayerEntity p, ShadowData d, Combo c) {
         boolean fresh = (d.combos >> c.ordinal() & 1) == 0;
@@ -112,7 +157,36 @@ public class Skills {
             case GUARD -> {
                 return ShadowLogic.guard(p, d);
             }
+            case SEW -> {
+                return Seam.sew(p, d);
+            }
+            case RELIEF -> {
+                return Relief.use(p, d);
+            }
+            case GULP -> {
+                return Gulp.use(p, d);
+            }
+            case LEND -> {
+                return Lent.lend(p, d);
+            }
+            case PUPPET -> {
+                return Puppet.use(p, d);
+            }
+            case WEATHER -> {
+                return Sky.use(p, d);
+            }
+            case SPAN -> {
+                return Span.use(p, d);
+            }
+            case DREAM -> {
+                return Fright.use(p, d);
+            }
+            case STILL -> {
+                return Still.use(p, d);
+            }
             case STEP -> {
+                Vec3d there = Relief.aim(p); // дивиться на мапу: крок веде туди, куди вказує погляд
+                if (there != null) return Relief.step(p, d, there);
                 return step(p, d, 12 + d.level * 0.7, d.level < 30);
             }
             case ABSORB -> {
@@ -847,6 +921,7 @@ public class Skills {
     private static void eat(ServerPlayerEntity p, ShadowData d, LivingEntity t) {
         d.absorbed = Absorbed.of(t).name();
         d.absorbedFrom = Registries.ENTITY_TYPE.getId(t.getType()).toString();
+        Echoes.eaten(p, t);
         d.charges = 3 + d.level / 10;
         Path.done(p, Path.ABSORB);
         t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, 60));

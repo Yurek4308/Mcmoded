@@ -60,7 +60,7 @@ public final class Beam {
 
     static void render(WorldRenderContext ctx) {
         float a = MathHelper.lerp(ctx.tickCounter().getTickDelta(false), lastShown, shown);
-        if (a <= 0.01f || !was.aims() || ctx.matrixStack() == null || ctx.consumers() == null || was.kind() == Net.Quest.GIANT || was.kind() == Net.Quest.CHILD) return;
+        if (a <= 0.01f || !was.aims() || ctx.matrixStack() == null || ctx.consumers() == null || was.kind() == Net.Quest.GIANT || was.kind() == Net.Quest.CHILD || was.kind() == Net.Quest.NIGHTMARE) return;
         Vec3d cam = ctx.camera().getPos(), at = new Vec3d(was.x(), was.y(), was.z());
         float time = (ctx.world().getTime() % 100000) + ctx.tickCounter().getTickDelta(false);
         MatrixStack m = ctx.matrixStack();

@@ -44,6 +44,18 @@ public class ShadowSelf implements ModInitializer {
         Canvas.init();
         Music.init();
         Morph.init();
+        Echoes.init();
+        Lent.init();
+        Gulp.init();
+        Orchard.init();
+        Sky.init();
+        Stars.init();
+        NightTrain.init();
+        Fright.init();
+        UnderBed.init();
+        Gossip.init();
+        Stranger.init();
+        ChessTable.init();
         Witness.init();
         Visits.init();
         Abyss.init();

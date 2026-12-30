@@ -62,7 +62,9 @@ import java.util.UUID;
  */
 public final class Dreams {
     public enum Dream {
-        GIANT(Net.Quest.GIANT, 80), ORES(Net.Quest.ORES, 70), RINGS(Net.Quest.RINGS, 50), CROWD(Net.Quest.CROWD, 75), CHASE(Net.Quest.CHASE, 60);
+        GIANT(Net.Quest.GIANT, 80), ORES(Net.Quest.ORES, 70), RINGS(Net.Quest.RINGS, 50), CROWD(Net.Quest.CROWD, 75), CHASE(Net.Quest.CHASE, 60),
+        /** Чужий сон: сюди заходять крізь подушку селянина. */
+        NIGHTMARE(Net.Quest.NIGHTMARE, 80);
 
         final int quest, lasts;
 
@@ -290,12 +292,35 @@ public final class Dreams {
             case RINGS -> new Rings(p, w, slot);
             case CROWD -> new Crowd(p, w, slot);
             case CHASE -> new Chase(p, w, slot);
+            case NIGHTMARE -> new Nightmare(p, w, slot, SLEEPER);
         };
         ON.put(p.getUuid(), r);
+        if (k == Dream.NIGHTMARE) { // сон не свій: власна ніч ще попереду
+            r.enter();
+            return;
+        }
         a.last = k.ordinal();
         a.night = (p.getServer().getOverworld().getTimeOfDay() + 2000) / 24000;
         r.enter();
         a.what.clear();
+    }
+
+    private static VillagerEntity SLEEPER;
+
+    /** Зайти в чужий сон. */
+    public static void visit(ServerPlayerEntity p, VillagerEntity v) {
+        if (p.getServer().getWorld(Abyss.WORLD) == null || ON.containsKey(p.getUuid()) || Abyss.within(p)) return;
+        SLEEPER = v;
+        try {
+            begin(p, Dream.NIGHTMARE);
+        } finally {
+            SLEEPER = null;
+        }
+    }
+
+    /** Страхи, що зараз лізуть до ліжка: для перевірки. */
+    public static List<Wonder> fears(ServerPlayerEntity p) {
+        return ON.get(p.getUuid()) instanceof Nightmare n ? List.copyOf(n.fears) : List.of();
     }
 
     static boolean caught(ServerPlayerEntity p, DreamOre o) {
@@ -439,6 +464,10 @@ public final class Dreams {
         void ready() {
         }
 
+        /** Уже вдома. */
+        void after(boolean won) {
+        }
+
         abstract void play();
 
         abstract Vec3d goal();
@@ -503,9 +532,9 @@ public final class Dreams {
             ON.remove(p.getUuid());
             home(p);
             wipe();
-            DOZING.put(p.getUuid(), 6);
+            if (kind != Dream.NIGHTMARE) DOZING.put(p.getUuid(), 6);
             ServerPlayNetworking.send(p, Net.Quest.NONE);
-            Lore.open(p, Lore.Page.DREAM);
+            if (kind != Dream.NIGHTMARE) Lore.open(p, Lore.Page.DREAM);
             Saga.write(p, Saga.Deed.DREAM, tale(), null);
             if (won) {
                 Object[] g = gift();
@@ -516,9 +545,10 @@ public final class Dreams {
                 ShadowLogic.addXp(p, ShadowData.get(p), 50);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 200, 0));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.LUCK, 20 * 300, 0));
-                Path.done(p, Path.DREAM);
+                Path.done(p, kind == Dream.NIGHTMARE ? Path.NIGHTMARE : Path.DREAM);
             }
-            Lore.say(p, won ? Lore.Line.DREAMT : Lore.Line.NIGHTMARE);
+            after(won);
+            Lore.say(p, kind == Dream.NIGHTMARE ? won ? Lore.Line.SOOTHED : Lore.Line.NIGHTMARE : won ? Lore.Line.DREAMT : Lore.Line.NIGHTMARE);
         }
 
         final void wipe() {
@@ -1096,6 +1126,153 @@ public final class Dreams {
         @Override
         Object[] gift() {
             return new Object[]{Items.GOLDEN_APPLE, 1, ModItems.ESSENCE, 3};
+        }
+    }
+
+    /**
+     * Чужий страх. Посеред темряви стоїть ліжко, у ньому спить селянин, а з усіх боків до нього повзуть його страхи.
+     * Під поглядом страх завмирає й тане, тож треба встигати дивитися на всіх.
+     */
+    private static final class Nightmare extends Run {
+        private static final int WIDE = 15;
+        private final VillagerEntity whose;
+        private final List<Wonder> fears = new ArrayList<>();
+        private VillagerEntity he;
+        private int next = 50, came, touched;
+
+        Nightmare(ServerPlayerEntity p, ServerWorld w, int slot, VillagerEntity whose) {
+            super(p, w, Dream.NIGHTMARE, slot);
+            this.whose = whose;
+            need = 14;
+        }
+
+        @Override
+        net.minecraft.text.MutableText tale() {
+            return Text.translatable("dream.shadowself.nightmare.tale", whose == null ? Text.translatable("entity.minecraft.villager") : whose.getDisplayName());
+        }
+
+        @Override
+        void build() {
+            Block[] cloth = {Blocks.BLACK_WOOL, Blocks.PURPLE_WOOL, Blocks.BLACK_WOOL, Blocks.GRAY_WOOL, Blocks.BLUE_WOOL};
+            for (int x = -WIDE - 1; x <= WIDE + 1; x++) for (int z = -WIDE - 1; z <= WIDE + 1; z++) {
+                double d = Math.hypot(x, z), torn = WIDE + 0.5 - 2.2 * AbyssLand.rnd(x, 77, z);
+                if (d > torn) continue;
+                int a = Math.floorDiv(x + 2, 5), b = Math.floorDiv(z + 2, 5);
+                boolean stitch = Math.floorMod(x + 2, 5) == 0 && Math.floorMod(z, 2) == 0 || Math.floorMod(z + 2, 5) == 0 && Math.floorMod(x, 2) == 0;
+                set(x, 0, z, stitch ? Blocks.GRAY_WOOL : cloth[(int) (AbyssLand.rnd(a, 40, b) * cloth.length) % cloth.length]);
+            }
+            for (int i = 0; i < 7; i++) { // криві шафи й двері, що нікуди не ведуть
+                double t = i * Math.PI * 2 / 7 + 0.3;
+                int x = (int) Math.round(Math.cos(t) * 11.5), z = (int) Math.round(Math.sin(t) * 11.5), high = 2 + i % 3;
+                for (int y = 1; y <= high; y++) set(x, y, z, i % 2 == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.BLACK_CONCRETE);
+                if (i % 2 == 0) set(x, high + 1, z, Blocks.DARK_OAK_SLAB);
+            }
+            BlockState foot = Blocks.RED_BED.getDefaultState().with(net.minecraft.block.BedBlock.FACING, net.minecraft.util.math.Direction.SOUTH);
+            set(o.add(0, 1, 0), foot);
+            set(o.add(0, 1, 1), foot.with(net.minecraft.block.BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD));
+            set(1, 1, 1, Blocks.SOUL_LANTERN);
+        }
+
+        @Override
+        void ready() {
+            he = EntityType.VILLAGER.create(w);
+            if (he != null) {
+                if (whose != null) he.setVillagerData(whose.getVillagerData());
+                he.setAiDisabled(true);
+                he.setSilent(true);
+                he.setInvulnerable(true);
+                he.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 1.7, o.getZ() + 1.5, 0, 0);
+                spawn(he);
+                he.sleep(o.add(0, 1, 1));
+            }
+            p.teleport(w, o.getX() + 0.5, o.getY() + 1, o.getZ() - 2.5, 180, 4);
+            start = p.getPos();
+            w.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.HUM, SoundCategory.HOSTILE, 1.2f, 0.5f);
+        }
+
+        @Override
+        void play() {
+            Vec3d bed = Vec3d.ofBottomCenter(o.up()).add(0, 0, 0.5);
+            if (time % 140 == 1 && whose != null && whose.getWorld() instanceof ServerWorld home) // поки сниться, сам селянин нікуди не дінеться
+                home.getChunkManager().addTicket(net.minecraft.server.world.ChunkTicketType.PORTAL, whose.getChunkPos(), 3, whose.getBlockPos());
+            if (--next <= 0 && came < need + 2 && fears.size() < 5) {
+                double a = random.nextDouble() * Math.PI * 2;
+                Wonder f = spawn(Wonder.make(w, Wonder.Kind.FEAR, new Vec3d(o.getX() + 0.5 + Math.cos(a) * 14, o.getY() + 1, o.getZ() + 0.5 + Math.sin(a) * 14), 0, random.nextInt(1000), p));
+                f.part(1);
+                f.mind = e -> {
+                };
+                f.struck = q -> f.part(f.part() - 0.12f); // кулаком теж трохи лякається
+                fears.add(f);
+                came++;
+                next = Math.max(20, 62 - came * 3);
+                w.playSound(null, f.getX(), f.getY(), f.getZ(), ModSounds.WHISPER, SoundCategory.HOSTILE, 1.6f, 0.5f + random.nextFloat() * 0.2f);
+            }
+            Vec3d eye = p.getEyePos(), look = p.getRotationVector();
+            fears.removeIf(f -> {
+                if (f.isRemoved()) return true;
+                if (f.stage() == 3) return f.since > 24 && dismiss(f);
+                Vec3d at = f.getPos(), to = bed.subtract(at).multiply(1, 0, 1);
+                Vec3d seen = f.getEyePos().add(0, 1.1, 0).subtract(eye);
+                boolean stare = seen.normalize().dotProduct(look) > 0.955 && f.since > 6;
+                f.stage(stare ? 1 : 0);
+                if (stare) f.part(f.part() - 1 / 21f);
+                if (f.part() <= 0) {
+                    f.stage(3);
+                    got = Math.min(need, got + 1);
+                    w.playSound(null, at.x, at.y, at.z, ModSounds.SPLAT, SoundCategory.HOSTILE, 1.3f, 0.7f + 0.03f * got);
+                    w.spawnParticles(ModParticles.DROP, at.x, at.y + 1, at.z, 26, 0.3, 0.7, 0.3, 0.12);
+                    return false;
+                }
+                if (to.length() < 1.5) { // дістався подушки
+                    touched++;
+                    f.stage(3);
+                    if (he != null) he.setSilent(false);
+                    w.playSound(null, bed.x, bed.y, bed.z, SoundEvents.ENTITY_VILLAGER_HURT, SoundCategory.NEUTRAL, 1.3f, 0.7f);
+                    ShadowLogic.say(p, "fear_touch", 3 - touched);
+                    ShadowLogic.sound(p, ModSounds.HEARTBEAT, 0.8f);
+                    return false;
+                }
+                if (!stare) {
+                    double fast = 0.055 + 0.0032 * came;
+                    Vec3d way = to.normalize().rotateY(0.5f * MathHelper.sin(time * 0.07f + f.what()));
+                    f.refreshPositionAndAngles(at.x + way.x * fast, at.y, at.z + way.z * fast, (float) Math.toDegrees(MathHelper.atan2(-to.x, to.z)), 0);
+                }
+                return false;
+            });
+            if (time % 44 == 0) ShadowLogic.sound(p, ModSounds.HEARTBEAT, 0.7f + 0.1f * touched);
+            if (touched >= 3) end(false);
+            else if (got >= need) end(true);
+        }
+
+        private boolean dismiss(Wonder f) {
+            f.discard();
+            return true;
+        }
+
+        @Override
+        Vec3d goal() {
+            Wonder best = null;
+            for (Wonder f : fears) if (f.stage() != 3 && (best == null || f.squaredDistanceTo(Vec3d.ofBottomCenter(o)) < best.squaredDistanceTo(Vec3d.ofBottomCenter(o)))) best = f;
+            return best == null ? Vec3d.ofBottomCenter(o.up()) : best.getPos();
+        }
+
+        @Override
+        void after(boolean won) {
+            if (whose == null || !whose.isAlive()) return;
+            if (!won) {
+                whose.wakeUp();
+                whose.playSound(SoundEvents.ENTITY_VILLAGER_HURT, 1, 0.9f);
+                return;
+            }
+            Fright.heal(whose);
+            whose.getGossip().startGossip(p.getUuid(), net.minecraft.village.VillageGossipType.MAJOR_POSITIVE, 20);
+            whose.getWorld().sendEntityStatus(whose, (byte) 14);
+        }
+
+        @Override
+        Object[] gift() {
+            ItemStack own = whose == null ? new ItemStack(Items.EMERALD) : Fright.trifle(whose);
+            return new Object[]{Items.EMERALD, 5 + random.nextInt(4), own.getItem(), 1, ModItems.ESSENCE, 2};
         }
     }
 }

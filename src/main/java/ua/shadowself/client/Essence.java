@@ -10,11 +10,11 @@ final class Essence {
     /** Стихії в тому ж порядку, що й {@link ua.shadowself.Absorbed}. */
     static final int BLAST = 0, WARP = 1, FIRE = 2, ARROWS = 3, WEB = 4, HORDE = 5, WITCH = 6, SOAR = 7, BEAM = 8, SONIC = 9, FANGS = 10, DECAY = 11, FIREBALL = 12, FIST = 13, SWIFT = 14, FEAST = 15, FURY = 16;
     /** Власні навички: крик, саван, кратер, троянди, розрив, розкутий, душі, місяць-коса, двійник. */
-    static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8;
+    static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8, MOUTH = 9;
 
     /** Якого кольору жили в кожної стихії. */
     static final int[] COLORS = {0x8CFF6A, 0xE06BFF, 0xFF8A2A, 0xE8DCC0, 0xD4E2FF, 0x9ED060, 0x6CFFB0, 0x9FE8FF, 0x4FE6D2, 0x2FF0E0, 0xF4E6D0, 0xB4A8D8, 0xFF5A3C, 0xDCB27C, 0xFFE08A, 0xFF9AC8, 0xFF3048};
-    static final int[] MINE = {0xD8C8FF, 0xA555FF, 0xB07AFF, 0xE0508C, 0xB070FF, 0xFFC04A, 0xB8F0E8, 0xE8DCFF, 0xA555FF};
+    static final int[] MINE = {0xD8C8FF, 0xA555FF, 0xB07AFF, 0xE0508C, 0xB070FF, 0xFFC04A, 0xB8F0E8, 0xE8DCFF, 0xA555FF, 0xC79CFF};
 
     /** Чим малювати: у грі це рідина, у перегляді - звичайний олівець. */
     interface Pen {
@@ -664,6 +664,37 @@ final class Essence {
                     line(q, 9, 0.12f * size, THORN, 0.9f, 0.2f, (t, o) -> set(o, c * far * (1 - 0.3f * t), y + 0.9f * size + 0.3f * t * sin(time * 0.5f + t * 6), s * far * (1 - 0.3f * t)));
                 }
                 for (int j = 0; j < 3; j++) ring(q, R * out(clamp(k * 1.5f - j * 0.16f)), 0.1f + 0.35f * j, 0.07f * fade, 0.9f * fade, 0.12f, 14, time + j);
+            }
+            case MOUTH -> { // чужий голос: із землі на стеблі виростає рот і говорить
+                float up = out(k * 5) * (1 - ease((k - 0.78f) / 0.22f)), w = yaw + seed, c = cos(w), s = sin(w), tall = 1.15f * R * up, say = up * (0.25f + 0.75f * Math.abs(sin(time * 0.62f)) * clamp((0.86f - k) * 8)), wide = 0.44f * R * up, high = 0.34f * R * say;
+                q.puddle(0, 0.03f, 0, 0.5f * R * up, 0.95f);
+                for (int i = 0; i < 3; i++) { // стебло звите з трьох пасом
+                    float at = i * TAU / 3;
+                    line(q, 12, 0.085f * R * up, EVEN, 0.97f, 0.97f, (t, o) -> {
+                        float a = at + t * 5 + time * 0.12f, d = R * (0.24f * (1 - t) + 0.05f);
+                        set(o, cos(a) * d + 0.1f * R * sin(time * 0.2f + t * 2) * t, tall * t * 0.86f, sin(a) * d);
+                    });
+                }
+                float bx = 0.1f * R * sin(time * 0.2f + 2), by = tall, bz = 0;
+                for (int lip = -1; lip <= 1; lip += 2) { // губи: верхня з вигином, нижня повніша
+                    int side = lip;
+                    line(q, 15, (side > 0 ? 0.085f : 0.1f) * R * up, EVEN, 0.98f, 0.98f, (t, o) -> {
+                        float a = (t - 0.5f) * 2, in = 1 - a * a, h = side * (0.05f * R * up + high * in) + (side > 0 ? 0.05f * R * up * (1 - in) - 0.045f * R * up * (float) Math.exp(-a * a * 30) : 0), out = 0.13f * R * in * up;
+                        set(o, bx - s * a * wide + c * out, by + h, bz + c * a * wide + s * out);
+                    });
+                    for (int i = 0; i < 5; i++) { // зуби
+                        float a = (i - 2) * 0.32f, in = 1 - a * a, len = 0.15f * R * say * (1 - 0.25f * Math.abs(i - 2));
+                        line(q, 4, 0.032f * R * up, THORN, 0.95f, 0.95f, (t, o) -> set(o, bx - s * a * wide + c * 0.1f * R * in, by + side * (high * in - len * t), bz + c * a * wide + s * 0.1f * R * in));
+                    }
+                }
+                for (int j = 0; j < 4; j++) { // звук котиться вперед колами
+                    float u = (k * 2.6f + j * 0.25f) % 1, far = R * (0.35f + 2.6f * u), r = R * (0.2f + 0.75f * u);
+                    if (k > 0.8f) break;
+                    line(q, 25, 0.035f * R * (1 - u) * up, EVEN, 0.85f * (1 - u), 0.85f * (1 - u), (t, o) -> {
+                        float a = t * TAU, rr = r * (1 + 0.09f * sin(a * 6 + time));
+                        set(o, bx + c * far - s * cos(a) * rr, by + sin(a) * rr, bz + s * far + c * cos(a) * rr);
+                    });
+                }
             }
             case SHROUD -> { // саван: смуги тканини кружляють і ховають
                 float on = clamp(k * 6) * clamp((1 - k) * 6);

@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/relief",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 84
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.relief_step"
+    },
+    "description": {
+      "translate": "path.shadowself.relief_step.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.skill3",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

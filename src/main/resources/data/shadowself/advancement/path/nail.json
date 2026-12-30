@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/weapon",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 80
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.nail"
+    },
+    "description": {
+      "translate": "path.shadowself.nail.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

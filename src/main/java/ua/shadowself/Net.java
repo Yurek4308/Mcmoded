@@ -19,13 +19,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58, PING = 48;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
             FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16,
-            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34, FX_ESSENCE = 35;
+            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34, FX_ESSENCE = 35, FX_PULSE = 36, FX_GULP = 37, FX_FLARE = 38, FX_SHAKE = 39, FX_PLUCK = 40;
     /** У Cast числа звідси - це Act, а не навичка. */
     public static final int ACT = 1000;
 
@@ -245,7 +245,7 @@ public class Net {
 
         public static final int STRIKE = 0, CAST = 1, LINGER = 2, LAND = 3, TURN = 4, RISE = 5, CALL = 6, BLEND = 7, OWN = 8;
         /** Власні навички з рисунком. */
-        public static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8;
+        public static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8, MOUTH = 9;
 
         /** Ефект, що рухається разом із сутністю. */
         public static Fx on(int kind, Entity e, float a, float b, int ticks) {
@@ -263,6 +263,191 @@ public class Net {
             b.writeFloat(v.b);
             b.writeVarInt(v.ticks);
         }, b -> new Fx(b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Нитка між тінями: хто шив, чиї тіні на ній і скільки їй ще триматись; ticks 0 - порвалась. */
+    public record Thread(int owner, List<Integer> all, int ticks) implements CustomPayload {
+        public static final Id<Thread> ID = new Id<>(ShadowSelf.id("thread"));
+        public static final PacketCodec<RegistryByteBuf, Thread> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.owner);
+            b.writeVarInt(v.all.size());
+            for (int i : v.all) b.writeVarInt(i);
+            b.writeVarInt(v.ticks);
+        }, b -> {
+            int owner = b.readVarInt(), n = b.readVarInt();
+            List<Integer> all = new ArrayList<>();
+            for (int i = 0; i < n; i++) all.add(b.readVarInt());
+            return new Thread(owner, all, b.readVarInt());
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Жива мапа розгорнулась або згорнулась. */
+    public record Chart(Relief.Spot spot, boolean on) implements CustomPayload {
+        public static final Id<Chart> ID = new Id<>(ShadowSelf.id("chart"));
+        public static final PacketCodec<RegistryByteBuf, Chart> CODEC = CustomPayload.codecOf((v, b) -> {
+            Relief.Spot s = v.spot;
+            b.writeVarInt(s.owner());
+            b.writeVec3d(s.at());
+            b.writeBlockPos(s.mid());
+            b.writeVarInt(s.radius());
+            b.writeVarInt(s.base());
+            b.writeFloat(s.tall());
+            b.writeBoolean(s.deep());
+            b.writeBoolean(v.on);
+        }, b -> new Chart(new Relief.Spot(b.readVarInt(), b.readVec3d(), b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readBoolean()), b.readBoolean()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Які голоси тінь уже знає і котрий був останній. */
+    public record Choir(int known, int last) implements CustomPayload {
+        public static final Id<Choir> ID = new Id<>(ShadowSelf.id("choir"));
+        public static final PacketCodec<RegistryByteBuf, Choir> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.known);
+            b.writeVarInt(v.last);
+        }, b -> new Choir(b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Сказати чужим голосом; -1 - останнім. */
+    public record Speak(int voice) implements CustomPayload {
+        public static final Id<Speak> ID = new Id<>(ShadowSelf.id("speak"));
+        public static final PacketCodec<RegistryByteBuf, Speak> CODEC = CustomPayload.codecOf((v, b) -> b.writeVarInt(v.voice + 1), b -> new Speak(b.readVarInt() - 1));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Чия тінь і в кого до світанку; borrower 0 - селянин далеко, ticks 0 - уже вернулась. */
+    public record Loan(int owner, int borrower, int ticks, String name) implements CustomPayload {
+        public static final Id<Loan> ID = new Id<>(ShadowSelf.id("loan"));
+        public static final PacketCodec<RegistryByteBuf, Loan> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.owner);
+            b.writeVarInt(v.borrower);
+            b.writeVarInt(v.ticks);
+            b.writeString(v.name);
+        }, b -> new Loan(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readString()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Хід на шахівниці; менше нуля - просто сісти. */
+    public record Ply(int table, int move) implements CustomPayload {
+        public static final Id<Ply> ID = new Id<>(ShadowSelf.id("ply"));
+        public static final PacketCodec<RegistryByteBuf, Ply> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.table);
+            b.writeVarInt(v.move + 1);
+        }, b -> new Ply(b.readVarInt(), b.readVarInt() - 1));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Скільки вогнів зараз у животі чиєїсь тіні. */
+    public record Belly(int owner, int lights) implements CustomPayload {
+        public static final Id<Belly> ID = new Id<>(ShadowSelf.id("belly"));
+        public static final PacketCodec<RegistryByteBuf, Belly> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.owner);
+            b.writeVarInt(v.lights);
+        }, b -> new Belly(b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Нитки від руки до ляльки натягнуто чи обрізано. */
+    public record Strings(int owner, int doll, boolean on) implements CustomPayload {
+        public static final Id<Strings> ID = new Id<>(ShadowSelf.id("strings"));
+        public static final PacketCodec<RegistryByteBuf, Strings> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.owner);
+            b.writeVarInt(v.doll);
+            b.writeBoolean(v.on);
+        }, b -> new Strings(b.readVarInt(), b.readVarInt(), b.readBoolean()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Яка погода лежить у кишені. */
+    public record Pocketed(int kind) implements CustomPayload {
+        public static final Id<Pocketed> ID = new Id<>(ShadowSelf.id("pocketed"));
+        public static final PacketCodec<RegistryByteBuf, Pocketed> CODEC = CustomPayload.codecOf((v, b) -> b.writeVarInt(v.kind), b -> new Pocketed(b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Двоє пліткують: їхні тіні зливаються. */
+    public record Whispers(int one, int two, int ticks) implements CustomPayload {
+        public static final Id<Whispers> ID = new Id<>(ShadowSelf.id("whispers"));
+        public static final PacketCodec<RegistryByteBuf, Whispers> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.one);
+            b.writeVarInt(v.two);
+            b.writeVarInt(v.ticks);
+        }, b -> new Whispers(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Мить зупинено: де, хто й на скільки. */
+    public record Stop(int owner, Vec3d at, int ticks) implements CustomPayload {
+        public static final Id<Stop> ID = new Id<>(ShadowSelf.id("stop"));
+        public static final PacketCodec<RegistryByteBuf, Stop> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.owner);
+            b.writeVec3d(v.at);
+            b.writeVarInt(v.ticks);
+        }, b -> new Stop(b.readVarInt(), b.readVec3d(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Випущена хмара; in - навпаки, небо стікає в тінь. */
+    public record Cloud(int id, Vec3d at, int kind, float wide, int ticks, boolean in) implements CustomPayload {
+        public static final Id<Cloud> ID = new Id<>(ShadowSelf.id("cloud"));
+        public static final PacketCodec<RegistryByteBuf, Cloud> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.id);
+            b.writeVec3d(v.at);
+            b.writeVarInt(v.kind);
+            b.writeFloat(v.wide);
+            b.writeVarInt(v.ticks);
+            b.writeBoolean(v.in);
+        }, b -> new Cloud(b.readVarInt(), b.readVec3d(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readBoolean()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -308,7 +493,7 @@ public class Net {
      */
     public record Quest(int kind, int left, int total, int got, int need, int body, double x, double y, double z) implements CustomPayload {
         public static final int CARRY_BED = 1, CARRY_LIGHT = 2, CARRY_RAY = 3, DRAGON = 4, MAN = 5, TOWER = 6, WOLF = 7, CHILD = 8,
-                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13;
+                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13, NIGHTMARE = 14;
         public static final Quest NONE = new Quest(0, 0, 0, 0, 0, 0, 0, 0, 0);
         public static final Id<Quest> ID = new Id<>(ShadowSelf.id("quest"));
         public static final PacketCodec<RegistryByteBuf, Quest> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -330,9 +515,12 @@ public class Net {
     }
 
     /** Тінь відповідає на сказане: слова готові, їх лише показати її голосом. */
-    public record Reply(net.minecraft.text.Text words) implements CustomPayload {
+    public record Reply(net.minecraft.text.Text words, int hue) implements CustomPayload {
         public static final Id<Reply> ID = new Id<>(ShadowSelf.id("reply"));
-        public static final PacketCodec<RegistryByteBuf, Reply> CODEC = CustomPayload.codecOf((v, b) -> net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.encode(b, v.words), b -> new Reply(net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.decode(b)));
+        public static final PacketCodec<RegistryByteBuf, Reply> CODEC = CustomPayload.codecOf((v, b) -> {
+            net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.encode(b, v.words);
+            b.writeInt(v.hue);
+        }, b -> new Reply(net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.decode(b), b.readInt()));
 
         @Override
         public Id<Reply> getId() {
@@ -341,13 +529,15 @@ public class Net {
     }
 
     /** Літопис: відкриті й прочитані сторінки, по біту на кожну; fresh - яка відкрилася щойно, або -1. */
-    public record Chronicle(long open, long read, int fresh) implements CustomPayload {
+    public record Chronicle(long open, long openMore, long read, long readMore, int fresh) implements CustomPayload {
         public static final Id<Chronicle> ID = new Id<>(ShadowSelf.id("chronicle"));
         public static final PacketCodec<RegistryByteBuf, Chronicle> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeLong(v.open);
+            b.writeLong(v.openMore);
             b.writeLong(v.read);
+            b.writeLong(v.readMore);
             b.writeVarInt(v.fresh + 1);
-        }, b -> new Chronicle(b.readLong(), b.readLong(), b.readVarInt() - 1));
+        }, b -> new Chronicle(b.readLong(), b.readLong(), b.readLong(), b.readLong(), b.readVarInt() - 1));
 
         @Override
         public Id<Chronicle> getId() {
@@ -758,6 +948,23 @@ public class Net {
 
     public static void initServer() {
         PayloadTypeRegistry.playS2C().register(Vision.ID, Vision.CODEC);
+        PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
+        PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);
+        PayloadTypeRegistry.playS2C().register(Belly.ID, Belly.CODEC);
+        PayloadTypeRegistry.playS2C().register(Strings.ID, Strings.CODEC);
+        PayloadTypeRegistry.playS2C().register(Pocketed.ID, Pocketed.CODEC);
+        PayloadTypeRegistry.playS2C().register(Cloud.ID, Cloud.CODEC);
+        PayloadTypeRegistry.playS2C().register(Whispers.ID, Whispers.CODEC);
+        PayloadTypeRegistry.playS2C().register(Stop.ID, Stop.CODEC);
+        PayloadTypeRegistry.playS2C().register(Loan.ID, Loan.CODEC);
+        PayloadTypeRegistry.playS2C().register(Choir.ID, Choir.CODEC);
+        PayloadTypeRegistry.playC2S().register(Speak.ID, Speak.CODEC);
+        PayloadTypeRegistry.playC2S().register(Ply.ID, Ply.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Ply.ID, (m, ctx) -> ua.shadowself.ChessTable.touch(ctx.player(), m.table(), m.move()));
+        ServerPlayNetworking.registerGlobalReceiver(Speak.ID, (m, ctx) -> {
+            ServerPlayerEntity p = ctx.player();
+            if (p.isAlive() && !p.isSpectator() && !ShadowData.get(p).has(ShadowData.INSIDE | ShadowData.SPIRIT | ShadowData.LENT)) ua.shadowself.Echoes.speak(p, m.voice());
+        });
         PayloadTypeRegistry.playS2C().register(Shape.ID, Shape.CODEC);
         PayloadTypeRegistry.playS2C().register(Shapes.ID, Shapes.CODEC);
         PayloadTypeRegistry.playC2S().register(Become.ID, Become.CODEC);

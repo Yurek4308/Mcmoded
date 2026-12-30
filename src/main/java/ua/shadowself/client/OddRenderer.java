@@ -86,7 +86,7 @@ public class OddRenderer extends EntityRenderer<OddShadow> {
     }
 
     /** Поверхня цього стовпчика поблизу висоти y, або NaN. */
-    private static double top(World w, BlockPos.Mutable b, int x, int y, int z) {
+    static double top(World w, BlockPos.Mutable b, int x, int y, int z) {
         for (int i = 2; i >= -4; i--) {
             BlockState s = w.getBlockState(b.set(x, y + i, z));
             if (s.isAir()) continue;

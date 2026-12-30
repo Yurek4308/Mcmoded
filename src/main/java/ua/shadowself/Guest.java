@@ -118,7 +118,7 @@ public class Guest extends PathAwareEntity implements Calm {
     }
 
     private void say(ServerPlayerEntity p, String key, Object... args) {
-        if (p.squaredDistanceTo(this) < 24 * 24) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new Net.Reply(Text.translatable("guest.shadowself." + key, args)));
+        if (p.squaredDistanceTo(this) < 24 * 24) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new Net.Reply(Text.translatable("guest.shadowself." + key, args), 0));
     }
 
     public Visits.Habit habit() {

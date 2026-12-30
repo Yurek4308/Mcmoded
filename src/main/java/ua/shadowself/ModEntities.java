@@ -139,6 +139,18 @@ public class ModEntities {
             EntityType.Builder.<InkBobber>create(InkBobber::new, SpawnGroup.MISC)
                     .dimensions(0.4f, 0.2f).maxTrackingRange(4).trackingTickInterval(5).makeFireImmune().disableSaving().build("ink_bobber"));
 
+    public static final EntityType<ChessTable> CHESS = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("shadow_chess"),
+            EntityType.Builder.<ChessTable>create(ChessTable::new, SpawnGroup.MISC)
+                    .dimensions(1.9f, 0.9f).maxTrackingRange(5).trackingTickInterval(20).makeFireImmune().build("shadow_chess"));
+
+    public static final EntityType<ShadowNail> NAIL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("shadow_nail"),
+            EntityType.Builder.<ShadowNail>create(ShadowNail::new, SpawnGroup.MISC)
+                    .dimensions(0.3f, 0.3f).maxTrackingRange(6).trackingTickInterval(1).makeFireImmune().disableSaving().build("shadow_nail"));
+
+    public static final EntityType<Wonder> WONDER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("wonder"),
+            EntityType.Builder.<Wonder>create(Wonder::new, SpawnGroup.MISC)
+                    .dimensions(0.9f, 0.9f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("wonder"));
+
     public static void init() {
         FabricDefaultAttributeRegistry.register(BODY, FallenBody.createAttributes());
         FabricDefaultAttributeRegistry.register(GUEST, Guest.createAttributes());

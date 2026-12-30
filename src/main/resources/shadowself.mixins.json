@@ -12,6 +12,7 @@
     "PlayerEntityMixin",
     "ServerPlayerEntityMixin",
     "ServerPlayNetworkHandlerMixin",
+    "TickManagerMixin",
     "WorldMixin"
   ],
   "client": [
@@ -35,6 +36,7 @@
     "client.PlayerEntityModelMixin",
     "client.ClientWorldMixin",
     "client.SoundSystemMixin",
+    "client.ParticleManagerMixin",
     "client.WorldRendererMixin"
   ],
   "injectors": {

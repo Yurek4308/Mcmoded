@@ -50,7 +50,9 @@ public final class Lore {
         LAIR(Part.LIFE), DEPTH(Part.LIFE), HOME(Part.LIFE),
         ECLIPSE(Part.ABYSS), FAIR(Part.BOTTOM), CHORES(Part.ORDER), HOUNDS(Part.LIFE), EEL(Part.LIFE), CAROUSEL(Part.BOTTOM), PUP(Part.LIFE), LOST(Part.LIFE), REALMS(Part.LIFE),
         CARRY(Part.ABYSS), WORDS(Part.ABYSS), ODD(Part.LIFE), DREAM(Part.ABYSS), ANGLE(Part.LIFE),
-        CANVAS(Part.LIFE), WITNESS(Part.ABYSS), GUEST(Part.ABYSS), DANCE(Part.LIFE);
+        CANVAS(Part.LIFE), WITNESS(Part.ABYSS), GUEST(Part.ABYSS), DANCE(Part.LIFE),
+        NAIL(Part.LIFE), SEAM(Part.LIFE), RELIEF(Part.ABYSS), VOICE(Part.ABYSS), LENT(Part.ABYSS), CHESS(Part.BOTTOM), GULP(Part.ABYSS), FRUIT(Part.LIFE),
+        SPAN(Part.ABYSS), PUPPET(Part.ABYSS), SKY(Part.ABYSS), NIGHTMARE(Part.LIFE), STILL(Part.ABYSS), STAR(Part.LIFE), TRAIN(Part.LIFE), UNDER(Part.LIFE), GOSSIP(Part.LIFE), STRANGER(Part.LIFE);
 
         public final Part part;
         /** Рівень або крок шляху, що відкриває; якщо немає ні того, ні того - відкриває подія чи знайдена сторінка. */
@@ -94,12 +96,26 @@ public final class Lore {
             return Text.translatable(this == ECLIPSE || this == FAIR || this == CHORES || this == HOUNDS || this == EEL || this == CAROUSEL || this == PUP || this == LOST || this == REALMS || ordinal() >= CARRY.ordinal() ? "lore.shadowself.hint." + id() : part == Part.DIARY ? "lore.shadowself.hint.page" : part == Part.BOTTOM ? "lore.shadowself.hint.abyss" : part == Part.LIFE ? "lore.shadowself.hint." + id() : "lore.shadowself.hint.foe");
         }
 
+        /** Лише для перших шістдесяти чотирьох; решта живе в другому числі. */
         public boolean in(long bits) {
-            return (bits >> ordinal() & 1) != 0;
+            return ordinal() < 64 && (bits >> ordinal() & 1) != 0;
+        }
+
+        public boolean in(long bits, long more) {
+            return ordinal() < 64 ? in(bits) : (more >> ordinal() - 64 & 1) != 0;
+        }
+
+        public boolean open(Data l) {
+            return in(l.open, l.openMore);
         }
 
         private long bit() {
-            return 1L << ordinal();
+            return 1L << (ordinal() & 63);
+        }
+
+        private void write(Data l) {
+            if (ordinal() < 64) l.open |= bit();
+            else l.openMore |= bit();
         }
 
         private boolean ready(ShadowData d) {
@@ -148,7 +164,9 @@ public final class Lore {
         SIT_TALK(Who.LOST, 4, 20), SEEK_FOUND(Who.LOST, 3, 20), LOST_THANKS(Who.LOST, 6, 20),
         GLIMPSE, GLIMPSE_END(3, 20 * 60), REALM_ICE, REALM_BLOOM, REALM_ASH,
         TALK, CARRY(3, 20), CARRIED(3, 20), ODD(3, 20 * 60 * 5), ODD_DONE(3, 20), DREAM(3, 20), DREAMT(4, 20), NIGHTMARE(3, 20), ANGLE, ALL_FISH, HAND(2, 20),
-        CANVAS, COLORS(4, 20 * 60), WITNESS(3, 20 * 60), QUIET(3, 20 * 10), GUEST, GUEST_BYE, SONG(4, 20 * 60 * 4), TOGETHER(2, 20 * 60 * 2), MASK(4, 20 * 60 * 3);
+        CANVAS, COLORS(4, 20 * 60), WITNESS(3, 20 * 60), QUIET(3, 20 * 10), GUEST, GUEST_BYE, SONG(4, 20 * 60 * 4), TOGETHER(2, 20 * 60 * 2), MASK(4, 20 * 60 * 3),
+        NAIL(3, 20 * 60 * 4), SEAM(3, 20 * 60 * 4), RELIEF(3, 20 * 60 * 5), VOICE(4, 20 * 60 * 3), CHESS(3, 20 * 30), GULP(3, 20 * 60 * 2), FRUIT(4, 20 * 60 * 3), FRUIT_ODD(3, 20 * 30),
+        STAR(3, 20 * 60), TRAIN(3, 20 * 60), SCARE(4, 20 * 90), SOOTHED(3, 20), UNDER(3, 20 * 60), GOSSIP(3, 20 * 60), STRANGER(3, 20 * 60), STILL(3, 20 * 60 * 3);
 
         public final Who who;
         final Path step;
@@ -201,11 +219,15 @@ public final class Lore {
                 Codec.LONG.optionalFieldOf("said", 0L).forGetter(d -> d.said),
                 Codec.LONG.optionalFieldOf("well", -1L).forGetter(d -> d.well),
                 Codec.LONG.optionalFieldOf("said_more", 0L).forGetter(d -> d.more),
-                Codec.LONG.optionalFieldOf("said_last", 0L).forGetter(d -> d.last)
+                Codec.LONG.optionalFieldOf("said_last", 0L).forGetter(d -> d.last),
+                Codec.LONG.optionalFieldOf("open_more", 0L).forGetter(d -> d.openMore),
+                Codec.LONG.optionalFieldOf("read_more", 0L).forGetter(d -> d.readMore)
         ).apply(i, Data::new));
 
         /** said - сказані репліки по біту, more - від шістдесят четвертої, last - від сто двадцять восьмої. */
         public long open, read, said, more, last;
+        /** Сторінки від шістдесят четвертої. */
+        public long openMore, readMore;
         /** День, коли криниця востаннє ділилася досвідом. */
         public long well = -1;
         // Не зберігається
@@ -219,7 +241,7 @@ public final class Lore {
             java.util.Arrays.fill(saidAt, -1_000_000);
         }
 
-        private Data(long open, long read, long said, long well, long more, long last) {
+        private Data(long open, long read, long said, long well, long more, long last, long openMore, long readMore) {
             this();
             this.open = open;
             this.read = read;
@@ -227,6 +249,8 @@ public final class Lore {
             this.well = well;
             this.more = more;
             this.last = last;
+            this.openMore = openMore;
+            this.readMore = readMore;
         }
 
         public boolean heard(Line s) {
@@ -258,7 +282,7 @@ public final class Lore {
     public static void join(ServerPlayerEntity p, ShadowData d) {
         Data l = get(p);
         if (l.open == 0) { // прийшов зі старшої версії: що вже прожито, те записано без галасу
-            for (Page g : Page.values()) if (g.ready(d)) l.open |= g.bit();
+            for (Page g : Page.values()) if (g.ready(d)) g.write(l);
             for (Line s : Line.values()) if (s.step != null && s.step.in(d.path)) l.hear(s);
             if (d.level >= ShadowData.LV_REBEL || d.tamed) l.hear(Line.RESTLESS);
             if (d.level >= ShadowData.LV_LORD) l.hear(Line.LORD_GATE);
@@ -273,14 +297,14 @@ public final class Lore {
     }
 
     private static void send(ServerPlayerEntity p, Data l) {
-        ServerPlayNetworking.send(p, new Net.Chronicle(l.open, l.read, -1));
+        ServerPlayNetworking.send(p, new Net.Chronicle(l.open, l.openMore, l.read, l.readMore, -1));
     }
 
     public static boolean open(ServerPlayerEntity p, Page g) {
         Data l = get(p);
-        if (g.in(l.open)) return false;
-        l.open |= g.bit();
-        ServerPlayNetworking.send(p, new Net.Chronicle(l.open, l.read, g.ordinal()));
+        if (g.open(l)) return false;
+        g.write(l);
+        ServerPlayNetworking.send(p, new Net.Chronicle(l.open, l.openMore, l.read, l.readMore, g.ordinal()));
         return true;
     }
 
@@ -288,7 +312,7 @@ public final class Lore {
     public static boolean found(ServerPlayerEntity p) {
         Data l = get(p);
         List<Page> left = new ArrayList<>();
-        for (Page g : Page.values()) if (g.part == Part.DIARY && !g.in(l.open)) left.add(g);
+        for (Page g : Page.values()) if (g.part == Part.DIARY && !g.open(l)) left.add(g);
         if (left.isEmpty()) return false;
         // Щоденник читається від весни до зими, а чужі записки трапляються будь-коли
         Page g = p.getRandom().nextFloat() < 0.35f ? left.get(left.size() - 1) : left.get(0);
@@ -299,8 +323,9 @@ public final class Lore {
 
     static void read(ServerPlayerEntity p, int page) {
         Data l = get(p);
-        if (page < 0 || page >= Page.values().length || !Page.values()[page].in(l.open)) return;
-        l.read |= Page.values()[page].bit();
+        if (page < 0 || page >= Page.values().length || !Page.values()[page].open(l)) return;
+        if (page < 64) l.read |= Page.values()[page].bit();
+        else l.readMore |= Page.values()[page].bit();
     }
 
     // ---- Голос ----
@@ -371,7 +396,7 @@ public final class Lore {
         if (low && !l.low) say(p, Line.LOW);
         l.low = low;
         if (p.age % 20 != 7) return;
-        for (Page g : Page.values()) if (!g.in(l.open) && g.ready(d)) open(p, g);
+        for (Page g : Page.values()) if (!g.open(l) && g.ready(d)) open(p, g);
         if (l.here < 100) return;
         say(p, Line.HELLO);
         for (Line s : Line.values()) if (s.step != null && s.step.in(d.path)) say(p, s);

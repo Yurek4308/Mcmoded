@@ -118,9 +118,10 @@ jobs:
           which ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null
           mkdir -p docs && python3 -m pip install -q pillow && python3 src/smoke/reel.py
           bash src/smoke/hand.sh docs/reel-*.webp docs/film-*.mp4
+      # Коміт зі словом [compile] лише збирає мод, гри не запускає
       # Коміт зі словом [seasons] ганяє повну перевірку лише разом із Living Seasons
       - name: Try every ability in the real game
-        if: ${{ !contains(github.event.head_commit.message, '[seasons]') && !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
+        if: ${{ !contains(github.event.head_commit.message, '[compile]') && !contains(github.event.head_commit.message, '[seasons]') && !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
         timeout-minutes: 75
         run: |
           set -o pipefail
@@ -131,7 +132,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke 2>&1 | tee smoke.log
           grep -q 'SMOKE OK' smoke.log
       - name: The same together with Living Seasons
-        if: ${{ !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
+        if: ${{ !contains(github.event.head_commit.message, '[compile]') && !contains(github.event.head_commit.message, '[server]') && !contains(github.event.head_commit.message, '[chaos]') && !contains(github.event.head_commit.message, '[arsenal]') && !contains(github.event.head_commit.message, '[reel]') && !contains(github.event.head_commit.message, '[motion]') && !contains(github.event.head_commit.message, '[limbs]') && !contains(github.event.head_commit.message, '[herd]') && !contains(github.event.head_commit.message, '[life]') && !contains(github.event.head_commit.message, '[part ') }}
         timeout-minutes: 75
         env:
           GH_TOKEN: ${{ github.token }}

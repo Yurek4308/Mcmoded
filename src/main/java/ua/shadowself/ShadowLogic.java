@@ -60,6 +60,10 @@ public class ShadowLogic {
             server.getWorlds().forEach(Witness::watch);
             Eclipse.tick(server);
             Fair.tick(server);
+            Seam.tick(server);
+            Sky.tick(server);
+            NightTrain.tick();
+            Still.tick();
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -83,6 +87,22 @@ public class ShadowLogic {
             Canvas.clear();
             Music.clear();
             Morph.clear();
+            ShadowNail.clear();
+            Seam.clear();
+            Relief.clear();
+            Echoes.clear();
+            Lent.clear();
+            Gulp.clear();
+            Orchard.clear();
+            Puppet.clear();
+            Sky.clear();
+            Stars.clear();
+            NightTrain.clear();
+            Fright.clear();
+            UnderBed.clear();
+            Gossip.clear();
+            Stranger.clear();
+            Still.clear();
             Witness.clear();
             Visits.clear();
             Hearth.clear();
@@ -102,6 +122,7 @@ public class ShadowLogic {
             Saga.join(p);
             Eclipse.join(p);
             Fair.join(p);
+            Echoes.send(p);
             Abyss.send(p);
             if (!d.greeted) {
                 d.greeted = true;
@@ -110,6 +131,7 @@ public class ShadowLogic {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ShadowData d = ShadowData.get(handler.player);
+            Gulp.leave(handler.player);
             for (ShadowEntity s : d.shadows) s.discard();
             if (d.boss != null) d.boss.discard();
             if (d.lord != null) {
@@ -129,6 +151,7 @@ public class ShadowLogic {
             if (alive) return;
             d.energy = d.maxEnergy() / 2;
             Lore.back(newPlayer);
+            Gulp.leave(newPlayer);
         });
         EntityTrackingEvents.START_TRACKING.register((entity, watcher) -> {
             if (entity instanceof ServerPlayerEntity p) ServerPlayNetworking.send(watcher, packet(p, ShadowData.get(p)));
@@ -284,13 +307,14 @@ public class ShadowLogic {
         d.set(ShadowData.STEED, steed != null);
         d.pack.tick(p, d);
         boolean wings = d.has(ShadowData.WINGS);
-        d.set(ShadowData.SWIM_READY, d.swim && d.level >= ShadowData.LV_SWIM);
+        d.set(ShadowData.SWIM_READY, d.swim && d.level >= ShadowData.LV_SWIM && !d.has(ShadowData.LENT));
         // У воді руки й ноги самі стають тіньовими, крила для цього не потрібні
         d.set(ShadowData.SWIM, d.has(ShadowData.SWIM_READY) && !d.has(ShadowData.FORM) && p.isTouchingWater()
                 && (p.isSubmergedInWater() || p.isSwimming() || !p.isOnGround()));
 
         d.set(ShadowData.TAMED, d.tamed);
         d.set(ShadowData.TROPHY, Trophies.any(d));
+        d.set(ShadowData.TRICKS, d.level >= ShadowData.LV_TRICKS);
         d.set(ShadowData.RESTLESS, d.level == ShadowData.LV_REBEL && !d.tamed);
         puddleForm(p, d);
         if (d.has(ShadowData.PUDDLE)) Abyss.seep(p, d);
@@ -338,6 +362,17 @@ public class ShadowLogic {
         Canvas.tick(p);
         Music.tick(p, d);
         Morph.tick(p, d);
+        Relief.tick(p, d);
+        Echoes.tick(p, d);
+        Lent.tick(p, d);
+        Gulp.tick(p, d);
+        Puppet.tick(p, d);
+        Stars.tick(p, d);
+        NightTrain.tick(p, d);
+        Fright.tick(p, d);
+        UnderBed.tick(p, d);
+        Gossip.tick(p, d);
+        Stranger.tick(p, d);
         Witness.tick(p, d);
         Visits.tick(p);
         Path.tick(p, d);
@@ -521,6 +556,10 @@ public class ShadowLogic {
         ShadowData d = ShadowData.get(p);
         if (d.has(ShadowData.INSIDE)) return; // його тут немає: він у картині
         if (d.has(ShadowData.SPIRIT) && !(a >= Net.MOVE && a < Net.STRIKE)) return; // поки тягне власне тіло, вміє лише ривок
+        if (d.has(ShadowData.LENT) && !(a >= Net.MOVE && a < Net.STRIKE)) { // сьогодні ти просто людина
+            say(p, "lend_away");
+            return;
+        }
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
         if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a == Net.WEAPON_OTHER || a == Net.WEAPON_NEXT || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
         if (a == Net.FAIR_SHOT) {
@@ -598,6 +637,7 @@ public class ShadowLogic {
                 if (!locked(p, d, Morph.LEVEL)) Morph.toggle(p, d);
             }
             case Net.RHYTHM -> Music.rhythm(p, d);
+            case Net.PING -> Relief.ping(p);
             default -> {
                 if (a >= Net.SKILL) {
                     if (a - Net.SKILL < Skill.values().length) Skills.use(p, Skill.values()[a - Net.SKILL]);
@@ -887,29 +927,36 @@ public class ShadowLogic {
             d.energy = d.maxEnergy();
             say(p, "level_up", d.level);
             sound(p, SoundEvents.ENTITY_PLAYER_LEVELUP, 0.5f);
+            puddle(p, 1.7f, 44);
+            fx(p, Net.Fx.on(Net.FX_TORNADO, p, 0.8f, 0, 26)); // тінь підводиться навколо й осідає більшою
         }
     }
 
+    /** Усе нове одним рядком у чат; що до чого й на якій клавіші, показує картка на екрані. */
     private static void unlocks(ServerPlayerEntity p, int level) {
+        List<String> all = new java.util.ArrayList<>();
         String[] names = {"form", "swim", "armor", "pocket", "wings", "shield", "steed"};
         int[] levels = {ShadowData.LV_FORM, ShadowData.LV_SWIM, ShadowData.LV_ARMOR, ShadowData.LV_POCKET, ShadowData.LV_WINGS, ShadowData.LV_SHIELD, ShadowData.LV_STEED};
-        for (int i = 0; i < names.length; i++) if (levels[i] == level) unlocked(p, "menu.shadowself." + names[i]);
-        for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) unlocked(p, "item.shadowself.shadow_" + w.id);
+        for (int i = 0; i < names.length; i++) if (levels[i] == level) all.add("menu.shadowself." + names[i]);
+        for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == level) all.add("item.shadowself.shadow_" + w.id);
         for (Skill k : Skill.values()) {
-            boolean kit = k.ordinal() >= Skill.HUNT.ordinal() && (level == ShadowData.LV_GUARD || level == ShadowData.LV_STEED); // відкриваються разом: досить назви набору
-            if (k.level == level && level > 1 && !kit) unlocked(p, "skill.shadowself." + k.id());
+            boolean kit = k.ordinal() >= Skill.HUNT.ordinal() && k.ordinal() <= Skill.HURL.ordinal() && (level == ShadowData.LV_GUARD || level == ShadowData.LV_STEED); // відкриваються разом: досить назви набору
+            if (k.level == level && level > 1 && !kit) all.add("skill.shadowself." + k.id());
+            if (k.twin() == level) p.sendMessage(Text.translatable("msg.shadowself.twin", Text.translatable("skill.shadowself." + k.id())).withColor(ShadowSelf.VIOLET), false);
         }
-        if (level == ShadowData.LV_GUARD) unlocked(p, "set.shadowself.pack");
+        if (level == ShadowData.LV_GUARD) all.add("set.shadowself.pack");
+        if (level == ShadowData.LV_TRICKS) all.add("set.shadowself.tricks");
+        if (!all.isEmpty()) {
+            net.minecraft.text.MutableText t = Text.empty();
+            for (int i = 0; i < all.size(); i++) t.append(i == 0 ? "" : ", ").append(Text.translatable(all.get(i)));
+            p.sendMessage(Text.translatable("msg.shadowself.unlocked", t).withColor(ShadowSelf.VIOLET), false);
+        }
         if (level == ShadowData.LV_PREDATOR || level == ShadowData.LV_SHARDS) Special.grown(p, ShadowData.stage(level));
         if (level == ShadowData.LV_RIFT) p.sendMessage(Text.translatable("msg.shadowself.rifts").withColor(ShadowSelf.TEAL), false);
         if (level == ShadowData.LV_DEEP) p.sendMessage(Text.translatable("msg.shadowself.deep").withColor(ShadowSelf.TEAL), false);
         if (level == ShadowData.LV_LORD && !Path.LORD.in(ShadowData.get(p).path)) p.sendMessage(Text.translatable("msg.shadowself.lord_gate").withColor(ShadowSelf.TEAL), false);
         if (level == ShadowData.LV_REBEL) p.sendMessage(Text.translatable("msg.shadowself.restless").formatted(Formatting.RED), false);
         if (level == ShadowData.MAX_LEVEL) p.sendMessage(Text.translatable("msg.shadowself.max").withColor(ShadowSelf.VIOLET), false);
-    }
-
-    private static void unlocked(ServerPlayerEntity p, String key) {
-        p.sendMessage(Text.translatable("msg.shadowself.unlocked", Text.translatable(key)).withColor(ShadowSelf.VIOLET), false);
     }
 
     // ---- Допоміжне ----
@@ -947,6 +994,11 @@ public class ShadowLogic {
 
     public static void say(ServerPlayerEntity p, String key, Object... args) {
         p.sendMessage(Text.translatable("msg.shadowself." + key, args).withColor(ShadowSelf.VIOLET), true);
+    }
+
+    /** Чужий голос: слова зʼявляються, як мова тіні, але іншим кольором. */
+    static void speak(ServerPlayerEntity p, String key, int hue, Object... args) {
+        ServerPlayNetworking.send(p, new Net.Reply(Text.translatable("say.shadowself." + key, args), hue));
     }
 
     public static void sound(Entity e, SoundEvent sound, float pitch) {

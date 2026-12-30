@@ -69,12 +69,12 @@ public final class Chronicle {
         }
 
         boolean known() {
-            return page == null ? entry() != null : page.in(open);
+            return page == null ? entry() != null : page.in(open, openMore);
         }
 
         boolean seen() {
             Saga.Entry e = page == null ? entry() : null;
-            return page == null ? e == null || e.read() : page.in(read);
+            return page == null ? e == null || e.read() : page.in(read, readMore);
         }
 
         String title() {
@@ -94,7 +94,7 @@ public final class Chronicle {
         }
     }
 
-    private static long open, read;
+    private static long open, read, openMore, readMore;
     private static Spread now = new Spread(Lore.Part.ABYSS, new Leaf(Lore.Page.DROP)), was = now;
     /** Коли почали гортати й коли сторінка лягла; чи вона тоді була ще не прочитана - тоді чорнило проступає поволі. */
     private static float turned = -1, since = -1;
@@ -105,9 +105,12 @@ public final class Chronicle {
 
     static void receive(MinecraftClient client, Net.Chronicle m) {
         open = m.open();
+        openMore = m.openMore();
         read = m.read() | read & open;
+        readMore = m.readMore() | readMore & openMore;
         if (m.fresh() < 0) {
             read = m.read();
+            readMore = m.readMore();
             return;
         }
         Lore.Page fresh = ALL[m.fresh() % ALL.length];
@@ -128,17 +131,17 @@ public final class Chronicle {
     }
 
     static void clear() {
-        open = read = 0;
+        open = read = openMore = readMore = 0;
         now = was = new Spread(Lore.Part.ABYSS, new Leaf(Lore.Page.DROP));
         since = turned = -1;
     }
 
     public static boolean isOpen(Lore.Page g) {
-        return g.in(open);
+        return g.in(open, openMore);
     }
 
     public static boolean isRead(Lore.Page g) {
-        return g.in(read);
+        return g.in(read, readMore);
     }
 
     /** Яка сторінка зараз розгорнута; null - зміст або сторінка про самого гравця. */
@@ -152,12 +155,12 @@ public final class Chronicle {
     }
 
     static int unread() {
-        return Long.bitCount(open & ~read) + (int) Album.pages().stream().filter(e -> !e.read()).count();
+        return Long.bitCount(open & ~read) + Long.bitCount(openMore & ~readMore) + (int) Album.pages().stream().filter(e -> !e.read()).count();
     }
 
     /** Розгорнути на сторінці; закрита веде до змісту своєї частини. */
     public static void show(Lore.Page g) {
-        go(new Spread(g.part, g.in(open) ? new Leaf(g) : null));
+        go(new Spread(g.part, g.in(open, openMore) ? new Leaf(g) : null));
     }
 
     /** Розгорнути сторінку про самого гравця. */
@@ -380,7 +383,8 @@ public final class Chronicle {
             Album.read(now.page.entry());
             return;
         }
-        read |= 1L << now.page.page.ordinal();
+        if (now.page.page.ordinal() < 64) read |= 1L << now.page.page.ordinal();
+        else readMore |= 1L << now.page.page.ordinal() - 64;
         ShadowSelfClient.send(Net.READ + now.page.page.ordinal());
     }
 

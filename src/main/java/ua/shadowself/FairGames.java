@@ -27,7 +27,7 @@ public final class FairGames {
     /** Коло подій: раз на стільки тіків усе повторюється. */
     private static final int ROUND = 4200, MARCH = 1300, FIRE = 2900, FIRE_LONG = 330;
 
-    static final double STRIKER = Math.toRadians(167.4), STRIKER_R = 15.6, CUPS = Math.toRadians(201.4), CUPS_R = 14.9, SEER = Math.toRadians(48.5), SEER_R = 15.4, BOOKIE = Math.toRadians(113), BOOKIE_R = 10.2;
+    static final double STRIKER = Math.toRadians(167.4), STRIKER_R = 15.6, CUPS = Math.toRadians(201.4), CUPS_R = 14.9, SEER = Math.toRadians(48.5), SEER_R = 15.4, BOOKIE = Math.toRadians(113), BOOKIE_R = 10.2, CHESS = Math.toRadians(270), CHESS_R = 17.4;
 
     private static FairPiece striker, cups, gallery, race, whale;
     private static final AbyssEcho[] KEEPERS = new AbyssEcho[5];
@@ -109,6 +109,9 @@ public final class FairGames {
         }
         double[][] heaps = {{-7, 16.4}, {259, 17}, {282, 17.2}, {66, 18.4}, {150, 16}, {327, 24.6}, {171, 25.4}, {205, 24}, {99, 24.8}, {81, 25}};
         for (int i = 0; i < heaps.length; i++) Fair.piece(w, FairPiece.Kind.HEAP, i, Fair.at(Math.toRadians(heaps[i][0]), heaps[i][1]), FairPlan.inward(Math.toRadians(heaps[i][0])));
+        // Шахи: за одним столом чекають на гравця, за другим двоє вже грають
+        ChessTable.open(w, ChessTable.FAIR, Fair.at(CHESS, CHESS_R), FairPlan.inward(CHESS) + 90);
+        ChessTable.open(w, ChessTable.SHOW, Fair.at(CHESS - 0.02, CHESS_R + 4.3), FairPlan.inward(CHESS) + 90);
         // Сідла й гойдалки
         for (int i = 0; i < FairPlan.MOUNTS; i++) seat(w, FairSeat.MOUNT, i);
         for (int i = 0; i < FairPlan.CABINS; i++) seat(w, FairSeat.CABIN, i);
@@ -208,7 +211,7 @@ public final class FairGames {
         return p.getUuid().equals(shooter) && now - aimAt > 1 || p.getUuid().equals(picker) && now - cupAt > 1;
     }
 
-    private static boolean pay(ServerPlayerEntity p) {
+    static boolean pay(ServerPlayerEntity p) {
         if (p.isCreative()) return true;
         for (int i = 0; i < p.getInventory().size(); i++) {
             ItemStack s = p.getInventory().getStack(i);
@@ -222,7 +225,7 @@ public final class FairGames {
     }
 
     /** Виграв: жетони в кишеню, а довкола радіють. */
-    private static void win(ServerPlayerEntity p, int tokens, Vec3d at, Text what) {
+    static void win(ServerPlayerEntity p, int tokens, Vec3d at, Text what) {
         ItemStack s = new ItemStack(Curios.TOKEN, tokens);
         if (!p.getInventory().insertStack(s)) p.dropItem(s, false);
         ServerWorld w = p.getServerWorld();

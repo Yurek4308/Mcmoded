@@ -82,10 +82,10 @@ public final class Voice {
     }
 
     /** Відповідь лунає одразу: розмова не чекає, поки доказано попередню думку. */
-    static void reply(String text) {
+    static void reply(String text, int hue) {
         QUEUE.removeIf(s -> s.who() == Lore.Who.ME);
         if (now != null && now.who() == Lore.Who.ME) now = null;
-        QUEUE.addFirst(new Say(null, rows(Type.SLANT, text), text.length(), 0xDCC2FF));
+        QUEUE.addFirst(new Say(null, rows(Type.SLANT, text), text.length(), hue == 0 ? 0xDCC2FF : hue));
     }
 
     /** Що зараз на екрані, одним рядком: для перевірки. */

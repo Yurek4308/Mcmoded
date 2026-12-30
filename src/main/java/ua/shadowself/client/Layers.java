@@ -17,6 +17,10 @@ abstract class Layers extends RenderLayer {
                 .program(new ShaderProgram(GameRenderer::getPositionTexColorProgram)).texture(new Texture(id, true, false)).transparency(TRANSLUCENT_TRANSPARENCY).writeMaskState(COLOR_MASK).cull(DISABLE_CULLING).build(false)));
     }
 
+    /** Справжні тіні на землі: пишуть глибину, тож там, де тіло накладається саме на себе, вдвічі темніше не стає. */
+    static final RenderLayer UMBRA = RenderLayer.of("shadowself_umbra", VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.QUADS, 1536, false, false, RenderLayer.MultiPhaseParameters.builder()
+            .program(new ShaderProgram(GameRenderer::getPositionColorProgram)).transparency(TRANSLUCENT_TRANSPARENCY).writeMaskState(ALL_MASK).cull(DISABLE_CULLING).build(false));
+
     static final RenderLayer SMOKE = ink("smoke"), INK = ink("ink");
 
     private Layers() {

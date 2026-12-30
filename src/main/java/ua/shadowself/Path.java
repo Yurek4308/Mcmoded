@@ -95,7 +95,41 @@ public enum Path {
     ALL_SONGS("gui/songs", 1, DANCE),
     MASK("gui/mask", 6, ABSORB, "key.shadowself.mask"),
     SHIFTER("gui/skill/shift", 8, MASK, "key.shadowself.skill3"),
-    ALL_MASKS("gui/masks", 6, MASK);
+    ALL_MASKS("gui/masks", 6, MASK),
+    NAIL("gui/nail", 1, WEAPON, "key.use"),
+    NAIL_TEAR("gui/nail_tear", 1, NAIL, "key.use"),
+    SEAM("gui/skill/sew", 10, BIND, "key.sneak", "key.shadowself.skill2"),
+    RELIEF("gui/skill/relief", 5, SCOUT, "key.sneak", "key.shadowself.skill1"),
+    RELIEF_STEP("gui/relief_step", 14, RELIEF, "key.shadowself.skill3"),
+    VOICE("gui/voice", 3, WORDS, "key.sneak"),
+    VOICE_FOOL("gui/voice_fool", 3, VOICE, "key.shadowself.voice"),
+    ALL_VOICES("gui/voices", 3, VOICE),
+    LENT("gui/skill/lend", 6, PACK, "key.sneak", "key.shadowself.skill5"),
+    ALL_CRAFTS("gui/crafts", 6, LENT),
+    CHESS("gui/chess", 20, FAIR, "key.use"),
+    CHESS_ALL("gui/crown", 20, CHESS),
+    GULP("gui/skill/gulp", 11, ABSORB, "key.sneak", "key.shadowself.skill4"),
+    GULP_ALL("gui/feast", 11, GULP),
+    FRUIT("item/dusk_acorn", 1, SCOUT, "key.sneak", "key.use"),
+    ALL_FRUIT("gui/orchard", 1, FRUIT),
+    SCARE("gui/skill/dream", 10, WORDS, "key.shadowself.next_set", "key.shadowself.skill4"),
+    NIGHTMARE("gui/nightmare", 10, SCARE, "key.shadowself.skill4"),
+    SPAN("gui/skill/span", 13, STEED, "key.shadowself.skill3"),
+    SKY("gui/skill/weather", 17, GULP, "key.shadowself.skill2"),
+    SKY_LOOSE("gui/skill/weather_storm", 17, SKY, "key.shadowself.skill2"),
+    PUPPET("gui/skill/puppet", 23, SEAM, "key.shadowself.skill1"),
+    PUPPET_KILL("gui/puppet_kill", 23, PUPPET, "key.attack"),
+    STILL("gui/skill/still", 38, PUPPET, "key.shadowself.skill5"),
+    STAR("item/star_jar", 1, SCOUT),
+    ALL_STARS("gui/stars", 1, STAR),
+    TRAIN("item/train_ticket", 1, STAR, "key.use"),
+    TRAIN_FAR("gui/train", 1, TRAIN),
+    UNDER("gui/under", 1, WITNESS, "key.sneak"),
+    ALL_UNDER("gui/under_all", 1, UNDER),
+    GOSSIP("gui/gossip", 1, WORDS, "key.sneak"),
+    STASH("gui/stash", 1, GOSSIP),
+    STRANGER("gui/stranger", 1, UNDER, "key.attack"),
+    STRANGER_IN("gui/stranger_in", 1, STRANGER, "key.attack");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -121,7 +155,16 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || trophy();
+        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || trophy();
+    }
+
+    /**
+     * Скільки досвіду за крок: частка теперішнього рівня, а не стале число. Інакше перший же танець перекидав би новачка через три рівні,
+     * а на сороковому та сама знахідка не важила б нічого.
+     */
+    public int worth(int level) {
+        float need = ShadowData.xpNeeded(level);
+        return Math.round(this == LORD || this == FIRST ? need * 0.8f : extra() ? Math.max(24, need * 0.5f) : Math.max(8 + this.level, need * 0.16f));
     }
 
     /** Перемога над босом: лишає його тінь. */
@@ -273,7 +316,7 @@ public enum Path {
             default -> null;
         };
         if (deed != null) Saga.write(p, deed, p.getName(), null);
-        if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.extra() || s == LORD || s == FIRST ? 200 : 8 + s.level);
+        if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.worth(d.level));
     }
 
     private static boolean grant(ServerPlayerEntity p, ShadowData d, Path s) {

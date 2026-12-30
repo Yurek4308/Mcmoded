@@ -46,7 +46,9 @@ public final class Special {
             case SWORD -> parry(p, d, now);
             case SCYTHE -> release(p, d);
             case SPEAR -> grapple(p, d);
-            case DAGGER -> mark(p, d, now);
+            case DAGGER -> {
+                if (!ShadowNail.use(p, d)) mark(p, d, now);
+            }
             case JAVELIN -> javelin(p, d);
             default -> {
             }

@@ -394,6 +394,12 @@ public class ShadowPose {
     static void skill(int entity, Skill k) {
         play(entity, switch (k) {
             case SCOUT, GUARD, BROOD, DECOY, SPIKES, SPEAR_FOREST -> Moves.KNEEL;
+            case SEW -> Moves.THROW;
+            case RELIEF, LEND -> Moves.KNEEL;
+            case GULP, DREAM -> Moves.GRASP;
+            case PUPPET, WEATHER -> Moves.RAISE;
+            case SPAN -> Moves.KNEEL;
+            case STILL -> Moves.HALT;
             case BIND, GUST, FEATHERS, FAN, RAPID, WEB -> Moves.PUSH;
             case ABSORB, SHIFT -> Moves.GRASP;
             case FEAR, BURST, WILL, SHADOW_BOOM, POWER, GROW -> Moves.ROAR;
@@ -578,6 +584,7 @@ public class ShadowPose {
         s.flow.pass(pose, clock + tickDelta, s.changes);
         d.second(pose, tick); // друга рука не губить держак
         Disco.pose(e, pose, tickDelta);
+        Cords.pose(e, pose, tickDelta);
         Spine.settle(pose);
         s.shown = pose.clone();
         s.shownAt = tick;

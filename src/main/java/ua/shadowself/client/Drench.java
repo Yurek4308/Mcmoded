@@ -30,9 +30,9 @@ import java.util.function.Consumer;
  * яка хвилюється, виростає з калюжі й стікає назад. Очі світяться там, де в моделі справді голова.
  */
 final class Drench implements VertexConsumerProvider {
-    private static final int STEP = 9;
+    static final int STEP = 9;
 
-    private static final class Sheet implements VertexConsumer {
+    static final class Sheet implements VertexConsumer {
         RenderLayer layer;
         float[] v = new float[STEP * 512], spare = new float[STEP * 512];
         int n;
@@ -142,6 +142,8 @@ final class Drench implements VertexConsumerProvider {
     private static final Sheet NOWHERE = new Sheet();
     private int used;
     private boolean whole;
+    /** Для фігурок на шахівниці: наскільки менше живого зросту те, що зараз виливається. */
+    static float small = 1;
     private VertexConsumerProvider real;
 
     /** Хто просто зараз малюється крізь рідину; його очі: чотири числа на кожне. */
@@ -184,15 +186,15 @@ final class Drench implements VertexConsumerProvider {
         }
         for (int i = 0; i < ONE.used; i++) POOL.get(i).cut(Pelt.of(POOL.get(i).layer));
         if (eyes == 0) face(who, (float) at.y);
-        float fx = (float) at.x, fy = (float) at.y, fz = (float) at.z, up = rise * rise * (3 - 2 * rise), wide = 1 + 0.75f * (1 - up), shake = 0.014f + 0.10f * (1 - up);
+        float fx = (float) at.x, fy = (float) at.y, fz = (float) at.z, up = rise * rise * (3 - 2 * rise), wide = 1 + 0.75f * (1 - up), shake = (0.014f + 0.10f * (1 - up)) * small;
         double floor = at.y + cam.y;
         for (int i = 0; i < ONE.used; i++) {
             Sheet s = POOL.get(i);
             for (int k = 0; k < s.n; k += STEP) { // тіло хлюпає, а виростаючи з калюжі, ще й розтікається
-                float h = s.v[k + 1] - fy, w = h * 5.5f - time * 0.17f;
+                float h = s.v[k + 1] - fy, w = h * 5.5f / small - time * 0.17f;
                 s.v[k] = fx + (s.v[k] - fx) * wide + shake * MathHelper.sin(w + fx + s.v[k + 2] * 2);
                 s.v[k + 2] = fz + (s.v[k + 2] - fz) * wide + shake * MathHelper.cos(w * 0.83f + fz);
-                s.v[k + 1] = fy + h * Math.max(0.03f, up) + 0.01f;
+                s.v[k + 1] = fy + h * Math.max(0.03f, up) + 0.01f * small;
             }
             VertexConsumer skin = buffers.getBuffer(s.layer);
             int hue = Pelt.kind(s.layer).armor() ? pale(tint) : tint; // обладунок упізнають за кольором

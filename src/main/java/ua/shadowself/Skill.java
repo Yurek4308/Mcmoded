@@ -35,7 +35,11 @@ public enum Skill {
     // Тіні босів: відкриваються перемогою, а не рівнем
     SKULLS(1, 40, 900), BREATH(1, 45, 1000), HEARTBEAT(1, 40, 900), CURSE(1, 40, 900), ABYSS(1, 50, 1300),
     // У чужій шкурі
-    POWER(6, 16, 110), POUNCE(6, 10, 45), SHIFT(8, 8, 40), GROW(12, 24, 420), BROOD(16, 26, 480);
+    POWER(6, 16, 110), POUNCE(6, 10, 45), SHIFT(8, 8, 40), GROW(12, 24, 420), BROOD(16, 26, 480),
+    // Другий бік навички: та сама кнопка, але присівши
+    SEW(10, 14, 16), RELIEF(5, 10, 30), LEND(6, 0, 20), GULP(11, 10, 50),
+    // Дива: що тінь уміє зі світом, а не з ворогом
+    PUPPET(23, 18, 80), WEATHER(17, 30, 100), SPAN(13, 20, 100), DREAM(10, 12, 60), STILL(38, 0, 2400);
 
     public final int level, cost, cooldown;
 
@@ -57,6 +61,32 @@ public enum Skill {
         };
     }
 
+    /** Що ця сама кнопка робить, коли присісти; null - те саме. */
+    public Skill under() {
+        return switch (this) {
+            case BIND -> SEW;
+            case SCOUT -> RELIEF;
+            case GUARD -> LEND;
+            case ABSORB -> GULP;
+            default -> null;
+        };
+    }
+
+    /** З якого рівня тінь повторює за господарем останній прийом цієї зброї; 0 - ніколи. По зброї на рівень від сорок першого. */
+    public int twin() {
+        return switch (this) {
+            case DANCE -> 41;
+            case SKY_CLEAVE -> 42;
+            case METEOR -> 43;
+            case DRAGON -> 44;
+            case THUNDER -> 45;
+            case STARS -> 46;
+            case REAPER -> 47;
+            case GALLOWS -> 48;
+            default -> 0;
+        };
+    }
+
     public String id() {
         return name().toLowerCase(java.util.Locale.ROOT);
     }
@@ -71,6 +101,7 @@ public enum Skill {
         STEED(TRAMPLE, STOMP, SHADE_LEAP, MIRE, HURL),
         BOSSES(SKULLS, BREATH, HEARTBEAT, CURSE, ABYSS),
         BEAST(POWER, POUNCE, SHIFT, GROW, BROOD),
+        TRICKS(PUPPET, WEATHER, SPAN, DREAM, STILL),
         CONTROL(CLAW, BIND, SWAP, SHADOW_BOOM, RETURN),
         DAGGER(BACKSTAB, KNIVES, ROT, DANCE, BIND),
         SWORD(DASH, BLADE_WAVE, WHIRL, SKY_CLEAVE, BIND),
@@ -106,6 +137,7 @@ public enum Skill {
                 case BOSSES -> (flags & ShadowData.TROPHY) != 0;
                 case BEAST -> (flags & ShadowData.MORPH) != 0;
                 case STEED -> (flags & ShadowData.STEED) != 0;
+                case TRICKS -> (flags & ShadowData.TRICKS) != 0;
                 case CONTROL -> controlling;
                 default -> weapon >= 0 && of(ShadowWeapon.values()[weapon]) == this;
             };

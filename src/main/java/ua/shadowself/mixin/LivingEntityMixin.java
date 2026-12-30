@@ -29,7 +29,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "canTarget(Lnet/minecraft/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
     private void shadowself$hush(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
         if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && ua.shadowself.Curios.quiet(p)) cir.setReturnValue(false);
-        else if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && (Object) this instanceof MobEntity m && ua.shadowself.Morph.fools(m, p)) cir.setReturnValue(false);
+        else if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && (Object) this instanceof MobEntity m && (ua.shadowself.Morph.fools(m, p) || ua.shadowself.Echoes.fools(m, p) || ua.shadowself.Sky.hides(m, p))) cir.setReturnValue(false);
     }
 
     /** Без ніг тіло повзе по землі, тож і займає менше місця. */

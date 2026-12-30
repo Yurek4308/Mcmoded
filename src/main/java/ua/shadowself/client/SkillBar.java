@@ -140,7 +140,7 @@ public class SkillBar {
         } else if (!list.contains(current)) {
             Skill.Set back = current == Skill.Set.CONTROL ? beforeControl : current == Skill.Set.STEED ? beforeRide : null;
             // Зграя чекає наказів завжди, та сама на кнопки не лізе
-            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK && set != Skill.Set.BOSSES) back = set;
+            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK && set != Skill.Set.BOSSES && set != Skill.Set.TRICKS) back = set;
             choose(back);
         }
 
@@ -167,18 +167,26 @@ public class SkillBar {
         return hit;
     }
 
+    /** Навприсядки дехто з навичок показує свій другий бік. */
+    private static Skill shown(Skill k) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Net.Sync s = client.player == null ? null : Net.CLIENT.get(client.player.getId());
+        Skill under = k.under();
+        return under != null && s != null && client.player.isSneaking() && s.level() >= under.level && (s.flags() & ShadowData.FORM) == 0 && !client.player.getAbilities().flying && current != Skill.Set.CONTROL ? under : k;
+    }
+
     public static void press(MinecraftClient client, int slot) {
-        Skill skill = current.skills[slot];
+        Skill base = current.skills[slot], skill = shown(base);
         PRESSED[slot] = 1;
         if (skill == Skill.RETURN) {
             ShadowSelfClient.toggleControl(client, client.player);
         } else if (READY[skill.ordinal()] <= clock) {
-            ShadowSelfClient.send(Net.SKILL + skill.ordinal());
+            ShadowSelfClient.send(Net.SKILL + base.ordinal());
         }
     }
 
     public static Identifier icon(Skill s) {
-        return ShadowSelf.id("textures/gui/skill/" + s.id() + ".png");
+        return s == Skill.WEATHER ? Skies.icon() : ShadowSelf.id("textures/gui/skill/" + s.id() + ".png");
     }
 
     /** Праворуч від навичок: особлива дія на праву кнопку й зброя, на яку можна перетекти. */
@@ -250,7 +258,7 @@ public class SkillBar {
         }
         boolean max = s.level() >= ShadowData.MAX_LEVEL;
         for (int i = 0; i < SLOTS; i++) {
-            Skill k = current.skills[i];
+            Skill k = shown(current.skills[i]);
             int x = x0 + i * 20 + Math.round(flash * flash * 14), left = READY[k.ordinal()] - clock;
             boolean open = open(k, s.level());
             boolean poor = !max && s.energy() < k.cost * (1 - s.level() * 0.012f);
@@ -280,11 +288,14 @@ public class SkillBar {
                 ctx.fill(x + 1, y + 18 - Math.round(17 * part), x + 18, y + 18, 0xB0000000);
                 String sec = left > 20 ? String.valueOf((left + 19) / 20) : "";
                 ctx.drawText(font, sec, x + 10 - font.getWidth(sec) / 2, y + 6, 0xFFFFFFFF, true);
+            } else if (k == Skill.WEATHER && Skies.held(true) != ua.shadowself.Sky.Kind.NONE) { // під першою погодою лежить друга
+                ctx.drawText(font, "2", x + 13, y + 10, 0xFFBFE4FF, true);
             } else if (k == Skill.ABSORB && s.charges() > 0) {
                 String n = String.valueOf(s.charges());
                 ctx.drawText(font, n, x + 18 - font.getWidth(n), y + 10, 0xFFFFE08A, true);
             }
             if (PRESSED[i] > 0 || SHINE[k.ordinal()] > 0) ctx.fill(x + 1, y + 1, x + 18, y + 18, (int) (130 * Math.max(PRESSED[i], SHINE[k.ordinal()] / 10f)) << 24 | 0xE2CCFF);
+            if (k == current.skills[i] && k.under() != null && s.level() >= k.under().level) ctx.fill(x + 14, y + 2, x + 17, y + 5, 0xFFFFE3A0); // є другий бік: присядь
             String key = key(i).getString();
             if (font.getWidth(key) > 18) key = font.trimToWidth(key, 18);
             ctx.drawText(font, key, x + 10 - font.getWidth(key) / 2, y - 9, open ? 0xFFD9C4FF : 0xFF6E6480, true);

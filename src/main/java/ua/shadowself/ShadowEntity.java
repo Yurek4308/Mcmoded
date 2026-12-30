@@ -44,7 +44,7 @@ import java.util.UUID;
 
 /** Тінь гравця: проходить крізь стіни, розвідує, повертається, охороняє або слухає прямого керування. */
 public class ShadowEntity extends MobEntity {
-    public enum Mode {SCOUT, RETURN, GUARD, DECOY}
+    public enum Mode {SCOUT, RETURN, GUARD, DECOY, /** Служить комусь іншому: див. {@link Lent}. */ LENT}
 
     private static final TrackedData<Optional<UUID>> OWNER =
             DataTracker.registerData(ShadowEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
@@ -97,7 +97,7 @@ public class ShadowEntity extends MobEntity {
         s.center = where;
         s.target = where;
         s.life = d.scoutLife();
-        if (mode == Mode.GUARD) {
+        if (mode == Mode.GUARD || mode == Mode.LENT) {
             // Охоронець приходить зі зброєю, яку вже знає його власник
             java.util.List<ShadowWeapon> known = new ArrayList<>();
             for (ShadowWeapon k : ShadowWeapon.values()) if (k.level <= d.level && k != ShadowWeapon.BOW && k != ShadowWeapon.GAUNTLETS && k != ShadowWeapon.CHAIN) known.add(k);
@@ -224,7 +224,7 @@ public class ShadowEntity extends MobEntity {
                     flyTo(home, d.shadowSpeed() * 1.8);
                 }
             }
-            case GUARD -> guard(owner);
+            case GUARD, LENT -> guard(owner);
             case DECOY -> { // стоїть і дражнить усіх довкола
                 setVelocity(Vec3d.ZERO);
                 if (age % 10 == 0) {
@@ -252,7 +252,7 @@ public class ShadowEntity extends MobEntity {
         if (featRest > 0) featRest--;
         if (dashing > 0 && --dashing == 0) setVelocity(Vec3d.ZERO);
         if (spot == null) return;
-        if (squaredDistanceTo(owner) > 56 * 56) leap(spot, owner.getYaw()); // відстала: виринає поруч
+        if (mode == Mode.GUARD && squaredDistanceTo(owner) > 56 * 56) leap(spot, owner.getYaw()); // відстала: виринає поруч
     }
 
     boolean ready() {

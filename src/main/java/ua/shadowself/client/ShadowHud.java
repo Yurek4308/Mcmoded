@@ -52,6 +52,12 @@ public class ShadowHud {
         float calm = ShadowAnim.get(client.player.getId(), ShadowData.MEDITATE, delta);
         if (calm > 0) darkness(ctx, calm, time, client.options.getPerspective().isFirstPerson());
 
+        if ((s.flags() & ShadowData.LENT) != 0) { // тінь позичено: ні посудини, ні навичок, лише місяць, що пливе до світанку
+            lent(ctx, client, time);
+            Guide.render(ctx, client, font, s, delta);
+            Voice.render(ctx, font, delta);
+            return;
+        }
         boolean max = s.level() >= ShadowData.MAX_LEVEL;
         float full = ShadowData.maxEnergy(s.level()), part = max ? 1 : Math.min(1, s.energy() / full);
         shown = shown < 0 ? part : MathHelper.lerp(Math.min(1, delta * 0.15f), shown, part);
@@ -108,6 +114,21 @@ public class ShadowHud {
             ctx.drawText(font, t, cx - w / 2, ty, 0xFFC9A6FF, true);
             vignette(ctx, 0.8f);
         }
+    }
+
+    private static void lent(DrawContext ctx, MinecraftClient client, float time) {
+        Net.Loan m = Umbra.loan(client.player.getId());
+        if (m == null) return;
+        int left = Math.max(0, Umbra.left(m));
+        float x = 10, y = ctx.getScaledWindowHeight() - 36, wide = Math.max(118, Type.BODY.width(m.name(), 11) + 44), part = MathHelper.clamp(left / 11900f, 0, 1);
+        ctx.draw();
+        Shapes.pane(ctx, x, y, wide, 28, time);
+        Shapes.ring(ctx, x + 15, y + 14, 0, 7.5f, 0xFFF6EBCB, 0xFFE2CFA0);
+        Shapes.ring(ctx, x + 15 + 9 * (1 - part), y + 12.5f, 0, 7.2f, 0xFF1A1030); // місяць повнішає до ранку
+        Shapes.arc(ctx, x + 15, y + 14, 10, 11.4f, 1 - part, 0xFFFFD98A);
+        Type.BODY.draw(ctx, m.name(), x + 32, y + 13, 11, 0xFFF0E4FF);
+        Type.SLANT.draw(ctx, net.minecraft.client.resource.language.I18n.translate("lend.shadowself.left", Math.max(1, Math.round(left / 1200f))), x + 32, y + 23, 9, 0xFFBFA8E0);
+        ctx.draw();
     }
 
     /** Стрій зграї зверху: світла крапка - гравець (або здобич, коли полюють), решта - тіні на своїх місцях. */

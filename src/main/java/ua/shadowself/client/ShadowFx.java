@@ -69,6 +69,16 @@ public class ShadowFx {
             BLOCKS.put(m.entity(), new float[]{clock, m.a()});
             return;
         }
+        switch (m.kind()) { // ці живуть окремо
+            case Net.FX_PULSE -> Umbra.pulse(m);
+            case Net.FX_GULP -> Maw.bite(m);
+            case Net.FX_FLARE -> Maw.flare(m);
+            case Net.FX_SHAKE -> Canopy.shake(m);
+            case Net.FX_PLUCK -> Cords.pluck(m);
+            default -> {
+            }
+        }
+        if (m.kind() >= Net.FX_PULSE) return;
         if (m.kind() == Net.FX_CHAIN) {
             Whip.add(m);
             return;

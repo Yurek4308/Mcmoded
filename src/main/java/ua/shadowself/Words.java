@@ -52,6 +52,24 @@ public final class Words {
         STEED(15, "кінь|скакун|коня|поїхали|кінь до мене|steed|horse|ride"),
         SEE(20, "нічого не бачу|я нічого не бачу|темно|посвіти|світи|i can't see|it's dark|light"),
         SHIELD(22, "щит|закрий мене|shield|block"),
+        MAP(5, "покажи мапу|мапа|карта|покажи карту|що довкола|show me the map|map|show map"),
+        SEW(10, "зший їх|зв'яжи їх|зший|зв'яжи|sew them|stitch them|tie them"),
+        LEND(6, "допоможи йому|попрацюй за нього|попрацюй у нього|позич себе|побудь із ним|help him|work for him|stay with him"),
+        GULP(11, "з'їж світло|погаси світло|проковтни світло|випльонь|випльовуй|eat the light|swallow the light|spit it out"),
+        CREEPER(3, "засичи|засичи кріпером|шшш|hiss|hiss like a creeper"),
+        WOLF(3, "завий|завий вовком|вий|howl|howl like a wolf"),
+        CAT(3, "нявкни|нявкни котом|мяукни|meow"),
+        VILLAGER(3, "загмикай|заговори селянином|поклич їх|hum|hum like a villager"),
+        ZOMBIE(5, "застогни|застогни мерцем|прикинься мертвою|groan|groan like a zombie"),
+        COW(3, "замукай|муу|moo"),
+        SHEEP(3, "замекай|забекай|беее|baa"),
+        PIG(3, "захрюкай|хрюкни|oink"),
+        CHICKEN(3, "закудкудач|кудкудакни|cluck"),
+        HORSE(5, "заіржи|іржи|neigh"),
+        ENDERMAN(9, "заверещи ендерменом|закричи порожнечею|scream like an enderman"),
+        PIGLIN(9, "зарохкай|зарохкай пігліном|snort"),
+        GHAST(12, "заплач гастом|заквили|cry like a ghast"),
+        WARDEN(25, "зареви|зареви варденом|рикни|roar"),
         // Розмова: рівня не питає
         HELLO(1, "привіт|вітаю|добрий день|добрий ранок|добрий вечір|хай|здоров|hello|hi|hey"),
         HOW(1, "як ти|як справи|що робиш|ти як|how are you|what are you doing"),
@@ -156,6 +174,11 @@ public final class Words {
             return false;
         }
         boolean alone = called || p.getServer().getCurrentPlayerCount() < 2;
+        if (Lent.away(p)) { // нікому відповісти
+            if (!called && !KNOWN.containsKey(s)) return false;
+            ShadowLogic.say(p, "lend_silent");
+            return heard(p, raw, alone);
+        }
         if (teach(p, d, s)) return heard(p, raw, alone);
         Map<String, String> mine = p.getAttachedOrElse(taught, Map.of());
         String meant = mine.getOrDefault(s, s);
@@ -305,6 +328,23 @@ public final class Words {
             }
             case STEED -> {
                 if (d.steed == null) ShadowLogic.action(p, Net.STEED);
+            }
+            case MAP -> {
+                if (Relief.of(p) == null && !Relief.use(p, d)) return t("map.none");
+            }
+            case SEW -> {
+                LivingEntity t = ShadowLogic.lookTarget(p, p, 12 + d.level * 0.5);
+                if (t == null) return t("sew.none");
+                if (Seam.knots(p) == 0) Seam.sew(p, d);
+                for (LivingEntity e : ShadowLogic.enemies(p, t.getPos(), 12)) if (e != t) Seam.join(p, d, e);
+                if (Seam.knots(p) < 2) return t("sew.one");
+            }
+            case LEND -> Lent.lend(p, d);
+            case GULP -> Gulp.use(p, d);
+            case CREEPER, WOLF, CAT, VILLAGER, ZOMBIE, COW, SHEEP, PIG, CHICKEN, HORSE, ENDERMAN, PIGLIN, GHAST, WARDEN -> {
+                Echoes.Voice v = Echoes.Voice.valueOf(w.name());
+                if (!v.in(Echoes.known(p))) return t("voice.none", v.who.getName());
+                Echoes.speak(p, v.ordinal());
             }
             case SEE -> {
                 if (!d.spend(20)) return t("tired");
@@ -483,6 +523,6 @@ public final class Words {
 
     /** Сказати щось своїм голосом саме цими словами. */
     static void say(ServerPlayerEntity p, Text words) {
-        ServerPlayNetworking.send(p, new Net.Reply(words));
+        ServerPlayNetworking.send(p, new Net.Reply(words, 0));
     }
 }

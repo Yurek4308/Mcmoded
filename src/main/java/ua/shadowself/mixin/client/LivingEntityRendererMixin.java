@@ -29,6 +29,12 @@ import ua.shadowself.client.ShadowGearFeature;
 /** Чистий силует: у формі тіні не малюємо броню, плащ і предмети, лише рідину самої тіні. */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
+    /** Хто позичив свою тінь, той до світанку без неї. */
+    @Inject(method = "getShadowRadius(Lnet/minecraft/entity/LivingEntity;)F", at = @At("RETURN"), cancellable = true)
+    private void shadowself$lent(LivingEntity e, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        if (e instanceof PlayerEntity && (Net.flags(e) & ShadowData.LENT) != 0) cir.setReturnValue(0f);
+    }
+
     /** Поранений хитається туди, куди його штовхнуло лезо. */
     @Inject(method = "setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("HEAD"))
     private void shadowself$sway(LivingEntity e, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {

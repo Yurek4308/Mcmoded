@@ -77,6 +77,10 @@ public class ModItems {
                     for (Item i : new Item[]{Curios.SCRAP, Curios.EYE, Curios.BELL, Curios.LANTERN, Curios.YESTERDAY, Curios.HUSH, Curios.SHELL, Curios.MASK, Curios.JAR_ITEM, HouseCandle.ITEM, HoundBed.ITEM,
                             Curios.TOKEN, Curios.BALLOON, Curios.CRACKER, Curios.FOG_CANDY, Curios.HONEY_APPLE, Curios.STAR_COOKIE, Curios.UZVAR}) entries.add(i);
                     for (Item i : Toy.ITEMS) entries.add(i);
+                    entries.add(ChessTable.ITEM);
+                    entries.add(StarJar.ITEM);
+                    entries.add(NightTrain.TICKET);
+                    for (Orchard.Fruit f : Orchard.Fruit.values()) entries.add(f.item);
                     AbyssBlocks.ITEMS.forEach(entries::add);
                 }).build());
     }

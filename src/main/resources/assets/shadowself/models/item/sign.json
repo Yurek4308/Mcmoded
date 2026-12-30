@@ -333,6 +333,78 @@
         "custom_model_data": 79
       },
       "model": "shadowself:item/path/all_masks"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 80
+      },
+      "model": "shadowself:item/path/nail"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 81
+      },
+      "model": "shadowself:item/path/nail_tear"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 82
+      },
+      "model": "shadowself:item/path/seam"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 83
+      },
+      "model": "shadowself:item/path/relief"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 84
+      },
+      "model": "shadowself:item/path/relief_step"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 85
+      },
+      "model": "shadowself:item/path/voice"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 86
+      },
+      "model": "shadowself:item/path/voice_fool"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 87
+      },
+      "model": "shadowself:item/path/all_voices"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 88
+      },
+      "model": "shadowself:item/path/lent"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 89
+      },
+      "model": "shadowself:item/path/all_crafts"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 90
+      },
+      "model": "shadowself:item/path/chess"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 91
+      },
+      "model": "shadowself:item/path/chess_all"
     }
   ]
 }

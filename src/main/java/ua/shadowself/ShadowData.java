@@ -33,9 +33,13 @@ public class ShadowData {
             /** Танцює разом із тінню. */
             DANCE = 524288,
             /** У чужій шкурі: ким саме, знає {@link Morph}. */
-            MORPH = 1048576;
+            MORPH = 1048576,
+            /** Тінь позичено до світанку: {@link Lent}. */
+            LENT = 2097152,
+            /** Доросла до «Див»: окремий набір на клавіші набору. */
+            TRICKS = 4194304;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | INSIDE | DANCE;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | INSIDE | DANCE | LENT | TRICKS;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
     public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15;
@@ -47,6 +51,8 @@ public class ShadowData {
     public static final int LV_RIFT = 5;
     /** Глибокі розломи, з яких випадають серця, і рівень, вище за який пускає лише перемога над Володарем. */
     public static final int LV_DEEP = 40, LV_LORD = 49;
+    /** Дива; друга погода в кишені; друга лялька на нитках. */
+    public static final int LV_TRICKS = 10, LV_SKY = 34, LV_DOLLS = 39;
     public static final int MAX_RANK = 3;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(

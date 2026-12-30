@@ -256,7 +256,7 @@ public class ShadowScreen extends Screen {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
             case BOSSES -> ShadowSelf.id("textures/gui/skill/abyss.png");
             case BEAST -> ShadowSelf.id("textures/gui/mask.png");
-            case FORM, ARMOR, WINGS, CONTROL, PACK, STEED -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+            case FORM, ARMOR, WINGS, CONTROL, PACK, STEED, TRICKS -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
             default -> WeaponRenderer.icon(ShadowWeapon.valueOf(set.name()), stage());
         };
     }
@@ -314,6 +314,14 @@ public class ShadowScreen extends Screen {
             for (OrderedText line : textRenderer.wrapLines(tip, right - tx - 4)) {
                 if (row + 8 > y + step) break;
                 ctx.drawText(textRenderer, line, tx, row, 0xFFBCA9D8, true);
+                row += 9;
+            }
+            Skill under = k.under();
+            if (under == null) continue;
+            Text other = Text.translatable("menu.shadowself.under", Text.keybind("key.sneak"), Text.translatable("skill.shadowself." + under.id()), Text.translatable("skill.shadowself." + under.id() + ".tip"));
+            for (OrderedText line : textRenderer.wrapLines(level >= under.level ? other : Text.translatable("menu.shadowself.under.locked", Text.translatable("skill.shadowself." + under.id()), under.level), right - tx - 4)) {
+                if (row + 8 > y + step) break;
+                ctx.drawText(textRenderer, line, tx, row, level >= under.level ? 0xFFFFE0A0 : 0xFF8A7AA0, true);
                 row += 9;
             }
         }

@@ -177,6 +177,11 @@ public final class Morph {
         list(p);
     }
 
+    /** Кого й скільки разів здолано. */
+    static Map<String, Integer> slain(ServerPlayerEntity p) {
+        return p.getAttachedOrCreate(book).slain;
+    }
+
     public static int known(ServerPlayerEntity p) {
         return p.getAttachedOrCreate(book).slain.size();
     }

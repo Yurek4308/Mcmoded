@@ -10,4 +10,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface GameRendererAccessor {
     @Invoker("getFov")
     double shadowself$fov(Camera camera, float tickDelta, boolean changing);
+
+    @Invoker("loadPostProcessor")
+    void shadowself$post(net.minecraft.util.Identifier id);
 }

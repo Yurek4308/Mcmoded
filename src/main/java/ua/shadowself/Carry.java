@@ -139,6 +139,7 @@ public final class Carry {
         if (off || ON.containsKey(p.getUuid()) || p.isCreative() || p.isSpectator() || d.level < LEVEL || Abyss.within(p) || !Rules.on(p.getServerWorld(), Rules.Rule.CARRY) || !ready(p)) return false;
         if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD) || p.getY() < p.getWorld().getBottomY() || source.getAttacker() instanceof PlayerEntity) return false;
         if (p.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING) || p.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return false;
+        if (Lent.away(p)) return false; // нести нікому: вона сьогодні в іншого
         if (d.fighting() || d.lord != null) return false; // бій із собою чи з Володарем вирішується до кінця
         begin(p, d, source);
         return true;
