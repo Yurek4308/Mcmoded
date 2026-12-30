@@ -2162,5 +2162,6 @@
   "options.shadowself.mine.dance": "Dances",
   "options.shadowself.mine.dance.about": "Whether your shadow comes out to dance when a record plays",
   "options.shadowself.world.guests": "Guests",
-  "options.shadowself.world.guests.about": "Whether guests come in the evening from your other worlds. Those worlds are only read, nothing in them is changed"
+  "options.shadowself.world.guests.about": "Whether guests come in the evening from your other worlds. Those worlds are only read, nothing in them is changed",
+  "menu.shadowself.how.beast": "Hold G and choose who to become. A short G takes you there and back"
 }

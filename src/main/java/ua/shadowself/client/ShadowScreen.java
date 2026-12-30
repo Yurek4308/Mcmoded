@@ -266,12 +266,12 @@ public class ShadowScreen extends Screen {
     }
 
     private int bookStep() {
-        return MathHelper.clamp((height - 58) / 8, 18, 32);
+        return MathHelper.clamp((height - 58) / ((Skill.Set.values().length + 1) / 2), 18, 32);
     }
 
     private int bookAt(double mx, double my) {
         int size = bookStep(), col = (int) Math.floor((mx - bookLeft()) / size), row = (int) Math.floor((my - 24) / size);
-        return col < 0 || col > 1 || row < 0 || row > 7 || row * 2 + col >= Skill.Set.values().length ? -1 : row * 2 + col;
+        return col < 0 || col > 1 || row < 0 || row * 2 + col >= Skill.Set.values().length ? -1 : row * 2 + col;
     }
 
     private void book(DrawContext ctx, int mouseX, int mouseY) {

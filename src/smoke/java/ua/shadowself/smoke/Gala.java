@@ -84,7 +84,7 @@ public class Gala extends Dusk {
     }
 
     private void leaf(String name, int tab, Lore.Page g) {
-        step("page " + name).ticks(16).client(() -> {
+        step("page " + name).ticks(g == null ? 16 : 110).client(() -> {
             ua.shadowself.client.ShadowScreen s = new ua.shadowself.client.ShadowScreen();
             mc.setScreen(s);
             s.open(tab);
@@ -687,7 +687,7 @@ public class Gala extends Dusk {
     }
 
     /** Що знімати цього разу; порожньо - усе нове. */
-    static final List<String> FILMS = List.of();
+    static final List<String> FILMS = List.of("fc-spider", "fc-trace", "fc-dance", "fc-stal", "fc-pack", "fc-witness", "fc-guest", "fc-fire", "fc-bat", "fc-size", "fc-shift", "fc-brood", "fc-wardrobe");
 
     private void art(String clip, String id, int ticks) {
         play(clip, ticks, null, p -> {
@@ -841,7 +841,10 @@ public class Gala extends Dusk {
             p.getServerWorld().setBlockState(new BlockPos(703, GROUND, 3), Blocks.AIR.getDefaultState());
             sweep(p, 40);
         });
-        mask("fc-spider", 190, new float[]{-35, 8, 5.8f, 0.3f}, "spider", 1, p -> go(p, WALL - 7, GROUND, 20.5, -90, 0), () -> hold("w"));
+        mask("fc-spider", 190, new float[]{-35, 8, 5.8f, 0.3f}, "spider", 1, p -> go(p, WALL - 7, GROUND, 20.5, -90, 0), () -> {
+            hold("w");
+            if (mc.player.age % 10 == 0) LOG.info("SMOKE wall: {} v {} hits {} climbs {} flags {} looks {}", mc.player.getPos(), mc.player.getVelocity(), mc.player.horizontalCollision, mc.player.isClimbing(), Net.flags(mc.player), mc.player.getYaw());
+        });
         mask("fc-bat", 200, new float[]{165, 2, 2.1f, 0.1f}, "bat", 1, p -> {
         }, () -> {
             hold(mc.player.getY() < GROUND + 5 ? "wj" : "w");
