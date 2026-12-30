@@ -185,9 +185,23 @@ public final class SeasonTicker {
 	 * @return how many layers it added
 	 */
 	public static int settleColumn(ServerLevel level, int x, int z) {
+		return settleColumn(level, x, z, false);
+	}
+
+	/**
+	 * @param distant whether the column is too far away for the weather to be worked out there: then the thaw takes its snow away too,
+	 *        a couple of layers at a time, as it would near the player
+	 */
+	public static int settleColumn(ServerLevel level, int x, int z, boolean distant) {
 		BlockPos ground = Snow.ground(level, x, z);
 		Biome biome = level.getBiome(ground).value();
-		if (!SeasonClock.hasSeasons(biome) || biome.coldEnoughToSnow(ground) || !biome.hasPrecipitation() || !SeasonClock.isCold(biome, ground)) {
+		if (!SeasonClock.hasSeasons(biome) || biome.coldEnoughToSnow(ground) || !biome.hasPrecipitation()) {
+			return 0;
+		}
+		if (!SeasonClock.isCold(biome, ground)) {
+			return distant && Snow.depth(level, x, z) > 0 ? Snow.remove(level, x, z, 2) : 0;
+		}
+		if (!knowsTypicalSnow(level)) {
 			return 0;
 		}
 		BlockState below = level.getBlockState(ground.below());

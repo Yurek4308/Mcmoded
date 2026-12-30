@@ -31,6 +31,7 @@ public final class OutdoorLife {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Skates.forget();
 			Gales.forget();
+			Rooms.forget();
 		});
 	}
 

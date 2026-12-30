@@ -250,6 +250,45 @@ final class WinterLifeScenes {
 					io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE ice hole: {} with ice round it {}, hook {}", player.level().getBlockState(hole),
 							io.github.yurek4308.livingseasons.IceFishing.isHole((net.minecraft.server.level.ServerLevel) player.level(), hole),
 							player.fishing == null ? "none" : player.fishing.blockPosition() + (player.fishing.isInWater() ? " in water" : " not in water"));
+				}),
+				new Extra("62-fishing-net", 60).at(0, 2, -23, 0.0F, 28.0F).withShaders().start(stage -> {
+					calm(stage, 1.5F, 23500);
+					thaw(stage);
+					// A pond at dawn with three nets in it: an empty one, one with a fish, and a full one.
+					for (int x = -4; x <= 4; x++) {
+						for (int z = -21; z <= -15; z++) {
+							set(stage, stage.at(x, -1, z), Blocks.DIRT.defaultBlockState());
+							set(stage, stage.at(x, 0, z), Blocks.WATER.defaultBlockState());
+							for (int y = 1; y <= 3; y++) {
+								set(stage, stage.at(x, y, z), Blocks.AIR.defaultBlockState());
+							}
+						}
+					}
+					for (int i = 0; i < 3; i++) {
+						set(stage, stage.at(-2 + i * 2, 0, -19), ColdThings.FISHING_NET.defaultBlockState()
+								.setValue(io.github.yurek4308.livingseasons.FishingNetBlock.CATCH, i == 0 ? 0 : i == 1 ? 1 : 3));
+					}
+				}),
+				new Extra("62-warm-room", 60).at(0, 2, -28, 0.0F, 5.0F).start(stage -> {
+					calm(stage, 3.45F, 6000);
+					// A closed room of stone, five by five by three inside, with a campfire in a corner and the camera in the other.
+					for (int x = -3; x <= 3; x++) {
+						for (int z = -30; z <= -24; z++) {
+							for (int y = 0; y <= 4; y++) {
+								boolean wall = x == -3 || x == 3 || z == -30 || z == -24 || y == 0 || y == 4;
+								set(stage, stage.at(x, y, z), wall ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+							}
+						}
+					}
+					set(stage, stage.at(2, 1, -25), Blocks.CAMPFIRE.defaultBlockState());
+					set(stage, stage.at(0, 2, -24), Blocks.GLASS.defaultBlockState());
+				}).check(client -> {
+					net.minecraft.server.level.ServerLevel server = client.getSingleplayerServer().overworld();
+					BlockPos far = BlockPos.containing(client.player.getX(), client.player.getY() + 1.0, client.player.getZ());
+					io.github.yurek4308.livingseasons.LivingSeasons.LOGGER.info("SMOKE warm room: {} degrees by the window far from the fire, {} outside, {} on the client",
+							client.getSingleplayerServer().submit(() -> io.github.yurek4308.livingseasons.Climate.temperature(server, far)).join(),
+							client.getSingleplayerServer().submit(() -> io.github.yurek4308.livingseasons.Climate.outdoorTemperature(server, far)).join(),
+							io.github.yurek4308.livingseasons.Climate.temperature(client.level, far));
 				}));
 	}
 

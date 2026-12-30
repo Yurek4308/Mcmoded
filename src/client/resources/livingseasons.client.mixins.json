@@ -18,7 +18,10 @@
     "PlayerModelMixin",
     "PlayerPlaceMixin",
     "PlayerRendererMixin",
-    "SoundVolumeMixin"
+    "SoundVolumeMixin",
+    "WeatherReachMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

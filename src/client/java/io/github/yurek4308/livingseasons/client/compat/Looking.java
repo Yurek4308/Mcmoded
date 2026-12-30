@@ -26,7 +26,7 @@ import java.util.Locale;
 public final class Looking {
 	/** Things that are made or used in a way no recipe can show, with the key of their explanation. */
 	public static final List<ItemLike> EXPLAINED = List.of(WinterThings.SNOW_BRICKS_ITEM, WinterThings.SKATES, WinterThings.PERCH, WinterThings.BURBOT,
-			WinterThings.HOT_SPRING_STONE_ITEM, Gear.THERMOS, Gear.SLEEPING_BAG_ITEM, Gear.WEATHER_VANE_ITEM, Gear.ICE_CREAM, Items.APPLE, Items.ICE, ColdThings.SKIS);
+			WinterThings.HOT_SPRING_STONE_ITEM, Gear.THERMOS, Gear.SLEEPING_BAG_ITEM, Gear.WEATHER_VANE_ITEM, Gear.ICE_CREAM, Items.APPLE, Items.ICE, ColdThings.SKIS, ColdThings.FISHING_NET_ITEM);
 
 	private Looking() {
 	}
@@ -56,6 +56,9 @@ public final class Looking {
 			lines.add(Component.translatable("livingseasons.look.apple." + state.getValue(Orchard.Hanging.RIPE)));
 		} else if (state.is(Orchard.FALLEN_APPLE)) {
 			lines.add(Component.translatable("livingseasons.look.fallen_apple." + state.getValue(Orchard.Fallen.ROT)));
+		} else if (state.is(ColdThings.FISHING_NET)) {
+			int caught = state.getValue(io.github.yurek4308.livingseasons.FishingNetBlock.CATCH);
+			lines.add(Component.translatable(caught == 0 ? "livingseasons.look.net_empty" : "livingseasons.look.net", caught).withStyle(ChatFormatting.AQUA));
 		} else if (state.is(ColdThings.RINK_ICE)) {
 			lines.add(Component.translatable("livingseasons.look.rink").withStyle(ChatFormatting.AQUA));
 		} else if (state.is(WinterThings.GLAZE)) {

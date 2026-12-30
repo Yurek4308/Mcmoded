@@ -1,0 +1,59 @@
+{
+  "id": "warm_home",
+  "order": 47,
+  "title": "Дім і вода",
+  "icon": "livingseasons:fishing_net",
+  "pages": [
+    {
+      "id": "fishing_net",
+      "title": "Рибальська сітка",
+      "icon": "livingseasons:fishing_net",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:fishing_net"
+          ]
+        },
+        {
+          "text": "Постав **рибальську сітку** в стоячу воду, щоб довкола було вдосталь води. Риба запливає в неї сама, до трьох штук, найбільше на світанку, надвечір і в річках. Натисни на сітку, щоб забрати улов."
+        },
+        {
+          "tip": "В ополонці сітка ловить миня й окуня, як і вудка."
+        }
+      ]
+    },
+    {
+      "id": "warm_rooms",
+      "title": "Тепла кімната",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Вогонь гріє всю **закриту кімнату**, де горить, а не лише блоки поруч: вогнище чи камін прогріває малу кімнату, а великій залі треба кілька. Стіни тримають тепло, а те, що горить по той бік стіни, кімнату не гріє."
+        },
+        {
+          "tip": "Відчинені двері чи вікно випускають тепло, тож узимку зачиняй їх."
+        }
+      ]
+    }
+  ]
+}

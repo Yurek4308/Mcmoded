@@ -1,0 +1,59 @@
+{
+  "id": "warm_home",
+  "order": 47,
+  "title": "Home and Water",
+  "icon": "livingseasons:fishing_net",
+  "pages": [
+    {
+      "id": "fishing_net",
+      "title": "A fishing net",
+      "icon": "livingseasons:fishing_net",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:fishing_net"
+          ]
+        },
+        {
+          "text": "Set a **fishing net** in still water, with plenty of open water around it. Fish swim into it by themselves, up to three, most of all at dawn and at dusk and in rivers. Use the net to take out the catch."
+        },
+        {
+          "tip": "Set in a hole in the ice, it catches burbot and perch, as a line does."
+        }
+      ]
+    },
+    {
+      "id": "warm_rooms",
+      "title": "A warm room",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "A fire warms the whole **closed room** it burns in, not only the blocks next to it: a campfire or a fireplace makes a small room warm through, a big hall needs a few. The walls keep the heat in, and nothing burning on the other side of a wall warms the room."
+        },
+        {
+          "tip": "An open door or window lets the heat out: close them in the winter."
+        }
+      ]
+    }
+  ]
+}

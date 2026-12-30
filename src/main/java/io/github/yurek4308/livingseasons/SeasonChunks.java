@@ -27,6 +27,7 @@ final class SeasonChunks {
 
 	/** Time a tick may spend covering newly loaded chunks with the snow of the land around. */
 	private static final long SETTLE_NANOS = 2_000_000L;
+	private static final long DISTANT_EVERY = 600L;
 
 	/** Most blocks changed in one tick, so that a sudden winter does not freeze the game too. */
 	private static final int MAX_CHANGES_PER_TICK = 80;
@@ -34,6 +35,8 @@ final class SeasonChunks {
 	private static final Map<Long, Entry> CHUNKS = new HashMap<>();
 	/** Chunks waiting to be covered with snow like the land around them. */
 	private static final ArrayDeque<Entry> SETTLING = new ArrayDeque<>();
+	/** Chunks out of the reach of random ticks, waiting to catch up with the season. */
+	private static final ArrayDeque<Entry> DISTANT = new ArrayDeque<>();
 
 	private SeasonChunks() {
 	}
@@ -44,6 +47,9 @@ final class SeasonChunks {
 		/** How many of its 256 columns have been covered like the land around. */
 		int settledColumns;
 		boolean queued;
+		/** Waiting as land out of the reach of random ticks, which only this keeps up with the season. */
+		boolean distant;
+		int distantColumns;
 
 		Entry(LevelChunk chunk) {
 			this.chunk = chunk;
@@ -69,6 +75,7 @@ final class SeasonChunks {
 	static void clear() {
 		CHUNKS.clear();
 		SETTLING.clear();
+		DISTANT.clear();
 	}
 
 	private static void settleLater(Entry entry) {
@@ -138,29 +145,61 @@ final class SeasonChunks {
 	 * the reach of random ticks, so that the land seen in the distance is white too.
 	 */
 	private static int settle(ServerLevel level, long began, double share) {
-		if (SETTLING.isEmpty() || !SeasonTicker.knowsTypicalSnow(level)) {
+		if (!SeasonConfig.get().distantSnow) {
+			SETTLING.forEach(entry -> entry.queued = false);
+			SETTLING.clear();
+			DISTANT.forEach(entry -> entry.distant = false);
+			DISTANT.clear();
 			return 0;
+		}
+		// Every half a minute the land beyond the reach of random ticks catches up with the season: snow in the winter, thaw in the spring.
+		if (level.getGameTime() % DISTANT_EVERY == 0L) {
+			for (Entry entry : CHUNKS.values()) {
+				if (!entry.distant && !level.shouldTickBlocksAt(entry.chunk.getPos().toLong())) {
+					entry.distant = true;
+					entry.distantColumns = 0;
+					DISTANT.add(entry);
+				}
+			}
 		}
 		long budget = (long) (SETTLE_NANOS * share);
 		int changes = 0;
-		while (!SETTLING.isEmpty() && System.nanoTime() - began < budget) {
-			Entry entry = SETTLING.peek();
+		// What has just loaded waits until the snow of the land around is known; the distant land can thaw before that.
+		if (SeasonTicker.knowsTypicalSnow(level)) {
+			changes += work(level, SETTLING, began, budget, false);
+		}
+		changes += work(level, DISTANT, began, budget, true);
+		return changes;
+	}
+
+	private static int work(ServerLevel level, ArrayDeque<Entry> queue, long began, long budget, boolean distant) {
+		int changes = 0;
+		while (!queue.isEmpty() && System.nanoTime() - began < budget) {
+			Entry entry = queue.peek();
 			if (CHUNKS.get(entry.chunk.getPos().toLong()) != entry) {
-				SETTLING.poll();
-				entry.queued = false;
+				queue.poll();
+				finish(entry, distant);
 				continue;
 			}
 			int x = entry.chunk.getPos().getMinBlockX();
 			int z = entry.chunk.getPos().getMinBlockZ();
-			while (entry.settledColumns < 256 && System.nanoTime() - began < budget) {
-				int column = entry.settledColumns++;
-				changes += SeasonTicker.settleColumn(level, x + (column & 15), z + (column >> 4));
+			while ((distant ? entry.distantColumns : entry.settledColumns) < 256 && System.nanoTime() - began < budget) {
+				int column = distant ? entry.distantColumns++ : entry.settledColumns++;
+				changes += SeasonTicker.settleColumn(level, x + (column & 15), z + (column >> 4), distant);
 			}
-			if (entry.settledColumns >= 256) {
-				SETTLING.poll();
-				entry.queued = false;
+			if ((distant ? entry.distantColumns : entry.settledColumns) >= 256) {
+				queue.poll();
+				finish(entry, distant);
 			}
 		}
 		return changes;
+	}
+
+	private static void finish(Entry entry, boolean distant) {
+		if (distant) {
+			entry.distant = false;
+		} else {
+			entry.queued = false;
+		}
 	}
 }

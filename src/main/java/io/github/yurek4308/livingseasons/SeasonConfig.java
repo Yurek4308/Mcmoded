@@ -30,6 +30,16 @@ public final class SeasonConfig {
 	/** How fast snow and ice appear and melt. 2 is twice as fast; lower it if the game lags. */
 	public double changeSpeed = 1.0;
 	public boolean freezeWater = true;
+	/** Newly loaded land, and land too far away for the weather to be worked out, gets the snow of the land around. */
+	public boolean distantSnow = true;
+	/** How far around falling snow and rain are drawn, in blocks: 10 as in the game itself, up to 15. */
+	public int snowfallReach = 15;
+	/** How long the weather lasts: 1 is as short as before 1.11, 2.5 two and a half times as long. */
+	public double weatherLength = 2.5;
+	/** Heat fills a closed room and stays in it, instead of only warming the blocks next to a fire. */
+	public boolean roomHeat = true;
+	/** The eyes mist over for a moment on coming in from a hard frost into the warmth. */
+	public boolean lensFog = true;
 	/** Crops and saplings under the open sky stop growing in the cold. */
 	public boolean winterStopsGrowth = true;
 	/** Leaves fall in autumn and grow back in spring. */
@@ -263,6 +273,8 @@ public final class SeasonConfig {
 		instance.thirst = Math.clamp(instance.thirst, 0, 2);
 		instance.textureDetail = instance.textureDetail <= 0 ? 0 : instance.textureDetail < 32 ? 16 : instance.textureDetail < 64 ? 32 : 64;
 		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);
+		instance.snowfallReach = Math.clamp(instance.snowfallReach, 5, 15);
+		instance.weatherLength = Math.clamp(instance.weatherLength, 0.25, 10.0);
 		instance.stepVolume = Math.clamp(instance.stepVolume, 0.0, 2.0);
 		instance.particles = Math.clamp(instance.particles, 0.25, 1.0);
 		instance.lightMode = Math.clamp(instance.lightMode, 0, 2);

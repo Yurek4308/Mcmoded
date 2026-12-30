@@ -24,6 +24,7 @@ public final class Setting {
 	static {
 		number(Page.SEASONS, true, "daysPerSeason", 1, 40, 1);
 		toggle(Page.SEASONS, true, "weather");
+		number(Page.SEASONS, true, "weatherLength", 0.5, 5, 0.25);
 		toggle(Page.SEASONS, true, "fallingLeaves");
 		toggle(Page.SEASONS, true, "winterStopsGrowth");
 		toggle(Page.SEASONS, true, "skyShows");
@@ -43,6 +44,8 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "giveGuide");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);
+		toggle(Page.SNOW, true, "distantSnow");
+		number(Page.SNOW, false, "snowfallReach", 10, 15, 1);
 		toggle(Page.SNOW, true, "freezeWater");
 		toggle(Page.SNOW, true, "wind");
 		toggle(Page.SNOW, true, "snowPaths");
@@ -58,6 +61,8 @@ public final class Setting {
 		toggle(Page.DISASTERS, true, "hailHurts");
 		toggle(Page.DISASTERS, true, "hailBreaksGlass");
 		toggle(Page.BODY, true, "freezingPlayers");
+		toggle(Page.BODY, true, "roomHeat");
+		toggle(Page.BODY, false, "lensFog");
 		number(Page.BODY, true, "coldStrength", 0.25, 3, 0.25);
 		toggle(Page.BODY, true, "overheatingPlayers");
 		toggle(Page.BODY, true, "netherHeat");

@@ -84,6 +84,7 @@ final class Outdoors {
 		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.RINK_ICE, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FROZEN_FALL, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FALLEN_BRANCH, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FISHING_NET, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(WinterThings.MELTWATER, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(Orchard.HANGING_APPLE, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Orchard.FALLEN_APPLE, RenderType.cutout());
@@ -101,6 +102,7 @@ final class Outdoors {
 	}
 
 	static void reset() {
+		io.github.yurek4308.livingseasons.Rooms.forget();
 		WinterSky.reset();
 		Frosting.reset();
 		Muffle.reset();

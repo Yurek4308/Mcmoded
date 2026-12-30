@@ -190,6 +190,7 @@ public final class Climate {
 	/** Forgets what every block gives, so that it is worked out again. */
 	static void forget() {
 		HEAT.clear();
+		Rooms.forget();
 		COLD.clear();
 	}
 
@@ -238,6 +239,11 @@ public final class Climate {
 		}
 		Biome biome = level.getBiome(pos).value();
 		int sky = level.getBrightness(LightLayer.SKY, pos);
+		// In a closed room the fires warm all of its air, and nothing burning on the other side of a wall does.
+		Rooms.Room room = isOutside(level, pos) ? null : Rooms.around(level, pos);
+		if (room != null) {
+			heat = Math.max(Math.max(0.0F, room.near(pos) - 2.0F) * 2.5F, room.heating());
+		}
 		// Whoever is up to the neck in a snowdrift is not in a cave.
 		if (sky == 0 && !Snow.isSnow(level.getBlockState(pos))) {
 			// Deep below the ground it is always the same.
@@ -251,8 +257,8 @@ public final class Climate {
 		if (outside < 10.0F && SnowBricks.isInIgloo(level, pos)) {
 			return heat + Mth.lerp(0.8F, outside, 10.0F);
 		}
-		// Other walls keep out half of the cold and of the heat.
-		return heat + Mth.lerp(0.45F, outside, 15.0F);
+		// Other walls keep out half of the cold and of the heat, a closed room a little more.
+		return heat + Mth.lerp(room != null ? room.shelter() : 0.45F, outside, 15.0F);
 	}
 
 	/** The temperature out in the open at this place, whatever burns nearby. */

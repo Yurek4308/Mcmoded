@@ -46,7 +46,7 @@ public final class WeatherSystem {
 			// Somebody used /weather, or slept until the sky cleared up.
 			Weather told = !vanillaRain ? Weather.CLEAR : isWinter(data) ? Weather.SNOWFALL
 					: vanillaThunder ? Weather.THUNDERSTORM : Weather.RAIN;
-			start(level, data, told, 0.4F, told.shortest);
+			start(level, data, told, 0.4F, lasting(told.shortest));
 		} else if (level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) {
 			int left = data.weatherTicks() - 1;
 			data.setWeatherTicks(left);
@@ -91,7 +91,7 @@ public final class WeatherSystem {
 	/** Snowstorms end with the winter, also when a command skips it. */
 	static void endWinterWeather(ServerLevel level, SeasonData data) {
 		if (data.weather().needsWinter() && !isWinter(data)) {
-			start(level, data, Weather.CLEAR, 0.0F, Weather.CLEAR.shortest);
+			start(level, data, Weather.CLEAR, 0.0F, lasting(Weather.CLEAR.shortest));
 		}
 	}
 
@@ -153,6 +153,11 @@ public final class WeatherSystem {
 		start(level, data, now.weather(), now.severity(), left);
 	}
 
+	/** How long a spell of weather lasts, stretched as the settings say. */
+	public static int lasting(int ticks) {
+		return (int) Math.max(200, Math.min(Integer.MAX_VALUE / 4, Math.round(ticks * SeasonConfig.get().weatherLength)));
+	}
+
 	private static Forecast invent(float year, RandomSource random) {
 		Weather weather = pick(year, random);
 		// Mild weather is common and dreadful weather is rare.
@@ -160,7 +165,7 @@ public final class WeatherSystem {
 		if (random.nextInt(8) == 0) {
 			severity = 0.6F + 0.4F * random.nextFloat();
 		}
-		return new Forecast(weather, severity, weather.shortest + random.nextInt(weather.longest - weather.shortest));
+		return new Forecast(weather, severity, lasting(weather.shortest + random.nextInt(weather.longest - weather.shortest)));
 	}
 
 	private static Weather pick(float year, RandomSource random) {

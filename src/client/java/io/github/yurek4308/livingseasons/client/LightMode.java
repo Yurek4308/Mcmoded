@@ -38,6 +38,7 @@ public final class LightMode {
 		STEPS.put("footprintStyle", new double[] {OWN, 1.0});
 		STEPS.put("lightsInMist", new double[] {OWN, 0.0});
 		STEPS.put("particles", new double[] {0.75, 0.5});
+		STEPS.put("snowfallReach", new double[] {OWN, 10.0});
 	}
 
 	private LightMode() {
