@@ -59,7 +59,7 @@ public class Hollow extends HostileEntity {
 
     /** warn - скільки видно замах, rest - перепочинок потім, near і far - з якої відстані. */
     public enum Trick {
-        SLASH(15, 30, 0, 3.0, 1), SMASH(23, 44, 0, 3.7, 1.55f), CHARGE(18, 40, 4.6, 12, 1.2f), SNUFF(11, 16, 0, 2.6, 0);
+        SLASH(15, 30, 0, 3.0, 1), SMASH(23, 44, 0, 3.7, 1.4f), CHARGE(18, 40, 4.6, 12, 1.2f), SNUFF(11, 16, 0, 2.6, 0);
 
         public final int warn;
         final int rest;
@@ -136,7 +136,7 @@ public class Hollow extends HostileEntity {
         Hollow h = new Hollow(ModEntities.HOLLOW, w);
         h.set = MathHelper.clamp(set, 0, SETS.length - 1);
         h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(26 + level * 1.5 + h.set * 4);
-        h.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(4.5 + level * 0.12);
+        h.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(2 + level * 0.09);
         h.setHealth(h.getMaxHealth());
         Rules.harden(h, w);
         for (int i = 0; i < 4; i++) h.equipStack(FALLS[i], new ItemStack(SETS[h.set][i]));
@@ -275,7 +275,7 @@ public class Hollow extends HostileEntity {
         }
         Vec3d on = at == null ? heartAt() : at;
         if (on != null) {
-            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, on, heart ? 1.2f : 0.7f, 0, 20));
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, on, heart ? 0.55f : 0.38f, 0, 14));
             ((ServerWorld) getWorld()).spawnParticles(ModParticles.DROP, on.x, on.y + 0.12, on.z, heart ? 16 : 8, 0.2, 0.05, 0.2, 0.14);
         }
         ShadowLogic.sound(this, heart ? ModSounds.BURST : ModSounds.SPLAT, heart ? 1.2f : 0.9f);
@@ -608,7 +608,7 @@ public class Hollow extends HostileEntity {
         scatter(getMainHandStack(), 1);
         equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         Vec3d at = heartAt();
-        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at == null ? getPos() : at, 1.9f, 0, 40));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at == null ? getPos() : at, 1.1f, 0, 40));
         playSound(SoundEvents.ENTITY_IRON_GOLEM_DAMAGE, 1, 0.7f);
         ShadowLogic.puff(this, 12);
         if (!(source.getAttacker() instanceof ServerPlayerEntity p)) return;

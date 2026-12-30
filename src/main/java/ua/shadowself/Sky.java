@@ -181,6 +181,11 @@ public final class Sky {
         if (c.age < 24 || c.by.getWorld() != c.w) return; // спершу хмара має розкритись
         boolean wet = c.kind == Kind.RAIN || c.kind == Kind.STORM;
         if (wet) for (int i = 0; i < 5; i++) water(c, spot(c));
+        if ((wet || c.kind == Kind.SNOW) && c.age % 12 == 0) { // пожежу під такою хмарою не розпалиш
+            int r = (int) Math.ceil(c.r);
+            BlockPos mid = BlockPos.ofFloored(c.at);
+            for (BlockPos b : BlockPos.iterate(mid.add(-r, -4, -r), mid.add(r, 5, r))) if (c.w.getBlockState(b).getBlock() instanceof AbstractFireBlock && b.getSquaredDistance(c.at) < c.r * c.r + 9 && c.w.random.nextInt(3) == 0) c.w.removeBlock(b, false);
+        }
         if (c.kind == Kind.SNOW && c.age % 4 == 0) {
             BlockPos b = spot(c);
             if (c.w.getFluidState(b).isOf(Fluids.WATER) && c.w.getBlockState(b).isOf(Blocks.WATER) && c.w.isAir(b.up())) {

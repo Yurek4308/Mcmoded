@@ -215,7 +215,7 @@ public class Habit extends Marvel {
             return p.getHealth() > had + 4;
         }).photo();
         for (String who : new String[]{"skeleton", "blaze", "ghast"}) {
-            step("as a " + who).ticks(30).server(p -> {
+            step("as a " + who).ticks(80).server(p -> {
                 foe.refreshPositionAndAngles(FX, GROUND, FZ + 9, 0, 0);
                 foe.setHealth(400);
                 data(p).energy = data(p).maxEnergy();

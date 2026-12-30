@@ -429,10 +429,14 @@ public class Marvel extends Gala {
         scene("rain", 40, 6000, p -> {
             Sky.put(p, Sky.Kind.NONE, Sky.Kind.NONE);
             p.getServerWorld().setWeather(0, 6000, true, false);
+            p.getServerWorld().getGameRules().get(net.minecraft.world.GameRules.DO_WEATHER_CYCLE).set(true, p.getServer());
         });
         step("it rains").ticks(60).check(p -> p.getServerWorld().isRaining());
         step("into the pocket").ticks(20).server(p -> use(p, Skill.WEATHER)).check(p -> Sky.has(p) == Sky.Kind.RAIN && did(p, Path.SKY)).clientCheck(() -> Skies.held(false) == Sky.Kind.RAIN).photo();
-        step("the sky clears").ticks(130).check(p -> !p.getServerWorld().isRaining());
+        step("the sky clears").ticks(130).check(p -> {
+            p.getServerWorld().getGameRules().get(net.minecraft.world.GameRules.DO_WEATHER_CYCLE).set(false, p.getServer());
+            return !p.getServerWorld().isRaining();
+        });
         scene("a fire", 40, 6000, p -> {
             for (int i = -3; i <= 3; i += 2) {
                 p.getServerWorld().setBlockState(new BlockPos((int) FX + i, GROUND - 1, 9), Blocks.NETHERRACK.getDefaultState());

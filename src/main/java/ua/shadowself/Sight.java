@@ -99,13 +99,13 @@ public final class Sight {
                 || b instanceof DoorBlock k && k.getBlockSetType().canOpenByHand() || b instanceof TrapdoorBlock && s.getBlock() != net.minecraft.block.Blocks.IRON_TRAPDOOR;
     }
 
-    /** Тінь тягнеться до важеля. Стіни її не тримають, а от важіль тримає. */
+    /** Тінь тягнеться до важеля. Стіни її не тримають, а от важіль тримає. Куди дивиться, знає лише вона: тіло гравця тим часом стоїть як стояло. */
     static void poke(ServerPlayerEntity p, ShadowData d) {
         ShadowEntity s = d.controlled;
         if (s == null || s.isRemoved()) return;
         ServerWorld w = p.getServerWorld();
         Vec3d eye = s.getEyePos();
-        BlockHitResult hit = w.raycast(new RaycastContext(eye, eye.add(Vec3d.fromPolar(p.getPitch(), p.getYaw()).multiply(4.5)), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+        BlockHitResult hit = w.raycast(new RaycastContext(eye, eye.add(Vec3d.fromPolar(s.getPitch(), s.getYaw()).multiply(4.5)), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
         if (hit.getType() == HitResult.Type.MISS) return;
         BlockPos b = hit.getBlockPos();
         BlockState at = w.getBlockState(b);

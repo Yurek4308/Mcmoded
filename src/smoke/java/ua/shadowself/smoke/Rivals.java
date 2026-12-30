@@ -137,6 +137,7 @@ public class Rivals extends Habit {
             boolean shut = name.equals("a window") || name.equals("a solid brick");
             scene("in the way: " + name, 20, 3000, p -> {
                 wall(p, s);
+                if (shut) for (int x = -4; x <= 4; x++) for (int y = 3; y < 12; y++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND + y, 4), Blocks.STONE_BRICKS.getDefaultState(), 2); // щоб не перелізла згори
                 go(p, FX, GROUND, FZ + 1, 0, 10);
                 act(p, Net.FORM);
             });
@@ -147,7 +148,7 @@ public class Rivals extends Habit {
             if (name.equals("cracked bricks") || name.equals("a chest") || name.equals("iron bars")) flow.at(20, () -> photoNow("inside " + name));
             flow.check(p -> {
                 LOG.info("SMOKE slit {}: z {} y {}, side {}", name, p.getZ(), p.getY(), data(p).surface);
-                return shut ? p.getZ() < 5 || p.getY() > GROUND + 1 : p.getZ() > 5 && p.getY() < GROUND + 1;
+                return shut ? p.getZ() < 5 : p.getZ() > 5 && p.getY() < GROUND + 1;
             });
         });
         step("a step for it").check(p -> did(p, Path.SLIT)).server(p -> data(p).flags = 0);
@@ -213,8 +214,8 @@ public class Rivals extends Habit {
             ServerWorld w = p.getServerWorld();
             for (int i = -2; i <= 2; i++) for (int y = 0; y < 3; y++) {
                 w.setBlockState(new BlockPos((int) FX + i, GROUND + y, 7), Blocks.STONE_BRICKS.getDefaultState(), 2);
-                w.setBlockState(new BlockPos((int) FX - 2, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
-                w.setBlockState(new BlockPos((int) FX + 2, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
+                w.setBlockState(new BlockPos((int) FX - 1, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
+                w.setBlockState(new BlockPos((int) FX + 1, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
             }
             foe = mob(p, EntityType.ZOMBIE, FX, FZ + 5.4);
             foe.setAiDisabled(false);

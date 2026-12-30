@@ -43,7 +43,7 @@ public final class Rise {
         joined++;
         if (known >= 0 && s.level() > known && joined > 30) show(known, s.level());
         known = s.level();
-        if (time < lasts && mc.currentScreen == null) time++;
+        if (time < lasts && mc.currentScreen == null) time += mc.player.hurtTime > 0 || mc.player.handSwinging ? 3 : 1; // у бою не до читання
     }
 
     /** Скільки ще видно картку: для перевірки. */
@@ -75,7 +75,7 @@ public final class Rise {
         if (shades > before && to < ShadowData.MAX_LEVEL) more.add(I18n.translate("rise.shadowself.shadows", shades));
         if (rows > rows(from) && to > ShadowData.LV_POCKET) more.add(I18n.translate("rise.shadowself.pocket", rows));
         grew = String.join("  ·  ", more);
-        lasts = 110 + 24 * Math.min(6, LIST.size());
+        lasts = 100 + 16 * Math.min(6, LIST.size());
     }
 
     private static int rows(int level) {

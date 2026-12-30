@@ -160,7 +160,7 @@ public final class Skies {
         Liquid.draw(m, buffers, light, time, lit, k == Sky.Kind.SNOW ? 0xC4DCF4 : Liquid.VIOLET, 1, q -> {
             if (k != Sky.Kind.SNOW) for (int i = 0; i < 9; i++) { // з черева звисають важкі краплі: набрякають і зриваються
                 float a = i * 2.39996f + 0.7f, d = R * 0.72f * MathHelper.sqrt((i + 0.5f) / 9), t = (time * 0.012f + rnd(i, 21)) % 1, long_ = 0.35f + 1.1f * t * t, x = MathHelper.cos(a) * d, z = MathHelper.sin(a) * d, root = high - 0.7f;
-                q.tube(new Vector3f[]{new Vector3f(x, root, z), new Vector3f(x, root - long_ * 0.5f, z), new Vector3f(x, root - long_, z)}, new float[]{0.16f * on, 0.05f * on, 0.03f * on}, 6, 0, 0.95f * on, 0.05f);
+                q.tube(new Vector3f[]{new Vector3f(x, root, z), new Vector3f(x, root - long_ * 0.5f, z), new Vector3f(x, root - long_, z)}, new float[]{0.05f * on, 0.035f * on, 0.03f * on}, 6, 0, 0.95f * on, 0.05f);
                 q.drop(x, root - long_, z, (0.06f + 0.07f * t) * on, 0.96f);
             }
             if (k != Sky.Kind.SNOW) for (int i = 0; i < 70; i++) { // нитки дощу
