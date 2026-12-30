@@ -643,6 +643,10 @@ public class SmokeRun extends Gala implements ClientModInitializer {
             d.charges = 0;
             d.flags = set == Skill.Set.FORM ? ShadowData.FORM : set == Skill.Set.ARMOR ? ShadowData.ARMOR : set == Skill.Set.WINGS ? ShadowData.WINGS : set == Skill.Set.BOSSES ? ShadowData.TROPHY : 0;
             if (k.trophy() != null) give(p, k.trophy(), true);
+            if (set == Skill.Set.BEAST) { // чужа шкура: павук, а перед ним був кріпер
+                ua.shadowself.Morph.teach(p, EntityType.CREEPER, EntityType.SPIDER);
+                for (String skin : new String[]{"minecraft:creeper", "minecraft:spider"}) ua.shadowself.Morph.become(p, d, skin, 1);
+            }
             d.weapon = set.weapon() ? ShadowWeapon.valueOf(set.name()).ordinal() : -1;
             p.setStackInHand(Hand.MAIN_HAND, set.weapon() ? new ItemStack(ModItems.WEAPONS[d.weapon]) : ItemStack.EMPTY);
             p.clearStatusEffects();
