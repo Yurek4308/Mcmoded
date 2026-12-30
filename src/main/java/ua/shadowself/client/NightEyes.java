@@ -85,10 +85,10 @@ public final class NightEyes {
 
     static void overlay(DrawContext ctx, float delta) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null || !mc.options.getPerspective().isFirstPerson()) return;
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
         float k = MathHelper.lerp(delta, last, open), t = blink - 1 + delta, shut = t < 9 ? 0.55f * MathHelper.sin(t / 9 * MathHelper.PI) : 0, crack = MathHelper.lerp(delta, lastSlit, slit);
-        if (k > 0.02f && mc.options.getPerspective().isFirstPerson()) { // краї зору темні й лілові
+        if (k > 0.02f) { // краї зору темні й лілові
             int c = (int) (95 * k) << 24 | 0x1A0B33;
             ctx.fillGradient(0, 0, w, h / 5, c, 0x001A0B33);
             ctx.fillGradient(0, h - h / 5, w, h, 0x001A0B33, c);

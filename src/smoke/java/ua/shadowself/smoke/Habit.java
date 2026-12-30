@@ -420,7 +420,7 @@ public class Habit extends Marvel {
         }, () -> {
             if (now() < 156) face(0, "", 0);
         }).at(20, () -> click(0)).at(66, () -> click(0)).at(112, () -> click(0)).at(158, () -> hold("c")).at(162, () -> click(0));
-        film("fd-jigs", 430, new double[]{1.7, 1.7, 4.6, 0.6, 0.95, 0, -0.5, 1.6, 4.6, 0.5, 0.95, 0, 54}, 11000, p -> {
+        film("fd-jigs", 430, new double[]{2, 1.7, 5.6, 0.9, 0.85, 0, 0.2, 1.6, 5.6, 0.9, 0.85, 0, 52}, 11000, p -> {
             Morph.become(p, data(p), "", 0);
             Music.jig(p, data(p), DAB);
         }, () -> {
@@ -430,17 +430,17 @@ public class Habit extends Marvel {
             if (t % 47 == 1 && n < all.length) Music.jig(p, data(p), all[n]);
         }, () -> {
         });
-        film("fd-pall", 170, new double[]{0.8, 1.5, 5.6, 0.4, 1, 0, -0.6, 1.3, 5, 0.3, 1, 0, 56}, 11900, p -> Music.jig(p, data(p), 35), () -> {
+        film("fd-pall", 170, new double[]{3.4, 2.2, 8, 2, 1, 0, 1, 1.8, 7.2, 2, 1, 0, 54}, 11900, p -> Music.jig(p, data(p), 35), () -> {
         }).each(p -> {
             if (beatsOf(p) == 95) Music.jig(p, data(p), 35);
         }, () -> {
         });
         film("fd-palsy", 260, null, 15000, p -> {
             room(p);
-            p.trySleep(COT.south());
         }, () -> {
         }).each(p -> {
-            if (beatsOf(p) == 4) Palsy.begin(p);
+            if (beatsOf(p) == 3) LOG.info("SMOKE to bed for the film: {}", p.trySleep(COT.south()));
+            if (beatsOf(p) == 12) Palsy.begin(p);
         }, () -> {
         });
         step("awake").ticks(10).server(p -> {

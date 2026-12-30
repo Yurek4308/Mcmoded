@@ -58,6 +58,8 @@ public final class Sky {
     }
 
     static final int LASTS = 20 * 40;
+    /** Як високо над землею висить хмара. */
+    public static final float HIGH = 7.6f;
     private static AttachmentType<Integer> pocket;
     private static final List<Cloud> ALL = new ArrayList<>();
     private static int count;
@@ -204,7 +206,9 @@ public final class Sky {
             List<LivingEntity> foes = new ArrayList<>(inside(c));
             foes.retainAll(ShadowLogic.enemies(c.by, c.at, c.r + 2));
             Vec3d at = foes.isEmpty() ? Vec3d.ofBottomCenter(spot(c).up()) : foes.get(c.w.random.nextInt(foes.size())).getPos();
-            Skills.lightning(c.w, at);
+            ShadowLogic.fx(c.by, Net.Fx.at(Net.FX_STRIKE, at, HIGH, c.w.random.nextInt(900), 14));
+            c.w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, net.minecraft.sound.SoundCategory.WEATHER, 1.1f, 1.1f + 0.3f * c.w.random.nextFloat());
+            c.w.playSound(null, at.x, at.y + 6, at.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, net.minecraft.sound.SoundCategory.WEATHER, 0.6f, 1.3f);
             for (LivingEntity e : foes) if (e.squaredDistanceTo(at) < 9) {
                 Skills.hit(c.by, e, c.hit * (e.squaredDistanceTo(at) < 1.5 ? 1 : 0.55f));
                 if (e.isAlive()) Special.stun(c.by, e, 10);

@@ -405,7 +405,7 @@ public final class Terrain {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (aim == null || mc.player == null || mc.options.hudHidden || mc.currentScreen != null) return;
         int far = (int) Math.round(Math.hypot(aim.x - mc.player.getX(), aim.z - mc.player.getZ())), up = MathHelper.floor(aim.y - mc.player.getY());
-        float x = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() / 2f + 24;
+        float x = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() / 2f + (ctx.getScaledWindowHeight() < 300 ? -50 : 24); // у малому вікні внизу вже стоїть рядок дій
         String line = I18n.translate("relief.shadowself.far", far) + (up == 0 ? "" : ", " + I18n.translate(up > 0 ? "relief.shadowself.up" : "relief.shadowself.down", Math.abs(up)));
         if (who != null) Type.HEAD.centered(ctx, who == mc.player ? I18n.translate("relief.shadowself.you") : who.getDisplayName().getString(), x, y - 1, 12, who instanceof Monster ? 0xFFFFA0AA : 0xFFFFF0D0);
         Type.SLANT.centered(ctx, line, x, y + 11, 10.5f, 0xFFE4D2FF);

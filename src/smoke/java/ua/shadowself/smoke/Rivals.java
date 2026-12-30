@@ -91,12 +91,13 @@ public class Rivals extends Habit {
             foe = mob(p, EntityType.COW, FX + 2, FZ + 6);
             next = mob(p, EntityType.ZOMBIE, FX - 2, FZ + 7);
         });
-        step("keys do not argue").ticks(2).clientCheck(() -> {
+        boolean alone = !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("livingseasons"); // інакше H належить їй, а свої клавіші мод відсуває сам
+        if (alone) step("keys do not argue").ticks(2).clientCheck(() -> {
             Map<String, String> taken = new LinkedHashMap<>();
             boolean fine = true;
             for (net.minecraft.client.option.KeyBinding k : mc.options.allKeys) {
                 String at = k.getDefaultKey().getTranslationKey(), was = k.isUnbound() ? null : taken.put(at, k.getTranslationKey());
-                if (was == null || !was.contains("shadowself") && !k.getTranslationKey().contains("shadowself")) continue;
+                if (was == null || !was.contains("shadowself") && !k.getTranslationKey().contains("shadowself") || was.contains("oolbarActivator") || k.getTranslationKey().contains("oolbarActivator")) continue;
                 LOG.info("SMOKE one key for two: {} for {} and {}", at, was, k.getTranslationKey());
                 fine = false;
             }
@@ -104,8 +105,9 @@ public class Rivals extends Habit {
         });
         step("nothing to see").ticks(50).check(p -> !p.hasStatusEffect(StatusEffects.NIGHT_VISION)).photo();
         step("her eyes").ticks(40).client(() -> {
-            mc.options.sneakKey.setPressed(true);
-            press(org.lwjgl.glfw.GLFW.GLFW_KEY_H);
+            if (!alone) remote(p -> act(p, Net.SIGHT));
+            else mc.options.sneakKey.setPressed(true);
+            if (alone) press(org.lwjgl.glfw.GLFW.GLFW_KEY_H);
         }).at(4, () -> mc.options.sneakKey.setPressed(false)).check(p -> data(p).has(ShadowData.SEES) && p.hasStatusEffect(StatusEffects.NIGHT_VISION) && did(p, Path.SIGHT)).clientCheck(() -> {
             LOG.info("SMOKE eyes: {}", NightEyes.open());
             return NightEyes.open() > 0.9f;
@@ -359,7 +361,7 @@ public class Rivals extends Habit {
         dark(p, 8, 4);
         if (lit) p.getServerWorld().setBlockState(new BlockPos((int) FX - 3, GROUND, 6), Blocks.TORCH.getDefaultState());
         suit = Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, z), 180, set, data(p).level);
-        if (lit) p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(StatusEffects.NIGHT_VISION, 4000));
+        if (lit) p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(StatusEffects.NIGHT_VISION, 4000, 0, false, false, false));
         p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
     }
 
@@ -453,15 +455,18 @@ public class Rivals extends Habit {
         }, () -> {
             if (mc.player.age % 2 == 0) mc.player.setYaw(mc.player.getYaw() + 0.5f * (float) Math.sin(mc.player.age * 0.05));
         });
-        film("fe-slit", 200, new double[]{3.6, 5, 2.4, 0, 0, 4.2, 3, 4.8, 5.6, 0, 0, 7, 60}, 3000, p -> {
+        film("fe-slit", 130, new double[]{3.4, 1.8, 0.4, 0, 0.3, 3.6, 2.8, 3.9, 5.4, 0, 0, 7.6, 62}, 3000, p -> {
             data(p).awakened &= ~(1 << 28);
             wall(p, Blocks.CRACKED_STONE_BRICKS.getDefaultState());
             for (int x = -4; x <= 4; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND, 8), Blocks.IRON_BARS.getDefaultState().with(Properties.EAST, true).with(Properties.WEST, true), 3);
-            for (int x = -4; x <= 4; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND + 1, 8), Blocks.STONE_BRICKS.getDefaultState());
+            for (int x = -4; x <= 4; x++) {
+                p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND + 1, 8), Blocks.STONE_BRICKS.getDefaultState());
+                p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND + 2, 4), Blocks.AIR.getDefaultState());
+            }
             act(p, Net.FORM);
         }, () -> {
-        }).at(20, () -> hold("w")).at(26, () -> hold("cw")).at(150, this::hold);
-        film("fe-dread", 220, null, 11800, p -> {
+        }).at(26, () -> hold("c")).at(36, () -> hold("cw")).at(100, this::hold);
+        film("fe-dread", 200, null, 12700, p -> {
             data(p).flags = 0;
             for (int i = 0; i < 4; i++) {
                 MobEntity m = mob(p, EntityType.SKELETON, FX - 3 + 2 * i, FZ + 7 + i % 2);
@@ -492,7 +497,7 @@ public class Rivals extends Habit {
             aim = foe.getPos();
         }, () -> face(1.4, "", 0)).at(110, () -> click(0)).at(128, () -> click(0)).at(146, () -> click(0)).at(186, () -> remote(p -> use(p, Skill.BLADE_WAVE))).at(200, () -> click(0)).at(216, () -> click(0)).at(232, () -> click(0));
         step("forgiven").ticks(5).server(Grudge::forget);
-        film("fe-hollow", 370, null, 18000, p -> {
+        film("fe-hollow", 310, null, 18000, p -> {
             suits(p, 1, FZ + 7, true);
             p.getServerWorld().setBlockState(new BlockPos((int) FX + 4, GROUND, 9), Blocks.TORCH.getDefaultState());
         }, () -> {

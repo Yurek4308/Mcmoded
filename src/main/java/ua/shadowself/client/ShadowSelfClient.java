@@ -168,7 +168,6 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Canopy::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
-        WorldRenderEvents.AFTER_ENTITIES.register(Skies::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.TURF, AbyssBlocks.SHARD, AbyssBlocks.VEIL, AbyssBlocks.BUD, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
@@ -195,6 +194,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_ENTITIES.register(Whip::begin);
         WorldRenderEvents.AFTER_ENTITIES.register(Whip::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
+        WorldRenderEvents.LAST.register(Skies::render); // після ванільних хмар, інакше вони просвічують крізь нашу
         WorldRenderEvents.LAST.register(AbyssSea::shine);
         WorldRenderEvents.LAST.register(MarkRenderer::render);
         WorldRenderEvents.LAST.register(NightEyes::render);

@@ -175,6 +175,7 @@ public final class Dread {
         if (c.t % 8 == 0 && m instanceof PathAwareEntity a && !c.cornered) {
             Vec3d to = NoPenaltyTargeting.findFrom(a, 15, 6, p.getPos());
             if (to != null && to.squaredDistanceTo(p.getPos()) > far * far) m.getNavigation().startMovingTo(to.x, to.y, to.z, m instanceof net.minecraft.entity.mob.ZombieEntity ? 1.55 : 1.35);
+            if (past(m, p, far)) m.getNavigation().stop(); // повз тебе не наважиться: краще вже в куток
         }
         if (c.t % 20 == 0) {
             c.stuck = m.getPos().squaredDistanceTo(c.last) < 0.8 ? c.stuck + 1 : 0;
@@ -198,6 +199,15 @@ public final class Dread {
             }
         }
         return true;
+    }
+
+    /** Чи веде стежка просто повз того, від кого він тікає. */
+    private static boolean past(MobEntity m, ServerPlayerEntity p, double far) {
+        net.minecraft.entity.ai.pathing.Path way = m.getNavigation().getCurrentPath();
+        if (way == null) return false;
+        double close = Math.min(far - 0.9, 2.4);
+        for (int i = way.getCurrentNodeIndex(); i < way.getLength(); i++) if (way.getNodePos(i).toCenterPos().subtract(p.getPos()).horizontalLength() < close) return true;
+        return false;
     }
 
     private static void drop(MobEntity m) {

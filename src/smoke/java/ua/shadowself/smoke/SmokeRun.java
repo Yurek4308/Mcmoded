@@ -1202,7 +1202,7 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
         // Кожна навичка кожного набору
         step("before skills").server(p -> p.getServerWorld().setTimeOfDay(5000));
         java.util.Set<Skill> seen = new java.util.HashSet<>();
-        for (Skill.Set set : Skill.Set.values()) for (Skill k : set.skills) if (k != Skill.RETURN && seen.add(k)) skill(set, k);
+        for (Skill.Set set : Skill.Set.values()) for (Skill k : set.skills) if (set != Skill.Set.TRICKS && k != Skill.RETURN && seen.add(k)) skill(set, k); // диву потрібне своє місце: їх перевіряє Marvel
         step("jaws").ticks(16).server(p -> {
             data(p).flags = 0;
             data(p).weapon = -1;

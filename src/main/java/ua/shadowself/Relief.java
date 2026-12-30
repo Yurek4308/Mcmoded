@@ -145,7 +145,7 @@ public final class Relief {
         send(p, new Net.Chart(o.spot, true));
     }
 
-    static void close(ServerPlayerEntity p) {
+    public static void close(ServerPlayerEntity p) {
         Open o = ALL.remove(p.getUuid());
         if (o == null) return;
         send(p, new Net.Chart(o.spot, false));

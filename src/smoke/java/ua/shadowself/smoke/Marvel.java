@@ -699,8 +699,9 @@ public class Marvel extends Gala {
     Step film(String clip, int ticks, double[] way, long time, java.util.function.Consumer<ServerPlayerEntity> ready, Runnable eyes) {
         Step s = play(clip, ticks, way == null ? null : new float[]{0, 10, 5, 1}, p -> {
             stage(p, 0);
-            clean(p, 60);
+            ua.shadowself.Relief.close(p);
             tidy(p);
+            clean(p, 60);
             data(p).level = ShadowData.MAX_LEVEL;
             data(p).xp = 0;
             data(p).tamed = true;
@@ -782,7 +783,11 @@ public class Marvel extends Gala {
         }).each(p -> {
             int t = beatsOf(p);
             if (t == 60) aim = new Vec3d(FX + 1.7, GROUND + 1, 6.5);
-            if (t > 60 && p.getZ() > 5.9) aim = new Vec3d(FX + 24, GROUND + 1, 6.5);
+            if (t > 60 && p.getZ() > 5.9 && aim.x < FX + 5) {
+                Vec3d end = aim;
+                for (BlockPos b : BlockPos.iterate((int) FX, GROUND - 1, -4, (int) FX + 30, GROUND - 1, 18)) if (p.getServerWorld().getBlockState(b).isOf(AbyssBlocks.STEP) && b.getX() > end.x) end = b.toCenterPos().add(0, 1, 0);
+                aim = end;
+            }
         }, () -> face(0, now() > 62 ? "w" : "", 0.3)).at(24, () -> remote(p -> use(p, Skill.SPAN)));
         film("fd-puppet", 210, new double[]{7, 2.4, 2.6, 0, 0.9, 3.8, 6.4, 2, 4.6, 0, 0.9, 5, 56}, 2600, p -> {
             one = mob(p, EntityType.HUSK, FX, FZ + 3.4);
@@ -794,29 +799,31 @@ public class Marvel extends Gala {
             if (t == 22) one.setAiDisabled(false);
             if (t == 24) use(p, Skill.PUPPET);
         }, () -> face(1, "", 0)).at(52, () -> hold("w")).at(66, this::hold).at(84, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(104, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(124, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(146, () -> hold("a")).at(158, this::hold).at(172, () -> hold("d")).at(186, this::hold);
-        film("fd-rain", 150, new double[]{10, 3.6, -2.5, 0, 2.6, 8, 8.6, 3.2, -1.5, 0, 2.4, 8, 62}, 5000, p -> {
+        film("fd-rain", 150, new double[]{10, 3.4, -3.5, 0, 3.2, 8, 8.4, 2.8, -2.5, 0, 3.2, 8, 66}, 5000, p -> {
             for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND - 1, 5, (int) FX + 5, GROUND - 1, 13)) {
                 p.getServerWorld().setBlockState(b, Blocks.FARMLAND.getDefaultState(), 2);
                 p.getServerWorld().setBlockState(b.up(), Blocks.WHEAT.getDefaultState().with(net.minecraft.block.CropBlock.AGE, 2), 2);
             }
             Sky.put(p, Sky.Kind.RAIN, Sky.Kind.NONE);
-        }, () -> {
-        }).at(20, () -> remote(p -> use(p, Skill.WEATHER)));
-        film("fd-storm", 160, new double[]{9, 3, -3, 0, 2.6, 8, 7.4, 2.4, -2.2, 0, 2.6, 8, 64}, 11700, p -> {
+            aim = new Vec3d(FX, GROUND, FZ + 8.5);
+        }, () -> face(0, "", 0)).at(20, () -> remote(p -> use(p, Skill.WEATHER)));
+        film("fd-storm", 160, new double[]{10, 2.6, -4, 0, 3.4, 8, 8.4, 2, -3, 0, 3.4, 8, 66}, 12000, p -> {
             Sky.stop();
             for (int i = 0; i < 4; i++) husk(p, FX - 3 + 2 * i, FZ + 8 + i % 2 * 2);
             Sky.put(p, Sky.Kind.STORM, Sky.Kind.NONE);
-        }, () -> {
-        }).at(16, () -> remote(p -> use(p, Skill.WEATHER)));
+            aim = new Vec3d(FX, GROUND, FZ + 8.5);
+        }, () -> face(0, "", 0)).at(16, () -> remote(p -> use(p, Skill.WEATHER)));
         film("fd-still", 230, new double[]{6.2, 2, 0.6, 0, 1, 2.4, 4.6, 1.7, 2.8, -0.4, 1, 2.8, 58}, 6000, p -> {
             Sky.stop();
-            one = husk(p, FX + 0.4, FZ + 6);
-            two = husk(p, FX - 2, FZ + 7);
-            one.setAiDisabled(false);
-            two.setAiDisabled(false);
+            one = husk(p, FX + 0.4, FZ + 5);
+            two = husk(p, FX - 2, FZ + 6);
         }, () -> {
         }).each(p -> {
             int t = beatsOf(p);
+            if (t == 6) {
+                one.setAiDisabled(false);
+                two.setAiDisabled(false);
+            }
             if (t < 38 && t % 5 == 0) {
                 ArrowEntity a = new ArrowEntity(p.getServerWorld(), FX - 8, GROUND + 1.6 + t % 3 * 0.5, FZ + 2.8 - t * 0.05, new ItemStack(Items.ARROW), null);
                 a.setVelocity(1.1, 0.24, 0);
@@ -840,13 +847,13 @@ public class Marvel extends Gala {
         }, () -> {
         }).each(p -> aim = Dreams.fears(p).isEmpty() ? null : Dreams.next(p), () -> face(1.4, "", 0));
         step("awake after fears").ticks(120).client(() -> hold("c")).server(p -> p.getServer().getTickManager().setTickRate(20)).until(p -> !Abyss.within(p)).check(p -> !Abyss.within(p));
-        film("fd-under", 220, new double[]{3.4, 0.5, 1.4, -0.3, 0.4, 3, 2.5, 0.35, 2.1, -0.2, 0.3, 3.1, 56}, 13300, p -> {
+        film("fd-under", 220, null, 13300, p -> {
             bedAt(p, (int) FX, 3);
-            p.getServerWorld().setBlockState(new BlockPos((int) FX - 4, GROUND, 7), Blocks.LANTERN.getDefaultState());
+            p.getServerWorld().setBlockState(new BlockPos((int) FX - 5, GROUND, 8), Blocks.LANTERN.getDefaultState());
             man = villager(p, FX - 1.6, 4.5, VillagerProfession.NONE, true);
             UnderBed.begin(p, man, new BlockPos((int) FX, GROUND, 3), UnderBed.CUB);
         }, () -> {
-        }).each(p -> aim = UnderBed.who(p) == null ? aim : UnderBed.who(p).getPos(), () -> face(0.2, now() > 70 ? "c" : "w", now() > 70 ? -1 : 2.1));
+        }).each(p -> aim = UnderBed.who(p) == null ? man.getPos() : UnderBed.who(p).getPos(), () -> face(0.2, now() > 50 ? "c" : "w", now() > 50 ? -1 : 2.1));
         film("fd-gossip", 190, new double[]{3.6, 2.2, 8.4, 0, 0.6, 4.4, 2.2, 1.8, 8, 0, 0.5, 4.2, 56}, 5200, p -> {
             man = villager(p, FX - 1.2, FZ + 5, VillagerProfession.FARMER, false);
             other = villager(p, FX + 1.2, FZ + 5, VillagerProfession.CLERIC, false);
@@ -859,7 +866,7 @@ public class Marvel extends Gala {
             Stranger.begin(p, new Vec3d(FX, GROUND + 1.5, 8.5), new Vec3d(FX, GROUND, 9.7));
         }, () -> {
         }).each(p -> aim = Stranger.who(p) == null ? null : Stranger.who(p).getPos(), () -> face(1.4, "w", 4.4)).at(90, () -> mc.player.swingHand(Hand.MAIN_HAND));
-        film("fd-star", 250, null, 16000, p -> {
+        film("fd-star", 170, null, 16000, p -> {
         }, () -> {
         }).each(p -> {
             if (beatsOf(p) == 6) Stars.fall(p, new Vec3d(FX + 2, GROUND, FZ + 20));
@@ -874,8 +881,11 @@ public class Marvel extends Gala {
             face(1.4, "", 0);
             if (now() % 40 == 6) for (Entity e : mc.world.getEntities()) if (e instanceof Wonder w && w.kind() == Wonder.Kind.CAR) LOG.info("SMOKE train on the client: {} {} age {}", w.what(), w.getPos(), w.age);
         });
-        film("fd-ride", 190, new double[]{-4, 2.3, -3, 1, 1.5, 6.5, -5, 2.6, -3.4, -6, 1.6, 6.5, 66}, 17500, p -> {
+        step("the platform is empty").ticks(170).server(p -> {
+            p.getServer().getTickManager().setTickRate(20);
             NightTrain.forget(p);
+        }).check(p -> NightTrain.car(p, 0) == null);
+        film("fd-ride", 190, new double[]{-4, 2.3, -3, 1, 1.5, 6.5, -5, 2.6, -3.4, -6, 1.6, 6.5, 66}, 17500, p -> {
             NightTrain.call(p, null);
         }, () -> {
         }).each(p -> {

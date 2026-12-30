@@ -75,6 +75,7 @@ public class ShadowFx {
             case Net.FX_FLARE -> Maw.flare(m);
             case Net.FX_SHAKE -> Canopy.shake(m);
             case Net.FX_PLUCK -> Cords.pluck(m);
+            case Net.FX_STRIKE -> Skies.strike(m);
             default -> {
             }
         }

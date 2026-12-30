@@ -97,7 +97,7 @@ public final class Disco {
     /** Стрічка з рухами над хотбаром. */
     static void hud(net.minecraft.client.gui.DrawContext ctx, float delta) {
         float a = MathHelper.lerp(delta, lastList, list);
-        if (a < 0.03f) return;
+        if (a < 0.03f || MinecraftClient.getInstance().options.hudHidden) return;
         a = Moves.ease(a);
         int size = 42, n = Groove.MEMES.length, veil = (int) (255 * a) << 24;
         float w = n * size + 10, k = Math.min(1, (ctx.getScaledWindowWidth() - 8) / w), x = ctx.getScaledWindowWidth() / 2f - w * k / 2, y = ctx.getScaledWindowHeight() - 88 + 6 * (1 - a);
