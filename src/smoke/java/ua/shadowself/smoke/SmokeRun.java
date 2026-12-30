@@ -80,6 +80,9 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
     public void onInitializeClient() {
         ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = ua.shadowself.Witness.off = ua.shadowself.Visits.off = ua.shadowself.Wonder.off = ua.shadowself.client.Apart.off = true; // старі сценарії про них не знають
         script();
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((e, source, base, taken, blocked) -> {
+            if (e instanceof ServerPlayerEntity) hurt = source.getName() + " by " + source.getAttacker() + " at " + e.getServer().getTicks();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(c -> tick());
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(c -> frame());
         Thread watch = new Thread(this::watch, "smoke-watch");
@@ -632,6 +635,8 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
     }
 
     private boolean worked;
+    private volatile String hurt = "never";
+    private final java.util.List<Entity> LOST = new java.util.ArrayList<>();
 
     /** Одна навичка: потрібна форма, ворог попереду, застосувати, сфотографувати. */
     private void skill(Skill.Set set, Skill k) {
@@ -760,6 +765,11 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
             r.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, w.getServer());
             r.get(GameRules.DO_MOB_SPAWNING).set(false, w.getServer());
             r.get(GameRules.DO_WEATHER_CYCLE).set(false, w.getServer());
+            for (Entity e : w.iterateEntities()) if (e instanceof net.minecraft.entity.mob.MobEntity) LOST.add(e); // хто встиг народитися, поки правил ще не було
+            for (Entity e : LOST) {
+                LOG.info("SMOKE wild: {}", e);
+                e.discard();
+            }
             // Голос і нові сторінки перевіряє Tale, а решті знімків вони лише заважали б
             ua.shadowself.Lore.get(p).said = -1;
             ua.shadowself.Lore.get(p).open = (1L << ua.shadowself.Lore.Page.values().length) - 1;
@@ -1829,7 +1839,7 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
         try {
             boolean there = server.submit(() -> s.check.test(player(server))).join(), here = s.clientCheck.getAsBoolean();
             ok = there && here;
-            if (!ok) LOG.info("SMOKE which side: {}, last said {}", there ? "screen" : here ? "server" : "both", ShadowLogic.said);
+            if (!ok) LOG.info("SMOKE which side: {}, last said {}, last hurt {}, now {}", there ? "screen" : here ? "server" : "both", ShadowLogic.said, hurt, server.getTicks());
         } catch (Exception e) {
             LOG.error("SMOKE exception in {}", s.name, e);
             ok = false;

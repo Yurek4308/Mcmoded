@@ -148,7 +148,7 @@ public class Summit extends Kusari {
             clean(p);
             p.getInventory().remove(s -> s.isOf(ModItems.LORD_SEAL), -1, p.playerScreenHandler.getCraftingInput());
             Rifts.summon(p);
-            p.teleport(p.getServerWorld(), PEAK - 120, GROUND, 0.5, 0, 0);
+            p.teleport(p.getServerWorld(), PEAK - 240, GROUND, 0.5, 0, 0);
         }).check(p -> {
             LOG.info("SMOKE seal: {} back, lord {}, at {}, level {}", p.getInventory().count(ModItems.LORD_SEAL), data(p).lord, p.getPos(), data(p).level);
             return p.getInventory().count(ModItems.LORD_SEAL) == 1 && data(p).lord == null;
