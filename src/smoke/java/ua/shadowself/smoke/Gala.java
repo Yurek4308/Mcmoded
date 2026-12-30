@@ -761,7 +761,7 @@ public class Gala extends Dusk {
     }
 
     /** Що знімати цього разу; порожньо - усе нове. */
-    static final List<String> FILMS = List.of("fc-bust", "fc-wanderer", "fc-water", "fc-match", "fc-earth", "fc-spider", "fc-pack", "fc-witness", "fc-shift", "fc-brood", "fc-mix", "fc-powers", "fc-own");
+    static final List<String> FILMS = List.of("fc-spider", "fc-shift", "fc-brood", "fc-mix", "fc-powers", "fc-own");
 
     private void art(String clip, String id, int ticks) {
         play(clip, ticks, null, p -> {
@@ -898,7 +898,7 @@ public class Gala extends Dusk {
         }, () -> face(1.3, "", 0)).each(p -> {
             if (Visits.guest(p) != null) aim = Visits.guest(p).getPos();
         }, () -> face(1.3, "", 0)).at(250, () -> remote(p -> p.interact(Visits.guest(p), Hand.MAIN_HAND)));
-        step("he sits down").ticks(600).until(p -> Visits.guest(p).sits() && Visits.guest(p).squaredDistanceTo(703.5, GROUND, 3.5) < 10).server(p -> {
+        if (FILMS.isEmpty() || FILMS.contains("fc-guest")) step("he sits down").ticks(600).until(p -> Visits.guest(p).sits() && Visits.guest(p).squaredDistanceTo(703.5, GROUND, 3.5) < 10).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             p.getServerWorld().setTimeOfDay(13600);
             go(p, FX + 1, GROUND, FZ - 1, -20, 12);
