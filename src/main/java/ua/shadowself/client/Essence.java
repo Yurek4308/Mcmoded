@@ -730,8 +730,7 @@ final class Essence {
                 }
             }
             case UNCHAIN -> { // ланцюги довкола тіла рвуться
-                float snap = clamp((k - 0.26f) / 0.74f);
-                snap = 1 - (1 - snap) * (1 - snap);
+                float torn = 1 - clamp((k - 0.26f) / 0.74f), snap = 1 - torn * torn;
                 for (int j = 0; j < 3; j++) for (int i = 0; i < 12; i++) {
                     float w = i * TAU / 12 + j * 0.26f + seed, tilt = 0.35f * (j - 1), d = R * (0.8f - 0.12f * ease(k * 4) * (1 - snap) + 2.4f * snap * (0.6f + 0.6f * hash(i + j * 12, seed))), y = H * (0.28f + 0.26f * j) + tilt * R * 0.5f * cos(w) + 1.5f * snap * (0.4f - snap) * hash(i, j + 3), spin = i % 2 * PI / 2 + snap * 7 * hash(i, 5), size = 0.13f * R * (1 - 0.7f * snap);
                     line(q, 11, 0.032f * R * (1 - snap), EVEN, 0.97f, 0.97f, (t, o) -> { // ланка
