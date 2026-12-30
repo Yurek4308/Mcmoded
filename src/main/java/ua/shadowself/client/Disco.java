@@ -181,7 +181,7 @@ public final class Disco {
             v[2] = v[1] > 0 ? 0 : v[2];
         }
         taps(mc.player);
-        if (plays && clock % 9 == 0 && at != null) for (Partner p : PARTNERS.values()) if (p.grown > 0.9f && p.random.nextInt(3) == 0) w.addParticle(ParticleTypes.NOTE, p.getX() + (p.random.nextFloat() - 0.5) * 0.8, p.getY() + 2.1, p.getZ() + (p.random.nextFloat() - 0.5) * 0.8, p.random.nextFloat(), 0, 0);
+        if (plays && clock % 9 == 0 && at != null) for (Partner p : PARTNERS.values()) if (p.grown > 0.9f && p.getRandom().nextInt(3) == 0) w.addParticle(ParticleTypes.NOTE, p.getX() + (p.getRandom().nextFloat() - 0.5) * 0.8, p.getY() + 2.1, p.getZ() + (p.getRandom().nextFloat() - 0.5) * 0.8, p.getRandom().nextFloat(), 0, 0);
     }
 
     private static boolean near(LivingEntity e) {
@@ -195,7 +195,7 @@ public final class Disco {
 
     private static boolean welcome(AbstractClientPlayerEntity p) {
         int f = Net.flags(p);
-        return near(p) && p.isOnGround() && !p.isSpectator() && !p.isInvisible() && !p.hasVehicle() && !AbyssSea.here(p.getWorld()) && Net.CLIENT.containsKey(p.getId())
+        return near(p) && p.isOnGround() && !p.isSpectator() && !p.isInvisible() && !p.hasVehicle() && !AbyssSea.here((ClientWorld) p.getWorld()) && Net.CLIENT.containsKey(p.getId())
                 && (f & (ShadowData.PUDDLE | ShadowData.FORM | ShadowData.SPIRIT | ShadowData.INSIDE | ShadowData.MEDITATE)) == 0;
     }
 
