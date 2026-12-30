@@ -144,6 +144,10 @@ public final class SetWheel {
         ctx.getMatrices().pop();
     }
 
+    public static void test(MinecraftClient client, int cell) {
+        pick(client, cell);
+    }
+
     /** Для перевірки. */
     public static float shown() {
         return show;

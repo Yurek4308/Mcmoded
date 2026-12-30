@@ -49,6 +49,7 @@ public class ShadowSelf implements ModInitializer {
         Gulp.init();
         Orchard.init();
         Sky.init();
+        Puppet.init();
         Stars.init();
         NightTrain.init();
         Fright.init();

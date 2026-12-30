@@ -39,6 +39,10 @@ public final class Puppet {
     private Puppet() {
     }
 
+    static void init() {
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> ON.remove(h.player.getUuid())); // пута з ляльок спадуть самі за пів секунди
+    }
+
     static void clear() {
         ON.clear();
     }

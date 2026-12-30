@@ -2698,5 +2698,7 @@
   "path.shadowself.stranger": "The Shadow behind the Glass",
   "path.shadowself.stranger.tip": "At night look into a dark window of someone's house. If someone is there, wave with an empty hand, %s.",
   "path.shadowself.stranger_in": "Not Too Late to Wave",
-  "path.shadowself.stranger_in.tip": "Do not wave at the window, but wave with %s when he is already following you."
+  "path.shadowself.stranger_in.tip": "Do not wave at the window, but wave with %s when he is already following you.",
+  "options.shadowself.world.wonders": "Wonders",
+  "options.shadowself.world.wonders.about": "How often falling stars, the night train, gossips, someone under a bed and someone in a window happen on their own"
 }

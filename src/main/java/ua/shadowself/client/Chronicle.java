@@ -197,7 +197,7 @@ public final class Chronicle {
     }
 
     private static int sheets(Lore.Part part) {
-        return part == Lore.Part.MINE ? Album.pages().size() / 9 + 1 : 1;
+        return part == Lore.Part.MINE ? Album.pages().size() / 9 + 1 : Math.max(1, (of(part).size() + 8) / 9);
     }
 
     /** Сусідня відкрита сторінка в порядку книги, або null. */
@@ -326,7 +326,7 @@ public final class Chronicle {
 
     /** Зміст на тому аркуші, де лежить ця сторінка. */
     private static void contents() {
-        go(new Spread(now.part, null, now.part == Lore.Part.MINE ? Math.max(0, of(now.part).indexOf(now.page)) / 9 : 0));
+        go(new Spread(now.part, null, Math.max(0, of(now.part).indexOf(now.page)) / 9));
     }
 
     static boolean key(int key) {

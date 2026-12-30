@@ -534,7 +534,7 @@ public final class Dreams {
             wipe();
             if (kind != Dream.NIGHTMARE) DOZING.put(p.getUuid(), 6);
             ServerPlayNetworking.send(p, Net.Quest.NONE);
-            if (kind != Dream.NIGHTMARE) Lore.open(p, Lore.Page.DREAM);
+            Lore.open(p, kind == Dream.NIGHTMARE ? Lore.Page.NIGHTMARE : Lore.Page.DREAM);
             if (kind != Dream.NIGHTMARE) Saga.write(p, Saga.Deed.DREAM, tale(), null);
             if (won) {
                 Object[] g = gift();

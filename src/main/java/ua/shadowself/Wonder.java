@@ -40,6 +40,15 @@ public class Wonder extends Entity {
         }
     }
 
+    /** Для старих перевірок: самі собою дива не трапляються. */
+    public static boolean off;
+
+    /** Чи дозволяє світ дивам траплятися; «рідше» означає через день. */
+    static boolean may(ServerPlayerEntity p) {
+        int often = Rules.get(p.getServer(), Rules.Rule.WONDERS);
+        return !off && often > 0 && (often >= 100 || Math.floorMod(p.getUuid().hashCode() + p.getServerWorld().getTimeOfDay() / 24000 * 7, 2) == 0);
+    }
+
     private static final TrackedData<Integer> KIND = DataTracker.registerData(Wonder.class, TrackedDataHandlerRegistry.INTEGER), STAGE = DataTracker.registerData(Wonder.class, TrackedDataHandlerRegistry.INTEGER),
             WHAT = DataTracker.registerData(Wonder.class, TrackedDataHandlerRegistry.INTEGER), CLOCK = DataTracker.registerData(Wonder.class, TrackedDataHandlerRegistry.INTEGER), LEAVE = DataTracker.registerData(Wonder.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Float> PART = DataTracker.registerData(Wonder.class, TrackedDataHandlerRegistry.FLOAT);
@@ -141,6 +150,10 @@ public class Wonder extends Entity {
             since = 0;
         } else since++;
         if (kind() == Kind.CAR) roll();
+        if (!getWorld().isClient && age % 60 == 0 && ownerId() != null && ((ServerWorld) getWorld()).getServer().getPlayerManager().getPlayer(ownerId()) == null) { // господар вийшов зі світу
+            discard();
+            return;
+        }
         if (!getWorld().isClient && mind != null) mind.accept(this);
         else if (!getWorld().isClient && age > 40 && mind == null && kind() != Kind.CAR) discard(); // загубилося: ніхто ним не опікується
     }

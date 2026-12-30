@@ -67,6 +67,7 @@ public final class Sky {
 
     static void init() {
         pocket = AttachmentRegistry.create(ShadowSelf.id("sky"), b -> b.persistent(Codec.INT).copyOnDeath());
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> server.execute(() -> send(h.player)));
     }
 
     static void clear() {

@@ -2698,5 +2698,7 @@
   "path.shadowself.stranger": "Тінь за склом",
   "path.shadowself.stranger.tip": "Уночі глянь у темне вікно чужого дому. Якщо там хтось є, помахай порожньою рукою, %s.",
   "path.shadowself.stranger_in": "Не пізно помахати",
-  "path.shadowself.stranger_in.tip": "Не помахай йому у вікно, а помахай, %s, коли він уже йде слідом."
+  "path.shadowself.stranger_in.tip": "Не помахай йому у вікно, а помахай, %s, коли він уже йде слідом.",
+  "options.shadowself.world.wonders": "Дива",
+  "options.shadowself.world.wonders.about": "Як часто самі собою трапляються зірки, нічний потяг, пліткарі, хтось під ліжком і хтось у вікні"
 }

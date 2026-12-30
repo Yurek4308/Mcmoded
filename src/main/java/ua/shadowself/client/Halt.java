@@ -25,7 +25,7 @@ public final class Halt {
     private static final Set<Integer> HELD = new HashSet<>();
     private static float gray, lastGray;
     private static int age = -1;
-    private static boolean shaded, hushed;
+    private static boolean shaded, hushed, blind;
 
     private Halt() {
     }
@@ -94,8 +94,10 @@ public final class Halt {
     private static void shade(MinecraftClient mc) {
         GameRendererAccessor r = (GameRendererAccessor) mc.gameRenderer;
         if (gray > 0 && mc.gameRenderer.getPostProcessor() == null) {
+            if (blind) return;
             r.shadowself$post(SHADE);
             shaded = mc.gameRenderer.getPostProcessor() != null;
+            blind = !shaded; // не завантажився: мить стане й так, лише без сірості
         }
         if (!shaded) return;
         if (gray <= 0) {

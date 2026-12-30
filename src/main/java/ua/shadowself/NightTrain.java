@@ -154,7 +154,7 @@ public final class NightTrain {
         long t = Math.floorMod(w.getTimeOfDay(), 24000L), night = w.getTimeOfDay() / 24000;
         if (t < 16200 || t > 21500 || !w.isSkyVisible(p.getBlockPos().up())) return;
         Data a = p.getAttachedOrCreate(type);
-        if (a.night >= night) return;
+        if (a.night >= night || !Wonder.may(p)) return;
         if (a.night < 0 && night < 2) return; // не в перші дві ночі: ще ніхто й не знає, хто така тінь
         if (Math.floorMod(night * 31 + p.getUuid().hashCode(), 3) != 0 && night - a.night < 5) return;
         if (!call(p, null)) return;
@@ -308,12 +308,12 @@ public final class NightTrain {
         }
         int gone = r.t - r.leave;
         if (r.rider == null) return gone < 130;
-        if (gone < 70 && r.rider.getVehicle() == null) { // передумав
+        if (gone < 74 && r.rider.getVehicle() == null) { // передумав
             r.rider = null;
             return true;
         }
-        if (gone == 42) ServerPlayNetworking.send(r.rider, new Net.Dive(26));
-        if (gone < 70) return true;
+        if (gone == 42) ServerPlayNetworking.send(r.rider, new Net.Dive(34));
+        if (gone < 75) return true;
         go(r);
         return false;
     }
@@ -352,7 +352,6 @@ public final class NightTrain {
         ServerPlayerEntity p = r.rider;
         if (r.on == 0 && r.t >= 37) {
             r.on = p.startRiding(r.cars[1], true) ? r.t : -1;
-            ServerPlayNetworking.send(p, new Net.Dive(16));
         }
         p.fallDistance = 0;
         if (r.t == IN + 8) {

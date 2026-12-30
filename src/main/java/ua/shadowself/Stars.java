@@ -73,7 +73,7 @@ public final class Stars {
         }
         if (p.age % 100 != 13 || !clear(p.getServerWorld()) || p.hasVehicle() || d.fighting() || d.dueling()) return;
         long night = p.getServerWorld().getTimeOfDay() / 24000;
-        if (p.getAttachedOrElse(last, -1L) >= night || !p.getServerWorld().isSkyVisible(p.getBlockPos().up())) return;
+        if (p.getAttachedOrElse(last, -1L) >= night || !Wonder.may(p) || !p.getServerWorld().isSkyVisible(p.getBlockPos().up())) return;
         if (p.getRandom().nextInt(16) != 0 || !fall(p, null)) return;
         p.setAttached(last, night);
     }

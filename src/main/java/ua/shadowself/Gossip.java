@@ -94,7 +94,7 @@ public final class Gossip {
                 hush(w, k);
                 ON.remove(p.getUuid());
             }
-        } else if (p.age % 50 == 11 && noon(w) && p.getAttachedOrCreate(type).day < w.getTimeOfDay() / 24000) meet(p, w);
+        } else if (p.age % 50 == 11 && noon(w) && p.getAttachedOrCreate(type).day < w.getTimeOfDay() / 24000 && Wonder.may(p)) meet(p, w);
         if (p.age % 20 == 5) dig(p, w);
     }
 

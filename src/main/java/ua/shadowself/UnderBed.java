@@ -86,7 +86,7 @@ public final class UnderBed {
         if (p.age % 60 != 21 || p.getWorld().getRegistryKey() != World.OVERWORLD || !late(p.getServerWorld())) return;
         Data a = p.getAttachedOrCreate(type);
         long night = p.getServerWorld().getTimeOfDay() / 24000;
-        if (a.night >= night) return;
+        if (a.night >= night || !Wonder.may(p)) return;
         for (VillagerEntity v : p.getServerWorld().getEntitiesByClass(VillagerEntity.class, p.getBoundingBox().expand(16, 6, 16), e -> e.isBaby() && e.isAlive())) {
             if (Math.floorMod(v.getUuid().hashCode() + night * 7, 5) > 2) continue; // цьому сьогодні не страшно
             BlockPos bed = bed(v);
