@@ -428,7 +428,7 @@ final class WonderRenderer extends EntityRenderer<Wonder> {
 
     private void stranger(Wonder e, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
         float melt = e.stage() == 3 ? 1 - ease((e.since + delta) / 28) : ease((e.shown + delta) / 24);
-        figure(e, delta, m, buffers, Math.max(light, 0x300030), melt, 0x2A2142, 0xFFFFFF, 0.35f, false);
+        figure(e, delta, m, buffers, Math.max(light, 0x700070), melt, 0x4A3A72, 0xFFFFFF, 0.5f, false); // у темній шибці має бути видно, чиє це обличчя
     }
 
     /** Подоба господаря дива: темна, мокра й уважна. */

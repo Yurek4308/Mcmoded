@@ -22,6 +22,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.VillagerProfession;
 import org.slf4j.Logger;
@@ -672,120 +673,166 @@ public class Marvel extends Gala {
 
     // ---- Плівки ----
 
-    Step film(String clip, int ticks, float[] cam, long time, java.util.function.Consumer<ServerPlayerEntity> ready, Runnable eyes) {
-        return play(clip, ticks, cam, p -> {
+    int shotAt;
+
+    /** Котрий тік плівки, очима гравця. */
+    int now() {
+        return mc.player.age - shotAt;
+    }
+
+    /** Чиста поляна: ні стін, ні ям від попередньої плівки, лише трава далі від дійства. */
+    static void tidy(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        bare(p, 21);
+        for (BlockPos b : BlockPos.iterate((int) FX - 24, GROUND - 3, (int) FZ - 24, (int) FX + 24, GROUND - 1, (int) FZ + 24)) {
+            var s = w.getBlockState(b);
+            if (b.getY() == GROUND - 1 ? !s.isOf(Blocks.GRASS_BLOCK) : s.isAir() || !s.getFluidState().isEmpty()) w.setBlockState(b, (b.getY() == GROUND - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).getDefaultState(), 2);
+        }
+        java.util.Random q = new java.util.Random(7);
+        for (int i = 0; i < 90; i++) {
+            int x = q.nextInt(41) - 20, z = q.nextInt(41) - 20;
+            if (Math.abs(x) + Math.abs(z) > 13) w.setBlockState(new BlockPos((int) FX + x, GROUND, (int) FZ + z), (i % 11 == 0 ? Blocks.OXEYE_DAISY : i % 13 == 0 ? Blocks.POPPY : Blocks.SHORT_GRASS).getDefaultState(), 2);
+        }
+    }
+
+    /** way: звідки дивиться камера й на що (і куди переїде), від місця гравця; тринадцяте число - кут огляду. Немає - очима гравця. */
+    Step film(String clip, int ticks, double[] way, long time, java.util.function.Consumer<ServerPlayerEntity> ready, Runnable eyes) {
+        Step s = play(clip, ticks, way == null ? null : new float[]{0, 10, 5, 1}, p -> {
             stage(p, 0);
             clean(p, 60);
-            data(p).level = 40;
+            tidy(p);
+            data(p).level = ShadowData.MAX_LEVEL;
+            data(p).xp = 0;
             data(p).tamed = true;
             p.getServerWorld().setTimeOfDay(time);
+            data(p).riftDay = time / 24000;
+            if (data(p).rift != null) data(p).rift.discard();
             aim = null;
             ready.accept(p);
         }, p -> {
         }, eyes);
+        return s.client(() -> {
+            shotAt = mc.player.age;
+            dolly = null;
+            Skies.clear();
+            if (way == null) return;
+            double[] at = new double[way.length > 11 ? 12 : 6];
+            for (int i = 0; i < at.length; i++) at[i] = way[i] + (i % 3 == 0 ? FX : i % 3 == 1 ? GROUND : FZ);
+            dollyFrom = shotAt;
+            dollyTicks = ticks;
+            dolly = at;
+            if (way.length % 6 == 1) mc.options.getFov().setValue((int) way[way.length - 1]);
+        });
     }
 
     void marvelFilms() {
         field("films", 40);
         step("a meadow").ticks(20).server(p -> {
             ServerWorld w = p.getServerWorld();
+            p.getServer().getGameRules().get(net.minecraft.world.GameRules.ANNOUNCE_ADVANCEMENTS).set(false, p.getServer());
             for (int[] t : new int[][]{{676, 1}, {664, 22}, {688, 34}, {720, 30}, {712, -24}, {684, -22}, {650, -8}, {735, 6}}) tree(w, t[0], t[1]);
-            for (int i = 0; i < 260; i++) {
-                BlockPos b = new BlockPos((int) FX - 60 + w.random.nextInt(120), GROUND, -50 + w.random.nextInt(100));
-                if (w.getBlockState(b).isAir()) w.setBlockState(b, (i % 9 == 0 ? Blocks.POPPY : i % 7 == 0 ? Blocks.OXEYE_DAISY : Blocks.SHORT_GRASS).getDefaultState(), 2);
-            }
         }).check(p -> true);
-        film("fd-nail", 240, new float[]{40, 16, 6.5f, 0.6f}, 10300, p -> {
-            one = husk(p, FX, FZ + 6);
+        film("fd-nail", 170, new double[]{6.4, 2.2, 0.8, 0.8, 0.7, 2.5, 5.4, 1.6, 3.2, 0.8, 0.6, 3, 52}, 10300, p -> {
+            one = husk(p, FX, FZ + 4.6);
             act(p, Net.WEAPON + ShadowWeapon.DAGGER.ordinal());
         }, () -> {
         }).each(p -> {
             float[] way = Slant.of(p.getServerWorld(), one.getPos(), 1);
             if (way != null && beatsOf(p) < 50) aim = one.getPos().add(way[0] * one.getHeight() * 0.55, 0, way[1] * one.getHeight() * 0.55);
-            if (beatsOf(p) == 80) one.setAiDisabled(false);
-        }, () -> face(0, "", 0)).at(50, () -> click(1));
-        film("fd-seam", 240, new float[]{25, 18, 6.4f, 0.4f}, 2600, p -> {
+            if (beatsOf(p) == 70) one.setAiDisabled(false);
+        }, () -> face(0, "", 0)).at(44, () -> click(1));
+        film("fd-seam", 200, new double[]{3.4, 3.1, -2.4, 0, 0.5, 3.4, 1.8, 2.6, -2.2, 0, 0.4, 3.6, 56}, 2600, p -> {
             one = husk(p, FX - 1.7, FZ + 4.4);
             two = husk(p, FX + 1.7, FZ + 4.4);
         }, () -> {
         }).each(p -> {
             int t = beatsOf(p);
-            aim = t < 60 ? one.getPos() : t < 110 ? two.getPos() : one.getPos();
-            if (t == 30 || t == 86) use(p, Skill.BIND);
-            if (t > 130 && t % 22 == 0) one.damage(p.getDamageSources().playerAttack(p), 6);
-        }, () -> face(1, "c", -1)).at(128, this::hold);
-        film("fd-relief", 220, null, 2600, p -> {
+            aim = t < 50 ? one.getPos() : t < 90 ? two.getPos() : one.getPos();
+            if (t == 24 || t == 70) use(p, Skill.BIND);
+            if (t > 108 && t % 22 == 0) one.damage(p.getDamageSources().playerAttack(p), 6);
+        }, () -> face(1, now() < 100 ? "c" : "", -1));
+        film("fd-relief", 170, null, 2600, p -> {
             for (int i = 0; i < 5; i++) for (int k = 0; k <= i; k++) for (BlockPos b : BlockPos.iterate((int) FX + 8 + k, GROUND, 6 + k, (int) FX + 16 - k, GROUND + k, 14 - k)) p.getServerWorld().setBlockState(b, Blocks.STONE.getDefaultState(), 2);
-            husk(p, FX - 8, FZ + 9).setAiDisabled(false);
-        }, () -> hold("c")).at(16, () -> remote(p -> use(p, Skill.SCOUT))).at(40, () -> mc.player.setPitch(38));
-        film("fd-gulp", 280, new float[]{150, 22, 8, 0.4f}, 17000, p -> {
+            mob(p, EntityType.COW, FX - 9, FZ + 9).setAiDisabled(false);
+            mob(p, EntityType.COW, FX - 11, FZ + 6).setAiDisabled(false);
+        }, () -> {
+            hold("c");
+            if (now() > 34) mc.player.setPitch(MathHelper.lerp(0.12f, mc.player.getPitch(), now() < 110 ? 40 : 30));
+        }).at(16, () -> remote(p -> use(p, Skill.SCOUT)));
+        film("fd-gulp", 200, new double[]{4.6, 2.4, 5.4, 0, 0.5, 0, 3.2, 2, 4.8, 0, 0.6, 0, 62}, 17000, p -> {
             for (int i = 0; i < 10; i++) p.getServerWorld().setBlockState(BlockPos.ofFloored(FX + (3 + i % 3) * Math.cos(i * 0.63), GROUND, FZ + (3 + i % 3) * Math.sin(i * 0.63)), (i % 3 == 0 ? Blocks.LANTERN : Blocks.TORCH).getDefaultState());
-            for (int i = 0; i < 3; i++) husk(p, FX - 3 + 3 * i, FZ + 7).setAiDisabled(true);
-        }, () -> hold("c")).at(20, () -> remote(p -> use(p, Skill.ABSORB))).at(190, () -> remote(p -> use(p, Skill.ABSORB)));
-        film("fd-fruit", 200, new float[]{60, 14, 5, 0.5f}, 4000, p -> {
+            husk(p, FX - 5.5, FZ - 1);
+            husk(p, FX - 4, FZ - 5);
+            husk(p, FX - 0.5, FZ - 6);
+        }, () -> hold("c")).at(16, () -> remote(p -> use(p, Skill.ABSORB))).at(130, () -> remote(p -> use(p, Skill.ABSORB)));
+        film("fd-fruit", 170, new double[]{3.2, 2.4, 7.6, -5, 1.2, 4, 2.2, 2, 7.2, -5.5, 1, 4, 58}, 4000, p -> {
             Orchard.forget(p);
-            float[] way = Slant.of(p.getServerWorld(), new Vec3d(676.5, GROUND, 1.5), 1);
-            go(p, 676.5 + way[0] * 4.4, GROUND, 1.5 + way[1] * 4.4, 0, 70);
-        }, () -> hold("c")).at(40, () -> click(1)).at(90, () -> click(1)).at(140, () -> click(1));
-        film("fd-span", 240, new float[]{25, 22, 13, 1}, 11250, p -> {
+            tree(p.getServerWorld(), (int) FX - 4, 4);
+            for (BlockPos b : BlockPos.iterate((int) FX - 7, GROUND, 1, (int) FX - 1, GROUND + 8, 7)) if (p.getServerWorld().getBlockState(b).isOf(Blocks.OAK_LEAVES)) p.getServerWorld().setBlockState(b, Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.DISTANCE, 2), 2);
+        }, () -> hold("c")).each(p -> {
+            if (beatsOf(p) > 2) return;
+            float[] way = Slant.of(p.getServerWorld(), new Vec3d(FX - 3.5, GROUND, 4.5), 1);
+            if (way != null) go(p, FX - 3.5 + way[0] * 4.4, GROUND, 4.5 + way[1] * 4.4, -60, 60);
+        }, () -> hold("c")).at(50, () -> click(1)).at(90, () -> click(1)).at(130, () -> click(1));
+        film("fd-span", 220, new double[]{8, 6, -8, 8, 0.2, 6, 12, 4.6, -5.5, 12, 0.3, 6, 62}, 11250, p -> {
             for (int y = 0; y < 9; y++) p.getServerWorld().setBlockState(new BlockPos((int) FX, GROUND + y, 6), Blocks.STONE_BRICKS.getDefaultState());
             for (BlockPos b : BlockPos.iterate((int) FX - 22, GROUND - 3, 1, (int) FX + 22, GROUND - 1, 11)) if (Math.abs(b.getX() - FX) > 2) p.getServerWorld().setBlockState(b, b.getY() == GROUND - 3 ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState(), 2);
             aim = new Vec3d(FX, GROUND + 3, 6.5);
-        }, () -> face(0, "", 0)).at(30, () -> remote(p -> use(p, Skill.SPAN)));
-        step("the ditch is gone").ticks(5).server(p -> {
-            p.getServer().getTickManager().setTickRate(20);
-            for (BlockPos b : BlockPos.iterate((int) FX - 22, GROUND - 3, 1, (int) FX + 22, GROUND - 1, 11)) p.getServerWorld().setBlockState(b, (b.getY() == GROUND - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).getDefaultState(), 2);
-            bare(p, 18);
-        });
-        film("fd-puppet", 300, new float[]{62, 13, 7, 0.5f}, 2600, p -> {
-            one = husk(p, FX, FZ + 3.4);
-            two = husk(p, FX, FZ + 9.5);
-            one.setAiDisabled(false);
+        }, () -> {
+        }).each(p -> {
+            int t = beatsOf(p);
+            if (t == 60) aim = new Vec3d(FX + 1.7, GROUND + 1, 6.5);
+            if (t > 60 && p.getZ() > 5.9) aim = new Vec3d(FX + 24, GROUND + 1, 6.5);
+        }, () -> face(0, now() > 62 ? "w" : "", 0.3)).at(24, () -> remote(p -> use(p, Skill.SPAN)));
+        film("fd-puppet", 210, new double[]{7, 2.4, 2.6, 0, 0.9, 3.8, 6.4, 2, 4.6, 0, 0.9, 5, 56}, 2600, p -> {
+            one = mob(p, EntityType.HUSK, FX, FZ + 3.4);
+            two = husk(p, FX, FZ + 8.2);
         }, () -> {
         }).each(p -> {
             int t = beatsOf(p);
             aim = t < 40 ? one.getPos() : null;
+            if (t == 22) one.setAiDisabled(false);
             if (t == 24) use(p, Skill.PUPPET);
-        }, () -> face(1, "", 0)).at(60, () -> hold("wj")).at(70, () -> hold("w")).at(104, this::hold).at(120, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(150, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(180, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(210, () -> hold("d")).at(230, () -> hold("a")).at(256, this::hold);
-        film("fd-rain", 260, new float[]{20, 12, 11, 0.8f}, 5000, p -> {
+        }, () -> face(1, "", 0)).at(52, () -> hold("w")).at(66, this::hold).at(84, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(104, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(124, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(146, () -> hold("a")).at(158, this::hold).at(172, () -> hold("d")).at(186, this::hold);
+        film("fd-rain", 150, new double[]{10, 3.6, -2.5, 0, 2.6, 8, 8.6, 3.2, -1.5, 0, 2.4, 8, 62}, 5000, p -> {
             for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND - 1, 5, (int) FX + 5, GROUND - 1, 13)) {
                 p.getServerWorld().setBlockState(b, Blocks.FARMLAND.getDefaultState(), 2);
                 p.getServerWorld().setBlockState(b.up(), Blocks.WHEAT.getDefaultState().with(net.minecraft.block.CropBlock.AGE, 2), 2);
             }
             Sky.put(p, Sky.Kind.RAIN, Sky.Kind.NONE);
         }, () -> {
-        }).at(24, () -> remote(p -> use(p, Skill.WEATHER)));
-        film("fd-storm", 240, new float[]{24, 12, 11, 0.8f}, 13200, p -> {
-            for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND - 1, 5, (int) FX + 5, GROUND - 1, 13)) p.getServerWorld().setBlockState(b, Blocks.GRASS_BLOCK.getDefaultState(), 2);
-            for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND, 5, (int) FX + 5, GROUND, 13)) p.getServerWorld().setBlockState(b, Blocks.AIR.getDefaultState(), 2);
+        }).at(20, () -> remote(p -> use(p, Skill.WEATHER)));
+        film("fd-storm", 160, new double[]{9, 3, -3, 0, 2.6, 8, 7.4, 2.4, -2.2, 0, 2.6, 8, 64}, 11700, p -> {
+            Sky.stop();
             for (int i = 0; i < 4; i++) husk(p, FX - 3 + 2 * i, FZ + 8 + i % 2 * 2);
             Sky.put(p, Sky.Kind.STORM, Sky.Kind.NONE);
         }, () -> {
-        }).at(20, () -> remote(p -> use(p, Skill.WEATHER)));
-        film("fd-still", 300, new float[]{118, 10, 6, 0.4f}, 6000, p -> {
-            one = husk(p, FX + 0.4, FZ + 5);
-            two = husk(p, FX - 2, FZ + 6);
+        }).at(16, () -> remote(p -> use(p, Skill.WEATHER)));
+        film("fd-still", 230, new double[]{6.2, 2, 0.6, 0, 1, 2.4, 4.6, 1.7, 2.8, -0.4, 1, 2.8, 58}, 6000, p -> {
+            Sky.stop();
+            one = husk(p, FX + 0.4, FZ + 6);
+            two = husk(p, FX - 2, FZ + 7);
             one.setAiDisabled(false);
             two.setAiDisabled(false);
         }, () -> {
         }).each(p -> {
             int t = beatsOf(p);
-            if (t < 34 && t % 6 == 0) {
-                ArrowEntity a = new ArrowEntity(p.getServerWorld(), FX + 7, GROUND + 2.2, FZ + 3 - t * 0.08, new ItemStack(Items.ARROW), null);
-                a.setVelocity(-1.1, 0.2, 0);
+            if (t < 38 && t % 5 == 0) {
+                ArrowEntity a = new ArrowEntity(p.getServerWorld(), FX - 8, GROUND + 1.6 + t % 3 * 0.5, FZ + 2.8 - t * 0.05, new ItemStack(Items.ARROW), null);
+                a.setVelocity(1.1, 0.24, 0);
                 p.getServerWorld().spawnEntity(a);
             }
             if (t == 40) use(p, Skill.STILL);
         }, () -> {
-        }).at(60, () -> hold("w")).at(90, this::hold).at(100, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(120, () -> hold("a")).at(140, this::hold);
-        film("fd-scare", 170, new float[]{140, 12, 6, 0.4f}, 14000, p -> man = villager(p, FX, FZ + 3.6, VillagerProfession.LIBRARIAN, false), () -> {
+        }).at(66, () -> hold("d")).at(76, this::hold).at(92, () -> mc.player.swingHand(Hand.MAIN_HAND)).at(110, () -> hold("a")).at(124, this::hold);
+        film("fd-scare", 110, new double[]{5.4, 1.9, 0.6, 0, 1, 2, 4.4, 1.6, 2, 0, 1, 2.2, 56}, 12300, p -> man = villager(p, FX, FZ + 3.6, VillagerProfession.LIBRARIAN, false), () -> {
         }).each(p -> {
-            if (beatsOf(p) < 30) {
+            if (beatsOf(p) < 26) {
                 aim = man.getPos();
                 man.getNavigation().stop();
             }
-        }, () -> face(1, "", 0)).at(30, () -> remote(p -> use(p, Skill.DREAM)));
-        film("fd-fear", 520, null, 15000, p -> {
+        }, () -> face(1, "", 0)).at(26, () -> remote(p -> use(p, Skill.DREAM)));
+        film("fd-fear", 300, null, 15000, p -> {
             bedAt(p, (int) FX, 3);
             man = villager(p, FX, 5.5, VillagerProfession.MASON, false);
             man.sleep(new BlockPos((int) FX, GROUND, 4));
@@ -793,38 +840,51 @@ public class Marvel extends Gala {
         }, () -> {
         }).each(p -> aim = Dreams.fears(p).isEmpty() ? null : Dreams.next(p), () -> face(1.4, "", 0));
         step("awake after fears").ticks(120).client(() -> hold("c")).server(p -> p.getServer().getTickManager().setTickRate(20)).until(p -> !Abyss.within(p)).check(p -> !Abyss.within(p));
-        film("fd-under", 330, new float[]{-62, 8, 4.2f, -0.4f}, 13400, p -> {
+        film("fd-under", 220, new double[]{3.4, 0.5, 1.4, -0.3, 0.4, 3, 2.5, 0.35, 2.1, -0.2, 0.3, 3.1, 56}, 13300, p -> {
             bedAt(p, (int) FX, 3);
-            man = villager(p, FX + 2, 3.5, VillagerProfession.NONE, true);
+            p.getServerWorld().setBlockState(new BlockPos((int) FX - 4, GROUND, 7), Blocks.LANTERN.getDefaultState());
+            man = villager(p, FX - 1.6, 4.5, VillagerProfession.NONE, true);
             UnderBed.begin(p, man, new BlockPos((int) FX, GROUND, 3), UnderBed.CUB);
         }, () -> {
-        }).each(p -> aim = UnderBed.who(p) == null ? aim : UnderBed.who(p).getPos(), () -> face(0.2, "w", 2.2)).at(60, () -> hold("c")).at(110, () -> hold("c"));
-        film("fd-gossip", 260, new float[]{30, 34, 6.5f, 0.2f}, 5200, p -> {
+        }).each(p -> aim = UnderBed.who(p) == null ? aim : UnderBed.who(p).getPos(), () -> face(0.2, now() > 70 ? "c" : "w", now() > 70 ? -1 : 2.1));
+        film("fd-gossip", 190, new double[]{3.6, 2.2, 8.4, 0, 0.6, 4.4, 2.2, 1.8, 8, 0, 0.5, 4.2, 56}, 5200, p -> {
             man = villager(p, FX - 1.2, FZ + 5, VillagerProfession.FARMER, false);
             other = villager(p, FX + 1.2, FZ + 5, VillagerProfession.CLERIC, false);
             Gossip.begin(p, man, other);
         }, () -> {
         }).each(p -> aim = man.getPos().lerp(other.getPos(), 0.5), () -> face(0, "cw", 1.6));
-        film("fd-window", 250, null, 15000, p -> {
+        film("fd-window", 210, null, 15000, p -> {
             house(p);
+            p.getServerWorld().setBlockState(new BlockPos((int) FX - 5, GROUND, 6), Blocks.LANTERN.getDefaultState());
             Stranger.begin(p, new Vec3d(FX, GROUND + 1.5, 8.5), new Vec3d(FX, GROUND, 9.7));
         }, () -> {
-        }).each(p -> aim = Stranger.who(p) == null ? null : Stranger.who(p).getPos(), () -> face(1.4, "w", 5)).at(110, () -> mc.player.swingHand(Hand.MAIN_HAND));
-        film("fd-star", 330, null, 16000, p -> bare(p, 18), () -> {
+        }).each(p -> aim = Stranger.who(p) == null ? null : Stranger.who(p).getPos(), () -> face(1.4, "w", 4.4)).at(90, () -> mc.player.swingHand(Hand.MAIN_HAND));
+        film("fd-star", 250, null, 16000, p -> {
+        }, () -> {
         }).each(p -> {
-            if (beatsOf(p) == 10) Stars.fall(p, new Vec3d(FX + 2, GROUND, FZ + 26));
-            aim = Stars.where(p) == null ? aim : beatsOf(p) < 50 ? new Vec3d(FX + 2, GROUND + 9, FZ + 26) : Stars.where(p);
-        }, () -> face(0.6, mc.world.getTime() % 100000 > 0 && aim != null && aim.y < GROUND + 5 ? "wr" : "", 0));
-        film("fd-train", 420, null, 17500, p -> NightTrain.call(p, null), () -> {
-        }).each(p -> aim = NightTrain.car(p, beatsOf(p) < 90 ? 0 : 2) == null ? aim : NightTrain.car(p, beatsOf(p) < 90 ? 0 : 2).getPos(), () -> face(1.4, "", 0));
-        film("fd-ride", 460, new float[]{55, 12, 9, 1}, 17500, p -> NightTrain.call(p, null), () -> {
+            if (beatsOf(p) == 6) Stars.fall(p, new Vec3d(FX + 2, GROUND, FZ + 20));
+            aim = Stars.where(p) == null ? aim : beatsOf(p) < 44 ? new Vec3d(FX + 2, GROUND + 8, FZ + 20) : Stars.where(p);
+        }, () -> face(0.6, aim != null && aim.y < GROUND + 5 ? "wr" : "", 0));
+        film("fd-train", 200, null, 17500, p -> NightTrain.call(p, null), () -> {
         }).each(p -> {
-            if (beatsOf(p) == 110 && NightTrain.car(p, 1) != null) p.interact(NightTrain.car(p, 1), Hand.MAIN_HAND);
+            Entity c = NightTrain.car(p, beatsOf(p) < 60 ? 0 : 1);
+            if (c != null) aim = c.getPos();
+            if (beatsOf(p) % 40 == 5) LOG.info("SMOKE train on the server: {} {}", NightTrain.state(p), aim);
+        }, () -> {
+            face(1.4, "", 0);
+            if (now() % 40 == 6) for (Entity e : mc.world.getEntities()) if (e instanceof Wonder w && w.kind() == Wonder.Kind.CAR) LOG.info("SMOKE train on the client: {} {} age {}", w.what(), w.getPos(), w.age);
+        });
+        film("fd-ride", 190, new double[]{-4, 2.3, -3, 1, 1.5, 6.5, -5, 2.6, -3.4, -6, 1.6, 6.5, 66}, 17500, p -> {
+            NightTrain.forget(p);
+            NightTrain.call(p, null);
+        }, () -> {
+        }).each(p -> {
+            if (beatsOf(p) == 60 && NightTrain.car(p, 1) != null) p.interact(NightTrain.car(p, 1), Hand.MAIN_HAND);
         }, () -> {
         });
-        step("off").ticks(200).client(() -> hold("c")).server(p -> p.getServer().getTickManager().setTickRate(20)).until(p -> !p.hasVehicle()).check(p -> true);
-        film("fd-level", 160, new float[]{150, 12, 5, 0.3f}, 6000, p -> data(p).level = 9, () -> {
-        }).at(20, () -> {
+        step("off").ticks(300).client(() -> hold("c")).server(p -> p.getServer().getTickManager().setTickRate(20)).until(p -> !p.hasVehicle()).check(p -> true);
+        film("fd-level", 130, new double[]{1.7, 1.6, 4.4, 0, 1.2, 0, 1.2, 1.5, 4, 0, 1.2, 0, 60}, 6000, p -> data(p).level = 9, () -> {
+        }).at(14, () -> {
             mc.options.hudHidden = false;
             remote(p -> {
                 data(p).xp = ShadowData.xpNeeded(9) - 1;

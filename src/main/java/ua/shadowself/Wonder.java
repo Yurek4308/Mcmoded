@@ -175,6 +175,8 @@ public class Wonder extends Entity {
         place(t);
     }
 
+    private int rolled = -1, stuck;
+
     /** Щотіка веде той, хто пустив потяг: навіть там, де світ уже не тікає. */
     void drive(int t) {
         clock = t;
@@ -211,6 +213,10 @@ public class Wonder extends Entity {
     public void updateTrackedPositionAndAngles(double x, double y, double z, float yaw, float pitch, int steps) {
         if (kind() == Kind.CAR) {
             setYaw(yaw);
+            // Вагон рахує свій шлях сам, але лише там, де світ навколо нього вже завантажено. Доти його веде сервер, інакше він так і лишився б за обрієм
+            stuck = rolled == age ? stuck + 1 : 0;
+            rolled = age;
+            if (stuck > 2) setPosition(x, y, z);
             return;
         }
         setPosition(x, y, z);

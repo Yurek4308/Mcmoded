@@ -443,7 +443,6 @@ public class Rivals extends Habit {
     void rivalFilms() {
         film("fe-sight", 200, null, 18000, p -> {
             data(p).awakened &= ~(1 << 28);
-            data(p).level = 24;
             dark(p, 9, 3);
             for (int x = -8; x <= 8; x++) if (Math.abs(x) > 1) for (int y = 0; y < 5; y++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND + y, 7), Blocks.STONE_BRICKS.getDefaultState());
             mob(p, EntityType.COW, FX + 4, FZ + 9);
@@ -454,7 +453,7 @@ public class Rivals extends Habit {
         }, () -> {
             if (mc.player.age % 2 == 0) mc.player.setYaw(mc.player.getYaw() + 0.5f * (float) Math.sin(mc.player.age * 0.05));
         });
-        film("fe-slit", 220, null, 3000, p -> {
+        film("fe-slit", 200, new double[]{3.6, 5, 2.4, 0, 0, 4.2, 3, 4.8, 5.6, 0, 0, 7, 60}, 3000, p -> {
             data(p).awakened &= ~(1 << 28);
             wall(p, Blocks.CRACKED_STONE_BRICKS.getDefaultState());
             for (int x = -4; x <= 4; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND, 8), Blocks.IRON_BARS.getDefaultState().with(Properties.EAST, true).with(Properties.WEST, true), 3);
@@ -462,7 +461,7 @@ public class Rivals extends Habit {
             act(p, Net.FORM);
         }, () -> {
         }).at(20, () -> hold("w")).at(26, () -> hold("cw")).at(150, this::hold);
-        film("fe-dread", 240, null, 12400, p -> {
+        film("fe-dread", 220, null, 11800, p -> {
             data(p).flags = 0;
             for (int i = 0; i < 4; i++) {
                 MobEntity m = mob(p, EntityType.SKELETON, FX - 3 + 2 * i, FZ + 7 + i % 2);
@@ -480,7 +479,7 @@ public class Rivals extends Habit {
             }
             aim = foe.getPos();
         }, () -> face(1.2, "", 0)).at(34, () -> remote(p -> use(p, Skill.REAP)));
-        film("fe-grudge", 300, null, 13400, p -> {
+        film("fe-grudge", 270, null, 12200, p -> {
             Grudge.forget(p);
             foe = arrive(p, "minecraft:zombie", 3, 1, FX, FZ + 9);
             foe.setAiDisabled(false);
@@ -493,7 +492,7 @@ public class Rivals extends Habit {
             aim = foe.getPos();
         }, () -> face(1.4, "", 0)).at(110, () -> click(0)).at(128, () -> click(0)).at(146, () -> click(0)).at(186, () -> remote(p -> use(p, Skill.BLADE_WAVE))).at(200, () -> click(0)).at(216, () -> click(0)).at(232, () -> click(0));
         step("forgiven").ticks(5).server(Grudge::forget);
-        film("fe-hollow", 420, null, 18000, p -> {
+        film("fe-hollow", 370, null, 18000, p -> {
             suits(p, 1, FZ + 7, true);
             p.getServerWorld().setBlockState(new BlockPos((int) FX + 4, GROUND, 9), Blocks.TORCH.getDefaultState());
         }, () -> {
@@ -504,9 +503,9 @@ public class Rivals extends Habit {
             if (t > 100 && t < 118) suit.wish(Hollow.Trick.SMASH);
             Vec3d h = suit.heartAt();
             aim = t < 120 || h == null ? suit.getPos().add(0, 1.1, 0) : h;
-            if (t > 150 && t % 26 == 0 && suit.isAlive() && h != null) suit.strike(p, suit.getMaxHealth() * 0.17f, true, h);
+            if (t > 150 && t % 26 == 0 && suit.isAlive() && h != null) suit.strike(p, suit.getMaxHealth() * 0.15f, true, h);
         }, () -> face(0, "", 0)).at(176, () -> click(0)).at(202, () -> click(0)).at(228, () -> click(0)).at(254, () -> click(0)).at(280, () -> click(0)).at(306, () -> click(0));
-        film("fe-dark", 200, null, 18000, p -> suits(p, 3, FZ + 6, true), () -> {
+        film("fe-dark", 180, null, 18000, p -> suits(p, 3, FZ + 6, true), () -> {
         }).each(p -> {
             int t = beatsOf(p);
             p.setHealth(20);

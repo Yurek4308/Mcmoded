@@ -432,6 +432,7 @@ public class ShadowFx {
                 }
                 case Net.FX_TORNADO -> {
                     float grow = ease(Math.min(1, age / 10) * Math.min(1, left / 10)), size = d.a();
+                    boolean inside = e != null && e == mc.getCameraEntity() && mc.options.getPerspective().isFirstPerson(); // зсередини це пасма довкола, а не колоди перед очима
                     water(f, m, buffers, light, time, 0.9f, Liquid.VIOLET, size * 0.9f * grow, 0.95f, delta);
                     Liquid.draw(m, buffers, light, time, 0.9f, 1, q -> {
                         for (int j = 0; j < 8; j++) {
@@ -440,9 +441,9 @@ public class ShadowFx {
                             float[] r = new float[n];
                             for (int i = 0; i < n; i++) {
                                 float t = i / (n - 1f), w = j * 0.785f + t * 5.5f + time * 0.32f;
-                                float wide = size * (0.18f + 0.62f * t * t + 0.06f * MathHelper.sin(time * 0.2f + t * 7 + j)) * grow;
+                                float wide = size * (0.18f + 0.62f * t * t + 0.06f * MathHelper.sin(time * 0.2f + t * 7 + j)) * grow + (inside ? 1.5f * grow : 0);
                                 p[i] = new Vector3f(MathHelper.cos(w) * wide, t * size * 2.1f * grow, MathHelper.sin(w) * wide);
-                                r[i] = size * 0.055f * MathHelper.sin(0.3f + t * 2.6f) * grow;
+                                r[i] = size * (inside ? 0.024f : 0.055f) * MathHelper.sin(0.3f + t * 2.6f) * grow;
                             }
                             q.tube(p, r, 5, 0.96f, 0.6f, 0.08f);
                         }

@@ -109,6 +109,11 @@ public final class NightTrain {
         type = AttachmentRegistry.create(ShadowSelf.id("train"), b -> b.persistent(Data.CODEC).initializer(() -> new Data(-1, List.of())).copyOnDeath());
     }
 
+    /** Відпустити потяг, що чекає на нього: для перевірки. */
+    public static void forget(ServerPlayerEntity p) {
+        for (Trip r : ALL) if (p.getUuid().equals(r.guest) && r.rider == null && r.leave < 0) r.leave = r.t;
+    }
+
     static void clear() {
         ALL.clear();
     }

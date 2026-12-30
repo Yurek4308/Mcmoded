@@ -70,6 +70,11 @@ public final class Sky {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> server.execute(() -> send(h.player)));
     }
 
+    /** Розігнати всі хмари з кишень. */
+    public static void stop() {
+        for (Cloud c : ALL) c.age = LASTS + 400;
+    }
+
     static void clear() {
         ALL.clear();
     }

@@ -138,13 +138,13 @@ public final class Fright {
 
     /** Дим над тими, кому погано спиться: видно здалеку. */
     static void tick(ServerPlayerEntity p, ShadowData d) {
-        if (p.age % 8 != 3 || d.level < Skill.DREAM.level || p.getServerWorld().isDay()) return;
+        if (p.age % 8 != 3 || Abyss.within(p) || d.level < Skill.DREAM.level || p.getServerWorld().isDay()) return;
         ServerWorld w = p.getServerWorld();
         for (VillagerEntity v : w.getEntitiesByClass(VillagerEntity.class, p.getBoundingBox().expand(18, 8, 18), VillagerEntity::isSleeping)) {
             if (!troubled(v)) continue;
             w.spawnParticles(ModParticles.WISP, v.getX(), v.getY() + 0.75, v.getZ(), 3, 0.22, 0.16, 0.22, 0.012);
             if (v.getRandom().nextInt(16) == 0) v.playSound(ModSounds.WHISPER, 0.35f, 0.6f);
-            if (p.squaredDistanceTo(v) < 36 && p.age % 160 == 3) ShadowLogic.say(p, "dream_near", net.minecraft.text.Text.keybind("key.shadowself.skill4"));
+            if (p.squaredDistanceTo(v) < 36 && p.age % 800 == 3) ShadowLogic.say(p, "dream_near", net.minecraft.text.Text.keybind("key.shadowself.skill4"));
         }
     }
 }

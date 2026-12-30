@@ -44,6 +44,9 @@ public class Motion {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     /** Камера збоку для зйомки: поворот, нахил, відстань, висота; null - звичайна. */
     public static volatile float[] camera;
+    /** Камера на рейках: звідки, куди дивиться, і куди приїде за скільки тіків. */
+    public static volatile double[] dolly;
+    public static volatile int dollyFrom, dollyTicks = 1;
 
     static final int GROUND = -60;
 

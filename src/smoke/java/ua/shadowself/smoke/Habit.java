@@ -396,7 +396,7 @@ public class Habit extends Marvel {
     // ---- Плівки ----
 
     void habitFilms() {
-        film("fd-master", 260, new float[]{30, 16, 6.5f, 0.5f}, 2600, p -> {
+        film("fd-master", 230, new double[]{3.6, 3, -3.8, 0, 0.8, 1.6, 2.4, 2.6, -3.8, 0, 0.8, 1.8, 64}, 2600, p -> {
             for (int i = 0; i < 4; i++) husk(p, FX - 3 + 2 * i, FZ + 2.6 + i % 2);
             act(p, Net.WEAPON + ShadowWeapon.SWORD.ordinal());
             Mastery.set(p, Skill.WHIRL, 14);
@@ -412,31 +412,35 @@ public class Habit extends Marvel {
             if (t > 125 && t % 22 == 0) use(p, Skill.WHIRL);
         }, () -> {
         });
-        film("fd-brew", 280, new float[]{42, 14, 7.5f, 0.5f}, 13200, p -> {
+        film("fd-brew", 200, new double[]{7, 2.3, 1.4, 0, 0.9, 3.2, 6.2, 2, 2.4, 0, 0.9, 3.4, 58}, 11000, p -> {
             Morph.teach(p, EntityType.WITCH);
             Morph.become(p, data(p), "minecraft:witch", 1);
-            for (int i = 0; i < 3; i++) husk(p, FX - 2.4 + 2.4 * i, FZ + 8 + i % 2);
-            aim = new Vec3d(FX, GROUND + 1.2, FZ + 8);
-        }, () -> face(0, "", 99)).at(40, () -> click(0)).at(80, () -> click(0)).at(120, () -> click(0)).at(160, () -> click(0)).at(200, () -> hold("c")).at(210, () -> click(0));
-        film("fd-jigs", 620, new float[]{18, 12, 5.2f, 0.4f}, 11000, p -> {
+            for (int i = 0; i < 3; i++) husk(p, FX - 1.8 + 1.8 * i, FZ + 6 + i % 2);
+            aim = new Vec3d(FX, GROUND + 1.2, FZ + 6);
+        }, () -> {
+            if (now() < 156) face(0, "", 0);
+        }).at(20, () -> click(0)).at(66, () -> click(0)).at(112, () -> click(0)).at(158, () -> hold("c")).at(162, () -> click(0));
+        film("fd-jigs", 430, new double[]{1.7, 1.7, 4.6, 0.6, 0.95, 0, -0.5, 1.6, 4.6, 0.5, 0.95, 0, 54}, 11000, p -> {
             Morph.become(p, data(p), "", 0);
             Music.jig(p, data(p), DAB);
         }, () -> {
         }).each(p -> {
-            int t = beatsOf(p), n = t / 68;
+            int t = beatsOf(p), n = t / 47;
             int[] all = {22, 23, 24, 26, 28, 30, 32, 29, 34};
-            if (t % 68 == 1 && n < all.length) Music.jig(p, data(p), all[n]);
+            if (t % 47 == 1 && n < all.length) Music.jig(p, data(p), all[n]);
         }, () -> {
         });
-        film("fd-pall", 200, new float[]{34, 10, 5.6f, 0.4f}, 12600, p -> Music.jig(p, data(p), 35), () -> {
+        film("fd-pall", 170, new double[]{0.8, 1.5, 5.6, 0.4, 1, 0, -0.6, 1.3, 5, 0.3, 1, 0, 56}, 11900, p -> Music.jig(p, data(p), 35), () -> {
         }).each(p -> {
-            if (beatsOf(p) == 110) Music.jig(p, data(p), 35);
+            if (beatsOf(p) == 95) Music.jig(p, data(p), 35);
         }, () -> {
         });
         film("fd-palsy", 260, null, 15000, p -> {
             room(p);
             p.trySleep(COT.south());
-            Palsy.begin(p);
+        }, () -> {
+        }).each(p -> {
+            if (beatsOf(p) == 4) Palsy.begin(p);
         }, () -> {
         });
         step("awake").ticks(10).server(p -> {
@@ -445,14 +449,14 @@ public class Habit extends Marvel {
             p.clearStatusEffects();
             bare(p, 18);
         });
-        film("fd-debt", 260, new float[]{48, 24, 6.5f, 0.5f}, 2200, p -> {
+        film("fd-debt", 240, new double[]{4, 3, -3.6, 0, 0.7, 1.6, 2.8, 2.6, -3.8, 0, 0.7, 1.8, 64}, 2200, p -> {
             Debt.forget(p);
             for (int i = 0; i < 4; i++) husk(p, FX - 3 + 2 * i, FZ + 3 + i % 2);
             act(p, Net.WEAPON + ShadowWeapon.SCYTHE.ordinal());
         }, () -> {
         }).at(20, () -> hold("c")).at(26, () -> remote(p -> act(p, Net.SKILL + Skill.STEP.ordinal()))).at(40, () -> remote(p -> act(p, Net.SKILL + Skill.STEP.ordinal()))).at(46, this::hold).at(80, () -> click(0)).at(96, () -> click(0)).at(112, () -> click(0)).at(150, () -> remote(p -> use(p, Skill.REAP))).at(200, () -> remote(p -> use(p, Skill.HARVEST)));
         step("the debt is forgiven").ticks(5).server(Debt::forget);
-        film("fd-hide", 420, null, 3000, p -> {
+        film("fd-hide", 330, null, 3000, p -> {
             HideSeek.forget(p);
             for (int[] h : new int[][]{{-9, 9}, {10, 11}}) for (BlockPos b : BlockPos.iterate((int) FX + h[0] - 2, GROUND, h[1] - 2, (int) FX + h[0] + 2, GROUND + 3, h[1] + 2)) p.getServerWorld().setBlockState(b, Blocks.SPRUCE_PLANKS.getDefaultState(), 2);
             VillagerEntity first = villager(p, FX, FZ + 3, VillagerProfession.NONE, true);
@@ -463,7 +467,7 @@ public class Habit extends Marvel {
             int t = beatsOf(p);
             VillagerEntity v = HideSeek.next(p);
             Wonder she = HideSeek.who(p);
-            if (t > 125) aim = t < 300 && v != null ? v.getPos().add(0, 0.6, 0) : she == null ? aim : she.getPos().add(Vec3d.fromPolar(0, she.getYaw()).multiply(1.2));
+            if (t > 110) aim = t < 230 && v != null ? v.getPos().add(0, 0.6, 0) : she == null ? aim : she.getPos().add(Vec3d.fromPolar(0, she.getYaw()).multiply(1.2));
         }, () -> face(0.12, Blind.stage() == 2 ? "w" : "", 3));
         film("fd-own", 200, null, 2600, p -> {
             for (int i = 0; i < 4; i++) husk(p, FX - 3 + 2 * i, FZ + 4 + i % 2);

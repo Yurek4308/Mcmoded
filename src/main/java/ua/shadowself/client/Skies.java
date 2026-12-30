@@ -42,7 +42,7 @@ public final class Skies {
     private Skies() {
     }
 
-    static void clear() {
+    public static void clear() {
         ALL.clear();
         pocket = 0;
     }
