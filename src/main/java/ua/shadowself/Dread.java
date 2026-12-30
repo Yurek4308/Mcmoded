@@ -179,7 +179,7 @@ public final class Dread {
             if (past(m, p, far)) m.getNavigation().stop(); // повз тебе не наважиться: краще вже в куток
         }
         if (c.t % 20 == 0) {
-            c.stuck = m.getPos().squaredDistanceTo(c.last) < 0.8 ? c.stuck + 1 : 0;
+            c.stuck = m.getPos().squaredDistanceTo(c.last) < 2.6 ? c.stuck + 1 : 0;
             c.last = m.getPos();
             boolean cornered = far < 6.5 && (c.cornered || c.stuck >= 2 && c.t > 60);
             if (cornered != c.cornered) {

@@ -234,11 +234,13 @@ public class Rivals extends Habit {
                 w.setBlockState(new BlockPos((int) FX + 2, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
             }
             foe = mob(p, EntityType.ZOMBIE, FX, FZ + 5.4);
-            foe.setAiDisabled(false);
             go(p, FX, GROUND, FZ + 2.6, 0, 8);
             p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(StatusEffects.NIGHT_VISION, 2000));
         });
-        step("nowhere to run").ticks(240).server(p -> Dread.frighten(p, foe.getPos())).until(p -> Dread.state(foe).equals("cornered")).check(p -> {
+        step("nowhere to run").ticks(240).server(p -> {
+            foe.setAiDisabled(false);
+            Dread.frighten(p, foe.getPos());
+        }).until(p -> Dread.state(foe).equals("cornered")).check(p -> {
             LOG.info("SMOKE in the corner: {} at {}, {} from me", Dread.state(foe), foe.getPos(), foe.distanceTo(p));
             return Dread.state(foe).equals("cornered");
         });
