@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 /** Де на чужій шкурі є піксель, а де порожньо. Рідина заливає лише те, що справді намальовано. */
 final class Pelt {
     /** Що це за шар: очі, які світяться самі, речі з атласу чи звичайна шкура з файлу. */
-    record Kind(boolean eyes, boolean atlas, Identifier file) {
+    record Kind(boolean eyes, boolean atlas, boolean armor, Identifier file) {
     }
 
     private static final Pattern NAME = Pattern.compile("Optional\\[([a-z0-9_.-]+:[a-zA-Z0-9/._-]+)]");
@@ -49,7 +49,7 @@ final class Pelt {
         String s = layer.toString();
         Matcher m = NAME.matcher(s);
         Identifier id = m.find() ? Identifier.tryParse(m.group(1)) : null;
-        k = new Kind(s.contains("eyes"), id != null && (id.getPath().contains("atlas/blocks") || id.getPath().contains("atlas/armor")), id);
+        k = new Kind(s.contains("eyes"), id != null && (id.getPath().contains("atlas/blocks") || id.getPath().contains("atlas/armor")), id != null && id.getPath().contains("models/armor"), id);
         KINDS.put(layer, k);
         return k;
     }

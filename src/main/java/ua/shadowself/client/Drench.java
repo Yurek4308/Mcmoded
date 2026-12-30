@@ -195,7 +195,8 @@ final class Drench implements VertexConsumerProvider {
                 s.v[k + 1] = fy + h * Math.max(0.03f, up) + 0.01f;
             }
             VertexConsumer skin = buffers.getBuffer(s.layer);
-            for (int k = 0; k < s.n; k += STEP) skin.vertex(s.v[k], s.v[k + 1], s.v[k + 2], mul(Float.floatToRawIntBits(s.v[k + 8]), tint), s.v[k + 3], s.v[k + 4], OverlayTexture.DEFAULT_UV, light, s.v[k + 5], s.v[k + 6], s.v[k + 7]);
+            int hue = Pelt.kind(s.layer).armor() ? pale(tint) : tint; // обладунок упізнають за кольором
+            for (int k = 0; k < s.n; k += STEP) skin.vertex(s.v[k], s.v[k + 1], s.v[k + 2], mul(Float.floatToRawIntBits(s.v[k + 8]), hue), s.v[k + 3], s.v[k + 4], OverlayTexture.DEFAULT_UV, light, s.v[k + 5], s.v[k + 6], s.v[k + 7]);
             for (int pass = 0; pass < 2; pass++) {
                 VertexConsumer wet = Liquid.soak(buffers, pass == 1, light, time, glow, Liquid.VIOLET, cam, pass == 0 ? 0.5f : 0.85f, floor);
                 for (int k = 0; k < s.n; k += STEP) wet.vertex(s.v[k], s.v[k + 1], s.v[k + 2], -1, 0, 0, 0, 0, s.v[k + 5], s.v[k + 6], s.v[k + 7]);
@@ -215,6 +216,12 @@ final class Drench implements VertexConsumerProvider {
             });
         }
         while (POOL.size() > 40) POOL.remove(POOL.size() - 1);
+    }
+
+    private static int pale(int c) {
+        int out = 0;
+        for (int k = 0; k <= 16; k += 8) out |= ((c >> k & 255) * 2 + 255 * 3) / 5 << k;
+        return out;
     }
 
     private static int mul(int c, int tint) {

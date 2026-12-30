@@ -128,6 +128,7 @@ public final class Morph {
 
     static void clear() {
         ON.clear();
+        Alloy.clear();
     }
 
     // ---- Кого вже знає ----
@@ -307,6 +308,7 @@ public final class Morph {
         ShadowLogic.puddle(p, 1.2f, 26);
         ShadowLogic.puff(p, 20);
         ShadowLogic.sound(p, ModSounds.FLOW_IN, 0.8f);
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.TURN, element(t, p).ordinal(), 0, 1, 22));
         Path.done(p, Path.MASK);
         if (b.tried.size() >= 15) Path.done(p, Path.ALL_MASKS);
         Lore.say(p, Lore.Line.MASK);
@@ -336,6 +338,7 @@ public final class Morph {
         p.calculateDimensions();
         tell(p);
         if (!loud) return;
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.TURN, element(n.type, p).ordinal(), 0, 1, 20));
         ShadowLogic.puddle(p, 1.1f, 24);
         ShadowLogic.puff(p, 16);
         ShadowLogic.sound(p, ModSounds.FLOW_OUT, 0.9f);
@@ -458,6 +461,18 @@ public final class Morph {
 
     private static final Map<Integer, Long> STRUCK = new HashMap<>();
 
+    private static final Map<EntityType<?>, Absorbed> ELEMENTS = new HashMap<>();
+
+    /** Стихія подоби. */
+    static Absorbed element(EntityType<?> t, ServerPlayerEntity p) {
+        return ELEMENTS.computeIfAbsent(t, k -> {
+            Entity sample = k.create(p.getServerWorld());
+            Absorbed a = sample instanceof LivingEntity l ? Absorbed.of(l) : Absorbed.FURY;
+            if (sample != null) sample.discard();
+            return a;
+        });
+    }
+
     private static void infuse(ServerPlayerEntity p, LivingEntity e, float taken) {
         Now n = ON.get(p.getUuid());
         if (n == null) return;
@@ -469,9 +484,7 @@ public final class Morph {
         ShadowData d = ShadowData.get(p);
         ServerWorld w = p.getServerWorld();
         float k = (0.6f + 0.4f * d.size) * chain(p), extra = 0;
-        Entity sample = n.type.create(w);
-        Absorbed kind = sample instanceof LivingEntity l ? Absorbed.of(l) : Absorbed.FURY;
-        if (sample != null) sample.discard();
+        Absorbed kind = element(n.type, p);
         switch (kind) {
             case FIRE, FIREBALL -> e.setOnFireFor(3 + 2 * k);
             case WEB -> {
@@ -501,14 +514,10 @@ public final class Morph {
             }
             case BLAST -> {
                 for (LivingEntity o : ShadowLogic.enemies(p, e.getPos(), 2.4 * k)) if (o != e) hurt(p, o, taken * 0.4f);
-                ShadowLogic.fx(e, Net.Fx.at(Net.FX_BURST, e.getPos().add(0, e.getHeight() / 2, 0), 1.1f * k, 0, 9));
             }
             case HORDE, FEAST -> p.heal(Math.min(1.2f, taken * 0.12f));
             case FANGS -> {
-                if (p.getRandom().nextInt(3) == 0) {
-                    ShadowLogic.fx(e, Net.Fx.at(Net.FX_SPIKES, e.getPos(), 1.1f, 0, 14));
-                    extra = taken * 0.45f;
-                }
+                if (p.getRandom().nextInt(3) == 0) extra = taken * 0.45f;
             }
             case SOAR -> {
                 Vec3d off = e.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
@@ -520,9 +529,11 @@ public final class Morph {
         }
         extra += taken * (chain(p) - 1);
         if (extra > 0.05f && e.isAlive()) hurt(p, e, extra);
+        ShadowLogic.fx(e, Net.Fx.essence(e, Net.STRIKE, kind.ordinal(), 0, 1, kind.lasts()));
+        Alloy.touch(p, e, kind, taken);
     }
 
-    private static void hurt(ServerPlayerEntity p, LivingEntity e, float amount) {
+    static void hurt(ServerPlayerEntity p, LivingEntity e, float amount) {
         busy = true;
         try {
             e.timeUntilRegen = 0;
@@ -574,7 +585,7 @@ public final class Morph {
             e.addVelocity(off.x * 0.5, 0.3, off.z * 0.5);
             e.velocityModified = true;
         }
-        ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), (float) (reach + 1 + 0.6 * d.size), 0, 13));
+        ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.LAND, 0, (float) (reach + 1 + 0.6 * d.size), 20));
         ShadowLogic.sound(p, ModSounds.SLAM, Math.max(0.6f, 1.2f - 0.2f * d.size));
     }
 
@@ -617,6 +628,7 @@ public final class Morph {
         p.heal(4);
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 160, 0, false, false, true));
         Skills.burst(p, p.getPos(), 2.5 + 1.2 * want, 6 + d.level * 0.25f);
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.RISE, element(n.type, p).ordinal(), 0, 1, 28));
         ShadowLogic.sound(p, ModSounds.FLOW_IN, 0.5f);
         return true;
     }
@@ -624,6 +636,8 @@ public final class Morph {
     /** Кличе свою зграю, і вся вона в тій самій подобі. */
     static boolean brood(ServerPlayerEntity p, ShadowData d) {
         for (int i = 0; i < 3 + d.level / 17; i++) ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos()).temporary(520);
+        Now n = ON.get(p.getUuid());
+        if (n != null) ShadowLogic.fx(p, Net.Fx.essence(p, Net.CALL, element(n.type, p).ordinal(), 0, Math.max(0.9f, p.getWidth()), 40));
         return true;
     }
 

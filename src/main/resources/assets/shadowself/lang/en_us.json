@@ -2095,7 +2095,7 @@
   "skill.shadowself.pounce": "Pounce",
   "skill.shadowself.pounce.tip": "A leap with your whole body. The bigger you are, the harder you land",
   "skill.shadowself.shift": "Shift",
-  "skill.shadowself.shift.tip": "Straight into the previous shape: its power is ready at once, and every link of the chain adds 15% to your hits",
+  "skill.shadowself.shift.tip": "Straight into the previous shape: its power is ready, each link adds 15% to hits. Two different elements on one foe blend into a third",
   "skill.shadowself.grow": "Giant",
   "skill.shadowself.grow.tip": "Twice as big for eight seconds",
   "skill.shadowself.brood": "Brood",
@@ -2163,5 +2163,15 @@
   "options.shadowself.mine.dance.about": "Whether your shadow comes out to dance when a record plays",
   "options.shadowself.world.guests": "Guests",
   "options.shadowself.world.guests.about": "Whether guests come in the evening from your other worlds. Those worlds are only read, nothing in them is changed",
-  "menu.shadowself.how.beast": "Hold G and choose who to become. A short G takes you there and back"
+  "menu.shadowself.how.beast": "Hold G and choose who to become. A short G takes you there and back",
+  "mix.shadowself.ember_net": "Burning Bonds",
+  "mix.shadowself.firestorm": "Firestorm",
+  "mix.shadowself.smoke": "Acrid Smoke",
+  "mix.shadowself.detonation": "Detonation",
+  "mix.shadowself.undertow": "Undertow",
+  "mix.shadowself.cocoon": "Cocoon",
+  "mix.shadowself.crush": "Vise",
+  "mix.shadowself.plague": "Plague on the Wind",
+  "mix.shadowself.thunder": "Thunder",
+  "mix.shadowself.fracture": "Fracture"
 }

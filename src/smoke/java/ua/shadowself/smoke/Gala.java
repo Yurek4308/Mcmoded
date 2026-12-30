@@ -79,6 +79,7 @@ public class Gala extends Dusk {
         paintings();
         dances();
         skins();
+        effects();
         witness();
         guest();
     }
@@ -445,6 +446,79 @@ public class Gala extends Dusk {
             p.calculateDimensions();
             sweep(p, 40);
         }).check(p -> !p.getAbilities().allowFlying && Math.abs(p.getHeight() - 1.8f) < 0.05f);
+    }
+
+    // ---- Ефекти: у кожної стихії свій, а дві різні зливаються ----
+
+    private static final EntityType<?>[] ELEMENTS = {EntityType.CREEPER, EntityType.ENDERMAN, EntityType.BLAZE, EntityType.SKELETON, EntityType.SPIDER, EntityType.ZOMBIE, EntityType.WITCH, EntityType.PHANTOM, EntityType.GUARDIAN, EntityType.WARDEN,
+            EntityType.EVOKER, EntityType.WITHER_SKELETON, EntityType.GHAST, EntityType.IRON_GOLEM, EntityType.WOLF, EntityType.COW, EntityType.VINDICATOR};
+
+    private void target(ServerPlayerEntity p, double z) {
+        sweep(p, 40);
+        p.clearStatusEffects();
+        go(p, FX, GROUND, FZ, 0, 8);
+        husks.clear();
+        husks.add(victim(p, FX, FZ + z));
+        husks.add(victim(p, FX + 1.9, FZ + z + 0.8));
+    }
+
+    private void turn(ServerPlayerEntity p, EntityType<?> t) {
+        data(p).energy = data(p).maxEnergy();
+        java.util.Arrays.fill(data(p).readyAt, 0);
+        if (!Morph.become(p, data(p), net.minecraft.registry.Registries.ENTITY_TYPE.getId(t).toString(), 1)) LOG.info("SMOKE FAIL cannot become {}", t);
+    }
+
+    void effects() {
+        field("effects", 50);
+        step("all the elements").ticks(6).server(p -> {
+            Morph.teach(p, ELEMENTS);
+            p.getServerWorld().setTimeOfDay(5000);
+        });
+        for (EntityType<?> t : ELEMENTS) {
+            step("strike " + t.getUntranslatedName()).ticks(34).server(p -> {
+                target(p, 2.6);
+                turn(p, t);
+            }).client(() -> aside(78, 12, 4.4f, 0.1f));
+            step("struck " + t.getUntranslatedName()).ticks(9).server(p -> p.attack(husks.get(0))).check(p -> husks.get(0).getHealth() < 400).photo();
+            step("power " + t.getUntranslatedName()).ticks(11).server(p -> act(p, Net.SKILL + Skill.POWER.ordinal())).client(() -> aside(118, 20, 8, 0.1f)).photo();
+        }
+        EntityType<?>[][] pairs = {{EntityType.BLAZE, EntityType.SPIDER}, {EntityType.BLAZE, EntityType.PHANTOM}, {EntityType.CREEPER, EntityType.WITCH}, {EntityType.CREEPER, EntityType.IRON_GOLEM}, {EntityType.SPIDER, EntityType.PHANTOM},
+                {EntityType.SPIDER, EntityType.WITHER_SKELETON}, {EntityType.SPIDER, EntityType.IRON_GOLEM}, {EntityType.WOLF, EntityType.WITCH}, {EntityType.WOLF, EntityType.IRON_GOLEM}, {EntityType.WITCH, EntityType.WARDEN}};
+        for (int i = 0; i < pairs.length; i++) {
+            EntityType<?>[] two = pairs[i];
+            ua.shadowself.Alloy.Mix want = ua.shadowself.Alloy.Mix.values()[i];
+            step("first of " + want.id()).ticks(16).server(p -> {
+                target(p, 2.2);
+                turn(p, two[0]);
+                p.attack(husks.get(0));
+                ua.shadowself.Alloy.last = null;
+            }).client(() -> aside(78, 14, 5, 0.2f));
+            step("mix " + want.id()).ticks(13).server(p -> {
+                turn(p, two[1]);
+                p.attack(husks.get(0));
+            }).check(p -> {
+                LOG.info("SMOKE mix {}: {}, husks {}", want, ua.shadowself.Alloy.last, husks.stream().map(LivingEntity::getHealth).toList());
+                return ua.shadowself.Alloy.last == want;
+            }).photo();
+        }
+        step("himself again").ticks(20).server(p -> {
+            Morph.become(p, data(p), "", 0);
+            sweep(p, 40);
+        }).client(() -> aside(150, 18, 7, 0.1f));
+        String[] names = {"scream", "shroud", "crater", "roses", "rift", "unchain", "souls", "moon", "twin"};
+        float[] sizes = {9, 1.15f, 4.8f, 5.5f, 0.9f, 0.75f, 9, 7.5f, 1.1f};
+        int[] lasts = {26, 66, 24, 60, 18, 28, 30, 24, 18};
+        for (int i = 0; i < names.length; i++) {
+            int n = i;
+            step("own " + names[i]).ticks(Math.round(lasts[i] * 0.45f)).server(p -> ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, n, 0, sizes[n], lasts[n]))).client(() -> aside(150, 20, sizes[n] > 6 ? 13 : sizes[n] > 3 ? 9 : 4.6f, 0.1f)).photo();
+            step("after " + names[i]).ticks(lasts[i]);
+        }
+        step("quiet again").ticks(10).client(this::own).server(p -> {
+            data(p).flags = 0;
+            data(p).size = 1;
+            p.calculateDimensions();
+            sweep(p, 40);
+        });
     }
 
     // ---- Німий свідок ----
@@ -885,6 +959,66 @@ public class Gala extends Dusk {
         });
         box.at(226, () -> {
             if (mc.currentScreen != null) mc.currentScreen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        });
+        play("fc-mix", 420, new float[]{74, 14, 5, 0.2f}, p -> {
+            stage(p, 0);
+            data(p).level = 50;
+            Morph.teach(p, ELEMENTS);
+            target(p, 2.3);
+            turn(p, EntityType.SPIDER);
+        }, p -> {
+        }, () -> {
+        }).each(p -> {
+            EntityType<?>[] row = {EntityType.SPIDER, EntityType.BLAZE, EntityType.WITCH, EntityType.PHANTOM, EntityType.IRON_GOLEM, EntityType.CREEPER, EntityType.SPIDER};
+            int t = beatsOf(p), i = t / 60;
+            if (i >= row.length) return;
+            if (t % 60 == 4 && i > 0) turn(p, row[i]);
+            if (t % 60 == 26 && !husks.isEmpty()) {
+                p.swingHand(Hand.MAIN_HAND, true);
+                p.attack(husks.get(0));
+            }
+            for (HuskEntity h : husks) if (t % 60 == 2) {
+                h.setHealth(400);
+                h.clearStatusEffects();
+                h.extinguish();
+                h.refreshPositionAndAngles(FX + 1.9 * husks.indexOf(h), GROUND, FZ + 2.3 + 0.8 * husks.indexOf(h), 150, 0);
+            }
+        }, () -> {
+        });
+        play("fc-powers", 480, new float[]{122, 20, 8, 0.1f}, p -> {
+            stage(p, 0);
+            data(p).level = 50;
+            Morph.teach(p, ELEMENTS);
+            target(p, 5);
+            turn(p, EntityType.SPIDER);
+        }, p -> {
+        }, () -> {
+        }).each(p -> {
+            EntityType<?>[] row = {EntityType.SPIDER, EntityType.EVOKER, EntityType.WARDEN, EntityType.WITCH, EntityType.WITHER_SKELETON, EntityType.IRON_GOLEM, EntityType.PHANTOM};
+            int t = beatsOf(p), i = t / 66;
+            if (i >= row.length) return;
+            if (t % 66 == 3 && i > 0) turn(p, row[i]);
+            if (t % 66 == 25) act(p, Net.SKILL + Skill.POWER.ordinal());
+            if (t % 66 == 1) for (HuskEntity h : husks) {
+                h.setHealth(400);
+                h.refreshPositionAndAngles(FX + 1.9 * husks.indexOf(h), GROUND, FZ + 5 + 0.8 * husks.indexOf(h), 150, 0);
+            }
+        }, () -> {
+        });
+        play("fc-own", 430, new float[]{150, 20, 9, 0.1f}, p -> {
+            stage(p, 0);
+            sweep(p, 40);
+        }, p -> {
+        }, () -> {
+        }).each(p -> {
+            int[] what = {Net.SCREAM, Net.ROSES, Net.MOON, Net.SOULS, Net.UNCHAIN, Net.CRATER, Net.RIFT}, last = {30, 64, 26, 32, 30, 26, 20};
+            float[] size = {8, 5.5f, 6.5f, 8, 0.75f, 4.6f, 0.9f};
+            int t = beatsOf(p), at = 6;
+            for (int i = 0; i < what.length; i++) {
+                if (t == at) ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, what[i], 0, size[i], last[i]));
+                at += last[i] + 16;
+            }
+        }, () -> {
         });
         step("curtain").ticks(10).client(() -> {
             hold();

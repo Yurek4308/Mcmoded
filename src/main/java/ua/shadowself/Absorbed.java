@@ -56,7 +56,21 @@ public enum Absorbed {
         return null;
     }
 
+    /** Сила пішла: у кожної стихії свій рисунок довкола того, хто її випустив. */
     boolean use(ServerPlayerEntity p, ShadowData d) {
+        Vec3d from = p.getPos();
+        if (!cast(p, d)) return false;
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.CAST, ordinal(), 0, 1, this == WEB || this == DECAY || this == WITCH ? 40 : this == HORDE || this == FEAST ? 34 : 24));
+        if (this == WARP) ShadowLogic.fx(p, Net.Fx.essence(from, Net.STRIKE, ordinal(), 1.5f, 20));
+        return true;
+    }
+
+    /** Скільки триває рисунок удару. */
+    int lasts() {
+        return this == WEB || this == DECAY || this == FIRE || this == FEAST || this == WITCH ? 24 : this == ARROWS || this == HORDE ? 28 : 17;
+    }
+
+    private boolean cast(ServerPlayerEntity p, ShadowData d) {
         ServerWorld w = p.getServerWorld();
         Vec3d look = p.getRotationVector();
         float power = d.level * 0.25f;

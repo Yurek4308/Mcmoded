@@ -86,7 +86,7 @@ final class GuestRenderer extends EntityRenderer<Guest> {
         own.peek().getPositionMatrix().set(m.peek().getPositionMatrix());
         own.peek().getNormalMatrix().set(m.peek().getNormalMatrix());
         var r = dispatcher.getRenderer(s);
-        Drench.pour(s, buffers, new Vec3d(at.x, at.y, at.z), dispatcher.camera.getPos(), light, e.age + delta, rise, 0.35f, 0xB8A4E0, 0xBFE4FF, out -> r.render(s, yaw, delta, own, out, light));
+        Drench.pour(s, buffers, new Vec3d(at.x, at.y, at.z), dispatcher.camera.getPos(), light, e.age + delta, rise, 0.45f, 0x5A4A84, 0xBFE4FF, out -> r.render(s, yaw, delta, own, out, light));
     }
 
     /** Сидить, обхопивши коліна; махає піднятою рукою. */

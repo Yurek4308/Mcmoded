@@ -25,7 +25,7 @@ public class Net {
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
             FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16,
-            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34;
+            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34, FX_ESSENCE = 35;
     /** У Cast числа звідси - це Act, а не навичка. */
     public static final int ACT = 1000;
 
@@ -232,6 +232,20 @@ public class Net {
             boolean fits = kind == FX_RING || kind == FX_SPIKES || kind == FX_BURST || kind == FX_SLASH || kind == FX_TRAIL;
             return fits && b == 0 ? new Fx(kind, entity, x, y, z, a, tint, ticks) : this;
         }
+
+        /** Рисунок сили: mode - що саме відбувається, what - стихія чи власна навичка, more - друга стихія у злитті; див. client/Essence. */
+        public static Fx essence(Entity e, int mode, int what, int more, float size, int ticks) {
+            return new Fx(FX_ESSENCE, e.getId(), e.getX(), e.getY(), e.getZ(), size, mode + 10 * what + 1000 * more, ticks);
+        }
+
+        /** Те саме, але лишається на місці. */
+        public static Fx essence(Vec3d at, int mode, int what, float size, int ticks) {
+            return new Fx(FX_ESSENCE, 0, at.x, at.y, at.z, size, mode + 10 * what, ticks);
+        }
+
+        public static final int STRIKE = 0, CAST = 1, LINGER = 2, LAND = 3, TURN = 4, RISE = 5, CALL = 6, BLEND = 7, OWN = 8;
+        /** Власні навички з рисунком. */
+        public static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8;
 
         /** Ефект, що рухається разом із сутністю. */
         public static Fx on(int kind, Entity e, float a, float b, int ticks) {

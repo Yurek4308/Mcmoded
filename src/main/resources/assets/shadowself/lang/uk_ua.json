@@ -2095,7 +2095,7 @@
   "skill.shadowself.pounce": "Кидок",
   "skill.shadowself.pounce.tip": "Стрибок усім тілом. Чим ти більший, тим важче падаєш на ворогів",
   "skill.shadowself.shift": "Перекинутися",
-  "skill.shadowself.shift.tip": "Одразу в попередню подобу: сила знову готова, а кожна ланка ланцюжка додає до ударів 15%",
+  "skill.shadowself.shift.tip": "Одразу в попередню подобу: сила знову готова, ланка додає до ударів 15%. Дві різні стихії на одному ворогові зливаються в третю",
   "skill.shadowself.grow": "Велетень",
   "skill.shadowself.grow.tip": "Удвічі більший на вісім секунд",
   "skill.shadowself.brood": "Виводок",
@@ -2163,5 +2163,15 @@
   "options.shadowself.mine.dance.about": "Чи виходить тінь танцювати, коли грає платівка",
   "options.shadowself.world.guests": "Гості",
   "options.shadowself.world.guests.about": "Чи приходять увечері гості з інших твоїх світів. Ті світи гра лише читає, нічого в них не міняє",
-  "menu.shadowself.how.beast": "Затисни G і вибери, ким стати. Коротке G перекидає туди й назад"
+  "menu.shadowself.how.beast": "Затисни G і вибери, ким стати. Коротке G перекидає туди й назад",
+  "mix.shadowself.ember_net": "Палаючі пута",
+  "mix.shadowself.firestorm": "Вогневій",
+  "mix.shadowself.smoke": "Їдкий дим",
+  "mix.shadowself.detonation": "Вибух",
+  "mix.shadowself.undertow": "Вир",
+  "mix.shadowself.cocoon": "Кокон",
+  "mix.shadowself.crush": "Лещата",
+  "mix.shadowself.plague": "Чума на вітрі",
+  "mix.shadowself.thunder": "Грім",
+  "mix.shadowself.fracture": "Злам"
 }

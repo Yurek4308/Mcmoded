@@ -133,7 +133,7 @@ public class Skills {
                     }
                     return t < 80;
                 });
-                ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), 9, 0, 18));
+                ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.SCREAM, 9 + k * 0.1f, 26));
                 ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_AMBIENT, 0.6f);
             }
             case GLOOM -> {
@@ -143,6 +143,7 @@ public class Skills {
                     m.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1), p);
                 }
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 100, 0, false, false));
+                ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, Net.SHROUD, 0, 1.15f, 66));
                 ShadowTasks.run(t -> {
                     if (t % 3 == 0) w.spawnParticles(ModParticles.WISP, p.getX(), p.getY() + 1, p.getZ(), 26, 2.6, 0.9, 2.6, 0.02);
                     return t < 60;
@@ -151,6 +152,7 @@ public class Skills {
             case DECOY -> {
                 ShadowEntity decoy = ShadowEntity.release(p, d, ShadowEntity.Mode.DECOY, p.getPos());
                 decoy.temporary(200);
+                ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, Net.TWIN, 0, 1.1f, 18));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 60, 0, false, false));
             }
             case BURST -> burst(p, p.getPos(), 7, 12 + k * 0.4f);
@@ -190,7 +192,7 @@ public class Skills {
                 p.heal(8 + k * 0.25f);
                 cleanse(p);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 600, 1, false, false));
-                ShadowLogic.fx(p, Net.Fx.on(Net.FX_TORNADO, p, 1.0f, 0, 24));
+                ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, Net.UNCHAIN, 0, 0.75f, 28));
             }
 
             // ---- Крила ----
@@ -260,6 +262,7 @@ public class Skills {
                     return false;
                 }
                 ShadowLogic.puddle(p, 1, 24);
+                for (Vec3d at : new Vec3d[]{a, b}) ShadowLogic.fx(p, Net.Fx.essence(at, Net.OWN, Net.RIFT, 0.9f, 18));
                 move(p, b);
                 shadow.refreshPositionAndAngles(a.x, a.y, a.z, p.getYaw(), 0);
                 ShadowLogic.puddle(p, 1, 24);
@@ -319,7 +322,9 @@ public class Skills {
                     return false;
                 }
                 ShadowLogic.puddle(p, 0.9f, 24);
+                ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.RIFT, 0.8f, 16));
                 behind(p, t, true);
+                ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.RIFT, 0.8f, 16));
                 after(p, 2, () -> {
                     if (t.isAlive()) hit(p, t, 5 + k * 0.2f);
                 });
@@ -336,7 +341,7 @@ public class Skills {
                     e.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 140, 1), p);
                     e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 1), p);
                 }
-                ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), 5.5f, 0, 16));
+                ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.ROSES, 5.5f, 60));
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, p.getPos(), 4.5f, 0, 60));
             });
             case DANCE -> {
@@ -539,9 +544,11 @@ public class Skills {
                     healed += 2 + k * 0.03f;
                 }
                 p.heal(healed);
+                if (healed > 0) ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, Net.SOULS, 0, 7, 26));
                 ShadowLogic.fx(p, new Net.Fx(Net.FX_WAVE, 0, p.getX(), p.getY() + 1, p.getZ(), p.getYaw(), 2.6f, 7));
             });
             case SOUL_PULL -> {
+                ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, Net.SOULS, 0, 11, 30));
                 for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 11)) {
                     Vec3d pull = p.getPos().subtract(e.getPos());
                     e.setVelocity(pull.multiply(0.22).add(0, 0.25, 0));
@@ -578,6 +585,7 @@ public class Skills {
                 }
                 p.heal(healed);
                 burst(p, p.getPos(), 7.5, 0);
+                ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, Net.MOON, 0, 7.5f, 24));
                 for (int i = 0; i < 2; i++) ShadowLogic.fx(p, Net.Fx.on(Net.FX_SLASH, p, (float) Math.toRadians(p.getYaw() + i * 180), 0, 14));
                 ShadowLogic.sound(p, ModSounds.BURST, 0.5f);
             });
@@ -659,6 +667,7 @@ public class Skills {
             e.takeKnockback(1.2, p.getX() - e.getX(), p.getZ() - e.getZ());
         }
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, p.getPos(), (float) radius, 0, 14));
+        ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.CRATER, (float) radius, 24));
         p.getServerWorld().spawnParticles(ModParticles.DROP, p.getX(), p.getY() + 0.2, p.getZ(), 26, radius * 0.3, 0.1, radius * 0.3, 0.15);
         ShadowLogic.sound(p, ModSounds.SLAM, 0.85f + p.getRandom().nextFloat() * 0.2f);
     }
@@ -807,7 +816,9 @@ public class Skills {
         }
         ShadowLogic.puddle(p, 1.1f, 28);
         ShadowLogic.puff(p, 14);
+        ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.RIFT, 0.9f, 18));
         move(p, found);
+        ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.OWN, Net.RIFT, 0.9f, 18));
         ShadowLogic.puddle(p, 1.1f, 28);
         ShadowLogic.puff(p, 14);
         ShadowLogic.sound(p, ModSounds.STEP, 1);

@@ -94,6 +94,12 @@ public class ShadowFx {
                 return;
             }
         }
+        if (m.kind() == Net.FX_ESSENCE) {
+            int mode = Math.round(m.b()) % 10;
+            // Слід на ворогові один, а не десять; удари, що сиплються градом, теж не накладаються
+            if (mode == Essence.LINGER) LIST.removeIf(f -> f.data.kind() == Net.FX_ESSENCE && f.data.entity() == m.entity() && Math.round(f.data.b()) % 10 == Essence.LINGER);
+            else if (mode == Essence.STRIKE && LIST.stream().filter(f -> f.data.kind() == Net.FX_ESSENCE).count() > 14) return;
+        }
         if (m.kind() == Net.FX_BLAZE) LIST.removeIf(f -> f.data.kind() == Net.FX_BLAZE && f.data.entity() == m.entity());
         if (m.kind() == Net.FX_BIND) LIST.removeIf(f -> f.data.kind() == Net.FX_BIND && f.data.entity() == m.entity());
         if (LIST.size() < 160) LIST.add(new Fx(m));
@@ -283,7 +289,7 @@ public class ShadowFx {
             }
             Vec3d pos = new Vec3d(d.x(), d.y(), d.z());
             Entity e = d.entity() == 0 || d.kind() == Net.FX_BEAM ? null : mc.world.getEntityById(d.entity());
-            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_BLAZE || d.kind() == Net.FX_AIM || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0;
+            boolean follows = d.kind() == Net.FX_BIND || d.kind() == Net.FX_BLAZE || d.kind() == Net.FX_AIM || d.kind() == Net.FX_SLASH || d.kind() == Net.FX_DOME || d.kind() == Net.FX_COMBO || d.kind() == Net.FX_MORPH || d.kind() == Net.FX_AWAKEN || d.kind() == Net.FX_PACK || d.kind() == Net.FX_MARK && d.entity() != 0 || d.kind() == Net.FX_TORNADO && d.entity() != 0 || d.kind() == Net.FX_ESSENCE && d.entity() != 0;
             if (follows && e == null) continue;
             if (follows) pos = e.getLerpedPos(delta);
             // Зсередини власний купол лише заважав би дивитись
@@ -299,6 +305,7 @@ public class ShadowFx {
                     float k = Math.min(1, age / 6) * Math.min(1, left / 10);
                     water(f, m, buffers, light, time, 0.5f, color, d.a() * ease(k), 0.95f, delta);
                 }
+                case Net.FX_ESSENCE -> essence(d, e, age, time, delta, m, buffers, light);
                 case Net.FX_FIREWORK -> Fireworks.draw(d, age, m, buffers);
                 case Net.FX_AIM -> SpecialFx.aim(mc.world, e, age, left, time, delta, color, m, buffers);
                 case Net.FX_BOSS -> Apparition.draw(d, mc.world, age, time, m, buffers, cam, light);
@@ -601,6 +608,70 @@ public class ShadowFx {
             }
             m.pop();
         }
+    }
+
+    private record Ink(Liquid q) implements Essence.Pen {
+        @Override
+        public void tube(float[][] p, float[] r, float a0, float a1) {
+            Vector3f[] v = new Vector3f[p.length];
+            for (int i = 0; i < v.length; i++) v[i] = new Vector3f(p[i][0], p[i][1], p[i][2]);
+            q.tube(v, r, 5, a0, a1, 0.09f);
+        }
+
+        @Override
+        public void drop(float x, float y, float z, float r, float a) {
+            q.drop(x, y, z, r, a);
+        }
+
+        @Override
+        public void orb(float x, float y, float z, float r, float a) {
+            q.orb(x, y, z, r, a);
+        }
+
+        @Override
+        public void puddle(float x, float y, float z, float r, float a) {
+            q.puddle(x, y, z, r, a);
+        }
+    }
+
+    /** Рисунок сили: своя форма й свій колір жил у кожної стихії та навички. */
+    private static void essence(Net.Fx d, Entity e, float age, float time, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        int code = Math.round(d.b()), mode = code % 10, what = code / 10 % 100, more = code / 1000, seed = (int) (d.x() * 7 + d.z() * 13) & 63;
+        float k = age / d.ticks(), size = d.a(), R = e == null ? 0.6f : Math.max(0.42f, e.getWidth() * 0.72f), H = e == null ? 1.8f : Math.max(0.6f, e.getHeight());
+        if (k >= 1) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean inside = e != null && e == mc.getCameraEntity() && mc.options.getPerspective().isFirstPerson();
+        // Своїми очима видно лише те, що далі від обличчя
+        if (inside && (mode == Essence.TURN || mode == Essence.RISE || mode == Essence.STRIKE || mode == Essence.LINGER || mode == Essence.OWN && (what == Essence.SHROUD || what == Essence.TWIN || what == Essence.UNCHAIN || what == Essence.RIFT))) return;
+        int color = mode == Essence.OWN ? Essence.MINE[Math.min(what, Essence.MINE.length - 1)] : Essence.COLORS[Math.min(what, Essence.COLORS.length - 1)];
+        float glow = 1.5f * (1 - 0.5f * k);
+        if (mode == Essence.BLEND) {
+            for (int side = 0; side < 2; side++) {
+                int part = side;
+                Liquid.draw(m, buffers, Liquid.BRIGHT, time, glow, Essence.COLORS[Math.min(side == 0 ? what : more, Essence.COLORS.length - 1)], 1, q -> Essence.blend(new Ink(q), part, k, R * size, H, time, seed));
+            }
+            return;
+        }
+        float yaw = e == null ? 0 : (float) Math.toRadians(e.getYaw(delta));
+        Liquid.draw(m, buffers, light, time, glow, color, 1, q -> {
+            Ink ink = new Ink(q);
+            switch (mode) {
+                case Essence.STRIKE -> Essence.shape(ink, what, k, R * size, H, 1, time, seed);
+                case Essence.CAST -> {
+                    Vec3d look = e == null ? new Vec3d(0, 0, 1) : e.getRotationVec(delta);
+                    if (!inside) Essence.shape(ink, what, k, R * 1.5f * size, H * 1.1f, 1.4f, time, seed);
+                    Essence.cast(ink, what, k, Math.max(0.8f, R * 1.4f) * size, H, time, seed, (float) look.x, (float) look.y, (float) look.z);
+                }
+                case Essence.LINGER -> Essence.linger(ink, what, Essence.ease(age / 6) * Essence.ease((d.ticks() - age) / 12), R, H, time, seed);
+                case Essence.LAND -> Essence.land(ink, k, size, time, seed);
+                case Essence.TURN -> Essence.turn(ink, k, Math.max(0.6f, R * 1.15f), Math.max(1, H), time, seed);
+                case Essence.RISE -> Essence.rise(ink, k, R * 1.2f, H, time, seed);
+                case Essence.CALL -> Essence.call(ink, k, size, time, seed);
+                case Essence.OWN -> Essence.own(ink, what, k, size, H, time, seed, yaw);
+                default -> {
+                }
+            }
+        });
     }
 
     private static int tint(float b) {
