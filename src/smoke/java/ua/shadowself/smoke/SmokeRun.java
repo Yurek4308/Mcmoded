@@ -725,6 +725,7 @@ public class SmokeRun extends Gala implements ClientModInitializer {
                 int flag = a == Net.FORM ? ShadowData.FORM : a == Net.ARMOR ? ShadowData.ARMOR : a == Net.WINGS ? ShadowData.WINGS : a == Net.SHIELD ? ShadowData.SHIELD : ShadowData.MEDITATE;
                 if (d.has(flag)) act(p, a);
             }
+            if (d.has(ShadowData.MORPH)) act(p, Net.MASK); // безлад міг перекинути на когось, а чужа шкура сама не злазить
             if (d.weapon >= 0) act(p, Net.WEAPON + d.weapon);
             act(p, Net.RECALL);
             if (d.steed != null && p.getVehicle() == d.steed) act(p, Net.STEED); // у сідлі клавіша відпускає скакуна, а пішки кличе нового

@@ -761,7 +761,7 @@ public class Gala extends Dusk {
     }
 
     /** Що знімати цього разу; порожньо - усе нове. */
-    static final List<String> FILMS = List.of("fs-dragon", "fs-man", "fs-child", "fs-angle");
+    static final List<String> FILMS = List.of();
 
     private void art(String clip, String id, int ticks) {
         play(clip, ticks, null, p -> {
