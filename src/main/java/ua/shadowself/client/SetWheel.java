@@ -19,7 +19,7 @@ import ua.shadowself.Skill;
 public final class SetWheel {
     private enum Cell {
         SHADOW(Skill.Set.SHADOW, 0, 1, -1), WEAPON(null, 0, 1, Net.WEAPON_LAST), FORM(Skill.Set.FORM, ShadowData.FORM, ShadowData.LV_FORM, Net.FORM), ARMOR(Skill.Set.ARMOR, ShadowData.ARMOR, ShadowData.LV_ARMOR, Net.ARMOR),
-        WINGS(Skill.Set.WINGS, ShadowData.WINGS, ShadowData.LV_WINGS, Net.WINGS), STEED(Skill.Set.STEED, ShadowData.STEED, ShadowData.LV_STEED, Net.STEED), PACK(Skill.Set.PACK, 0, ShadowData.LV_GUARD, -1), BOSSES(Skill.Set.BOSSES, 0, 1, -1);
+        WINGS(Skill.Set.WINGS, ShadowData.WINGS, ShadowData.LV_WINGS, Net.WINGS), STEED(Skill.Set.STEED, ShadowData.STEED, ShadowData.LV_STEED, Net.STEED), PACK(Skill.Set.PACK, 0, ShadowData.LV_GUARD, -1), BOSSES(Skill.Set.BOSSES, 0, 1, -1), BEAST(Skill.Set.BEAST, ShadowData.MORPH, ua.shadowself.Morph.LEVEL, Net.MASK);
 
         final Skill.Set set;
         final int flag, level, action;
@@ -101,6 +101,7 @@ public final class SetWheel {
         return switch (c) {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
             case BOSSES -> ShadowSelf.id("textures/gui/skill/abyss.png");
+            case BEAST -> ShadowSelf.id("textures/gui/mask.png");
             case WEAPON -> WeaponRenderer.icon(ShadowWeapon.values()[Math.max(0, s.weapon())], ShadowData.stage(s.level()));
             default -> ShadowSelf.id("textures/gui/" + c.name().toLowerCase(java.util.Locale.ROOT) + ".png");
         };

@@ -148,7 +148,7 @@ public final class Lore {
         SIT_TALK(Who.LOST, 4, 20), SEEK_FOUND(Who.LOST, 3, 20), LOST_THANKS(Who.LOST, 6, 20),
         GLIMPSE, GLIMPSE_END(3, 20 * 60), REALM_ICE, REALM_BLOOM, REALM_ASH,
         TALK, CARRY(3, 20), CARRIED(3, 20), ODD(3, 20 * 60 * 5), ODD_DONE(3, 20), DREAM(3, 20), DREAMT(4, 20), NIGHTMARE(3, 20), ANGLE, ALL_FISH, HAND(2, 20),
-        CANVAS, COLORS(4, 20 * 60), WITNESS(3, 20 * 60), QUIET(3, 20 * 10), GUEST, GUEST_BYE, SONG(4, 20 * 60 * 4), TOGETHER(2, 20 * 60 * 2);
+        CANVAS, COLORS(4, 20 * 60), WITNESS(3, 20 * 60), QUIET(3, 20 * 10), GUEST, GUEST_BYE, SONG(4, 20 * 60 * 4), TOGETHER(2, 20 * 60 * 2), MASK(4, 20 * 60 * 3);
 
         public final Who who;
         final Path step;

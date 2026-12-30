@@ -81,6 +81,7 @@ public class ShadowLogic {
             Angling.clear();
             Canvas.clear();
             Music.clear();
+            Morph.clear();
             Hearth.clear();
             Eclipse.clear();
             Fair.clear();
@@ -299,6 +300,7 @@ public class ShadowLogic {
         if (d.has(ShadowData.FORM)) drain += d.has(ShadowData.PUDDLE) ? 0.15f : 0.30f;
         if (d.has(ShadowData.ARMOR)) drain += 0.05f + d.armorTier() * 0.02f;
         if (wings) drain += 0.05f;
+        if (d.has(ShadowData.MORPH)) drain += 0.06f + 0.05f * Math.max(0, d.size - 1);
         if (d.has(ShadowData.SWIM)) drain += 0.05f;
         if (d.has(ShadowData.SHIELD)) drain += 0.05f;
         if (d.weapon >= 0) drain += 0.04f;
@@ -332,6 +334,7 @@ public class ShadowLogic {
         Angling.tick(p, d);
         Canvas.tick(p);
         Music.tick(p, d);
+        Morph.tick(p, d);
         Path.tick(p, d);
         Lore.tick(p, d);
         Saga.tick(p, d);
@@ -410,7 +413,16 @@ public class ShadowLogic {
         var add = EntityAttributeModifier.Operation.ADD_VALUE;
         var mul = EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE;
 
-        mod(p, EntityAttributes.GENERIC_SCALE, "form_size", form && !d.has(ShadowData.PUDDLE) ? d.size - 1 : 0, add);
+        mod(p, EntityAttributes.GENERIC_SCALE, "form_size", (form || d.has(ShadowData.MORPH)) && !d.has(ShadowData.PUDDLE) ? d.size - 1 : 0, add);
+        double[] shape = Morph.body(p, d);
+        mod(p, EntityAttributes.GENERIC_MAX_HEALTH, "shape_health", shape[0], add);
+        mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "shape_damage", shape[1], add);
+        mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "shape_speed", shape[2], mul);
+        mod(p, EntityAttributes.GENERIC_JUMP_STRENGTH, "shape_jump", shape[3], add);
+        mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "shape_step", shape[4], add);
+        mod(p, EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, "shape_weight", shape[5], add);
+        mod(p, EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE, "shape_reach", shape[6], add);
+        mod(p, EntityAttributes.GENERIC_SAFE_FALL_DISTANCE, "shape_fall", shape[7], add);
         mod(p, EntityAttributes.PLAYER_SNEAKING_SPEED, "puddle_speed", d.has(ShadowData.PUDDLE) ? 0.9 : 0, add);
         mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "form_speed", form ? 0.25 + d.level * 0.012 : 0, mul);
         mod(p, EntityAttributes.GENERIC_STEP_HEIGHT, "form_step", form && !d.has(ShadowData.PUDDLE) ? 0.6 : 0, add);
@@ -577,6 +589,9 @@ public class ShadowLogic {
             case Net.PACK -> d.pack.quick(p, d);
             case Net.PACK_FORM -> d.pack.form(p, d);
             case Net.DANCE -> Music.join(p, d);
+            case Net.MASK -> {
+                if (!locked(p, d, Morph.LEVEL)) Morph.toggle(p, d);
+            }
             case Net.RHYTHM -> Music.rhythm(p, d);
             default -> {
                 if (a >= Net.SKILL) {
@@ -760,7 +775,7 @@ public class ShadowLogic {
         if (locked(p, d, ShadowData.LV_FORM)) return;
         float next = MathHelper.clamp(d.size * k, d.minSize(), d.maxSize());
         if (Math.abs(next - 1) < 0.08f) next = 1;
-        if (d.has(ShadowData.FORM) && next > d.size) {
+        if (d.has(ShadowData.FORM | ShadowData.MORPH) && next > d.size) {
             double half = p.getWidth() / d.size * next / 2, height = p.getHeight() / d.size * next;
             Box box = new Box(p.getX() - half, p.getY() + 0.01, p.getZ() - half, p.getX() + half, p.getY() + height, p.getZ() + half);
             if (!p.getWorld().isSpaceEmpty(p, box)) {

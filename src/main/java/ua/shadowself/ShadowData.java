@@ -31,9 +31,11 @@ public class ShadowData {
             /** Ходить у картині: тіла біля стіни немає. */
             INSIDE = 262144,
             /** Танцює разом із тінню. */
-            DANCE = 524288;
+            DANCE = 524288,
+            /** У чужій шкурі: ким саме, знає {@link Morph}. */
+            MORPH = 1048576;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | INSIDE | DANCE;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
     public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15;

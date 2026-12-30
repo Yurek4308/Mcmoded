@@ -128,6 +128,7 @@ public class SkillBar {
         if ((fresh & ShadowData.ARMOR) != 0) choose(Skill.Set.ARMOR);
         if ((fresh & ShadowData.WINGS) != 0) choose(Skill.Set.WINGS);
         if ((fresh & ShadowData.FORM) != 0) choose(Skill.Set.FORM);
+        if ((fresh & ShadowData.MORPH) != 0) choose(Skill.Set.BEAST);
         if (s.weapon() >= 0 && s.weapon() != seenWeapon) choose(Skill.Set.of(ua.shadowself.ShadowWeapon.values()[s.weapon()]));
         seenFlags = s.flags();
         seenWeapon = s.weapon();

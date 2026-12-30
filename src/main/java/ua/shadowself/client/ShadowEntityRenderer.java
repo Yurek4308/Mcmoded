@@ -30,6 +30,13 @@ public class ShadowEntityRenderer extends BipedEntityRenderer<ShadowEntity, Play
         addFeature(new Smoke(this));
     }
 
+    /** Коли господар у чужій шкурі, зграя теж у ній. */
+    @Override
+    public void render(ShadowEntity e, float yaw, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        if (e.isAlive() && Mask.pack(e, delta, m, buffers, light)) return;
+        super.render(e, yaw, delta, m, buffers, light);
+    }
+
     @Override
     public Identifier getTexture(ShadowEntity entity) {
         return SILHOUETTE;

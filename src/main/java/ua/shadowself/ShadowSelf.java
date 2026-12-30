@@ -43,6 +43,7 @@ public class ShadowSelf implements ModInitializer {
         Angling.init();
         Canvas.init();
         Music.init();
+        Morph.init();
         Abyss.init();
         Limbs.init();
         ModSounds.init();

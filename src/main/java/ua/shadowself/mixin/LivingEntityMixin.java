@@ -20,7 +20,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "isClimbing", at = @At("RETURN"), cancellable = true)
     private void shadowself$climbWalls(CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValue() && (Object) this instanceof PlayerEntity p && p.horizontalCollision
-                && !p.isSpectator() && (Net.flags(p) & (ShadowData.FORM | ShadowData.PUDDLE)) == ShadowData.FORM) {
+                && !p.isSpectator() && ((Net.flags(p) & (ShadowData.FORM | ShadowData.PUDDLE)) == ShadowData.FORM || (Net.flags(p) & ShadowData.MORPH) != 0 && ua.shadowself.Morph.climbs(p))) {
             cir.setReturnValue(true);
         }
     }
@@ -29,6 +29,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "canTarget(Lnet/minecraft/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
     private void shadowself$hush(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
         if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && ua.shadowself.Curios.quiet(p)) cir.setReturnValue(false);
+        else if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && (Object) this instanceof MobEntity m && ua.shadowself.Morph.fools(m, p)) cir.setReturnValue(false);
     }
 
     /** Без ніг тіло повзе по землі, тож і займає менше місця. */

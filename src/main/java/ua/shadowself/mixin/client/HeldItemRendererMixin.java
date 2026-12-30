@@ -78,6 +78,10 @@ public abstract class HeldItemRendererMixin {
     /** Лук тінь підносить до ока сама, а не так, як тримають звичайний. */
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
     private void shadowself$bow(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swing, ItemStack stack, float equip, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+        if (stack.isEmpty() && (ua.shadowself.Net.flags(player) & ua.shadowself.ShadowData.MORPH) != 0) { // лапи не мають людських рук
+            ci.cancel();
+            return;
+        }
         if (hand != Hand.MAIN_HAND || player.isUsingSpyglass() || !(stack.getItem() instanceof ShadowWeaponItem w) || w.weapon != ShadowWeapon.BOW) return;
         WeaponRenderer.bow(player, stack, player.getMainArm(), matrices, buffers, light, tickDelta);
         ci.cancel();

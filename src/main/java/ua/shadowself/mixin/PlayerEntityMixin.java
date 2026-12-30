@@ -49,7 +49,15 @@ public abstract class PlayerEntityMixin {
             cir.setReturnValue(shadowself$LOW);
             return;
         }
-        if (shadowself$isPuddle()) cir.setReturnValue(shadowself$PUDDLE);
+        if (shadowself$isPuddle()) {
+            cir.setReturnValue(shadowself$PUDDLE);
+            return;
+        }
+        // У чужій шкурі й тіло чуже: і зріст, і очі
+        if (pose != EntityPose.SLEEPING && (shadowself$flags() & ShadowData.MORPH) != 0) {
+            net.minecraft.entity.EntityType<?> t = ua.shadowself.Morph.of((PlayerEntity) (Object) this);
+            if (t != null) cir.setReturnValue(ua.shadowself.Morph.body(t));
+        }
     }
 
     @Inject(method = "shouldDismount", at = @At("HEAD"), cancellable = true)

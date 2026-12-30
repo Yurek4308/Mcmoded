@@ -33,7 +33,9 @@ public enum Skill {
     // Ланцюг
     LASSO(18, 14, 90), MILL(23, 18, 170), ANCHOR(29, 20, 280), GALLOWS(35, 32, 320),
     // Тіні босів: відкриваються перемогою, а не рівнем
-    SKULLS(1, 40, 900), BREATH(1, 45, 1000), HEARTBEAT(1, 40, 900), CURSE(1, 40, 900), ABYSS(1, 50, 1300);
+    SKULLS(1, 40, 900), BREATH(1, 45, 1000), HEARTBEAT(1, 40, 900), CURSE(1, 40, 900), ABYSS(1, 50, 1300),
+    // У чужій шкурі
+    POWER(6, 16, 110), POUNCE(6, 10, 45), SHIFT(8, 8, 40), GROW(12, 24, 420), BROOD(16, 26, 480);
 
     public final int level, cost, cooldown;
 
@@ -68,6 +70,7 @@ public enum Skill {
         PACK(HUNT, VOLLEY, FORMATION, HOLD, RALLY),
         STEED(TRAMPLE, STOMP, SHADE_LEAP, MIRE, HURL),
         BOSSES(SKULLS, BREATH, HEARTBEAT, CURSE, ABYSS),
+        BEAST(POWER, POUNCE, SHIFT, GROW, BROOD),
         CONTROL(CLAW, BIND, SWAP, SHADOW_BOOM, RETURN),
         DAGGER(BACKSTAB, KNIVES, ROT, DANCE, BIND),
         SWORD(DASH, BLADE_WAVE, WHIRL, SKY_CLEAVE, BIND),
@@ -101,6 +104,7 @@ public enum Skill {
                 case WINGS -> (flags & ShadowData.WINGS) != 0;
                 case PACK -> (flags & ShadowData.PACK) != 0;
                 case BOSSES -> (flags & ShadowData.TROPHY) != 0;
+                case BEAST -> (flags & ShadowData.MORPH) != 0;
                 case STEED -> (flags & ShadowData.STEED) != 0;
                 case CONTROL -> controlling;
                 default -> weapon >= 0 && of(ShadowWeapon.values()[weapon]) == this;

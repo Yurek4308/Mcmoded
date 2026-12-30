@@ -24,6 +24,7 @@ public abstract class PlayerEntityRendererMixin {
             at = @At("HEAD"), cancellable = true)
     private void shadowself$puddle(AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
         if ((ua.shadowself.Net.flags(player) & ShadowData.INSIDE) != 0) ci.cancel(); // він зараз у картині
+        else if (ua.shadowself.client.Mask.render(player, tickDelta, matrices, buffers, light)) ci.cancel();
         else if (ShadowPuddle.render(player, tickDelta, matrices, buffers, light)) ci.cancel();
         else Pools.player(player, tickDelta, matrices, buffers, light);
     }

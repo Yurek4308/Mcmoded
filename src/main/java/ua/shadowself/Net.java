@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
@@ -630,7 +630,73 @@ public class Net {
         }
     }
 
+    /** Ким зараз є гравець; порожньо - собою. */
+    public record Shape(int entity, String type) implements CustomPayload {
+        public static final Id<Shape> ID = new Id<>(ShadowSelf.id("shape"));
+        public static final PacketCodec<RegistryByteBuf, Shape> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeString(v.type);
+        }, b -> new Shape(b.readVarInt(), b.readString()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+
+        public net.minecraft.entity.EntityType<?> shape() {
+            return ua.shadowself.Morph.type(type);
+        }
+    }
+
+    /** Подоби гравців на клієнті, ключ - id сутності. */
+    public static final Map<Integer, Shape> SHAPES = new ConcurrentHashMap<>();
+
+    /** Кого вже здолано й скільки разів; last - ким був востаннє. */
+    public record Shapes(List<String> types, List<Integer> kills, String last) implements CustomPayload {
+        public static final Id<Shapes> ID = new Id<>(ShadowSelf.id("shapes"));
+        public static final PacketCodec<RegistryByteBuf, Shapes> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.types.size());
+            for (int i = 0; i < v.types.size(); i++) {
+                b.writeString(v.types.get(i));
+                b.writeVarInt(v.kills.get(i));
+            }
+            b.writeString(v.last);
+        }, b -> {
+            int n = b.readVarInt();
+            List<String> t = new ArrayList<>();
+            List<Integer> k = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                t.add(b.readString());
+                k.add(b.readVarInt());
+            }
+            return new Shapes(t, k, b.readString());
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Стати ним, і саме такого розміру; порожньо - знову собою. */
+    public record Become(String type, float size) implements CustomPayload {
+        public static final Id<Become> ID = new Id<>(ShadowSelf.id("become"));
+        public static final PacketCodec<RegistryByteBuf, Become> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeString(v.type);
+            b.writeFloat(v.size);
+        }, b -> new Become(b.readString(), b.readFloat()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void initServer() {
+        PayloadTypeRegistry.playS2C().register(Shape.ID, Shape.CODEC);
+        PayloadTypeRegistry.playS2C().register(Shapes.ID, Shapes.CODEC);
+        PayloadTypeRegistry.playC2S().register(Become.ID, Become.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Become.ID, (m, ctx) -> ua.shadowself.Morph.become(ctx.player(), ShadowData.get(ctx.player()), m.type(), m.size()));
         PayloadTypeRegistry.playS2C().register(Song.ID, Song.CODEC);
         PayloadTypeRegistry.playS2C().register(Easel.ID, Easel.CODEC);
         PayloadTypeRegistry.playS2C().register(Gallery.ID, Gallery.CODEC);

@@ -255,6 +255,7 @@ public class ShadowScreen extends Screen {
         return switch (set) {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
             case BOSSES -> ShadowSelf.id("textures/gui/skill/abyss.png");
+            case BEAST -> ShadowSelf.id("textures/gui/mask.png");
             case FORM, ARMOR, WINGS, CONTROL, PACK, STEED -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
             default -> WeaponRenderer.icon(ShadowWeapon.valueOf(set.name()), stage());
         };

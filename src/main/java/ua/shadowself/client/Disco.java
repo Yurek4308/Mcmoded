@@ -251,6 +251,11 @@ public final class Disco {
         m.multiply(RotationAxis.POSITIVE_Z.rotation(r[5]));
     }
 
+    /** Для чужої шкури: лише підстрибує в такт. */
+    static float hop(LivingEntity e, float delta) {
+        return id.isEmpty() ? 0 : into(e, delta) * Math.abs(MathHelper.sin(beat(delta) * MathHelper.PI));
+    }
+
     static float[] hound(ShadeHound e, float delta) {
         return new float[]{id.isEmpty() ? 0 : into(e, delta), beat(delta)};
     }

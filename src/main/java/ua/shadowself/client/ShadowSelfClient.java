@@ -77,6 +77,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
         ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
         momentKey = key("moment", GLFW.GLFW_KEY_K);
+        Masks.init();
 
         WeaponRenderer.init();
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
@@ -217,6 +218,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Song.ID, (m, ctx) -> Disco.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Shape.ID, (m, ctx) -> Mask.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Shapes.ID, (m, ctx) -> Masks.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Easel.ID, (m, ctx) -> Easel.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Gallery.ID, (m, ctx) -> Easel.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
@@ -283,6 +286,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Drake.clear();
             Easel.clear();
             Disco.clear();
+            Mask.clear();
+            Masks.clear();
             SteedRide.clear();
             controlled = null;
             waitForShadow = 0;
@@ -354,6 +359,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         Recall.tick(client);
         Twin.tick(client);
         Disco.tick(client);
+        Mask.tick(client);
+        Masks.tick(client);
         WellRenderer.tick(client.world);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());

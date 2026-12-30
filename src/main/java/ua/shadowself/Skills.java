@@ -154,6 +154,21 @@ public class Skills {
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 60, 0, false, false));
             }
             case BURST -> burst(p, p.getPos(), 7, 12 + k * 0.4f);
+            case POWER -> {
+                return Morph.power(p, d);
+            }
+            case POUNCE -> {
+                return Morph.pounce(p, d);
+            }
+            case SHIFT -> {
+                return Morph.shift(p, d);
+            }
+            case GROW -> {
+                return Morph.grow(p, d);
+            }
+            case BROOD -> {
+                return Morph.brood(p, d);
+            }
 
             // ---- Броня ----
             case SPIKES -> spikes(p, p.getPos(), 3.8, 6 + k * 0.22f, 0.55);
