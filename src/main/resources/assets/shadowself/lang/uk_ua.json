@@ -2700,5 +2700,6 @@
   "path.shadowself.stranger_in": "Не пізно помахати",
   "path.shadowself.stranger_in.tip": "Не помахай йому у вікно, а помахай, %s, коли він уже йде слідом.",
   "options.shadowself.world.wonders": "Дива",
-  "options.shadowself.world.wonders.about": "Як часто самі собою трапляються зірки, нічний потяг, пліткарі, хтось під ліжком і хтось у вікні"
+  "options.shadowself.world.wonders.about": "Як часто самі собою трапляються зірки, нічний потяг, пліткарі, хтось під ліжком і хтось у вікні",
+  "msg.shadowself.keys_apart": "Інший мод сидів на тих самих клавішах, тож свої я відсунула. %s"
 }

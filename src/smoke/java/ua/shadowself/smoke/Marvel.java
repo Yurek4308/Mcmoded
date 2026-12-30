@@ -84,6 +84,7 @@ public class Marvel extends Gala {
 
     void marvel() {
         growth();
+        keys();
         shadows();
         relief();
         voices();
@@ -188,6 +189,25 @@ public class Marvel extends Gala {
             d.xp = ShadowData.xpNeeded(40) - 1;
             ShadowLogic.addXp(p, d, 1);
         }).clientCheck(() -> Rise.things() == 1).check(p -> data(p).level == 41).photo();
+    }
+
+    /** Поруч мод, що сидить на тій самій клавіші: своя відсувається, чужа лишається. */
+    private void keys() {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("livingseasons")) return;
+        step("keys step aside").ticks(6).client(() -> {
+            ua.shadowself.client.Apart.off = false;
+            ua.shadowself.client.Apart.settle(mc);
+        }).clientCheck(() -> {
+            java.util.Map<String, String> at = new java.util.HashMap<>();
+            for (var k : mc.options.allKeys) if (k.getTranslationKey().contains("shadowself.") || k.getTranslationKey().contains("livingseasons.")) at.put(k.getTranslationKey(), k.getBoundKeyTranslationKey());
+            LOG.info("SMOKE keys: {}", at);
+            return !at.get("key.shadowself.mask").equals("key.keyboard.g") && !at.get("key.shadowself.armor").equals("key.keyboard.j") && at.get("key.livingseasons.guide").equals("key.keyboard.g");
+        });
+        step("and back").ticks(110).client(() -> {
+            for (var k : mc.options.allKeys) if (k.getCategory().equals("key.categories.shadowself")) k.setBoundKey(k.getDefaultKey());
+            net.minecraft.client.option.KeyBinding.updateKeysByCode();
+            ua.shadowself.client.Apart.off = true;
+        }).photo();
     }
 
     // ---- Цвях і нитка ----

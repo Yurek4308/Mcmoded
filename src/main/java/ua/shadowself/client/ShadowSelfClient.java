@@ -79,6 +79,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         momentKey = key("moment", GLFW.GLFW_KEY_K);
         Masks.bind();
         Choir.bind();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(Apart::settle);
 
         WeaponRenderer.init();
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);
@@ -420,6 +421,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Skies.tick(client);
         Halt.tick(client);
         Rise.tick(client);
+        Apart.tick(client);
         ChessHand.tick(client);
         WellRenderer.tick(client.world);
 

@@ -78,7 +78,7 @@ public class SmokeRun extends Marvel implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = ua.shadowself.Witness.off = ua.shadowself.Visits.off = ua.shadowself.Wonder.off = true; // старі сценарії про них не знають
+        ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = ua.shadowself.Witness.off = ua.shadowself.Visits.off = ua.shadowself.Wonder.off = ua.shadowself.client.Apart.off = true; // старі сценарії про них не знають
         script();
         ClientTickEvents.END_CLIENT_TICK.register(c -> tick());
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(c -> frame());
@@ -218,6 +218,7 @@ public class SmokeRun extends Marvel implements ClientModInitializer {
 
     private void fumble() {
         var o = mc.options;
+        if (mc.currentScreen != null && mc.currentScreen.shouldPause() && !(mc.currentScreen instanceof ShadowScreen)) mc.setScreen(null); // чужий мод відкрив своє й спинив гру
         for (var key : new net.minecraft.client.option.KeyBinding[]{o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey}) if (rnd.nextInt(14) == 0) key.setPressed(rnd.nextBoolean());
         if (rnd.nextInt(8) == 0) {
             mc.player.setYaw(rnd.nextInt(360));
