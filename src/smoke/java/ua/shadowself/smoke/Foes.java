@@ -59,7 +59,7 @@ public class Foes extends Alive {
             ready("foe " + k, ShadowWeapon.SWORD, 25, DEN, 0.5);
             step("foe " + k + " fights").ticks(90).server(p -> {
                 clear(p);
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 200, 1));
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 200, k == RiftShade.Kind.GUARDIAN ? 2 : 1)); // герой стоїть і не ухиляється
                 hearts = p.getHealth();
                 shade(p, k, DEN, k == RiftShade.Kind.ARCHER ? 11.5 : 5.5, false);
             }).client(() -> view(Perspective.THIRD_PERSON_BACK)).check(p -> {

@@ -105,6 +105,8 @@ public class RiftShade extends HostileEntity {
     private int slip = 40, braced, pried;
     /** Лише вдає удар; що зробить, щойно вирине. */
     private boolean bluff, asked;
+    /** Котрий це мах коси поспіль: кожен наступний слабший, щоб три підряд не вбивали одразу. */
+    private int swing;
     private Trick after;
     /** Чужа воля: у спогадах тінню керує саме випробування. Повертає true, якщо власний розум цього разу мовчить. */
     interface Will {
@@ -415,6 +417,7 @@ public class RiftShade extends HostileEntity {
         pried = 0;
         bluff = !asked && after == null && level >= 12 && (kind() == Kind.STALKER || kind() == Kind.GUARDIAN) && t.warn >= 13 && random.nextInt(7) == 0;
         turn++;
+        swing = 0;
         touched = false;
         dataTracker.set(WINDUP, t.warn);
         getNavigation().stop();
@@ -576,7 +579,7 @@ public class RiftShade extends HostileEntity {
                     if (isRemoved() || !isAlive()) return false;
                     if (i < fly + 9) return true;
                     Vec3d back = getPos().subtract(end).multiply(1, 0, 1);
-                    Blows.crescent(this, end, Fauna.bearing(back.x, back.z), 2.1f, (int) Math.min(26, back.length() / Skills.WAVE_SPEED), 2, e -> blow(e, 0.8f, end, 0.4));
+                    Blows.crescent(this, end, Fauna.bearing(back.x, back.z), 2.1f, (int) Math.min(26, back.length() / Skills.WAVE_SPEED), 2, e -> blow(e, 0.6f, end, 0.4));
                     return false;
                 });
             }
@@ -644,11 +647,12 @@ public class RiftShade extends HostileEntity {
                 Blows.rain(this, spots, 24, power() * 0.9f, 2, null);
             }
             case REAP -> {
-                hurt(t, 5.4, -0.3, 1, 0.8);
+                hurt(t, 5.4, -0.3, swing == 0 ? 1 : 0.6f, 0.8);
                 ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 2, 9));
                 ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
                 if (turn % 3 != 0 && random.nextInt(5) < 2 && far < 6) { // одразу другий мах
                     turn++;
+                    swing++;
                     dataTracker.set(WINDUP, 11);
                 }
             }

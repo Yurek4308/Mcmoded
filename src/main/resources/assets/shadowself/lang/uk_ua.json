@@ -337,7 +337,7 @@
   "tooltip.shadowself.rift_key": "Відкриває розлом тіні просто перед тобою, навіть удень",
   "entity.shadowself.rift": "Розлом тіні",
   "entity.shadowself.rift_wave": "Розлом тіні: хвиля %s з %s",
-  "entity.shadowself.rift_shade": "Чужа тінь",
+  "entity.shadowself.rift_shade": "Тінь із розлому",
   "menu.shadowself.awaken": "Права кнопка: пробудити до %s рангу (ядер: %s, маєш %s)",
   "menu.shadowself.awake_max": "Пробуджена повністю",
   "msg.shadowself.no_souls": "Душ ще немає: вбивай або доводь серію до 4-го удару",

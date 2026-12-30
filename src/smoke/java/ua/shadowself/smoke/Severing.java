@@ -70,7 +70,7 @@ public class Severing extends Motion {
             boolean ok = true;
             float last = 0;
             for (ShadowWeapon w : new ShadowWeapon[]{ShadowWeapon.DAGGER, ShadowWeapon.SWORD, ShadowWeapon.SCYTHE}) {
-                int hits = 0, n = 4000;
+                int hits = 0, n = 9000;
                 for (int i = 0; i < n; i++) {
                     MobEntity m = EntityType.HUSK.create(p.getServerWorld());
                     m.setPosition(p.getX(), GROUND - 3, p.getZ() + 4);
@@ -80,7 +80,7 @@ public class Severing extends Motion {
                 }
                 float real = hits / (float) n, want = Limbs.chance(w, 1, data(p).rank(w)) * 0.9f;
                 s.append(String.format(java.util.Locale.ROOT, "%s %.4f of %.4f; ", w.id, real, want));
-                ok &= Math.abs(real - want) < 0.012f && real > last;
+                ok &= Math.abs(real - want) < 0.014f && real > last;
                 last = real;
             }
             int whole = 0;

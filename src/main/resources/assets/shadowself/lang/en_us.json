@@ -337,7 +337,7 @@
   "tooltip.shadowself.rift_key": "Opens a shadow rift right in front of you, even by day",
   "entity.shadowself.rift": "Shadow Rift",
   "entity.shadowself.rift_wave": "Shadow Rift: wave %s of %s",
-  "entity.shadowself.rift_shade": "Stranger's Shadow",
+  "entity.shadowself.rift_shade": "Rift Shade",
   "menu.shadowself.awaken": "Right click: awaken to rank %s (cores: %s, you have %s)",
   "menu.shadowself.awake_max": "Fully awakened",
   "msg.shadowself.no_souls": "No souls yet: kill, or land the 4th hit of a series",
