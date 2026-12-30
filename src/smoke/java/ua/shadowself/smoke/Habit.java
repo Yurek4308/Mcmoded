@@ -313,7 +313,7 @@ public class Habit extends Marvel {
             foe = husk(p, FX, FZ + 2.4);
         });
         step("asks first").ticks(12).client(() -> hold("c")).at(8, () -> remote(p -> act(p, Net.SKILL + Skill.STEP.ordinal()))).check(p -> !Debt.owes(p));
-        step("two shadows").ticks(40).server(p -> act(p, Net.SKILL + Skill.STEP.ordinal())).client(this::hold).at(10, () -> aside(60, 24, 5.5, 0.6f)).check(p -> {
+        step("two shadows").ticks(40).server(p -> act(p, Net.SKILL + Skill.STEP.ordinal())).client(this::hold).at(10, () -> aside(60, 24, 5.5f, 0.6f)).check(p -> {
             LOG.info("SMOKE debt: {}", Debt.state(p));
             return Debt.strong(p);
         }).clientCheck(() -> Tomorrow.state(mc.player.getId()) == 1).photo();
