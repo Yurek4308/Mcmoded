@@ -21,7 +21,7 @@ public class ShadowHud {
     private static final int WIDTH = 84;
     private static final Identifier FLUID = ShadowSelf.id("textures/gui/fluid.png");
     private static final Object[][] MODES = {{ShadowData.FORM, "form"}, {ShadowData.ARMOR, "armor"}, {ShadowData.WINGS, "wings"},
-            {ShadowData.SHIELD, "shield"}, {ShadowData.MEDITATE, "meditate"}, {ShadowData.SWIM, "swim"}};
+            {ShadowData.SHIELD, "shield"}, {ShadowData.MEDITATE, "meditate"}, {ShadowData.SWIM, "swim"}, {ShadowData.SEES, "sight"}};
     private static float shown = -1;
     private static Combo banner;
     private static boolean bannerFresh;
@@ -120,6 +120,10 @@ public class ShadowHud {
             int w = font.getWidth(t), cx = ctx.getScaledWindowWidth() / 2, ty = ctx.getScaledWindowHeight() - 48;
             ctx.fill(cx - w / 2 - 5, ty - 4, cx + w / 2 + 5, ty + 12, 0xA00B0614);
             ctx.drawText(font, t, cx - w / 2, ty, 0xFFC9A6FF, true);
+            if (client.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult b && b.getType() != net.minecraft.util.hit.HitResult.Type.MISS && ua.shadowself.Sight.pokes(client.world.getBlockState(b.getBlockPos()))) {
+                Text press = Text.translatable("hud.shadowself.poke", Text.keybind("key.use"));
+                ctx.drawText(font, press, cx - font.getWidth(press) / 2, ctx.getScaledWindowHeight() / 2 + 14, 0xFFE8DCFA, true);
+            }
             vignette(ctx, 0.8f);
         }
     }

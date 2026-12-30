@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58, PING = 48, VIAL = 54, WRIGGLE = 59,
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58, PING = 48, VIAL = 54, WRIGGLE = 59, POKE = 49, SIGHT = 52,
             /** Свій рух у танці: сюди додається номер руху. */
             JIG = 440;
 
@@ -171,6 +171,22 @@ public class Net {
             b.writeVarInt(v.how);
             b.writeVarInt(v.by);
         }, b -> new Limb(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Що в моба на душі й на обличчі: скільки шрамів, чого навчився, чи не страшно йому. */
+    public record Temper(int entity, int scars, int ways, int mood) implements CustomPayload {
+        public static final Id<Temper> ID = new Id<>(ShadowSelf.id("temper"));
+        public static final PacketCodec<RegistryByteBuf, Temper> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeVarInt(v.scars);
+            b.writeVarInt(v.ways);
+            b.writeVarInt(v.mood);
+        }, b -> new Temper(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -1090,6 +1106,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Marks.ID, Marks.CODEC);
         PayloadTypeRegistry.playS2C().register(Fx.ID, Fx.CODEC);
         PayloadTypeRegistry.playS2C().register(Limb.ID, Limb.CODEC);
+        PayloadTypeRegistry.playS2C().register(Temper.ID, Temper.CODEC);
         PayloadTypeRegistry.playS2C().register(Cooldown.ID, Cooldown.CODEC);
         PayloadTypeRegistry.playS2C().register(Cast.ID, Cast.CODEC);
         PayloadTypeRegistry.playS2C().register(ComboDone.ID, ComboDone.CODEC);

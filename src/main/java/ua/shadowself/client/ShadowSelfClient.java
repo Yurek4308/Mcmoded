@@ -76,6 +76,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
         ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
+        ACTIONS.put(key("sight", GLFW.GLFW_KEY_H), Net.SIGHT);
         momentKey = key("moment", GLFW.GLFW_KEY_K);
         Masks.bind();
         Choir.bind();
@@ -86,6 +87,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.REBEL, RebelRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.SHADE, ShadeRenderer::new);
+        EntityRendererRegistry.register(ModEntities.HOLLOW, HollowRenderer::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
@@ -127,7 +129,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putBlock(AbyssBlocks.STEP, RenderLayer.getTranslucent());
         Under.listen();
         EntityRendererRegistry.register(ModEntities.GOOD, GoodRenderer::new);
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> helper.register(new Drench.Sight<>(renderer)));
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            helper.register(new Drench.Sight<>(renderer));
+            helper.register(new Moods.Scars<>(renderer));
+        });
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.MothJar.ENTITY, MothJarRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.Curios.JAR, RenderLayer.getTranslucent());
         BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.HouseCandle.BLOCK, RenderLayer.getCutout());
@@ -168,6 +173,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.TURF, AbyssBlocks.SHARD, AbyssBlocks.VEIL, AbyssBlocks.BUD, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
+        HudRenderCallback.EVENT.register((ctx, counter) -> NightEyes.overlay(ctx, counter.getTickDelta(false)));
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
         HudRenderCallback.EVENT.register((ctx, counter) -> {
             Market.render(ctx, counter.getTickDelta(false));
@@ -192,6 +198,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(ShadowFx::render);
         WorldRenderEvents.LAST.register(AbyssSea::shine);
         WorldRenderEvents.LAST.register(MarkRenderer::render);
+        WorldRenderEvents.LAST.register(NightEyes::render);
         ClientTickEvents.END_CLIENT_TICK.register(ShadowSelfClient::tick);
         // Зброя з тіні в другій руці ні до чого, тож клавіша обміну рук перетікає в іншу форму. Перехопити треба до самої гри
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -200,7 +207,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             SetWheel.before(client, sets);
             if (!sets) Disco.digits(client);
             // Поки дивишся на шахівницю чи живу мапу, права кнопка належить їм
-            if (ChessHand.busy()) while (client.options.useKey.wasPressed()) ChessHand.click(client);
+            if (controlled != null) while (client.options.useKey.wasPressed()) send(Net.POKE); // руками тіні
+            else if (ChessHand.busy()) while (client.options.useKey.wasPressed()) ChessHand.click(client);
             else if (Terrain.aims()) while (client.options.useKey.wasPressed()) send(Net.PING);
             // Середня кнопка командує зграєю, якщо не цілиться в блок із чимось іншим у руці
             Net.Sync mine = Net.CLIENT.get(client.player.getId());
@@ -225,6 +233,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             if (clicks > 0) send(Net.SKILL + Skill.CLAW.ordinal());
             return true;
         });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> world.isClient && controlled != null ? ActionResult.FAIL : ActionResult.PASS);
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> world.isClient && controlled != null ? net.minecraft.util.TypedActionResult.fail(player.getStackInHand(hand)) : net.minecraft.util.TypedActionResult.pass(player.getStackInHand(hand)));
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> entity == player ? ActionResult.FAIL : ActionResult.PASS);
 
         ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> {
@@ -248,6 +258,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.ComboDone.ID, (m, ctx) -> ShadowHud.combo(Combo.values()[m.combo() % Combo.values().length], m.fresh()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Temper.ID, (m, ctx) -> Moods.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Skillful.ID, (m, ctx) -> Knack.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Gain.ID, (m, ctx) -> Gains.receive(m));
@@ -349,6 +360,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Tomorrow.clear();
             PalsyScreen.clear();
             Blind.clear();
+            Moods.clear();
+            NightEyes.clear();
             Cue.clear();
             WonderRenderer.clear();
             Choir.clear();
@@ -454,6 +467,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         Tomorrow.tick(client);
         PalsyScreen.tick(client);
         Blind.tick();
+        Moods.tick(client);
+        NightEyes.tick(client);
         Cue.tick(client);
         Apart.tick(client);
         ChessHand.tick(client);

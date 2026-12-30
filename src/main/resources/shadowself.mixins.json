@@ -38,7 +38,9 @@
     "client.ClientWorldMixin",
     "client.SoundSystemMixin",
     "client.ParticleManagerMixin",
-    "client.WorldRendererMixin"
+    "client.WorldRendererMixin",
+    "client.NightVisionMixin",
+    "client.InGameOverlayRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

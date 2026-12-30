@@ -350,7 +350,7 @@ final class Drench implements VertexConsumerProvider {
             m.pop();
         }
 
-        private static ModelPart head(EntityModel<?> model) {
+        static ModelPart head(EntityModel<?> model) {
             if (model instanceof ModelWithHead h) return h.getHead();
             if (model instanceof AnimalModel<?> a) {
                 Iterator<ModelPart> i = ((AnimalModelAccessor) a).shadowself$head().iterator();

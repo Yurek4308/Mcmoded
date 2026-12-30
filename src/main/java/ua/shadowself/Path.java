@@ -137,7 +137,12 @@ public enum Path {
     PALSY("gui/palsy", 2, DREAM, "key.left", "key.right"),
     DEBT("gui/skill/loan", 19, STEED, "key.sneak", "key.shadowself.skill3"),
     HIDE("gui/hide", 2, UNDER, "key.use"),
-    HIDE_FAST("gui/hide_fast", 2, HIDE);
+    HIDE_FAST("gui/hide_fast", 2, HIDE),
+    SIGHT("gui/sight", 4, FORM, "key.shadowself.sight"),
+    SLIT("gui/slit", 3, PUDDLE, "key.sneak"),
+    DREAD("gui/dread", 1, AWAKE),
+    GRUDGE("gui/grudge", 1, DREAD),
+    HOLLOW("gui/hollow", 6, GRUDGE, "key.attack");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -163,7 +168,7 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || trophy();
+        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || this == DREAD || this == GRUDGE || this == HOLLOW || trophy();
     }
 
     /**
@@ -284,6 +289,7 @@ public enum Path {
         when(p, d, MEDITATE, d.has(ShadowData.MEDITATE));
         when(p, d, FORM, d.has(ShadowData.FORM));
         when(p, d, PUDDLE, d.has(ShadowData.PUDDLE));
+        when(p, d, SIGHT, d.has(ShadowData.SEES));
         when(p, d, CEILING, d.has(ShadowData.PUDDLE) && d.surface == 2);
         when(p, d, SWIM, d.has(ShadowData.SWIM));
         when(p, d, ARMOR, d.has(ShadowData.ARMOR));

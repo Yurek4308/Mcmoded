@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowData;
 
-/** Калюжа: тіло заввишки в чверть блока, яке не чіпляється за краї. */
+/** Калюжа: тіло тонше за найвужчу щілину, яке не чіпляється за краї. */
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMixin {
     @Unique
-    private static final EntityDimensions shadowself$PUDDLE = EntityDimensions.changing(0.6f, 0.2f).withEyeHeight(0.17f);
+    private static final EntityDimensions shadowself$PUDDLE = EntityDimensions.changing(0.36f, 0.18f).withEyeHeight(0.15f);
 
     @Unique
     private boolean shadowself$isPuddle() {

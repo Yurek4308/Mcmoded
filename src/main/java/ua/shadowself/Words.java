@@ -52,6 +52,7 @@ public final class Words {
         STEED(15, "кінь|скакун|коня|поїхали|кінь до мене|steed|horse|ride"),
         SEE(20, "нічого не бачу|я нічого не бачу|темно|посвіти|світи|i can't see|it's dark|light"),
         SHIELD(22, "щит|закрий мене|shield|block"),
+        EYES(4, "дай очі|очі|дай мені очі|хочу бачити|дивись за мене|your eyes|give me eyes|night vision|eyes"),
         MAP(5, "покажи мапу|мапа|карта|покажи карту|що довкола|show me the map|map|show map"),
         SEW(10, "зший їх|зв'яжи їх|зший|зв'яжи|sew them|stitch them|tie them"),
         LEND(6, "допоможи йому|попрацюй за нього|попрацюй у нього|позич себе|побудь із ним|help him|work for him|stay with him"),
@@ -331,6 +332,9 @@ public final class Words {
             case POCKET -> ShadowLogic.action(p, Net.POCKET);
             case WINGS -> {
                 if (!d.has(ShadowData.WINGS)) ShadowLogic.action(p, Net.WINGS);
+            }
+            case EYES -> {
+                if (!d.has(ShadowData.SIGHT)) ShadowLogic.action(p, Net.SIGHT);
             }
             case SHIELD -> {
                 if (!d.has(ShadowData.SHIELD)) ShadowLogic.action(p, Net.SHIELD);

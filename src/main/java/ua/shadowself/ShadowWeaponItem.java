@@ -171,7 +171,10 @@ public class ShadowWeaponItem extends Item {
         long now = p.getWorld().getTime();
         if (now - d.swungAt > 130 || now < d.swungAt || !p.isAlive() || p.isSpectator()) return;
         d.swungAt = -1000;
-        if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem item && item.weapon != ShadowWeapon.BOW) item.arc(p, d, now - d.directAt <= 1 ? d.direct : null);
+        if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem item && item.weapon != ShadowWeapon.BOW) {
+            Hollow.swing(p, item.weapon == ShadowWeapon.SCYTHE || item.weapon == ShadowWeapon.SPEAR || item.weapon == ShadowWeapon.CHAIN ? 4.6 : 3.4, (float) p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
+            item.arc(p, d, now - d.directAt <= 1 ? d.direct : null);
+        }
         d.landed = true;
     }
 

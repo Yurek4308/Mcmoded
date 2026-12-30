@@ -18,6 +18,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import ua.shadowself.Calm;
+import ua.shadowself.Hollow;
 import ua.shadowself.Net;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowNail;
@@ -151,10 +152,11 @@ public final class Umbra implements VertexConsumerProvider {
             near.sort(java.util.Comparator.comparingDouble(me::squaredDistanceTo));
             for (MobEntity e : near.subList(0, Math.min(MANY, near.size()))) want(mc.world, e, 0);
         }
+        for (Entity e : mc.world.getEntities()) if (e instanceof Hollow h && h.isAlive() && h.squaredDistanceTo(me) < 44 * 44) want(mc.world, h, h.lit() ? 0.9f : 0.4f); // у цих на підлозі саме життя
         for (Entity e : mc.world.getEntities()) if (e instanceof ShadowNail n && n.state() == ShadowNail.HOLDS && n.host() != null) {
             Look l = want(mc.world, n.host(), 1);
             held.add(n.host().getId());
-            if (l == null) continue;
+            if (l == null || n.host() instanceof Hollow) continue;
             // Прибита тінь лежить не за сонцем, а туди, де стирчить кинджал
             LivingEntity h = n.host();
             double tall = Math.max(0.35, h.getHeight() * n.part());
@@ -220,6 +222,7 @@ public final class Umbra implements VertexConsumerProvider {
                 big = 1.3f;
             }
             cast(mc.world, body, e.getLerpedPos(delta), way, big, shown, wet, time, delta, buffers, cam);
+            if (e instanceof Hollow h && h.lit()) soul(mc.world, h, way, shown, time, delta, buffers, cam);
             drawn++;
         }
         Tomorrow.cast(mc.world, time, delta, buffers, cam);
@@ -311,6 +314,28 @@ public final class Umbra implements VertexConsumerProvider {
             for (int k = 0; k < s.n; k += Drench.STEP) glow.vertex(s.v[k], s.v[k + 1] + 0.0002f, s.v[k + 2], -1, 0, 0, 0, 0, 0, 1, 0);
         }
         while (POOL.size() > 40) POOL.remove(POOL.size() - 1);
+    }
+
+    /** Те, що живе в тіні порожніх лат: серце, у яке цілять, і двоє очей. */
+    private static void soul(ClientWorld w, Hollow h, float[] way, float shown, float time, float delta, VertexConsumerProvider buffers, Vec3d cam) {
+        Vec3d at = h.getLerpedPos(delta);
+        float yaw = (float) Math.toRadians(MathHelper.lerpAngleDegrees(delta, h.prevHeadYaw, h.headYaw)), rx = -MathHelper.cos(yaw), rz = -MathHelper.sin(yaw), tall = h.getHeight(), life = h.getHealth() / h.getMaxHealth();
+        float t = time * (0.17f + 0.13f * (1 - life)), beat = (float) Math.pow(Math.max(0, MathHelper.sin(t)), 3) + 0.6f * (float) Math.pow(Math.max(0, MathHelper.sin(t - 0.8f)), 3);
+        boolean asleep = h.stage() == Hollow.STANDS;
+        Vec3d heart = ground(w, at.x + way[0] * tall * 0.66f, at.y, at.z + way[1] * tall * 0.66f).subtract(cam);
+        MatrixStack m = new MatrixStack();
+        m.translate(heart.x, heart.y, heart.z);
+        float r = (0.15f + 0.05f * beat) * shown * (asleep ? 0.6f : 1);
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 2.4f, 0xFF4E7A, 1, q -> q.puddle(0, 0.075f, 0, r, 0.95f));
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> o.spot(new float[]{0, 0.12f, 0}, (0.55f + 0.4f * beat) * (asleep ? 0.5f : 1), 0xFF5A86, shown * (0.5f + 0.4f * beat)));
+        float blink = MathHelper.sin(time * 0.061f + h.getId()) > 0.985f || asleep ? 0.12f : 1;
+        for (int s = -1; s <= 1; s += 2) {
+            Vec3d eye = ground(w, at.x + rx * 0.15f * s + way[0] * tall * 0.88f, at.y, at.z + rz * 0.15f * s + way[1] * tall * 0.88f).subtract(cam);
+            MatrixStack n = new MatrixStack();
+            n.translate(eye.x, eye.y, eye.z);
+            Liquid.draw(n, buffers, Liquid.BRIGHT, time, 3, 0xF0E4FF, 1, q -> q.puddle(0, 0.078f, 0, 0.06f * shown * Math.max(0.35f, blink), 0.97f));
+            Metal.draw(n, buffers, Liquid.BRIGHT, 1, o -> o.spot(new float[]{0, 0.1f, 0}, 0.26f, 0xD8C0FF, 0.7f * shown * blink));
+        }
     }
 
     // ---- Нитка ----

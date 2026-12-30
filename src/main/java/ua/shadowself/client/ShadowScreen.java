@@ -62,6 +62,7 @@ public class ShadowScreen extends Screen {
                 ability("wings", ShadowData.LV_WINGS, Net.WINGS, ShadowData.WINGS, 10),
                 ability("shield", ShadowData.LV_SHIELD, Net.SHIELD, ShadowData.SHIELD, 15),
                 ability("armor", ShadowData.LV_ARMOR, Net.ARMOR, ShadowData.ARMOR, 15),
+                ability("sight", ShadowData.LV_SIGHT, Net.SIGHT, ShadowData.SIGHT, 0),
                 ability("swim", ShadowData.LV_SWIM, Net.SWIMMING, ShadowData.SWIM_READY, 0),
                 ability("smaller", ShadowData.LV_FORM, Net.SMALLER, 0, 0)));
         List<Entry> weapons = new ArrayList<>();

@@ -240,6 +240,7 @@ public class ShadowNail extends Entity {
         Lore.open(p, Lore.Page.NAIL);
         Lore.say(p, Lore.Line.NAIL);
         Seam.nailed(p, e);
+        if (e instanceof Hollow h) h.strike(p, 4 + d.level * 0.2f, part() > 0.5f && part() < 0.82f, to);
     }
 
     private void hold(ServerPlayerEntity p, ShadowData d) {
@@ -289,7 +290,9 @@ public class ShadowNail extends Entity {
         if (e != null && e.isAlive()) {
             Vec3d way = getPos().subtract(e.getPos()).multiply(1, 0, 1);
             double far = way.length();
-            Skills.hit(p, e, 6 + d.level * 0.24f + d.rank(ShadowWeapon.DAGGER) * 2);
+            float pain = 6 + d.level * 0.24f + d.rank(ShadowWeapon.DAGGER) * 2;
+            if (e instanceof Hollow h) h.strike(p, pain, false, getPos());
+            else Skills.hit(p, e, pain);
             if (e.isAlive()) {
                 double heavy = e.getMaxHealth() >= 100 ? 0.35 : 1;
                 Vec3d v = far < 0.3 ? Vec3d.ZERO : way.multiply(Math.min(1.25, 0.35 + far * 0.16) / far * heavy);

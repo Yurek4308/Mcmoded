@@ -143,6 +143,10 @@ public class ModEntities {
             EntityType.Builder.<ChessTable>create(ChessTable::new, SpawnGroup.MISC)
                     .dimensions(1.9f, 0.9f).maxTrackingRange(5).trackingTickInterval(20).makeFireImmune().build("shadow_chess"));
 
+    public static final EntityType<Hollow> HOLLOW = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("hollow"),
+            EntityType.Builder.<Hollow>create(Hollow::new, SpawnGroup.MONSTER)
+                    .dimensions(0.65f, 1.9f).maxTrackingRange(8).makeFireImmune().disableSaving().build("hollow"));
+
     public static final EntityType<ShadowNail> NAIL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("shadow_nail"),
             EntityType.Builder.<ShadowNail>create(ShadowNail::new, SpawnGroup.MISC)
                     .dimensions(0.3f, 0.3f).maxTrackingRange(6).trackingTickInterval(1).makeFireImmune().disableSaving().build("shadow_nail"));
@@ -168,6 +172,7 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(STEED, ShadowSteed.createAttributes());
         FabricDefaultAttributeRegistry.register(LORD, RiftLord.createAttributes());
         FabricDefaultAttributeRegistry.register(SHADE, RiftShade.createAttributes());
+        FabricDefaultAttributeRegistry.register(HOLLOW, Hollow.createAttributes());
         FabricDefaultAttributeRegistry.register(REBEL, RebelShadow.createAttributes());
         FabricDefaultAttributeRegistry.register(SHADOW, ShadowEntity.createAttributes());
     }

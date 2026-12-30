@@ -268,6 +268,7 @@ public class ShadowBolt extends ThrownItemEntity {
         }
         if (getOwner() instanceof ServerPlayerEntity p) {
             Vec3d at = hit.getPos();
+            if (hit instanceof BlockHitResult) Hollow.point(p, at, damage);
             Mastery.with(cast, () -> {
                 if (boom > 0) Skills.burst(p, at, boom, boomDamage);
                 if (isSkull()) for (LivingEntity e : ShadowLogic.enemies(p, at, boom)) e.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WITHER, 100, 1), p);

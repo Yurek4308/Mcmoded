@@ -37,12 +37,14 @@ public class ShadowData {
             /** Тінь позичено до світанку: {@link Lent}. */
             LENT = 2097152,
             /** Доросла до «Див»: окремий набір на клавіші набору. */
-            TRICKS = 4194304;
+            TRICKS = 4194304,
+            /** Очі тіні ввімкнено; і чи вони саме зараз розплющені, бо довкола темно: {@link Sight}. */
+            SIGHT = 8388608, SEES = 16777216;
     /** Прапорці, що не є увімкненими здібностями. */
-    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | INSIDE | DANCE | LENT | TRICKS;
+    private static final int PASSIVE = SWIM_READY | TAMED | RESTLESS | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | INSIDE | DANCE | LENT | TRICKS | SIGHT | SEES;
 
     // На якому рівні що відкривається (зброя - у ShadowWeapon)
-    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15;
+    public static final int LV_BIND = 2, LV_FORM = 3, LV_SWIM = 4, LV_ARMOR = 5, LV_WINGS = 8, LV_GUARD = 12, LV_SHIELD = 22, LV_POCKET = 5, LV_STEED = 15, LV_SIGHT = 4;
     /** На цьому рівні тінь повстає, і далі без перемоги над нею не піднятися. */
     public static final int LV_REBEL = 25;
     /** Зброя росте разом із тінню: спершу чорне вістря, тут прокидається хижак, а тут вона розпадається на вільні уламки. */
@@ -51,8 +53,8 @@ public class ShadowData {
     public static final int LV_RIFT = 5;
     /** Глибокі розломи, з яких випадають серця, і рівень, вище за який пускає лише перемога над Володарем. */
     public static final int LV_DEEP = 40, LV_LORD = 49;
-    /** Дива; друга погода в кишені; завтра позичає довше; друга лялька на нитках. */
-    public static final int LV_TRICKS = 10, LV_SKY = 34, LV_LOAN = 37, LV_DOLLS = 39;
+    /** Дива; очі тіні бачать живе крізь стіни; друга погода в кишені; завтра позичає довше; друга лялька на нитках. */
+    public static final int LV_TRICKS = 10, LV_WARM = 19, LV_SKY = 34, LV_LOAN = 37, LV_DOLLS = 39;
     public static final int MAX_RANK = 3;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(

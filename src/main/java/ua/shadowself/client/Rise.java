@@ -83,7 +83,7 @@ public final class Rise {
     }
 
     private static void gather(int l) {
-        Object[][] own = {{ShadowData.LV_FORM, "form", "form"}, {ShadowData.LV_SWIM, "swim", null}, {ShadowData.LV_ARMOR, "armor", "armor"}, {ShadowData.LV_POCKET, "pocket", "pocket"},
+        Object[][] own = {{ShadowData.LV_FORM, "form", "form"}, {ShadowData.LV_SWIM, "swim", null}, {ShadowData.LV_SIGHT, "sight", "sight"}, {ShadowData.LV_ARMOR, "armor", "armor"}, {ShadowData.LV_POCKET, "pocket", "pocket"},
                 {ShadowData.LV_WINGS, "wings", "wings"}, {ShadowData.LV_STEED, "steed", "steed"}, {ShadowData.LV_SHIELD, "shield", "shield"}};
         for (Object[] o : own) if ((int) o[0] == l) LIST.add(new Thing(gui((String) o[1]), 32, I18n.translate("menu.shadowself." + o[1]), o[2] == null ? "" : key("key.shadowself." + o[2])));
         if (l == Morph.LEVEL) LIST.add(new Thing(gui("mask"), 32, I18n.translate("set.shadowself.beast"), key("key.shadowself.mask")));
@@ -96,6 +96,7 @@ public final class Rise {
             if (!kit) LIST.add(new Thing(SkillBar.icon(k), 32, I18n.translate("skill.shadowself." + k.id()), keys(k)));
         }
         if (l == ShadowData.LV_GUARD) LIST.add(new Thing(gui("pack"), 32, I18n.translate("set.shadowself.pack"), key("key.shadowself.next_set")));
+        if (l == ShadowData.LV_WARM) LIST.add(new Thing(gui("sight"), 32, I18n.translate("rise.shadowself.warm"), key("key.shadowself.sight")));
         if (l == ShadowData.LV_SKY) LIST.add(new Thing(SkillBar.icon(Skill.WEATHER), 32, I18n.translate("rise.shadowself.sky"), key("key.sneak") + "+" + SkillBar.key(1).getString()));
         if (l == ShadowData.LV_LOAN) LIST.add(new Thing(SkillBar.icon(Skill.LOAN), 32, I18n.translate("rise.shadowself.loan"), key("key.sneak") + "+" + SkillBar.key(2).getString()));
         if (l == ShadowData.LV_DOLLS) LIST.add(new Thing(SkillBar.icon(Skill.PUPPET), 32, I18n.translate("rise.shadowself.dolls"), SkillBar.key(0).getString()));

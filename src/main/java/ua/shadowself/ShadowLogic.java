@@ -108,6 +108,10 @@ public class ShadowLogic {
             Debt.clear();
             Palsy.clear();
             HideSeek.clear();
+            Dread.clear();
+            Grudge.clear();
+            Hollow.clear();
+            Sight.clear();
             Witness.clear();
             Visits.clear();
             Hearth.clear();
@@ -376,6 +380,9 @@ public class ShadowLogic {
         Echoes.tick(p, d);
         Debt.tick(p, d);
         HideSeek.tick(p, d);
+        Sight.tick(p, d);
+        Grudge.tick(p, d);
+        Hollow.tick(p, d);
         Lent.tick(p, d);
         Gulp.tick(p, d);
         Puppet.tick(p, d);
@@ -403,6 +410,7 @@ public class ShadowLogic {
             if (free == null) now = true; // під дверима чи в щілині лишається калюжею
             else p.requestTeleport(free.x, free.y, free.z);
         }
+        if (now && p.age % 3 == 0 && Seep.inside(p) != null) Path.done(p, Path.SLIT);
         if (was == now) return;
         d.set(ShadowData.PUDDLE, now);
         p.calculateDimensions();
@@ -656,6 +664,8 @@ public class ShadowLogic {
             }
             case Net.RHYTHM -> Music.rhythm(p, d);
             case Net.VIAL -> Brew.sling(p, d);
+            case Net.SIGHT -> Sight.toggle(p, d);
+            case Net.POKE -> Sight.poke(p, d);
             case Net.PING -> Relief.ping(p);
             default -> {
                 if (a >= Net.JIG) {

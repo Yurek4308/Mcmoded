@@ -40,6 +40,7 @@ public abstract class LivingEntityRendererMixin {
     private void shadowself$sway(LivingEntity e, MatrixStack matrices, float age, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
         if (e instanceof PlayerEntity) SteedRide.carry(e, matrices, tickDelta);
         Wounds.sway(e, matrices, tickDelta);
+        ua.shadowself.client.Moods.shake(e, matrices, tickDelta);
     }
 
     @Inject(method = "setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFFF)V", at = @At("TAIL"))
@@ -63,7 +64,10 @@ public abstract class LivingEntityRendererMixin {
     private void shadowself$crawl(EntityModel<?> model, Entity e, float limb, float speed, float age, float headYaw, float headPitch, Operation<Void> original) {
         float[] look = e instanceof PlayerEntity p ? SteedRide.head(p, MathHelper.clamp(age - e.age, 0, 1)) : null;
         original.call(model, e, limb, speed, age, look == null ? headYaw : look[0], look == null ? headPitch : look[1]);
-        if (e instanceof LivingEntity l) Stumps.pose(model, l, limb, speed);
+        if (e instanceof LivingEntity l) {
+            Stumps.pose(model, l, limb, speed);
+            ua.shadowself.client.Moods.pose(model, l, age);
+        }
     }
 
     @WrapWithCondition(

@@ -15,7 +15,12 @@ import ua.shadowself.ShadowWeaponItem;
 public abstract class ServerPlayerEntityMixin {
     @Inject(method = "swingHand", at = @At("HEAD"))
     private void shadowself$arc(Hand hand, CallbackInfo ci) {
-        if (hand == Hand.MAIN_HAND) ShadowWeaponItem.swung((ServerPlayerEntity) (Object) this);
+        if (hand != Hand.MAIN_HAND) return;
+        ServerPlayerEntity p = (ServerPlayerEntity) (Object) this;
+        ShadowWeaponItem.swung(p);
+        if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem w && w.weapon != ShadowWeapon.BOW) return; // ця влучає трохи згодом
+        float k = p.getAttackCooldownProgress(0.5f);
+        ua.shadowself.Hollow.swing(p, 3, (float) p.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) * (0.2f + k * k * 0.8f));
     }
 
     /**
