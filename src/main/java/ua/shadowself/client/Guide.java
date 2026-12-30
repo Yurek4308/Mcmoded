@@ -20,7 +20,7 @@ import java.util.List;
  * а в меню показує весь шлях як струмок, що наповнюється крок за кроком.
  */
 public final class Guide {
-    private static final int OPEN = 260, WIDE = 158;
+    static final int OPEN = 260, WIDE = 158;
     private static final Path[] ALL = Path.values();
 
     private static long done, more;
