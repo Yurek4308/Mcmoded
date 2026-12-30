@@ -388,7 +388,7 @@ public class Guest extends PathAwareEntity implements Calm {
         if (far < 2.4 + foe.getWidth() / 2 && age % 14 == 0) {
             swingHand(Hand.MAIN_HAND);
             foe.damage(getDamageSources().mobAttack(this), 7);
-            ShadowLogic.sound(this, ModSounds.SLASH, 1);
+            ShadowLogic.sound(this, ModSounds.WHOOSH, 1);
         }
     }
 
