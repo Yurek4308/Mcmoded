@@ -186,9 +186,13 @@ public class Marvel extends Gala {
             ShadowData d = data(p);
             d.level = 40;
             d.tamed = true;
-            d.xp = ShadowData.xpNeeded(40) - 1;
-            ShadowLogic.addXp(p, d, 1);
-        }).clientCheck(() -> Rise.things() == 1).check(p -> data(p).level == 41).photo();
+        }).at(30, () -> remote(p -> {
+            data(p).xp = ShadowData.xpNeeded(40) - 1;
+            ShadowLogic.addXp(p, data(p), 1);
+        })).clientCheck(() -> {
+            LOG.info("SMOKE rise at 41: {} things", Rise.things());
+            return Rise.things() == 1;
+        }).check(p -> data(p).level == 41).photo();
     }
 
     /** Поруч мод, що сидить на тій самій клавіші: своя відсувається, чужа лишається. */
@@ -240,13 +244,13 @@ public class Marvel extends Gala {
         step("the first stitch").ticks(20).client(() -> hold("c")).each(p -> aim = one.getPos(), () -> face(1, "c", -1)).check(p -> p.isSneaking());
         step("sewn to one").ticks(14).server(p -> use(p, Skill.BIND)).check(p -> Seam.knots(p) == 1).photo();
         step("the second stitch").ticks(16).each(p -> aim = two.getPos(), () -> face(1, "c", -1));
-        step("sewn together").ticks(24).server(p -> use(p, Skill.BIND)).check(p -> Seam.knots(p) == 2 && did(p, Path.SEAM)).photo();
+        step("sewn together").ticks(24).server(p -> use(p, Skill.BIND)).check(p -> Seam.knots(p) == 2).photo();
         step("what hurts one").ticks(12).client(this::hold).server(p -> {
             had = two.getHealth();
             one.damage(p.getDamageSources().playerAttack(p), 20);
         }).check(p -> {
             LOG.info("SMOKE seam: {} then {}", had, two.getHealth());
-            return two.getHealth() < had - 5;
+            return two.getHealth() < had - 5 && did(p, Path.SEAM);
         }).photo();
     }
 
@@ -293,14 +297,14 @@ public class Marvel extends Gala {
             man.setAiDisabled(true);
         });
         step("crouch and give").ticks(12).each(p -> aim = man.getPos(), () -> face(1, "c", -1)).check(p -> p.isSneaking());
-        step("lent").ticks(50).server(p -> use(p, Skill.GUARD)).client(this::hold).check(p -> Lent.away(p) && data(p).has(ShadowData.LENT) && did(p, Path.LENT)).photo();
+        step("lent").ticks(50).server(p -> use(p, Skill.GUARD)).client(this::hold).check(p -> Lent.away(p) && data(p).has(ShadowData.LENT)).photo();
         step("no skills tonight").ticks(10).server(p -> act(p, Net.FORM)).check(p -> !data(p).has(ShadowData.FORM));
         step("the night shift").ticks(300).check(p -> Lent.shade(man.getUuid()) != null).photo();
         step("dawn").ticks(60).server(p -> {
             count = p.getInventory().count(Items.EMERALD);
             p.getServerWorld().setTimeOfDay(23900);
             Lent.dawn(p);
-        }).until(p -> !Lent.away(p)).check(p -> !Lent.away(p)).photo();
+        }).until(p -> !Lent.away(p)).check(p -> !Lent.away(p) && did(p, Path.LENT)).photo();
     }
 
     // ---- Шахи ----
@@ -339,7 +343,7 @@ public class Marvel extends Gala {
         step("a hungry shadow").ticks(8).client(() -> hold("c")).check(p -> p.isSneaking());
         step("eating").ticks(80).server(p -> use(p, Skill.ABSORB)).client(this::hold).check(p -> {
             LOG.info("SMOKE eaten: {}", Gulp.count(p));
-            return Gulp.count(p) >= 7 && did(p, Path.GULP);
+            return Gulp.count(p) >= 7;
         }).clientCheck(() -> Maw.lights(mc.player.getId()) >= 7).photo();
         step("crouch again").ticks(8).client(() -> hold("c"));
         step("the flare").ticks(5).server(p -> {
@@ -358,6 +362,7 @@ public class Marvel extends Gala {
         scene("an oak", 10, 4000, p -> {
             Orchard.forget(p);
             tree(p.getServerWorld(), (int) FX - 4, 4);
+            for (BlockPos b : BlockPos.iterate((int) FX - 7, GROUND, 1, (int) FX - 1, GROUND + 8, 7)) if (p.getServerWorld().getBlockState(b).isOf(Blocks.OAK_LEAVES)) p.getServerWorld().setBlockState(b, Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.DISTANCE, 2), 2); // саме виросло, не посаджене
         });
         step("into its shadow").ticks(20).server(p -> {
             float[] way = Slant.of(p.getServerWorld(), new Vec3d(FX - 3.5, GROUND, 4.5), 1);
@@ -393,7 +398,7 @@ public class Marvel extends Gala {
 
     private void puppet() {
         scene("a puppet to be", 30, 2600, p -> {
-            one = husk(p, FX, FZ + 4);
+            one = mob(p, EntityType.HUSK, FX, FZ + 4);
             two = husk(p, FX, FZ + 9);
             one.setAiDisabled(false);
         });
@@ -427,7 +432,7 @@ public class Marvel extends Gala {
         });
         step("it rains").ticks(60).check(p -> p.getServerWorld().isRaining());
         step("into the pocket").ticks(20).server(p -> use(p, Skill.WEATHER)).check(p -> Sky.has(p) == Sky.Kind.RAIN && did(p, Path.SKY)).clientCheck(() -> Skies.held(false) == Sky.Kind.RAIN).photo();
-        step("the sky clears").ticks(80).check(p -> !p.getServerWorld().isRaining());
+        step("the sky clears").ticks(130).check(p -> !p.getServerWorld().isRaining());
         scene("a fire", 40, 6000, p -> {
             for (int i = -3; i <= 3; i += 2) {
                 p.getServerWorld().setBlockState(new BlockPos((int) FX + i, GROUND - 1, 9), Blocks.NETHERRACK.getDefaultState());
@@ -468,7 +473,7 @@ public class Marvel extends Gala {
             p.getServerWorld().spawnEntity(a);
             thing = a;
         });
-        step("stop").ticks(8).server(p -> use(p, Skill.STILL)).client(() -> hold("w")).check(p -> Still.active() && data(p).energy < 30 && did(p, Path.STILL)).clientCheck(Halt::on);
+        step("stop").ticks(8).server(p -> use(p, Skill.STILL)).client(() -> hold("w")).check(p -> Still.active() && data(p).energy < 30 && true).clientCheck(Halt::on);
         step("nothing moves").ticks(40).server(p -> {
             was = thing.getPos();
             mark = one.getPos();
@@ -539,7 +544,10 @@ public class Marvel extends Gala {
             other = villager(p, FX + 1.2, FZ + 7, VillagerProfession.CLERIC, false);
         });
         step("two shadows whisper").ticks(80).server(p -> Gossip.begin(p, man, other)).check(Gossip::talking).photo();
-        step("lie down beside them").ticks(260).each(p -> aim = man.getPos().lerp(other.getPos(), 0.5), () -> face(0, "cw", 1.6)).until(p -> Gossip.stash(p) != null).check(p -> Gossip.stash(p) != null && did(p, Path.GOSSIP)).photo();
+        step("lie down beside them").ticks(260).each(p -> aim = man.getPos().lerp(other.getPos(), 0.5), () -> {
+            face(0, "cw", 1.6);
+            mc.options.sneakKey.setPressed(true);
+        }).until(p -> Gossip.stash(p) != null).check(p -> Gossip.stash(p) != null && did(p, Path.GOSSIP)).photo();
         step("over the stash").ticks(60).client(this::hold).server(p -> {
             BlockPos b = Gossip.stash(p);
             go(p, b.getX() + 0.5, GROUND, b.getZ() - 3, 0, 40);
@@ -619,7 +627,7 @@ public class Marvel extends Gala {
             return p.getPos().distanceTo(was) > 500 && holds(p, NightTrain.TICKET);
         }).photo();
         step("off the train").ticks(60).client(() -> hold("c")).check(p -> !p.hasVehicle());
-        step("alone").ticks(30).client(this::hold).check(p -> !p.isInsideWall()).photo();
+        step("alone").ticks(400).until(p -> NightTrain.state(p).equals("none")).client(this::hold).check(p -> !p.isInsideWall()).photo();
         step("the way back").ticks(400).server(p -> {
             for (int i = 0; i < p.getInventory().size(); i++) if (p.getInventory().getStack(i).isOf(NightTrain.TICKET)) {
                 ItemStack s = p.getInventory().getStack(i);

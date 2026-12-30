@@ -97,7 +97,7 @@ public final class Knack {
         if (a <= 0.03f) return;
         a = a * a * (3 - 2 * a);
         String name = I18n.translate("skill.shadowself." + grown.id()), says = gift(grown, rank);
-        float wide = Math.max(Type.HEAD.width(name, 12) + 30 + Mastery.TOP * 9, Type.BODY.width(says, 10) + 46), x = ctx.getScaledWindowWidth() - (wide + 8) * a, y = ctx.getScaledWindowHeight() - 98;
+        float wide = Math.max(Type.HEAD.width(name, 12) + 48 + Mastery.TOP * 8, Type.BODY.width(says, 10) + 46), x = ctx.getScaledWindowWidth() - (wide + 8) * a, y = ctx.getScaledWindowHeight() - 98;
         int veil = MathHelper.clamp((int) (255 * a), 4, 255) << 24;
         ctx.draw();
         Shapes.pane(ctx, x, y, wide, 34, t);

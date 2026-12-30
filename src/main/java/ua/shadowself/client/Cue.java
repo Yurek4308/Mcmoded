@@ -65,7 +65,7 @@ public final class Cue {
         clock++;
         last = shown;
         Net.Sync s = Net.CLIENT.get(mc.player.getId());
-        boolean may = s != null && Guide.shown() && mc.currentScreen == null && !ShadowSelfClient.controlling() && (s.flags() & (ShadowData.LENT | ShadowData.INSIDE | ShadowData.SPIRIT)) == 0;
+        boolean may = s != null && Rise.left() <= 0 && Guide.shown() && mc.currentScreen == null && !ShadowSelfClient.controlling() && (s.flags() & (ShadowData.LENT | ShadowData.INSIDE | ShadowData.SPIRIT)) == 0;
         if (clock % 4 == 0 || !may) {
             Said want = may ? find(mc, mc.player, s) : null;
             if (want != null && (Guide.isDone(want.step) || QUIET.getOrDefault(want.step, 0) > clock)) want = null;
@@ -132,7 +132,7 @@ public final class Cue {
             keys[i] = Text.keybind(now.keys[i]).getString();
             w += Type.HEAD.width(keys[i], 9) + 11;
         }
-        float x = ctx.getScaledWindowWidth() / 2f - w / 2, y = ctx.getScaledWindowHeight() / 2f + 26 + 5 * (1 - a);
+        float x = ctx.getScaledWindowWidth() / 2f - w / 2, y = ctx.getScaledWindowHeight() / 2f - 22 - 5 * (1 - a); // нижче прицілу говорить тінь
         ctx.fill((int) x - 6, (int) y - 11, (int) (x + w) + 4, (int) y + 6, (int) (130 * a) << 24 | 0x0B0614);
         for (String k : keys) {
             float kw = Type.HEAD.width(k, 9) + 7;

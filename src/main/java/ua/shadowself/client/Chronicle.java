@@ -122,15 +122,26 @@ public final class Chronicle {
         announce(MinecraftClient.getInstance(), new Leaf(e));
     }
 
+    private static final java.util.ArrayDeque<Leaf> LATER = new java.util.ArrayDeque<>();
+
+    static void tick(MinecraftClient client) {
+        if (Rise.left() <= 0) while (!LATER.isEmpty()) announce(client, LATER.poll());
+    }
+
     private static void announce(MinecraftClient client, Leaf fresh) {
         now = was = new Spread(fresh.part(), fresh); // меню одразу відкриється на новій сторінці
         since = turned = -1;
+        if (Rise.left() > 0) { // картка нового рівня саме на цьому місці: сторінка почекає
+            LATER.add(fresh);
+            return;
+        }
         News old = client.getToastManager().getToast(News.class, News.KEY);
         if (old != null) old.add(fresh);
         else client.getToastManager().add(new News(fresh));
     }
 
     static void clear() {
+        LATER.clear();
         open = read = openMore = readMore = 0;
         now = was = new Spread(Lore.Part.ABYSS, new Leaf(Lore.Page.DROP));
         since = turned = -1;

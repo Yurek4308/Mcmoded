@@ -231,6 +231,182 @@
     {
       "type": "single",
       "resource": "shadowself:gui/skill/brood"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/crafts"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/orchard"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/stars"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/under_all"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/voices"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/brew"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/chess"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/crown"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/loan"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/dread"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/gossip"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/grudge"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/gulp"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/feast"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hide"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hide_fast"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hollow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/lend"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/master"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/master_top"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/meme"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/nail"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/nail_tear"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/nightmare"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/palsy"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/puppet"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/puppet_kill"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/relief"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/relief_step"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/dream"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/sew"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/sight"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/weather"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/weather_storm"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/slit"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/span"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/stash"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/skill/still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/stranger"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/stranger_in"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/train"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/under"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/voice"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/voice_fool"
     }
   ]
 }

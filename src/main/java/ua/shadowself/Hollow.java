@@ -363,6 +363,10 @@ public class Hollow extends HostileEntity {
 
     // ---- Розум ----
 
+    public void rouse(ServerPlayerEntity by) {
+        rouse();
+    }
+
     void rouse() {
         if (stage() != STANDS) return;
         dataTracker.set(STAGE, WAKES);

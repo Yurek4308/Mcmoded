@@ -2955,5 +2955,6 @@
   "path.shadowself.grudge.tip": "Defeat a foe who once got away from you. He will come with a scar, with a name, and knowing how you fight.",
   "path.shadowself.hollow": "Aim Lower",
   "path.shadowself.hollow.tip": "Hollow armor stands in dark places. Place a light and strike not the armor but its shadow on the floor, %s.",
-  "word.shadowself.eyes": "give me your eyes"
+  "word.shadowself.eyes": "give me your eyes",
+  "msg.shadowself.train_waits": "The train is still here. Wait until it leaves"
 }

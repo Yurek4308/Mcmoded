@@ -99,6 +99,7 @@ public final class Tomorrow {
         int left = left(me);
         String name = I18n.translate("debt.shadowself.owes"), line = I18n.translate("debt.shadowself.left", Math.max(1, Math.round(left / 1200f)));
         float x = 10, y = ctx.getScaledWindowHeight() - 36, wide = Math.max(Type.BODY.width(name, 11), Type.SLANT.width(line, 9)) + 44, part = 1 - MathHelper.clamp(left / (float) Debt.NOON, 0, 1);
+        if (x + wide > ctx.getScaledWindowWidth() / 2f - 96) y -= 28; // на вузькому екрані стає над панеллю речей
         ctx.draw();
         Shapes.pane(ctx, x, y, wide, 28, time);
         Shapes.arc(ctx, x + 15, y + 14, 10, 11.4f, part, 0xFFFFD98A);

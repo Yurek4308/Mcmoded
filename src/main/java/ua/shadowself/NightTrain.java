@@ -82,7 +82,9 @@ public final class NightTrain {
                 return TypedActionResult.fail(s);
             }
             if (!call(p, to)) {
-                ShadowLogic.say(p, "train_no_room");
+                boolean waits = false;
+                for (Trip o : ALL) waits |= o.rider == p || p.getUuid().equals(o.guest);
+                ShadowLogic.say(p, waits ? "train_waits" : "train_no_room");
                 return TypedActionResult.fail(s);
             }
             p.getItemCooldownManager().set(this, 200);

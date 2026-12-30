@@ -61,7 +61,7 @@ public final class Gains {
             Shapes.ring(ctx, x + w / 2, y - 3.5f, 0, 5 + 5 * MathHelper.clamp(1 - t / 12, 0, 1), (int) (90 * a) << 24 | 0xA06CFF, 0x00A06CFF);
             Type.HEAD.shaded(ctx, many, x, y, 11, veil | 0xFFE3A0);
             Type.BODY.shaded(ctx, what, x + w + 5, y, 10, veil | 0xD8C2F6);
-            y -= 13 * a;
+            y -= 13 * MathHelper.clamp(t / 7, 0, 1); // рядок, що гасне, місця сусідам не віддає
         }
         ctx.draw();
     }

@@ -270,7 +270,7 @@ public class Habit extends Marvel {
 
     private void palsy() {
         toBed("a bed and a lantern");
-        step("awake inside").ticks(20).server(p -> {
+        step("awake inside").ticks(12).server(p -> {
             LOG.info("SMOKE to bed: {}", p.trySleep(COT.south()));
             Palsy.begin(p);
         }).check(p -> {
@@ -288,7 +288,7 @@ public class Habit extends Marvel {
             Palsy.forget(p);
         }).check(p -> !p.isSleeping()).clientCheck(() -> !(mc.currentScreen instanceof PalsyScreen));
         toBed("the bed again");
-        step("wriggling").ticks(90).server(p -> {
+        step("wriggling").ticks(160).server(p -> {
             p.trySleep(COT.south());
             Palsy.begin(p);
         }).each(p -> {
@@ -382,6 +382,7 @@ public class Habit extends Marvel {
             for (BlockPos b : BlockPos.iterate((int) FX - 2, GROUND, 4, (int) FX + 2, GROUND + 3, 4)) w.setBlockState(b, Blocks.STONE_BRICKS.getDefaultState(), 2);
             PaintingEntity.placePainting(w, new BlockPos((int) FX, GROUND + 1, 3), Direction.NORTH).ifPresent(w::spawnEntity);
             Path.CANVAS.mark(data(p), false);
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new Net.Steps(data(p).path, data(p).path2));
             aim = new Vec3d(FX, GROUND + 1.5, 4);
         });
         step("what one can do with it").ticks(30).each(p -> {

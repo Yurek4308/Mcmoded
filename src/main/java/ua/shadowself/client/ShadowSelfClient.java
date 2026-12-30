@@ -122,7 +122,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.CHESS, ChessRenderer::new);
         EntityRendererRegistry.register(ModEntities.WONDER, WonderRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.StarJar.ENTITY, StarJarRenderer::new);
-        BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.StarJar.BLOCK, RenderLayer.getCutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(ua.shadowself.StarJar.BLOCK, RenderLayer.getTranslucent());
         EntityRendererRegistry.register(ModEntities.GUEST, GuestRenderer::new);
         EntityRendererRegistry.register(ModEntities.ORE, OreRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOBBER, BobberRenderer::new);
@@ -468,6 +468,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         PalsyScreen.tick(client);
         Blind.tick();
         Moods.tick(client);
+        Chronicle.tick(client);
         NightEyes.tick(client);
         Cue.tick(client);
         Apart.tick(client);

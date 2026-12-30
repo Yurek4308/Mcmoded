@@ -133,6 +133,7 @@ public class ShadowHud {
         if (m == null) return;
         int left = Math.max(0, Umbra.left(m));
         float x = 10, y = ctx.getScaledWindowHeight() - 36, wide = Math.max(118, Type.BODY.width(m.name(), 11) + 44), part = MathHelper.clamp(left / 11900f, 0, 1);
+        if (x + wide > ctx.getScaledWindowWidth() / 2f - 96) y -= 28;
         ctx.draw();
         Shapes.pane(ctx, x, y, wide, 28, time);
         Shapes.ring(ctx, x + 15, y + 14, 0, 7.5f, 0xFFF6EBCB, 0xFFE2CFA0);

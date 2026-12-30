@@ -224,6 +224,12 @@ public final class Dread {
         return false;
     }
 
+    /** Для перевірки: без перепочинку. */
+    public static void test(ServerPlayerEntity p) {
+        NEXT.remove(p.getUuid());
+        KILLS.remove(p.getUuid());
+    }
+
     /** Для перевірки. */
     public static String state(MobEntity m) {
         Coward c = ON.get(m.getUuid());

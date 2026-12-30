@@ -2955,5 +2955,6 @@
   "path.shadowself.grudge.tip": "Здолай ворога, що одного разу від тебе втік. Він прийде зі шрамом, з іменем і вже знатиме, чим ти б'єш.",
   "path.shadowself.hollow": "Бий нижче",
   "path.shadowself.hollow.tip": "У темних місцях стоять порожні лати. Постав світло й бий не по них, а по тіні на підлозі, %s.",
-  "word.shadowself.eyes": "дай очі"
+  "word.shadowself.eyes": "дай очі",
+  "msg.shadowself.train_waits": "Потяг іще тут. Зачекай, доки він поїде"
 }

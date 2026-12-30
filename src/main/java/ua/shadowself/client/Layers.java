@@ -34,4 +34,8 @@ abstract class Layers extends RenderLayer {
         return RenderLayer.of("shadowself_" + name, VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.QUADS, 1536, false, true, RenderLayer.MultiPhaseParameters.builder()
                 .program(new ShaderProgram(GameRenderer::getPositionTexColorProgram)).texture(new Texture(id, false, false)).transparency(TRANSLUCENT_TRANSPARENCY).writeMaskState(COLOR_MASK).cull(DISABLE_CULLING).build(false));
     }
+
+    /** М'який туман: звичайний шар відкидає все майже прозоре, і в клуба з'являється різкий край; цей не відкидає нічого. */
+    static final RenderLayer MIST = RenderLayer.of("shadowself_mist", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, false, true, RenderLayer.MultiPhaseParameters.builder()
+            .program(ENTITY_SHADOW_PROGRAM).texture(new Texture(ShadowSelf.id("textures/entity/smoke.png"), false, false)).transparency(TRANSLUCENT_TRANSPARENCY).writeMaskState(COLOR_MASK).cull(DISABLE_CULLING).build(false));
 }

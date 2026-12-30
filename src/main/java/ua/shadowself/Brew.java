@@ -135,7 +135,7 @@ public final class Brew {
                 case HEAL -> p.heal(6 + d.level * 0.14f);
                 default -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 20 * 20, 1));
             }
-            splash(p, p.getPos().add(0, p.getHeight() * 0.6, 0), what, 0.8f);
+            splash(p, p.getPos().add(0, 0.05, 0), what, 0.7f); // довкола ніг, а не перед самими очима
             return false;
         });
     }

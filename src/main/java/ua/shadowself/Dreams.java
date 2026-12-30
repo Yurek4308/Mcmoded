@@ -1217,7 +1217,7 @@ public final class Dreams {
                 if (f.isRemoved()) return true;
                 if (f.stage() == 3) return f.since > 24 && dismiss(f);
                 Vec3d at = f.getPos(), to = bed.subtract(at).multiply(1, 0, 1);
-                Vec3d seen = f.getEyePos().add(0, 1.1, 0).subtract(eye);
+                Vec3d seen = f.getPos().add(0, 1.3, 0).subtract(eye);
                 boolean stare = seen.normalize().dotProduct(look) > 0.955 && f.since > 6;
                 f.stage(stare ? 1 : 0);
                 if (stare) f.part(f.part() - 1 / 21f);

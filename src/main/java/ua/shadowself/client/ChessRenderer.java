@@ -177,9 +177,40 @@ public class ChessRenderer extends EntityRenderer<ChessTable> {
         own.peek().getPositionMatrix().set(m.peek().getPositionMatrix());
         own.peek().getNormalMatrix().set(m.peek().getNormalMatrix());
         own.translate(on.x + shiver, on.y + hop, on.z);
+        Props under = new Props(own, buffers, Math.max(light, 0x600060)); // біле військо на слонових підставках, темне на темних
+        under.of(Props.PAPER);
+        under.bar(v(0, 0, 0), v(0, 0.022, 0), 0.062f, 0.055f, 12, pale ? 0xFFF2DC : 0x2A1C48);
+        under.bar(v(0, 0.022, 0), v(0, 0.0225, 0), 0.055f, 0.001f, 12, pale ? 0xFFF8EA : 0x35245A);
+        if (body == null && pale) {
+            float[] r = TURNED[k];
+            int parts = r.length * 3;
+            float[] was = null;
+            float wasR = 0;
+            for (int i = 0; i <= parts; i++) { // виточені з кістки
+                float t = i / (float) parts * (r.length - 1), f = t - MathHelper.floor(t);
+                int a = Math.min(r.length - 1, MathHelper.floor(t)), b = Math.min(r.length - 1, a + 1);
+                float[] now = v(0, 0.02 + TALL[k] * (t / (r.length - 1)) * rise, 0);
+                float w = (r[a] + (r[b] - r[a]) * (f * f * (3 - 2 * f))) * (1 + 0.7f * (1 - rise));
+                if (was != null) under.bar(was, now, wasR, w, 12, i % 3 == 0 ? 0xF4E6CE : 0xFFF6E6);
+                was = now;
+                wasR = w;
+            }
+            float top = 0.02f + TALL[k] * rise;
+            under.ball(0, top, 0, 0.02f * rise + (k == Chess.PAWN ? 0.012f : 0), 0.02f * rise + (k == Chess.PAWN ? 0.012f : 0), 5, 10, 0xFFF8EC);
+            if (k == Chess.KING) {
+                under.box(-0.008, top + 0.012, -0.008, 0.008, top + 0.075, 0.008, 0xFFE3A0);
+                under.box(-0.028, top + 0.04, -0.007, 0.028, top + 0.054, 0.007, 0xFFE3A0);
+            }
+            if (k == Chess.QUEEN) for (int i = 0; i < 6; i++) under.ball(MathHelper.cos(i * 1.047f) * 0.045f, top, MathHelper.sin(i * 1.047f) * 0.045f, 0.013f, 0.013f, 4, 8, 0xFFE3A0);
+            if (k == Chess.KNIGHT) {
+                under.bar(v(0, TALL[k] * 0.72 * rise, 0), v(0.05, TALL[k] * 0.95 * rise, 0), 0.04f, 0.034f, 10, 0xFFF6E6);
+                under.bar(v(0.05, TALL[k] * 0.95 * rise, 0), v(0.115, TALL[k] * 0.74 * rise, 0), 0.034f, 0.018f, 10, 0xFFF6E6);
+            }
+            return;
+        }
         if (body == null) {
             float[] r = TURNED[k];
-            Liquid.draw(own, buffers, Math.max(light, 0x600060), time, pale ? 1.1f : 0.5f, pale ? 0xE2D4FF : 0x7A4CC8, 1, q -> {
+            Liquid.draw(own, buffers, Math.max(light, 0x600060), time, 0.6f, 0x8A54E0, 1, q -> {
                 Vector3f[] c = new Vector3f[r.length];
                 float[] w = new float[r.length];
                 for (int i = 0; i < r.length; i++) {

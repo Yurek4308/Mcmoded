@@ -340,7 +340,10 @@ public class ShadowScreen extends Screen {
             Skill under = k.under();
             if (under == null) continue;
             Text other = Text.translatable("menu.shadowself.under", Text.keybind("key.sneak"), Text.translatable("skill.shadowself." + under.id()), Text.translatable("skill.shadowself." + under.id() + ".tip"));
-            for (OrderedText line : textRenderer.wrapLines(level >= under.level ? other : Text.translatable("menu.shadowself.under.locked", Text.translatable("skill.shadowself." + under.id()), under.level), right - tx - 4)) {
+            if (level < under.level) other = Text.translatable("menu.shadowself.under.locked", Text.translatable("skill.shadowself." + under.id()), under.level);
+            int rows = Math.max(0, (y + step - row + 1) / 9), wide = right - tx - 4;
+            if (rows > 0 && textRenderer.wrapLines(other, wide).size() > rows) other = Text.literal(textRenderer.trimToWidth(other.getString(), wide * rows - 14 * rows) + "…"); // не вміщається: обірвати чесно, а не посеред думки
+            for (OrderedText line : textRenderer.wrapLines(other, wide)) {
                 if (row + 8 > y + step) break;
                 ctx.drawText(textRenderer, line, tx, row, level >= under.level ? 0xFFFFE0A0 : 0xFF8A7AA0, true);
                 row += 9;

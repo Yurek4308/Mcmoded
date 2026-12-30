@@ -2,6 +2,7 @@ package ua.shadowself.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -148,10 +149,19 @@ public final class Skies {
             return;
         }
         float lit = c.flash > 0 ? 2.6f : 0.75f;
-        Liquid.draw(m, buffers, light, time, lit, k == Sky.Kind.SNOW ? 0xC4DCF4 : Liquid.VIOLET, 1, q -> { // хмара з темних крапель, що перетікають одна в одну
-            for (int i = 0; i < 17; i++) {
-                float a = i * 2.39996f, d = R * 0.86f * MathHelper.sqrt((i + 0.4f) / 17) * on, puff = (1.9f - 0.75f * d / R) * on * (0.94f + 0.06f * MathHelper.sin(time * 0.07f + i * 1.7f));
-                q.orb(MathHelper.cos(a + time * 0.004f) * d, high + 0.5f * MathHelper.sin(i * 1.9f + time * 0.03f), MathHelper.sin(a + time * 0.004f) * d, puff, 0.96f);
+        float flash = c.flash / 6f, day = daylight(w);
+        int belly = shade(k == Sky.Kind.SNOW ? 0x55607C : k == Sky.Kind.STORM ? 0x0C0720 : 0x150F2C, day, flash), top = shade(k == Sky.Kind.SNOW ? 0xCBD8EE : k == Sky.Kind.STORM ? 0x54449A : 0x5C5488, day, flash);
+        VertexConsumer mist = buffers.getBuffer(Layers.MIST);
+        for (int i = 0; i < 84; i++) { // хмара: черево темне й пласке, а верх клубочиться
+            float a = i * 2.39996f + time * 0.0016f * (i % 2 == 0 ? 1 : -1), far = MathHelper.sqrt((i + 0.4f) / 84), d = R * 1.02f * far * (0.35f + 0.65f * on), up = i % 4 / 3f, dome = 2.3f * (1 - far * far) * up;
+            float size = (3.0f + 1.8f * rnd(i, 11)) * (1 - 0.35f * far) * on, y = high + dome - 0.25f + 0.16f * MathHelper.sin(time * 0.025f + i * 1.7f);
+            puff(m, mist, MathHelper.cos(a) * d, y, MathHelper.sin(a) * d, size, mix(belly, top, MathHelper.clamp(up * 0.8f + 0.3f * rnd(i, 12), 0, 1)), 0.62f * on);
+        }
+        Liquid.draw(m, buffers, light, time, lit, k == Sky.Kind.SNOW ? 0xC4DCF4 : Liquid.VIOLET, 1, q -> {
+            if (k != Sky.Kind.SNOW) for (int i = 0; i < 9; i++) { // з черева звисають важкі краплі: набрякають і зриваються
+                float a = i * 2.39996f + 0.7f, d = R * 0.72f * MathHelper.sqrt((i + 0.5f) / 9), t = (time * 0.012f + rnd(i, 21)) % 1, long_ = 0.35f + 1.1f * t * t, x = MathHelper.cos(a) * d, z = MathHelper.sin(a) * d, root = high - 0.7f;
+                q.tube(new Vector3f[]{new Vector3f(x, root, z), new Vector3f(x, root - long_ * 0.5f, z), new Vector3f(x, root - long_, z)}, new float[]{0.16f * on, 0.05f * on, 0.03f * on}, 6, 0, 0.95f * on, 0.05f);
+                q.drop(x, root - long_, z, (0.06f + 0.07f * t) * on, 0.96f);
             }
             if (k != Sky.Kind.SNOW) for (int i = 0; i < 70; i++) { // нитки дощу
                 float a = rnd(i, 1) * MathHelper.TAU, d = R * 0.95f * MathHelper.sqrt(rnd(i, 2)), t = (time * 0.075f + rnd(i, 3)) % 1, y = high * (1 - t);
@@ -188,12 +198,40 @@ public final class Skies {
 
     /** Туман: м'які пасма висять над землею й перетікають. */
     private static void fog(Cloud c, float on, float R, float time, MatrixStack m, VertexConsumerProvider buffers) {
-        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
-            for (int i = 0; i < 46; i++) {
-                float a = i * 2.39996f + time * 0.0035f * (i % 2 == 0 ? 1 : -1), d = R * MathHelper.sqrt((i + 0.5f) / 46), y = 0.35f + 1.5f * rnd(i, 7) + 0.18f * MathHelper.sin(time * 0.03f + i), size = 3.1f + 1.6f * rnd(i, 8);
-                float[] p = {MathHelper.cos(a) * d, y, MathHelper.sin(a) * d};
-                o.smoke(p, p, size, size, i % 3 == 0 ? 0x8E98B4 : 0xA9B2C8, 0.34f * on, 0.34f * on);
-            }
-        });
+        VertexConsumer mist = buffers.getBuffer(Layers.MIST);
+        float day = daylight(MinecraftClient.getInstance().world);
+        int low = shade(0x9AA4BE, day, 0), high = shade(0xDCE4F2, day, 0);
+        for (int i = 0; i < 88; i++) {
+            float a = i * 2.39996f + time * 0.0028f * (i % 2 == 0 ? 1 : -1), far = MathHelper.sqrt((i + 0.5f) / 88), d = R * 1.05f * far, y = 0.25f + 1.9f * rnd(i, 7) * (1 - 0.5f * far) + 0.18f * MathHelper.sin(time * 0.03f + i);
+            puff(m, mist, MathHelper.cos(a) * d, y, MathHelper.sin(a) * d, 3.6f + 2.4f * rnd(i, 8), mix(low, high, rnd(i, 9)), 0.30f * on * (1 - 0.35f * far));
+        }
+    }
+
+    // ---- М'які клуби ----
+
+    private static float daylight(ClientWorld w) {
+        return MathHelper.clamp(w.getSkyBrightness(1) * 1.15f - 0.12f, 0.16f, 1);
+    }
+
+    private static int shade(int c, float day, float flash) {
+        return mix(mix(0x04020A, c, day), 0xEDE2FF, 0.75f * flash);
+    }
+
+    private static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int k = 0; k <= 16; k += 8) out |= (int) MathHelper.lerp(t, a >> k & 255, b >> k & 255) << k;
+        return out;
+    }
+
+    /** Клуб, повернутий до ока. */
+    private static void puff(MatrixStack m, VertexConsumer out, float x, float y, float z, float size, int color, float alpha) {
+        org.joml.Quaternionf turn = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
+        Vector3f r = new Vector3f(size / 2, 0, 0).rotate(turn), u = new Vector3f(0, size / 2, 0).rotate(turn);
+        int c = (int) (255 * MathHelper.clamp(alpha, 0, 1)) << 24 | color;
+        MatrixStack.Entry e = m.peek();
+        for (int i = 0; i < 4; i++) {
+            float a = i == 0 || i == 3 ? -1 : 1, b = i < 2 ? -1 : 1;
+            out.vertex(e, x + r.x * a + u.x * b, y + r.y * a + u.y * b, z + r.z * a + u.z * b).color(c).texture(a < 0 ? 0.5f : 1, b < 0 ? 1 : 0).overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(Liquid.BRIGHT).normal(e, 0, 1, 0);
+        }
     }
 }
