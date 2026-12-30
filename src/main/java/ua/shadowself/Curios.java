@@ -167,7 +167,7 @@ public final class Curios {
         });
     }
 
-    private static Item item(String name, Item.Settings s, int rest, BiPredicate<ServerPlayerEntity, ItemStack> use) {
+    static Item item(String name, Item.Settings s, int rest, BiPredicate<ServerPlayerEntity, ItemStack> use) {
         return Registry.register(Registries.ITEM, ShadowSelf.id(name), new Item(s) {
             @Override
             public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
@@ -246,6 +246,11 @@ public final class Curios {
         }
         if (p.age % 10 == 0) for (WardenEntity w : p.getServerWorld().getEntitiesByClass(WardenEntity.class, p.getBoundingBox().expand(28), e -> true)) w.removeSuspect(p);
         if (p.age % 8 == 0) p.getServerWorld().spawnParticles(ModParticles.WISP, p.getX(), p.getY() + 0.1, p.getZ(), 1, 0.4, 0.05, 0.4, 0);
+    }
+
+    /** Щезнути з очей на стільки тіків. */
+    static void hide(ServerPlayerEntity p, int ticks) {
+        QUIET.put(p.getUuid(), p.getServer().getTicks() + ticks);
     }
 
     public static boolean quiet(ServerPlayerEntity p) {

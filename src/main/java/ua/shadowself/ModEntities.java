@@ -163,7 +163,12 @@ public class ModEntities {
             EntityType.Builder.<Boulder>create(Boulder::new, SpawnGroup.MISC)
                     .dimensions(0.9f, 0.9f).maxTrackingRange(6).trackingTickInterval(2).makeFireImmune().disableSaving().build("boulder"));
 
+    public static final EntityType<Stalker> STALKER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("stalker"),
+            EntityType.Builder.<Stalker>create(Stalker::new, SpawnGroup.MONSTER)
+                    .dimensions(0.8f, 1).eyeHeight(0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("stalker"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(STALKER, Stalker.createAttributes());
         FabricDefaultAttributeRegistry.register(SIGHTLESS, Sightless.createAttributes());
         FabricDefaultAttributeRegistry.register(BODY, FallenBody.createAttributes());
         FabricDefaultAttributeRegistry.register(GUEST, Guest.createAttributes());

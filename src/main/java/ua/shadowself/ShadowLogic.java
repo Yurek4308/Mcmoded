@@ -113,6 +113,7 @@ public class ShadowLogic {
             Pals.clear();
             Hollow.clear();
             Sightless.clear();
+            Stalker.clear();
             Sight.clear();
             Witness.clear();
             Visits.clear();
@@ -387,6 +388,7 @@ public class ShadowLogic {
         Pals.tick(p, d);
         Hollow.tick(p, d);
         Sightless.tick(p, d);
+        Stalker.tick(p, d);
         Lent.tick(p, d);
         Gulp.tick(p, d);
         Puppet.tick(p, d);

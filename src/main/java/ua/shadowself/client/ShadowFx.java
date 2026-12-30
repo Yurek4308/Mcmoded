@@ -76,6 +76,7 @@ public class ShadowFx {
             case Net.FX_SHAKE -> Canopy.shake(m);
             case Net.FX_PLUCK -> Cords.pluck(m);
             case Net.FX_STRIKE -> Skies.strike(m);
+            case Net.FX_PRINT, Net.FX_BLINK, Net.FX_HANDS, Net.FX_LOOP -> Gaze.add(m);
             default -> {
             }
         }

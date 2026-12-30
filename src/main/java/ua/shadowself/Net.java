@@ -27,7 +27,9 @@ public class Net {
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
             FX_SPIKES = 5, FX_WAVE = 6, FX_BEAM = 7, FX_BURST = 8, FX_TORNADO = 9, FX_DOME = 10,
             FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16,
-            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34, FX_ESSENCE = 35, FX_PULSE = 36, FX_GULP = 37, FX_FLARE = 38, FX_SHAKE = 39, FX_PLUCK = 40, FX_STRIKE = 41;
+            FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34, FX_ESSENCE = 35, FX_PULSE = 36, FX_GULP = 37, FX_FLARE = 38, FX_SHAKE = 39, FX_PLUCK = 40, FX_STRIKE = 41,
+            /** Босий відбиток; кліпнути; долоні на очах; замкнений слід. */
+            FX_PRINT = 42, FX_BLINK = 43, FX_HANDS = 44, FX_LOOP = 45;
     /** У Cast числа звідси - це Act, а не навичка. */
     public static final int ACT = 1000;
 

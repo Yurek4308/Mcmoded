@@ -1,0 +1,1449 @@
+package ua.shadowself;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.LanternBlock;
+import net.minecraft.block.TorchBlock;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
+import net.minecraft.entity.Tameable;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.passive.AnimalEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.stat.Stats;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.Rarity;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Назирець. Іде точно твоїм слідом, крок у крок, і рухається лише тоді, коли на нього не дивляться. Він пам'ятає, слухає й говорить.
+ * Ступати вміє тільки у твої сліди, і на цьому його можна спіймати: пройди коло, замкни його, і йому нікуди буде поставити ногу.
+ */
+public class Stalker extends HostileEntity {
+    public static final int WATCHES = 0, CAUGHT = 1, COVERS = 2;
+    private static final TrackedData<Integer> STATE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER), POSTURE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER),
+            TARGET = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER), WINDUP = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER);
+    /** Посмішка, відкритий рот і нахил голови. */
+    private static final TrackedData<Float> SMILE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FLOAT), GAPE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FLOAT), ROLL = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FLOAT);
+    /** Чи носить обличчя того, за ким ходить; чи визирнув. */
+    private static final TrackedData<Boolean> WEARS = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN), OUT = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Куди верх опори, за яку тримається, і в який бік визирає. */
+    private static final TrackedData<Direction> NORMAL = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING), TOWARD = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING);
+    /** На повен зріст, пригнувшись, рачки, навпочіпки, визирає лежачи, визирає стоячи, летить. Ті самі номери, що й у ході на екрані. */
+    public static final int WALK = 0, STOOP = 1, CRAWL = 2, SIT = 3, PEEK = 4, LEAN = 5, LEAP = 6;
+
+    /** Що він про тебе пам'ятає: скільки ночей ходив, скільки разів спіймав, яке коло вже знає, коли приходив востаннє. */
+    public record Known(int nights, int caught, int beaten, int circle, long last) {
+        static final Codec<Known> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.INT.fieldOf("nights").forGetter(Known::nights), Codec.INT.fieldOf("caught").forGetter(Known::caught), Codec.INT.fieldOf("beaten").forGetter(Known::beaten),
+                Codec.INT.fieldOf("circle").forGetter(Known::circle), Codec.LONG.fieldOf("last").forGetter(Known::last)).apply(i, Known::new));
+    }
+
+    /** Одне полювання. */
+    private static final class Hunt {
+        ServerPlayerEntity p;
+        final List<Vec3d> trail = new ArrayList<>();
+        final Map<String, Integer> said = new HashMap<>();
+        /** Де він на сліді: номер відбитка, дробовий. */
+        double at;
+        Stalker s;
+        /** Спершу дивиться, тоді чути зайві кроки, тоді йде слідом. */
+        int phase = WATCH, watched, spotted, gazed;
+        /** Наскільки ним захоплений: на одиниці починає полювати. */
+        float obsession;
+        boolean charged;
+        int t, omens, walked, still, seen, unseen, looks, caught, talk = 200, bored = 60, lamps, knock, slips, away, cover = -1, blink, waits, trap, near;
+        boolean over, early;
+        Vec3d lastAt;
+        List<Vec3d> loop = List.of();
+    }
+
+    private static final int WATCH = 0, STEPS = 1, FOLLOW = 2;
+    /** Відстань між сусідніми відбитками. */
+    static final double STEP = 0.6;
+    /** Найменше коло, у яке він ще ступить уперше. */
+    public static final int CIRCLE = 9;
+    private static final int HUE = 0xD8C7B0, LIFE = 20 * 60 * 6, HELD = 320;
+
+    /** Зайвий крок: хто тебе ловить, піде за твоїми кроками туди, де тебе вже нема. */
+    public static final Item EXTRA = Curios.item("extra_step", new Item.Settings().maxCount(1).rarity(Rarity.EPIC).fireproof(), 20 * 45, (p, s) -> {
+        Curios.hide(p, 20 * 6);
+        Vec3d at = p.getPos();
+        ServerWorld w = p.getServerWorld();
+        List<MobEntity> all = w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(28, 10, 28), m -> m.isAlive() && m.getTarget() == p && m.getMaxHealth() < 100);
+        BlockSoundGroup g = w.getBlockState(p.getBlockPos().down()).getSoundGroup();
+        Vec3d way = Vec3d.fromPolar(0, p.getYaw() + 180);
+        ShadowTasks.run(t -> {
+            Vec3d here = at.add(way.multiply(t * 0.09));
+            if (t % 7 == 0) {
+                w.playSound(null, here.x, here.y, here.z, g.getStepSound(), SoundCategory.PLAYERS, 0.9f, 0.85f);
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_PRINT, here, p.getYaw() + 180, t % 14 == 0 ? 1 : -1, 120));
+                for (MobEntity m : all) if (m.isAlive()) {
+                    m.setTarget(null);
+                    Echoes.walk(m, here, 0.8);
+                }
+            }
+            return t < 120;
+        });
+        ShadowLogic.say(p, all.isEmpty() ? "extra_none" : "extra_some", all.size());
+        return true;
+    });
+
+    private static AttachmentType<Known> known;
+    private static AttachmentType<List<String>> words;
+    private static final Map<UUID, Hunt> HUNTS = new HashMap<>();
+
+    private Hunt hunt;
+    private int bite, charge;
+    private Vec3d goal;
+
+    public Stalker(EntityType<? extends Stalker> type, World world) {
+        super(type, world);
+        setPersistent();
+        experiencePoints = 60;
+        ignoreCameraFrustum = true;
+    }
+
+    public static DefaultAttributeContainer.Builder createAttributes() {
+        return HostileEntity.createHostileAttributes()
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 90)
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 8)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1)
+                .add(EntityAttributes.GENERIC_STEP_HEIGHT, 1.2);
+    }
+
+    static void init() {
+        known = AttachmentRegistry.create(ShadowSelf.id("stalker"), b -> b.persistent(Known.CODEC).copyOnDeath());
+        words = AttachmentRegistry.create(ShadowSelf.id("stalker_words"), b -> b.persistent(Codec.STRING.listOf()).copyOnDeath());
+        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> hears(sender, message.getSignedContent()));
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            for (Iterator<Hunt> i = HUNTS.values().iterator(); i.hasNext(); ) {
+                Hunt h = i.next();
+                if (!h.over && step(h)) continue;
+                i.remove();
+                if (h.s != null && !h.s.isRemoved() && h.s.isAlive()) h.s.vanish();
+            }
+            if (!SWITCH.isEmpty()) switches();
+        });
+    }
+
+    static void clear() {
+        HUNTS.clear();
+        SWITCH.clear();
+    }
+
+    /** Усе, що сказано вголос, він колись поверне. */
+    static void hears(ServerPlayerEntity p, String text) {
+        String t = text.strip();
+        if (t.length() < 3 || t.length() > 60 || t.startsWith("/")) return;
+        List<String> all = new ArrayList<>(p.getAttachedOrElse(words, List.of()));
+        all.remove(t);
+        all.add(t);
+        while (all.size() > 8) all.remove(0);
+        p.setAttached(words, List.copyOf(all));
+    }
+
+    static Known known(ServerPlayerEntity p) {
+        return p.getAttachedOrElse(known, new Known(0, 0, 0, CIRCLE, -9));
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder b) {
+        super.initDataTracker(b);
+        b.add(STATE, WATCHES);
+        b.add(POSTURE, WALK);
+        b.add(TARGET, 0);
+        b.add(WINDUP, 0);
+        b.add(SMILE, 0f);
+        b.add(GAPE, 0f);
+        b.add(ROLL, 0f);
+        b.add(WEARS, false);
+        b.add(OUT, false);
+        b.add(NORMAL, Direction.UP);
+        b.add(TOWARD, Direction.NORTH);
+    }
+
+    public int state() {
+        return dataTracker.get(STATE);
+    }
+
+    public int posture() {
+        return dataTracker.get(POSTURE);
+    }
+
+    public float gape() {
+        return dataTracker.get(GAPE);
+    }
+
+    public float roll() {
+        return dataTracker.get(ROLL);
+    }
+
+    public boolean out() {
+        return dataTracker.get(OUT);
+    }
+
+    public Direction normal() {
+        return dataTracker.get(NORMAL);
+    }
+
+    public Direction toward() {
+        return dataTracker.get(TOWARD);
+    }
+
+    public int windup() {
+        return dataTracker.get(WINDUP);
+    }
+
+    public float smile() {
+        return dataTracker.get(SMILE);
+    }
+
+    public boolean wears() {
+        return dataTracker.get(WEARS);
+    }
+
+    /** На кого дивиться. */
+    public LivingEntity prey() {
+        return getWorld().getEntityById(dataTracker.get(TARGET)) instanceof LivingEntity p ? p : null;
+    }
+
+    // ---- Коли приходить ----
+
+    static void tick(ServerPlayerEntity p, ShadowData d) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h != null) {
+            record(h);
+            return;
+        }
+        if (p.age % 100 != 83 || Wonder.off || d.level < 8 || !fits(p, d) || !Wonder.may(p)) return;
+        ServerWorld w = p.getServerWorld();
+        long day = w.getServer().getOverworld().getTimeOfDay() / 24000;
+        Known k = known(p);
+        if (k.last + (k.beaten > 0 ? 7 : 4) > day || p.getRandom().nextInt(12) != 0) return;
+        boolean sky = w.isSkyVisible(p.getBlockPos().up());
+        if (w.getRegistryKey() != World.OVERWORLD || (sky ? !w.isNight() : w.getLightLevel(p.getBlockPos()) > 8 && !w.isNight())) return;
+        for (ServerPlayerEntity o : w.getPlayers()) if (o != p && o.squaredDistanceTo(p) < 40 * 40) return; // приходить лише до того, хто сам
+        begin(p);
+    }
+
+    private static boolean fits(ServerPlayerEntity p, ShadowData d) {
+        return !p.isCreative() && !p.isSpectator() && p.isAlive() && !p.hasVehicle() && !p.isSleeping() && !d.has(ShadowData.LENT | ShadowData.SPIRIT) && !d.has(ShadowData.INSIDE) && !d.fighting() && !d.dueling() && !Abyss.within(p);
+    }
+
+    public static void begin(ServerPlayerEntity p) {
+        Hunt h = new Hunt();
+        h.p = p;
+        h.lastAt = p.getPos();
+        HUNTS.put(p.getUuid(), h);
+        Known k = known(p);
+        h.obsession = Math.min(0.55f, 0.2f * k.nights);
+        p.setAttached(known, new Known(k.nights + 1, k.caught, k.beaten, k.circle, p.getServer().getOverworld().getTimeOfDay() / 24000));
+    }
+
+    // ---- Спостерігає ----
+
+    /** Сховок: де тримається, як, у який бік визирає. */
+    private record Perch(BlockPos at, Direction normal, int posture, Direction toward, boolean hides, double score) {
+    }
+
+    private Perch perch, wish;
+    private List<Vec3d> way = List.of();
+    private List<Direction> grips = List.of();
+    private double along;
+    private int dwell, tries, seenFor, hush, settle, other, crouch, flight, flightAll;
+    private Vec3d leapFrom, leapTo;
+    private Direction leapUp = Direction.UP;
+    private int leapAt;
+
+    private static final int DWELL = 230;
+
+    /** Поки що лише дивиться: з-за рогу, зі стелі, з даху, у вікно. Кожен його крок - із одного сховку в інший. */
+    private static boolean watches(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        if (h.s != null && (h.s.isRemoved() || !h.s.isAlive())) return false;
+        if (h.t > 20 * 60 * 14 || h.t % 40 == 0 && w.isDay() && w.isSkyVisible(p.getBlockPos().up())) return false;
+        h.obsession += 1f / (20 * 170);
+        if (h.t % 100 == 0) curious(h, w);
+        if (h.s == null) {
+            h.s = spawn(h, w);
+            h.s.setPosition(p.getPos().add(0, -300, 0)); // ще ніде
+        }
+        Stalker s = h.s;
+        if (!s.isRemoved() && s.age == 0 && s.perch == null) {
+            Perch f = s.search(h, w, 14, 26);
+            if (f == null) return true;
+            s.perch = f;
+            s.setPosition(f.at.getX() + 0.5, f.at.getY(), f.at.getZ() + 0.5);
+            s.settles(f, w);
+            w.spawnEntity(s);
+            return true;
+        }
+        if (h.obsession >= 1 && !s.exposed(w) && s.flight == 0) { // досить дивитися
+            s.discard();
+            h.s = null;
+            h.phase = STEPS;
+            h.t = 0;
+            h.walked = 0;
+            return true;
+        }
+        s.lurks(h, w);
+        return true;
+    }
+
+    /** Хто цікавіший: самотній, у темряві, поранений, той, хто помітив. А до того самого звикає. */
+    private static void curious(Hunt h, ServerWorld w) {
+        ServerPlayerEntity best = h.p;
+        double top = lure(h.p, w) + 0.35 - Math.min(0.6, h.watched / 2400.0);
+        h.watched += 100;
+        for (ServerPlayerEntity o : w.getPlayers()) {
+            if (o == h.p || HUNTS.containsKey(o.getUuid()) || o.squaredDistanceTo(h.p) > 72 * 72 || !fits(o, ShadowData.get(o)) || ShadowData.get(o).level < 5) continue;
+            double k = lure(o, w);
+            if (k > top) {
+                top = k;
+                best = o;
+            }
+        }
+        if (best == h.p) return;
+        ServerPlayerEntity was = h.p;
+        if (h.s != null) h.s.whisper(was, "other", best.getName());
+        SWITCH.put(was.getUuid(), best);
+        h.watched = 0;
+    }
+
+    private static final Map<UUID, ServerPlayerEntity> SWITCH = new HashMap<>();
+
+    /** Перейти на іншого: вся памʼять цього полювання йде з ним. */
+    private static void switches() {
+        SWITCH.forEach((was, now) -> {
+            Hunt h = HUNTS.remove(was);
+            if (h == null || HUNTS.containsKey(now.getUuid())) return;
+            h.p = now;
+            h.trail.clear();
+            h.lastAt = now.getPos();
+            h.spotted = 0;
+            h.obsession *= 0.6f;
+            if (h.s != null) {
+                h.s.dataTracker.set(TARGET, now.getId());
+                h.s.leaves();
+            }
+            HUNTS.put(now.getUuid(), h);
+        });
+        SWITCH.clear();
+    }
+
+    private static double lure(ServerPlayerEntity p, ServerWorld w) {
+        double k = 0.2 * p.getRandom().nextDouble();
+        boolean alone = true;
+        for (ServerPlayerEntity o : w.getPlayers()) alone &= o == p || o.squaredDistanceTo(p) > 14 * 14;
+        if (alone) k += 0.35;
+        if (w.getLightLevel(p.getBlockPos()) < 6) k += 0.2;
+        k += 0.35 * (1 - p.getHealth() / p.getMaxHealth());
+        if (p.isSprinting()) k += 0.1;
+        return k;
+    }
+
+    private void whisper(ServerPlayerEntity p, String key, Object... args) {
+        ShadowLogic.speak(p, "stalker." + key, HUE, args);
+        p.playSoundToPlayer(ModSounds.WHISPER, SoundCategory.HOSTILE, 1, 0.62f);
+    }
+
+    /** Чи бачить його зараз хоч хтось. */
+    private boolean exposed(ServerWorld w) {
+        for (ServerPlayerEntity o : w.getPlayers()) if (!o.isSpectator() && o.squaredDistanceTo(this) < 64 * 64 && sees(o, getPos(), tall())) return true;
+        return false;
+    }
+
+    private double tall() {
+        return switch (posture()) {
+            case WALK, LEAN -> 2.8;
+            case STOOP -> 1.9;
+            case SIT -> 1.6;
+            default -> 0.9;
+        };
+    }
+
+    private static boolean clear(ServerPlayerEntity p, double x, double y, double z) {
+        return p.getWorld().raycast(new RaycastContext(p.getEyePos(), new Vec3d(x, y, z), RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, p)).getType() == HitResult.Type.MISS;
+    }
+
+    /** Кілька спроб за тік, а найкраще знайдене памʼятає, доки не досить. */
+    private Perch search(Hunt h, ServerWorld w, double min, double max) {
+        ServerPlayerEntity p = h.p;
+        for (int n = 0; n < 14; n++) {
+            double a = random.nextDouble() * MathHelper.TAU, r = min + random.nextDouble() * (max - min);
+            BlockPos b = BlockPos.ofFloored(p.getX() + Math.cos(a) * r, p.getY() - 2 + random.nextInt(11), p.getZ() + Math.sin(a) * r);
+            if (!w.isChunkLoaded(b)) continue;
+            for (int i = 0; i < 7 && !(Climb.open(w, b) && Climb.grips(w, b)); i++) b = b.down();
+            if (!Climb.open(w, b) || random.nextInt(3) == 0 && !Climb.solid(w, b.up())) {
+                BlockPos u = b; // або навпаки, шукає стелю
+                for (int i = 0; i < 6 && !(Climb.open(w, u) && Climb.solid(w, u.up())); i++) u = u.up();
+                if (Climb.open(w, u) && Climb.solid(w, u.up())) b = u;
+            }
+            if (!Climb.open(w, b)) continue;
+            Direction hold = Climb.hold(w, b, null);
+            if (hold == null) continue;
+            if (hold == Direction.UP && Climb.solid(w, b.up()) == false && Climb.room(w, b) < 2 && !Climb.solid(w, b.down())) continue;
+            Perch f = judge(h, w, b.toImmutable(), hold, min, max);
+            if (f != null && (wish == null || f.score > wish.score)) wish = f;
+        }
+        if (++tries < 10 || wish == null) {
+            if (tries > 160) tries = 0;
+            return null;
+        }
+        Perch f = wish;
+        wish = null;
+        tries = 0;
+        return f;
+    }
+
+    private Perch judge(Hunt h, ServerWorld w, BlockPos b, Direction hold, double min, double max) {
+        ServerPlayerEntity p = h.p;
+        double x = b.getX() + 0.5, y = b.getY() + 0.5, z = b.getZ() + 0.5, far = Math.sqrt(p.squaredDistanceTo(x, y, z));
+        if (far < min - 2 || far > max + 4) return null;
+        double dark = 0.06 * (15 - w.getLightLevel(b)), base = dark + random.nextDouble() * 0.9 - 0.12 * Math.abs(far - MathHelper.lerp(h.obsession, 19, 9));
+        boolean plain = clear(p, x, y, z);
+        if (!plain) {
+            // Тіло сховане, а сусідня клітинка вже на видноті: звідти й визиратиме
+            for (Direction d : Direction.values()) {
+                if (d == hold || d == hold.getOpposite()) continue;
+                BlockPos n = b.offset(d);
+                if (!Climb.open(w, n)) continue;
+                int room = hold == Direction.UP && d.getAxis() != Direction.Axis.Y ? Math.min(Climb.room(w, b), Climb.room(w, n)) : 0;
+                if (room > 2 && random.nextInt(3) != 0 && !clear(p, x, y + 1.6, z) && clear(p, n.getX() + 0.5, y + 1.9, n.getZ() + 0.5)) return new Perch(b, hold, LEAN, d, true, base + 3.4 - same(LEAN));
+                if (clear(p, n.getX() + 0.5, n.getY() + 0.5, n.getZ() + 0.5)) return new Perch(b, hold, PEEK, d, true, base + (hold == Direction.UP ? y > p.getY() + 2.5 ? 3.6 : 2.9 : 3.5) - same(PEEK));
+            }
+            return null;
+        }
+        Vec3d to = new Vec3d(x, y, z).subtract(p.getEyePos()).normalize();
+        boolean ahead = to.dotProduct(p.getRotationVec(1)) > 0.5;
+        if (hold == Direction.DOWN && y > p.getEyeY() + 1.2 && w.getLightLevel(net.minecraft.world.LightType.BLOCK, b) < 7) return new Perch(b, hold, CRAWL, Direction.NORTH, false, base + (ahead ? 1.4 : 3.6) - same(CRAWL));
+        if (hold == Direction.UP && y > p.getY() + 3 && Climb.room(w, b) > 1) for (Direction d : Direction.Type.HORIZONTAL) if (Climb.open(w, b.offset(d)) && Climb.open(w, b.offset(d).down())) return new Perch(b, hold, SIT, d, false, base + (ahead ? 1.8 : 3.5) - same(SIT));
+        if (hold == Direction.UP && far > 20 && w.getLightLevel(b) < 5 && Climb.room(w, b) > 2) return new Perch(b, hold, WALK, Direction.NORTH, false, base + (ahead ? 0.8 : 2.2) - same(WALK));
+        return null;
+    }
+
+    private double same(int posture) {
+        return perch != null && perch.posture == posture ? 1.1 : 0;
+    }
+
+    private void settles(Perch f, ServerWorld w) {
+        dataTracker.set(NORMAL, f.normal);
+        dataTracker.set(POSTURE, f.posture);
+        dataTracker.set(TOWARD, f.toward);
+        dataTracker.set(OUT, false);
+        dataTracker.set(GAPE, 0f);
+        dataTracker.set(ROLL, random.nextInt(3) == 0 ? (random.nextFloat() - 0.5f) * 1.6f : 0);
+        dwell = DWELL + random.nextInt(200);
+        settle = 16;
+        seenFor = 0;
+        hush = 0;
+    }
+
+    /** Кинути цей сховок: поки шукає новий, ховається. */
+    private void leaves() {
+        perch = null;
+        wish = null;
+        tries = 0;
+        dataTracker.set(OUT, false);
+    }
+
+    private void lurks(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        setVelocity(Vec3d.ZERO);
+        fallDistance = 0;
+        if (flight > 0) {
+            fly(w);
+            return;
+        }
+        if (!way.isEmpty()) {
+            walks(h, w);
+            return;
+        }
+        double far = distanceTo(p);
+        if (perch == null) {
+            Perch f = search(h, w, MathHelper.lerp(h.obsession, 12, 6), MathHelper.lerp(h.obsession, 28, 16));
+            if (f != null) goes(h, w, f);
+            return;
+        }
+        if (settle > 0) settle--;
+        if (age % 20 == 0 && (!Climb.open(w, perch.at) || Climb.hold(w, perch.at, perch.normal) == null)) {
+            leaves();
+            return;
+        }
+        // Іноді його цікавить не сам гравець, а хтось біля нього
+        if (other > 0 && --other == 0) dataTracker.set(TARGET, p.getId());
+        if (other == 0 && age % 80 == 0 && random.nextInt(6) == 0) for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(9, 4, 9), e -> e instanceof net.minecraft.entity.passive.VillagerEntity || e instanceof Tameable t && p.getUuid().equals(t.getOwnerUuid()))) {
+            dataTracker.set(TARGET, e.getId());
+            other = 70 + random.nextInt(60);
+            break;
+        }
+        Vec3d head = headAt();
+        Vec3d to = head.subtract(p.getEyePos());
+        double dist = to.length();
+        boolean look = dist < 60 && to.normalize().dotProduct(p.getRotationVec(1)) > (dist < 10 ? 0.9 : 0.965), seen = look && (out() || !perch.hides) && clear(p, head.x, head.y, head.z);
+        if (seen) {
+            if (seenFor++ == 0) {
+                h.gazed++;
+                if (h.gazed == 1) {
+                    Lore.open(p, Lore.Page.STALKER);
+                    Path.done(p, Path.STALKER);
+                }
+            }
+            dataTracker.set(TARGET, p.getId());
+            other = 0;
+            hush = 0;
+        }
+        // Помітили. Дає роздивитися, чи не здалося, і поволі ховається
+        int enough = h.gazed < 3 ? 30 : 14;
+        if (seenFor > enough || far < 4.6) {
+            h.spotted++;
+            h.obsession += 0.05f;
+            seenFor = 0;
+            if (h.spotted == 1) p.playSoundToPlayer(SoundEvents.AMBIENT_CAVE.value(), SoundCategory.HOSTILE, 0.9f, 0.55f);
+            if (h.spotted == 2) Lore.say(p, Lore.Line.STALKER);
+            dataTracker.set(OUT, false);
+            if (perch.hides && far > 4.6) {
+                hush = 1;
+                dwell = 24;
+            } else flees(h, w);
+            return;
+        }
+        if (hush == 0 && settle == 0 && !out()) dataTracker.set(OUT, true);
+        dataTracker.set(SMILE, MathHelper.clamp(h.obsession * 0.8f + (seen ? 0.25f : 0), 0, 1));
+        if (--dwell > 0) return;
+        if (!exposed(w) || hush > 0) { // пересідає ближче, доки не дивляться
+            leaves();
+        } else dwell = 40;
+    }
+
+    /** Де зараз його голова. */
+    private Vec3d headAt() {
+        Vec3d c = getPos().add(0, 0.5, 0);
+        Vec3d n = Vec3d.of(normal().getVector()), t = Vec3d.of(toward().getVector());
+        return switch (posture()) {
+            case PEEK -> c.add(t.multiply(1.15)).add(n.multiply(0.25));
+            case LEAN -> c.add(0, 1.9, 0).add(t.multiply(0.85));
+            case WALK -> c.add(0, 2.1, 0);
+            case STOOP -> c.add(0, 1.3, 0);
+            case SIT -> c.add(0, 0.9, 0);
+            default -> c.add(n.multiply(0.2));
+        };
+    }
+
+    /** Помітили там, де сховатися ніяк: зривається з місця просто на очах. */
+    private void flees(Hunt h, ServerWorld w) {
+        playSound(SoundEvents.ENTITY_FOX_SCREECH, 0.7f, 0.5f);
+        leaves();
+        for (int i = 0; i < 26 && perch == null; i++) {
+            Perch f = search(h, w, 8, 26);
+            if (f != null && f.hides) {
+                goes(h, w, f);
+                hurry = true;
+            }
+        }
+    }
+
+    private boolean hurry;
+
+    private void goes(Hunt h, ServerWorld w, Perch f) {
+        ServerPlayerEntity p = h.p;
+        hurry = false;
+        Vec3d eye = p.getEyePos(), look = p.getRotationVec(1);
+        Map<BlockPos, Double> known = new HashMap<>();
+        List<BlockPos> path = Climb.path(w, getBlockPos(), f.at, 1500, b -> known.computeIfAbsent(b, k -> {
+            Vec3d to = Vec3d.ofCenter(k).subtract(eye);
+            double far = to.length(), cost = far < 5 ? 9 : 0;
+            if (far < 48 && to.dotProduct(look) > far * 0.35 && clear(p, k.getX() + 0.5, k.getY() + 0.5, k.getZ() + 0.5)) cost += 7; // де видно, там не ходить
+            return cost;
+        }), null, false);
+        perch = f;
+        if (path == null || path.size() > 90) {
+            if (!exposed(w) && !clear(p, f.at.getX() + 0.5, f.at.getY() + 0.5, f.at.getZ() + 0.5)) { // іншої дороги нема: просто вже там
+                setPosition(f.at.getX() + 0.5, f.at.getY(), f.at.getZ() + 0.5);
+                settles(f, w);
+            } else perch = null;
+            return;
+        }
+        path = Climb.stairs(w, path);
+        List<Vec3d> all = new ArrayList<>();
+        List<Direction> up = new ArrayList<>();
+        Direction was = normal();
+        for (BlockPos b : path) {
+            all.add(new Vec3d(b.getX() + 0.5, b.getY(), b.getZ() + 0.5));
+            Direction hold = Climb.hold(w, b, was);
+            if (hold != null) was = hold;
+            up.add(hold);
+        }
+        way = all;
+        grips = up;
+        along = 0;
+        dataTracker.set(OUT, false);
+    }
+
+    /** Іде прокладеною дорогою. Повільно й на повен зріст, коли певен, що не бачать; рачки, коли поруч; щодуху, коли помітили. */
+    private void walks(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        int i = (int) along, end = way.size() - 1;
+        if (i >= end) {
+            Vec3d at = way.get(end);
+            setPosition(at.x, at.y, at.z);
+            way = List.of();
+            if (perch != null) settles(perch, w);
+            return;
+        }
+        if (crouch > 0) {
+            if (--crouch == 0) {
+                flight = flightAll = Math.max(6, (int) (5 + leapFrom.distanceTo(leapTo) * 1.05));
+                dataTracker.set(POSTURE, LEAP);
+                playSound(SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 0.7f, 0.6f);
+            }
+            return;
+        }
+        boolean seen = exposed(w);
+        double far = distanceTo(p);
+        if (seen) hurry = true;
+        double speed = hurry ? 0.38 : far < 13 ? 0.1 : 0.13;
+        Direction hold = grips.get(i), next = grips.get(i + 1);
+        // Нема за що взятися далі або можна зрізати: стрибок
+        int jump = -1;
+        if (next == null) {
+            jump = i + 1;
+            while (jump < end && grips.get(jump) == null) jump++;
+            if (grips.get(jump) == null) {
+                leaves();
+                way = List.of();
+                return;
+            }
+        } else if ((hurry ? random.nextInt(9) == 0 : random.nextInt(60) == 0) && along - i < speed && end - i > 4) {
+            for (int j = Math.min(end, i + 9); j > i + 3; j--) if (grips.get(j) != null && way.get(j).distanceTo(way.get(i)) > 2.6 && way.get(j).distanceTo(way.get(i)) < 7.5 && gap(w, way.get(i), way.get(j))) {
+                jump = j;
+                break;
+            }
+        }
+        if (jump > 0) {
+            leapFrom = getPos();
+            leapTo = way.get(jump);
+            leapUp = grips.get(jump);
+            leapAt = jump;
+            crouch = hurry ? 2 : 7; // присів і націлився
+            if (hold == Direction.UP) dataTracker.set(POSTURE, SIT);
+            return;
+        }
+        if (hold != null) dataTracker.set(NORMAL, hold);
+        Vec3d a = way.get(i), b = way.get(i + 1);
+        boolean step = hold == Direction.UP && Math.abs(a.y - b.y) > 0.5;
+        along += (step && speed < 0.2 ? speed * 0.6 : speed) / Math.max(0.5, a.distanceTo(b));
+        int j = Math.min((int) along, end - 1);
+        Vec3d at = way.get(j).lerp(way.get(j + 1), MathHelper.clamp(along - j, 0, 1));
+        setPosition(at.x, at.y, at.z);
+        Vec3d dir = b.subtract(a);
+        if (dir.horizontalLengthSquared() > 1e-4) face((float) Math.toDegrees(MathHelper.atan2(-dir.x, dir.z)));
+        int room = hold == Direction.UP ? Math.min(Climb.room(w, BlockPos.ofFloored(a)), Climb.room(w, BlockPos.ofFloored(b))) : 0;
+        dataTracker.set(POSTURE, hurry || hold != Direction.UP || far < 13 || room < 2 ? CRAWL : room > 2 ? WALK : STOOP);
+    }
+
+    private boolean gap(ServerWorld w, Vec3d a, Vec3d b) {
+        Vec3d mid = a.lerp(b, 0.5).add(0, 0.5 + 0.09 * a.distanceTo(b), 0), p = a.add(0, 0.5, 0), q = b.add(0, 0.5, 0);
+        return w.raycast(new RaycastContext(p, mid, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS
+                && w.raycast(new RaycastContext(mid, q, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS;
+    }
+
+    private void fly(ServerWorld w) {
+        flight--;
+        double k = 1 - flight / (double) flightAll, high = 0.09 * leapFrom.distanceTo(leapTo) * 4 * k * (1 - k);
+        Vec3d at = leapFrom.lerp(leapTo, k).add(0, high, 0), dir = leapTo.subtract(leapFrom);
+        setPosition(at.x, at.y, at.z);
+        if (dir.horizontalLengthSquared() > 1e-3) face((float) Math.toDegrees(MathHelper.atan2(-dir.x, dir.z)));
+        if (k > 0.45) dataTracker.set(NORMAL, leapUp);
+        if (flight > 0) return;
+        dataTracker.set(POSTURE, CRAWL);
+        along = leapAt;
+        playSound(w.getBlockState(BlockPos.ofFloored(getX(), getY() - 0.3, getZ())).getSoundGroup().getHitSound(), 0.8f, 0.7f);
+    }
+
+    /** Поза на слідах: за тим, скільки місця над головою. */
+    private void upright(double speed) {
+        int room = Climb.room((ServerWorld) getWorld(), getBlockPos());
+        dataTracker.set(NORMAL, Direction.UP);
+        dataTracker.set(POSTURE, room < 2 ? CRAWL : room < 3 ? STOOP : WALK);
+    }
+
+    // ---- Слід ----
+
+    private static void record(Hunt h) {
+        ServerPlayerEntity p = h.p;
+        Vec3d now = p.getPos();
+        double went = now.subtract(h.lastAt).horizontalLength();
+        h.lastAt = now;
+        boolean moves = went > 0.05 && went < 3;
+        if (moves && p.isOnGround()) h.walked++;
+        h.still = moves ? 0 : h.still + 1;
+        if (!p.isOnGround() || h.trap > 0) return;
+        Vec3d last = h.trail.isEmpty() ? null : h.trail.get(h.trail.size() - 1);
+        if (last != null && last.squaredDistanceTo(now) < STEP * STEP) return;
+        if (last != null && last.distanceTo(now) > STEP * 1.6 && last.distanceTo(now) < 6) { // біг і стрибки: слід усе одно без дірок
+            int n = (int) (last.distanceTo(now) / STEP);
+            for (int i = 1; i < n; i++) h.trail.add(last.lerp(now, i / (double) n));
+        }
+        h.trail.add(now);
+        int size = h.trail.size();
+        if (h.s != null && size % 4 == 0) { // босі відбитки поверх твоїх
+            int i = (int) h.at;
+            if (i > 1 && i < size) print(h, i);
+        }
+        while (h.trail.size() > 420) {
+            h.trail.remove(0);
+            h.at = Math.max(0, h.at - 1);
+        }
+        close(h);
+    }
+
+    private static void print(Hunt h, int i) {
+        Vec3d a = h.trail.get(i - 1), b = h.trail.get(i), way = b.subtract(a);
+        float yaw = (float) Math.toDegrees(MathHelper.atan2(-way.x, way.z));
+        ShadowLogic.fx(h.p, Net.Fx.at(Net.FX_PRINT, b, yaw, i % 2 == 0 ? 1 : -1, 260));
+    }
+
+    /** Чи замкнулося коло, і чи він усередині. */
+    private static void close(Hunt h) {
+        if (h.s == null || h.trap > 0 || h.cover >= 0) return;
+        int n = h.trail.size() - 1;
+        Vec3d now = h.trail.get(n);
+        int least = known(h.p).circle;
+        for (int j = n - (int) (CIRCLE / STEP); j >= Math.max(0, n - 130); j--) {
+            Vec3d a = h.trail.get(j);
+            if (Math.abs(a.y - now.y) > 1.3 || a.subtract(now).horizontalLength() > 0.95) continue;
+            List<Vec3d> loop = new ArrayList<>(h.trail.subList(j, n + 1));
+            double long_ = (n - j) * STEP;
+            if (area(loop) < 4.5) continue; // просто вернувся власним слідом
+            if (h.at < j - 1) {
+                if (!h.early) ShadowLogic.say(h.p, "stalker_early");
+                h.early = true;
+                return;
+            }
+            if (long_ < least - 0.5) {
+                talk(h, "circle", least);
+                return;
+            }
+            h.loop = loop;
+            h.s.caught(h);
+            return;
+        }
+    }
+
+    static double area(List<Vec3d> p) {
+        double s = 0;
+        for (int i = 0; i < p.size(); i++) {
+            Vec3d a = p.get(i), b = p.get((i + 1) % p.size());
+            s += a.x * b.z - b.x * a.z;
+        }
+        return Math.abs(s) / 2;
+    }
+
+    static boolean inside(List<Vec3d> p, double x, double z) {
+        boolean in = false;
+        for (int i = 0, j = p.size() - 1; i < p.size(); j = i++) {
+            Vec3d a = p.get(i), b = p.get(j);
+            if (a.z > z != b.z > z && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) in = !in;
+        }
+        return in;
+    }
+
+    // ---- Полювання ----
+
+    private static boolean step(Hunt h) {
+        ServerPlayerEntity p = h.p;
+        if (p.isDisconnected() || p.isRemoved() || !p.isAlive() || p.isCreative() || p.isSpectator() || h.s != null && h.s.getWorld() != p.getWorld()) return false;
+        ShadowData d = ShadowData.get(p);
+        if (p.isSleeping() || Abyss.within(p) || d.has(ShadowData.INSIDE)) return false;
+        h.t++;
+        ServerWorld w = p.getServerWorld();
+        if (h.phase == WATCH) return watches(h, w);
+        if (h.s == null) return omen(h, w);
+        if (h.s.isRemoved() || !h.s.isAlive()) return false;
+        if (h.trap > 0) return h.s.struggles(h, w);
+        if (h.t % 40 == 0 && (h.t > LIFE || w.isDay() && w.isSkyVisible(p.getBlockPos().up()))) {
+            talk(h, w.isDay() ? "dawn" : "bored");
+            return false;
+        }
+        h.s.follows(h, w);
+        return !h.over;
+    }
+
+    /** Поки його не видно, лише чути: ти вже став, а кроки ще ні. */
+    private static boolean omen(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        if (h.t > 20 * 60 * 5) return false;
+        int more = h.omens >= 2 ? 2 : 1;
+        if (h.walked > 26 && h.still >= 7) {
+            for (int i = 0; i < more; i++) if (h.still == 7 + i * 8) {
+                extra(h, w, 3.4 - i * 0.7);
+                if (i == more - 1) {
+                    h.omens++;
+                    h.walked = 0;
+                    if (h.omens == 2) Lore.say(p, Lore.Line.STEPS);
+                }
+            }
+        }
+        if (h.omens < 3 && h.t < 20 * 80 || h.trail.size() < 26) return true;
+        // Стає на слід там, куди гравець зараз не дивиться
+        int i = Math.max(1, h.trail.size() - 1 - (int) (22 / STEP));
+        if (sees(p, h.trail.get(i), 3) || h.t % 10 != 0) return true;
+        Stalker s = spawn(h, w);
+        h.at = i;
+        h.s = s;
+        h.phase = FOLLOW;
+        s.put(h);
+        w.spawnEntity(s);
+        return true;
+    }
+
+    private static Stalker spawn(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        Stalker s = new Stalker(ModEntities.STALKER, w);
+        Known k = known(p);
+        s.hunt = h;
+        s.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(56 + ShadowData.get(p).level * 2.6);
+        s.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(6 + ShadowData.get(p).level * 0.15);
+        s.setHealth(s.getMaxHealth());
+        Rules.harden(s, w);
+        s.setNoGravity(true);
+        s.dataTracker.set(TARGET, p.getId());
+        s.dataTracker.set(WEARS, k.beaten > 0 || k.nights > 2);
+        return s;
+    }
+
+    private static void extra(Hunt h, ServerWorld w, double far) {
+        int i = MathHelper.clamp(h.trail.size() - 1 - (int) (far / STEP), 0, h.trail.size() - 1);
+        if (h.trail.isEmpty()) return;
+        Vec3d at = h.trail.get(i);
+        BlockSoundGroup g = w.getBlockState(BlockPos.ofFloored(at.x, at.y - 0.3, at.z)).getSoundGroup();
+        h.p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket(net.minecraft.registry.Registries.SOUND_EVENT.getEntry(g.getStepSound()), SoundCategory.HOSTILE, at.x, at.y, at.z, 0.6f, 0.82f, w.random.nextLong()));
+        if (h.omens > 0) print(h, Math.max(1, i));
+    }
+
+    /** Чи потрапляє це місце гравцеві на очі. */
+    static boolean sees(ServerPlayerEntity p, Vec3d feet, double tall) {
+        if (p.currentScreenHandler != p.playerScreenHandler) return false; // дивиться у скриню
+        for (double up : new double[]{tall * 0.88, tall * 0.5}) {
+            Vec3d at = feet.add(0, up, 0), to = at.subtract(p.getEyePos());
+            double far = to.length();
+            if (far > 64) return false;
+            if (far > 0.6 && to.multiply(1 / far).dotProduct(p.getRotationVec(1)) < 0.6) continue;
+            if (p.getWorld().raycast(new RaycastContext(p.getEyePos(), at, RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, p)).getType() == HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
+    private void put(Hunt h) {
+        int i = MathHelper.clamp((int) h.at, 0, h.trail.size() - 1), j = Math.min(i + 1, h.trail.size() - 1);
+        Vec3d a = h.trail.get(i), b = h.trail.get(j), at = a.squaredDistanceTo(b) > 9 ? a : a.lerp(b, h.at - i), way = b.subtract(a);
+        setPosition(at.x, at.y, at.z);
+        if (way.horizontalLengthSquared() > 1e-4) face((float) Math.toDegrees(MathHelper.atan2(-way.x, way.z)));
+    }
+
+    private void face(float yaw) {
+        setYaw(yaw);
+        setBodyYaw(yaw);
+        setHeadYaw(yaw);
+    }
+
+    private void face(Vec3d to) {
+        face((float) Math.toDegrees(MathHelper.atan2(-(to.x - getX()), to.z - getZ())));
+    }
+
+    private void follows(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        setVelocity(Vec3d.ZERO);
+        if (h.blink > 0) h.blink--;
+        if (h.away > 0) h.away--;
+        boolean seen = h.blink == 0 && sees(p, getPos(), tall());
+        for (ServerPlayerEntity o : w.getPlayers()) if (o != p && !o.isSpectator() && sees(o, getPos(), tall())) seen = true;
+        double far = distanceTo(p);
+        if (--h.talk <= 0 && far < 30) {
+            h.talk = 330 + random.nextInt(260);
+            talk(h, null);
+        }
+        if (h.cover >= 0) {
+            covers(h, w, seen, far);
+            return;
+        }
+        if (charge > 0) {
+            charge--;
+            dataTracker.set(POSTURE, CRAWL);
+            h.at = Math.min(h.trail.size() - 1, h.at + 0.46 / STEP);
+            put(h);
+            if (far < 3.4 || h.at >= h.trail.size() - 1 - 3 / STEP || charge == 0) {
+                charge = 0;
+                blink(h);
+                p.playSoundToPlayer(SoundEvents.ENTITY_WARDEN_NEARBY_CLOSEST, SoundCategory.HOSTILE, 1.4f, 1.2f);
+                dataTracker.set(GAPE, 0f);
+                h.at = Math.max(1, h.at - 18 / STEP);
+                h.away = 80;
+                h.unseen = 9;
+                h.seen = 0;
+                put(h);
+            }
+            return;
+        }
+        if (seen) {
+            if (h.seen++ == 0 && h.unseen > 5) appears(h, far);
+            h.unseen = 0;
+            if (h.seen > h.bored && h.blink == 0) {
+                h.bored = 70 + random.nextInt(60);
+                h.seen = 1;
+                trick(h, w, far);
+            }
+            return;
+        }
+        h.seen = 0;
+        h.unseen++;
+        if (h.unseen < 3) return;
+        // Іде у твоєму ритмі: ти ступив, і він ступив
+        double top = h.trail.size() - 1, left = (top - h.at) * STEP, speed = h.still > 12 ? 0.075 : p.isSprinting() ? 0.3 : 0.24;
+        if (left > 26) speed *= 1.7;
+        if (door(h, w)) return;
+        double was = h.at;
+        if (left > 1.3) h.at = Math.min(top, h.at + speed / STEP);
+        put(h);
+        upright(speed / 1.2);
+        if ((int) was / 4 != (int) h.at / 4) {
+            BlockSoundGroup g = w.getBlockState(BlockPos.ofFloored(getX(), getY() - 0.3, getZ())).getSoundGroup();
+            w.playSound(null, getX(), getY(), getZ(), g.getStepSound(), SoundCategory.HOSTILE, 0.22f, 0.8f);
+        }
+        if (age % 24 == 0 && h.lamps < 7 && far < 16) snuff(h, w, getPos(), 4);
+        if (far < 1.75 && h.unseen > 6 && h.away == 0) {
+            h.cover = 0;
+            dataTracker.set(STATE, COVERS);
+            dataTracker.set(SMILE, 1f);
+            ShadowLogic.fx(p, Net.Fx.on(Net.FX_HANDS, p, 0, 0, 34));
+            p.playSoundToPlayer(ModSounds.WHISPER, SoundCategory.HOSTILE, 1.4f, 0.6f);
+        } else if (left <= 1.4 && Math.abs(p.getY() - getY()) > 2.2 && p.getPos().subtract(getPos()).horizontalLength() < 3) {
+            face(p.getPos());
+            if (h.waits++ == 60) talk(h, "pillar");
+        }
+    }
+
+    /** Озирнувся, а він стоїть. І стоїть не так, як минулого разу. */
+    private void appears(Hunt h, double far) {
+        ServerPlayerEntity p = h.p;
+        h.looks++;
+        int tall = Climb.room((ServerWorld) getWorld(), getBlockPos()), next = tall < 2 ? CRAWL : h.looks < 2 ? tall > 2 ? WALK : STOOP : far < 14 && random.nextInt(3) == 0 ? CRAWL : random.nextInt(4) == 0 ? SIT : tall > 2 ? WALK : STOOP;
+        dataTracker.set(POSTURE, next);
+        dataTracker.set(SMILE, h.looks == 1 ? 0 : (float) MathHelper.clamp(1.25 - far / 18, 0, 1));
+        dataTracker.set(ROLL, h.looks == 1 ? 0 : new float[]{0, 0.5f, -0.5f, 1.5f, -1.5f, 2.6f}[random.nextInt(6)]);
+        dataTracker.set(GAPE, h.looks > 3 && far < 9 && random.nextInt(3) == 0 ? 1f : 0f);
+        face(p.getPos());
+        if (h.looks == 1) {
+            p.playSoundToPlayer(SoundEvents.AMBIENT_CAVE.value(), SoundCategory.HOSTILE, 1, 0.55f);
+            ShadowLogic.say(p, "stalker_first");
+            Lore.open(p, Lore.Page.STALKER);
+            Lore.say(p, Lore.Line.STALKER);
+            Path.done(p, Path.STALKER);
+        } else if (far < 9 && h.near < h.looks) {
+            h.near = h.looks + 1;
+            p.playSoundToPlayer(SoundEvents.ENTITY_WARDEN_NEARBY_CLOSEST, SoundCategory.HOSTILE, 0.9f, 0.6f);
+        }
+    }
+
+    /** На нього дивляться задовго. Тоді він робить так, щоб відвернулися. */
+    private void trick(Hunt h, ServerWorld w, double far) {
+        ServerPlayerEntity p = h.p;
+        int r = random.nextInt(h.charged || far < 9 || far > 30 ? 3 : 4);
+        if (r == 3) { // кинувся просто на тебе. Не добіжить, та хто ж це знає
+            h.charged = true;
+            charge = 60;
+            dataTracker.set(GAPE, 1f);
+            dataTracker.set(SMILE, 1f);
+            p.playSoundToPlayer(SoundEvents.ENTITY_FOX_SCREECH, SoundCategory.HOSTILE, 2, 0.45f);
+        } else if (r == 0) { // кліпнув
+            blink(h);
+            h.at = Math.max(1, Math.min(h.trail.size() - 1 - 3 / STEP, h.at + Math.min(6, far * 0.4) / STEP));
+            put(h);
+            h.unseen = 9;
+        } else if (r == 1) { // звук з іншого боку
+            Vec3d back = p.getPos().subtract(p.getRotationVec(1).multiply(4));
+            SoundEvent s = new SoundEvent[]{SoundEvents.ENTITY_CREEPER_PRIMED, SoundEvents.BLOCK_WOODEN_DOOR_OPEN, SoundEvents.BLOCK_CHEST_OPEN, SoundEvents.BLOCK_GRAVEL_STEP}[random.nextInt(4)];
+            w.playSound(null, back.x, p.getY(), back.z, s, SoundCategory.HOSTILE, 0.8f, 0.9f);
+        } else if (!snuff(h, w, p.getPos(), 9)) blink(h);
+    }
+
+    private static void blink(Hunt h) {
+        h.blink = 6;
+        ShadowLogic.fx(h.p, Net.Fx.on(Net.FX_BLINK, h.p, 0, 0, 9));
+    }
+
+    /** Одна за одною. */
+    private boolean snuff(Hunt h, ServerWorld w, Vec3d by, int wide) {
+        if (!w.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING) || h.lamps >= 7) return false;
+        BlockPos c = BlockPos.ofFloored(by), best = null;
+        for (BlockPos b : BlockPos.iterate(c.add(-wide, -2, -wide), c.add(wide, 4, wide))) if (Hollow.lamp(w.getBlockState(b)) && (best == null || b.getSquaredDistance(getPos()) < best.getSquaredDistance(getPos()))) best = b.toImmutable();
+        if (best == null) return false;
+        h.lamps++;
+        BlockState s = w.getBlockState(best);
+        if (s.getBlock() instanceof TorchBlock || s.getBlock() instanceof LanternBlock) w.breakBlock(best, true, this);
+        else w.setBlockState(best, s.with(Properties.LIT, false));
+        w.playSound(null, best, SoundEvents.BLOCK_CANDLE_EXTINGUISH, SoundCategory.HOSTILE, 1.3f, 0.6f);
+        w.spawnParticles(ModParticles.WISP, best.getX() + 0.5, best.getY() + 0.6, best.getZ() + 0.5, 8, 0.1, 0.2, 0.1, 0.01);
+        return true;
+    }
+
+    /** У зачинені двері не проходить: стукає. Тричі. А тоді все ж відчиняє. */
+    private boolean door(Hunt h, ServerWorld w) {
+        int i = (int) h.at;
+        for (int j = i; j <= Math.min(i + 2, h.trail.size() - 1); j++) {
+            BlockPos b = BlockPos.ofFloored(h.trail.get(j).add(0, 0.2, 0));
+            BlockState s = w.getBlockState(b);
+            if (!(s.getBlock() instanceof DoorBlock d) || s.get(DoorBlock.OPEN)) continue;
+            h.knock++;
+            boolean iron = s.isOf(net.minecraft.block.Blocks.IRON_DOOR);
+            int k = h.knock % 90;
+            if (h.knock < 280 && (k == 20 || k == 32 || k == 44)) w.playSound(null, b, iron ? SoundEvents.ENTITY_ZOMBIE_ATTACK_IRON_DOOR : SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, SoundCategory.HOSTILE, 0.55f, 0.55f);
+            if (h.knock == 60) talk(h, iron ? "iron" : "door");
+            if (h.knock > 290 && !iron) {
+                d.setOpen(this, w, s, b, true);
+                h.knock = 0;
+                h.at = Math.min(h.trail.size() - 1, j);
+                put(h);
+                dataTracker.set(ROLL, 0.8f);
+            }
+            return true;
+        }
+        h.knock = 0;
+        return false;
+    }
+
+    /** Долоні вже перед очима. Озирнешся вчасно, і він завмре. */
+    private void covers(Hunt h, ServerWorld w, boolean seen, double far) {
+        ServerPlayerEntity p = h.p;
+        h.cover++;
+        if (h.cover < 13) {
+            Vec3d back = p.getPos().subtract(Vec3d.fromPolar(0, p.getYaw()).multiply(1.15));
+            if (!seen && w.isSpaceEmpty(new Box(back.x - 0.3, p.getY() + 0.1, back.z - 0.3, back.x + 0.3, p.getY() + 1.8, back.z + 0.3))) setPosition(back.x, p.getY(), back.z);
+            face(p.getPos());
+            if (seen && h.cover > 2) { // встиг
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_HANDS, p, 1, 0, 8));
+                p.playSoundToPlayer(SoundEvents.ENTITY_WARDEN_NEARBY_CLOSEST, SoundCategory.HOSTILE, 1.4f, 1.3f);
+                ShadowLogic.say(p, "stalker_turned");
+                dataTracker.set(STATE, WATCHES);
+                h.cover = -1;
+                h.away = 130;
+                h.at = Math.max(1, h.at - 5 / STEP);
+                h.unseen = 0;
+                h.seen = 2;
+                h.bored = 36;
+            }
+            return;
+        }
+        if (h.cover == 13) {
+            p.timeUntilRegen = 0;
+            p.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 130, 0, false, false));
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 70, 1, false, false));
+            h.caught++;
+            Known k = known(p);
+            p.setAttached(known, new Known(k.nights, k.caught + 1, k.beaten, k.circle, k.last));
+            talk(h, "guess");
+            h.talk = 300;
+        }
+        if (h.cover < 30) return;
+        h.cover = -1;
+        dataTracker.set(STATE, WATCHES);
+        h.at = Math.max(1, h.at - 24 / STEP);
+        h.away = 160;
+        put(h);
+        if (h.caught >= 2) h.over = true;
+    }
+
+    // ---- Слова ----
+
+    private static void talk(Hunt h, String key, Object... args) {
+        ServerPlayerEntity p = h.p;
+        if (key != null) {
+            if (h.said.merge(key, 1, Integer::sum) > 1) return;
+            ShadowLogic.speak(p, "stalker." + key, HUE, args);
+            whisper(h);
+            return;
+        }
+        // Щоразу інше, і щоразу правда
+        List<Runnable> all = new ArrayList<>();
+        int deaths = p.getStatHandler().getStat(Stats.CUSTOM.getOrCreateStat(Stats.DEATHS)), jumps = p.getStatHandler().getStat(Stats.CUSTOM.getOrCreateStat(Stats.JUMP));
+        List<String> chat = p.getAttachedOrElse(words, List.of());
+        if (deaths > 0) all.add(() -> talk(h, "deaths", deaths));
+        if (jumps > 40) all.add(() -> talk(h, "jumps", jumps));
+        if (h.looks > 2) all.add(() -> talk(h, "turns", h.looks));
+        BlockPos bed = p.getSpawnPointPosition();
+        if (bed != null && p.getSpawnPointDimension() == p.getWorld().getRegistryKey()) all.add(() -> talk(h, "bed", (int) Math.sqrt(bed.getSquaredDistance(p.getPos()))));
+        if (!chat.isEmpty()) all.add(() -> talk(h, "chat", chat.get(p.getRandom().nextInt(chat.size()))));
+        for (AnimalEntity e : p.getServerWorld().getEntitiesByClass(AnimalEntity.class, p.getBoundingBox().expand(60), e -> e instanceof Tameable t && p.getUuid().equals(t.getOwnerUuid()))) {
+            all.add(() -> talk(h, "pet", e.getName()));
+            break;
+        }
+        if (!p.getMainHandStack().isEmpty()) all.add(() -> talk(h, "hand", p.getMainHandStack().getName()));
+        if (p.getHealth() < p.getMaxHealth() * 0.5f) all.add(() -> talk(h, "hurt", Math.round(p.getHealth())));
+        Known k = known(p);
+        if (k.beaten > 0) all.add(() -> talk(h, "again"));
+        if (!Pals.all(p).isEmpty()) all.add(() -> talk(h, "pal", Pals.all(p).get(0).title()));
+        all.add(() -> talk(h, "shadow"));
+        all.add(() -> talk(h, "steps", h.trail.size()));
+        all.add(() -> talk(h, "alone"));
+        for (int i = 0; i < 8; i++) {
+            int was = h.said.size();
+            all.get(p.getRandom().nextInt(all.size())).run();
+            if (h.said.size() != was) return;
+        }
+    }
+
+    private static void whisper(Hunt h) {
+        if (h.s != null) h.p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket(net.minecraft.registry.Registries.SOUND_EVENT.getEntry(ModSounds.WHISPER), SoundCategory.HOSTILE, h.s.getX(), h.s.getY() + 2, h.s.getZ(), 1.6f, 0.62f, h.p.getRandom().nextLong()));
+    }
+
+    // ---- Коло ----
+
+    private void caught(Hunt h) {
+        ServerPlayerEntity p = h.p;
+        h.trap = HELD;
+        dataTracker.set(STATE, CAUGHT);
+        dataTracker.set(POSTURE, CRAWL);
+        dataTracker.set(NORMAL, Direction.UP);
+        dataTracker.set(ROLL, 0f);
+        dataTracker.set(GAPE, 1f);
+        dataTracker.set(TARGET, p.getId());
+        dataTracker.set(SMILE, 1f);
+        Vec3d mid = Vec3d.ZERO;
+        for (Vec3d v : h.loop) mid = mid.add(v.multiply(1.0 / h.loop.size()));
+        if (inside(h.loop, mid.x, mid.z) && getWorld().isSpaceEmpty(this, getDimensions(getPose()).getBoxAt(mid).contract(0.05))) setPosition(mid);
+        goal = null;
+        bite = 30;
+        for (int i = 0; i + 1 <= h.loop.size(); i++) {
+            Vec3d a = h.loop.get(i), b = h.loop.get((i + 1) % h.loop.size());
+            ShadowLogic.fx(this, new Net.Fx(Net.FX_LOOP, 0, a.x, Math.max(a.y, b.y), a.z, (float) (b.x - a.x), (float) (b.z - a.z), HELD));
+        }
+        p.playSoundToPlayer(ModSounds.AWAKEN, SoundCategory.PLAYERS, 1, 0.8f);
+        playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.6f, 0.5f);
+        ShadowLogic.say(p, "stalker_caught");
+        talk(h, "trapped");
+    }
+
+    /** false - вирвався або все скінчено. */
+    private boolean struggles(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        if (--h.trap <= 0) {
+            Known k = known(p);
+            p.setAttached(known, new Known(k.nights, k.caught, k.beaten, Math.min(30, k.circle + 6), k.last));
+            ShadowLogic.say(p, "stalker_broke");
+            h.said.remove("learnt");
+            talk(h, "learnt");
+            blink(h);
+            return false;
+        }
+        LivingEntity t = null;
+        for (ServerPlayerEntity o : w.getPlayers()) if (o.isAlive() && !o.isSpectator() && !o.isCreative() && o.squaredDistanceTo(this) < 20 * 20 && (t == null || o.squaredDistanceTo(this) < t.squaredDistanceTo(this))) t = o;
+        if (t == null) t = p;
+        if (windup() > 0) {
+            int left = windup() - 1;
+            dataTracker.set(WINDUP, left);
+            face(t.getPos());
+            if (left == 0) {
+                playSound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.6f);
+                Vec3d look = Vec3d.fromPolar(0, getYaw());
+                for (PlayerEntity o : w.getPlayers()) {
+                    Vec3d to = o.getPos().subtract(getPos());
+                    if (to.length() > 3.1 || to.horizontalLength() > 0.8 && to.multiply(1, 0, 1).normalize().dotProduct(look) < 0.3 || o.isSpectator() || !o.isAlive()) continue;
+                    if (o.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE))) o.takeKnockback(0.7, -to.x, -to.z);
+                }
+            }
+            return true;
+        }
+        if (bite > 0) bite--;
+        if (squaredDistanceTo(t) < 2.7 * 2.7 && bite == 0) {
+            bite = 34;
+            dataTracker.set(WINDUP, 12);
+            playSound(SoundEvents.ENTITY_FOX_SCREECH, 1, 0.7f);
+            return true;
+        }
+        // Гасає рачки від краю до краю й щоразу бʼється об власний слід
+        if (flight > 0) {
+            fly(w);
+            if (flight == 0) {
+                dataTracker.set(WINDUP, 5);
+                bite = 30;
+            }
+            return true;
+        }
+        if (bite == 0 && inside(h.loop, t.getX(), t.getZ()) && squaredDistanceTo(t) < 49 && squaredDistanceTo(t) > 9 && Math.abs(t.getY() - getY()) < 1.5) { // стрибає на того, хто зайшов у коло
+            leapFrom = getPos();
+            leapTo = t.getPos();
+            leapUp = Direction.UP;
+            leapAt = 0;
+            flight = flightAll = (int) (6 + leapFrom.distanceTo(leapTo));
+            dataTracker.set(POSTURE, LEAP);
+            bite = 60;
+            playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.2f, 0.8f);
+            return true;
+        }
+        dataTracker.set(POSTURE, CRAWL);
+        if (goal == null || goal.squaredDistanceTo(getX(), goal.y, getZ()) < 0.4) {
+            Vec3d a = h.loop.get(random.nextInt(h.loop.size())), b = h.loop.get(random.nextInt(h.loop.size()));
+            goal = random.nextInt(4) == 0 ? t.getPos() : a.lerp(b, random.nextInt(3) == 0 ? 0 : random.nextDouble());
+        }
+        Vec3d dir = goal.subtract(getPos()).multiply(1, 0, 1), v = dir.lengthSquared() < 1e-3 ? Vec3d.ZERO : dir.normalize().multiply(0.3), next = getPos().add(v), edge = getPos().add(v.multiply(2));
+        BlockPos b = BlockPos.ofFloored(next);
+        double y = Climb.open(w, b) ? Climb.solid(w, b.down()) ? b.getY() : Climb.solid(w, b.down(2)) ? b.getY() - 1 : -999 : Climb.open(w, b.up()) ? b.getY() + 1 : -999;
+        if (!inside(h.loop, edge.x, edge.z) || y < -900) {
+            if (age % 5 == 0) {
+                w.spawnParticles(ModParticles.SPARK, edge.x, getY() + 0.7, edge.z, 12, 0.1, 0.5, 0.1, 0.1);
+                playSound(ModSounds.PARRY, 0.6f, 0.7f);
+            }
+            goal = null;
+        } else setPosition(next.x, MathHelper.lerp(0.5, getY(), y), next.z);
+        if (v.lengthSquared() > 1e-3) face(getPos().add(v));
+        if (age % 50 == 0) playSound(SoundEvents.ENTITY_FOX_SCREECH, 0.9f, 0.45f + random.nextFloat() * 0.2f);
+        return true;
+    }
+
+    /** Рука проходить наскрізь: стояв тут, а вже ні. */
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        if (getWorld().isClient || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.damage(source, amount);
+        if (state() == CAUGHT) return !source.isIn(DamageTypeTags.IS_FALL) && super.damage(source, amount);
+        if (hunt != null && source.getAttacker() == hunt.p && hunt.cover < 0 && hunt.blink == 0) {
+            ShadowLogic.puff(this, 10);
+            blink(hunt);
+            if (hunt.phase == WATCH) {
+                way = List.of();
+                flight = crouch = 0;
+                hunt.slips++;
+                hunt.obsession += 0.1f;
+                hunt.s = null;
+                discard(); // стояв тут, а вже ні
+                return false;
+            }
+            hunt.at = Math.max(1, hunt.at - Math.max(3, 13 - 3 * hunt.slips++) / STEP);
+            hunt.unseen = 9;
+            hunt.seen = 0;
+            hunt.away = 60;
+            put(hunt);
+            if (hunt.slips == 1) ShadowLogic.say(hunt.p, "stalker_miss");
+        }
+        return false;
+    }
+
+    private void vanish() {
+        ShadowLogic.puff(this, 14);
+        discard();
+    }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        super.onDeath(source);
+        if (hunt == null || getWorld().isClient) return;
+        ServerPlayerEntity p = hunt.p;
+        Known k = known(p);
+        p.setAttached(known, new Known(k.nights, k.caught, k.beaten + 1, Math.min(24, k.circle + 3), k.last));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.8f, 0, 70));
+        ShadowLogic.say(p, "stalker_dead");
+        ShadowLogic.task(p, "stalker", 0.35f);
+        Lore.open(p, Lore.Page.STALKER);
+        Lore.say(p, Lore.Line.STALKER_DEAD);
+        Path.done(p, Path.STALKER_DEAD);
+        dropStack(new ItemStack(EXTRA));
+        dropStack(new ItemStack(ModItems.ESSENCE, 6 + random.nextInt(4)));
+        dropStack(new ItemStack(ModItems.CORE));
+    }
+
+    @Override
+    protected void initGoals() {
+    }
+
+    @Override
+    protected void mobTick() {
+        super.mobTick();
+        if (hunt == null) discard(); // лишився без свого: такому нема куди ступити
+    }
+
+    /** Ходить не фізикою: куди став, там і стоїть. */
+    @Override
+    public void travel(Vec3d input) {
+    }
+
+    @Override
+    public void move(MovementType type, Vec3d by) {
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canHaveStatusEffect(StatusEffectInstance effect) {
+        return false;
+    }
+
+    @Override
+    public boolean isInsideWall() {
+        return false;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.ENTITY_FOX_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.ENTITY_FOX_DEATH;
+    }
+
+    @Override
+    public float getSoundPitch() {
+        return 0.45f + random.nextFloat() * 0.1f;
+    }
+
+    // ---- Вигляд ----
+
+    private float shut, lastShut;
+
+    public float strike(float delta) {
+        return MathHelper.lerp(delta, lastShut, shut);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!getWorld().isClient) return;
+        lastShut = shut;
+        shut = MathHelper.clamp(shut + (state() == COVERS ? 0.14f : windup() > 0 ? -0.1f : -0.2f), 0, 1);
+        if (windup() == 1) shut = 1;
+    }
+
+    // ---- Для перевірки ----
+
+    public static Stalker of(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        return h == null ? null : h.s;
+    }
+
+    /** Одразу на слід, без передвістя. behind - за скільки блоків. */
+    public static Stalker hurry(ServerPlayerEntity p, double behind) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h == null) return null;
+        if (h.phase == WATCH) {
+            if (h.s != null) h.s.discard();
+            h.s = null;
+            h.phase = STEPS;
+            h.t = 0;
+        }
+        h.omens = 3;
+        if (h.s != null) {
+            h.at = Math.max(1, h.trail.size() - 1 - behind / STEP);
+            h.s.put(h);
+        }
+        return h.s;
+    }
+
+    public static String info(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        return h == null ? "none" : "phase=" + h.phase + " obsession=" + Math.round(h.obsession * 100) + " spotted=" + h.spotted + " posture=" + (h.s == null ? "-" : h.s.posture() + "/" + h.s.normal() + "/" + h.s.toward() + "/" + h.s.out() + " way=" + h.s.way.size() + " at=" + h.s.getBlockPos().toShortString()) + " t=" + h.t + " omens=" + h.omens + " trail=" + h.trail.size() + " at=" + Math.round(h.at) + " looks=" + h.looks + " seen=" + h.seen + " unseen=" + h.unseen + " caught=" + h.caught + " trap=" + h.trap + " cover=" + h.cover + " said=" + h.said.keySet() + " lamps=" + h.lamps;
+    }
+
+    /** Одразу в такий-то сховок, без пошуку: для показу. */
+    public static Stalker post(ServerPlayerEntity p, BlockPos at, Direction normal, int posture, Direction toward) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h == null) return null;
+        ServerWorld w = p.getServerWorld();
+        if (h.s != null) h.s.discard();
+        h.phase = WATCH;
+        Stalker s = h.s = spawn(h, w);
+        s.perch = new Perch(at, normal, posture, toward, posture == PEEK || posture == LEAN, 0);
+        s.setPosition(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        s.settles(s.perch, w);
+        w.spawnEntity(s);
+        return s;
+    }
+
+    /** Послати його в інший сховок дорогою, яку сам знайде. */
+    public static int send(ServerPlayerEntity p, BlockPos at, Direction normal, int posture, Direction toward, boolean fast) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h == null || h.s == null) return -1;
+        h.s.goes(h, p.getServerWorld(), new Perch(at, normal, posture, toward, posture == PEEK || posture == LEAN, 0));
+        h.s.hurry = fast;
+        return h.s.way.size();
+    }
+
+    public static float obsession(ServerPlayerEntity p, float set) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h == null) return -1;
+        if (set >= 0) h.obsession = set;
+        return h.obsession;
+    }
+
+    public static int phase(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        return h == null ? -1 : h.phase;
+    }
+
+    public static int omens(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        return h == null ? 0 : h.omens;
+    }
+
+    /** Нехай скаже оце. */
+    public static void say(ServerPlayerEntity p, String key, Object... args) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h == null) return;
+        h.said.remove(key == null ? "" : key);
+        talk(h, key, args);
+    }
+
+    public static void forget(ServerPlayerEntity p) {
+        Hunt h = HUNTS.remove(p.getUuid());
+        if (h != null && h.s != null) h.s.discard();
+        p.removeAttached(known);
+        p.removeAttached(words);
+    }
+}

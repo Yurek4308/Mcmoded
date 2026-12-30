@@ -89,6 +89,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.HOLLOW, HollowRenderer::new);
         EntityRendererRegistry.register(ModEntities.SIGHTLESS, GiantRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOULDER, GiantRenderer.OfRock::new);
+        EntityRendererRegistry.register(ModEntities.STALKER, FollowerRenderer::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
@@ -172,6 +173,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Gaze::render);
+        HudRenderCallback.EVENT.register((ctx, counter) -> Gaze.overlay(ctx, counter.getTickDelta(false)));
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.TURF, AbyssBlocks.SHARD, AbyssBlocks.VEIL, AbyssBlocks.BUD, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
         HudRenderCallback.EVENT.register((ctx, counter) -> NightEyes.overlay(ctx, counter.getTickDelta(false)));
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
@@ -362,6 +365,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             PalsyScreen.clear();
             Blind.clear();
             Moods.clear();
+            Gaze.clear();
+            FollowerRenderer.clear();
             NightEyes.clear();
             Cue.clear();
             WonderRenderer.clear();
@@ -469,6 +474,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         PalsyScreen.tick(client);
         Blind.tick();
         Moods.tick(client);
+        Gaze.tick(client);
         Chronicle.tick(client);
         NightEyes.tick(client);
         Cue.tick(client);
