@@ -767,7 +767,6 @@ public class Sightless extends HostileEntity {
         stage(HOLDS);
         p.damage(getDamageSources().mobAttack(this), 2);
         playSound(SoundEvents.ENTITY_RAVAGER_ATTACK, 1.4f, 0.6f);
-        ShadowLogic.say(p, "blind_freeze");
         return true;
     }
 
@@ -781,6 +780,7 @@ public class Sightless extends HostileEntity {
             return;
         }
         hold++;
+        if (hold == 4) ShadowLogic.say(p, "blind_freeze"); // гра щойно підказувала, як злізти
         alert(0.55f + 0.3f * MathHelper.sin(hold * 0.35f));
         if (hold % 12 == 0) playSound(SoundEvents.ENTITY_WARDEN_LISTENING, 1.2f, 0.7f);
         if (ShadowData.get(p).has(ShadowData.PUDDLE)) {
@@ -837,7 +837,7 @@ public class Sightless extends HostileEntity {
     /** Де його кулак: right - той, що тримає й кидає. */
     public Vec3d handAt(boolean right) {
         Vec3d f = Vec3d.fromPolar(0, bodyYaw), left = f.rotateY(MathHelper.HALF_PI);
-        return getPos().add(f.multiply(1.15)).add(left.multiply(right ? -1.15 : 1.15)).add(0, 2.35, 0);
+        return getPos().add(f.multiply(1.5)).add(left.multiply(right ? -1.45 : 1.45)).add(0, 2.45, 0);
     }
 
     @Override

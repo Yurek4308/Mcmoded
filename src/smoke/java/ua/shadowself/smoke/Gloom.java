@@ -195,9 +195,8 @@ public class Gloom extends Rivals {
             Pals.forget(p);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
             guy = arrive(p, "minecraft:zombie", 2, 5, FX, FZ + 2.6);
-            Grudge.surrender(p);
         });
-        step("he waits").ticks(14).clientCheck(() -> Moods.mood(guy.getId()) == 3).photo();
+        step("he waits").ticks(10).server(Grudge::surrender).clientCheck(() -> Moods.mood(guy.getId()) == 3).photo();
         step("a blow already on its way").ticks(2).server(p -> {
             guy.timeUntilRegen = 0;
             hp = guy.getHealth();
@@ -240,10 +239,12 @@ public class Gloom extends Rivals {
         }).photo();
         step("side by side").ticks(140).each(p -> p.setHealth(Math.max(6, p.getHealth())), () -> {
         }).check(p -> {
+            if (pal == null) return false;
             LOG.info("SMOKE he fought: {} dealt, target {}, alive {}", Pals.dealt(p), pal.getTarget(), pal.isAlive());
             return Pals.dealt(p) > 6;
-        }).clientCheck(() -> Moods.mood(pal.getId()) == 4).photo();
+        }).clientCheck(() -> pal != null && Moods.mood(pal.getId()) == 4).photo();
         step("he never hits me").ticks(2).server(p -> {
+            if (pal == null) return;
             hp = p.getHealth();
             p.timeUntilRegen = 0;
             p.damage(p.getDamageSources().mobAttack(pal), 5);
@@ -255,10 +256,10 @@ public class Gloom extends Rivals {
         step("goodbye").ticks(160).server(p -> {
             for (LivingEntity e : p.getServerWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(40), e -> e.getType() == EntityType.HUSK)) e.discard();
             Pals.hurry(p);
-        }).until(p -> pal.isRemoved()).check(p -> pal.isRemoved() && Pals.all(p).size() == 1 && Pals.all(p).get(0).helped() == 1);
+        }).until(p -> pal == null || pal.isRemoved()).check(p -> pal != null && pal.isRemoved() && Pals.all(p).size() == 1 && Pals.all(p).get(0).helped() == 1);
         step("the third time").ticks(20).server(p -> {
             Pals.ready(p, 2);
-            pal = Pals.aid(p, Pals.all(p).get(0));
+            pal = Pals.all(p).isEmpty() ? null : Pals.aid(p, Pals.all(p).get(0));
         }).check(p -> pal != null).photo();
         step("even").ticks(120).server(Pals::hurry).check(p -> {
             LOG.info("SMOKE even: pals {}", Pals.all(p));

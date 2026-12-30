@@ -170,7 +170,7 @@ final class Giant extends Brush {
                 if (i == which) t = mix(t, v(-side * 28 * cos((sweep * 0.5f + 0.5f) * PI) * -1, 12, 14 + 20 * sin((sweep * 0.5f + 0.5f) * PI)), swing);
             }
             t = mix(t, at3(at(head, side * 8 * P, 2.5f * P, 2 * P)), deaf);
-            if (i == 1) t = mix(t, v(-17, 33 + breath, 17), hold);
+            if (i == 1) t = mix(t, v(-20.5f, 34 + breath, 21), hold);
             float raised = Math.max(Math.max(rear * (1 - slam), deaf), i == 1 ? hold : 0);
             float[] e = elbow(s, t, 16 * P, 18 * P, new float[]{side * (0.9f + 0.6f * raised), 0.1f - 0.5f * raised + 0.6f * sit, -0.75f + 0.2f * raised});
             box(Skin.UPPER, rod(s, e, s, 16 * P, 0), 0, VEINS);
