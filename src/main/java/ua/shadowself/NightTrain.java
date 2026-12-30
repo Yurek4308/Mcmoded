@@ -367,7 +367,7 @@ public final class NightTrain {
             else {
                 ItemStack s = ticket(r.from);
                 if (!p.getInventory().insertStack(s)) p.dropItem(s, false);
-                ShadowLogic.addXp(p, ShadowData.get(p), 60);
+                ShadowLogic.addShare(p, 0.22f);
             }
             Path.done(p, Path.TRAIN);
             if (a.stations.size() >= 5) Path.done(p, Path.TRAIN_FAR);

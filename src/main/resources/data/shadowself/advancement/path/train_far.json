@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/train",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 107
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.train_far"
+    },
+    "description": {
+      "translate": "path.shadowself.train_far.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

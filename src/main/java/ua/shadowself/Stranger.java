@@ -254,7 +254,7 @@ public final class Stranger {
             e.setVelocity(p.getPos().subtract(at).multiply(0.06).add(0, 0.12, 0));
             p.getServerWorld().spawnEntity(e);
             ShadowLogic.say(p, "stranger_bye");
-            ShadowLogic.addXp(p, d, r.inside ? 45 : 25);
+            ShadowLogic.addShare(p, r.inside ? 0.18f : 0.1f);
             Lore.say(p, Lore.Line.STRANGER);
         }
         return r.waved < 74;

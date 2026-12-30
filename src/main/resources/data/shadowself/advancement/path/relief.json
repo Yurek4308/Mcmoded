@@ -12,16 +12,7 @@
     },
     "description": {
       "translate": "path.shadowself.relief.tip",
-      "with": [
-        {
-          "keybind": "key.sneak",
-          "color": "gold"
-        },
-        {
-          "keybind": "key.shadowself.skill1",
-          "color": "gold"
-        }
-      ]
+      "with": []
     },
     "frame": "goal",
     "show_toast": true,

@@ -264,7 +264,7 @@ public final class Gossip {
             a.stashes.remove(near);
             if (opened) {
                 a.found++;
-                ShadowLogic.addXp(p, ShadowData.get(p), 40);
+                ShadowLogic.addShare(p, 0.16f);
                 ShadowLogic.say(p, "stash_found");
                 Path.done(p, Path.STASH);
                 Lore.say(p, Lore.Line.GOSSIP);

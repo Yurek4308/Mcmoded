@@ -14,7 +14,7 @@
       "translate": "path.shadowself.chess_all.tip",
       "with": []
     },
-    "frame": "challenge",
+    "frame": "goal",
     "show_toast": true,
     "announce_to_chat": false,
     "hidden": false

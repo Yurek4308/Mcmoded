@@ -12,12 +12,7 @@
     },
     "description": {
       "translate": "path.shadowself.voice_fool.tip",
-      "with": [
-        {
-          "keybind": "key.shadowself.voice",
-          "color": "gold"
-        }
-      ]
+      "with": []
     },
     "frame": "goal",
     "show_toast": true,

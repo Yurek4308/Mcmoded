@@ -1,0 +1,25 @@
+{
+  "parent": "shadowself:path/scout",
+  "display": {
+    "icon": {
+      "id": "shadowself:star_jar"
+    },
+    "title": {
+      "translate": "path.shadowself.star"
+    },
+    "description": {
+      "translate": "path.shadowself.star.tip",
+      "with": []
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

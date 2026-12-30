@@ -405,6 +405,120 @@
         "custom_model_data": 91
       },
       "model": "shadowself:item/path/chess_all"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 92
+      },
+      "model": "shadowself:item/path/gulp"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 93
+      },
+      "model": "shadowself:item/path/gulp_all"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 95
+      },
+      "model": "shadowself:item/path/all_fruit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 96
+      },
+      "model": "shadowself:item/path/scare"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 97
+      },
+      "model": "shadowself:item/path/nightmare"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 98
+      },
+      "model": "shadowself:item/path/span"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 99
+      },
+      "model": "shadowself:item/path/sky"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 100
+      },
+      "model": "shadowself:item/path/sky_loose"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 101
+      },
+      "model": "shadowself:item/path/puppet"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 102
+      },
+      "model": "shadowself:item/path/puppet_kill"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 103
+      },
+      "model": "shadowself:item/path/still"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 105
+      },
+      "model": "shadowself:item/path/all_stars"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 107
+      },
+      "model": "shadowself:item/path/train_far"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 108
+      },
+      "model": "shadowself:item/path/under"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 109
+      },
+      "model": "shadowself:item/path/all_under"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 110
+      },
+      "model": "shadowself:item/path/gossip"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 111
+      },
+      "model": "shadowself:item/path/stash"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 112
+      },
+      "model": "shadowself:item/path/stranger"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 113
+      },
+      "model": "shadowself:item/path/stranger_in"
     }
   ]
 }

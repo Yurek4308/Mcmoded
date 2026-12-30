@@ -899,6 +899,12 @@ public class ShadowLogic {
 
     // ---- Досвід ----
 
+    /** Досвід часткою теперішнього рівня: пригода важить однаково й на п'ятому, й на сорок п'ятому. */
+    public static void addShare(ServerPlayerEntity p, float part) {
+        ShadowData d = ShadowData.get(p);
+        addXp(p, d, Math.max(6, Math.round(ShadowData.xpNeeded(d.level) * part)));
+    }
+
     public static void addXp(ServerPlayerEntity p, ShadowData d, int amount) {
         if (d.level >= ShadowData.MAX_LEVEL) return;
         if (p.hasStatusEffect(ModEffects.GROWTH)) {

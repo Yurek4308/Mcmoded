@@ -56,6 +56,11 @@ public final class Words {
         SEW(10, "зший їх|зв'яжи їх|зший|зв'яжи|sew them|stitch them|tie them"),
         LEND(6, "допоможи йому|попрацюй за нього|попрацюй у нього|позич себе|побудь із ним|help him|work for him|stay with him"),
         GULP(11, "з'їж світло|погаси світло|проковтни світло|випльонь|випльовуй|eat the light|swallow the light|spit it out"),
+        SCARE(10, "налякай його|налякай|бу|scare him|scare her|scare|boo"),
+        BRIDGE(13, "міст|зроби міст|проклади міст|bridge|make a bridge"),
+        RAIN(17, "злови дощ|злови погоду|злови сніг|злови туман|випусти дощ|випусти погоду|catch the rain|catch the weather|let it rain"),
+        DOLL(23, "візьми на нитки|на нитки|обріж нитки|take the strings|cut the strings"),
+        FREEZE(38, "замри|зупини час|зупини мить|freeze|stop the time"),
         CREEPER(3, "засичи|засичи кріпером|шшш|hiss|hiss like a creeper"),
         WOLF(3, "завий|завий вовком|вий|howl|howl like a wolf"),
         CAT(3, "нявкни|нявкни котом|мяукни|meow"),
@@ -341,6 +346,11 @@ public final class Words {
             }
             case LEND -> Lent.lend(p, d);
             case GULP -> Gulp.use(p, d);
+            case SCARE -> Skills.use(p, Skill.DREAM);
+            case BRIDGE -> Skills.use(p, Skill.SPAN);
+            case RAIN -> Skills.use(p, Skill.WEATHER);
+            case DOLL -> Skills.use(p, Skill.PUPPET);
+            case FREEZE -> Skills.use(p, Skill.STILL);
             case CREEPER, WOLF, CAT, VILLAGER, ZOMBIE, COW, SHEEP, PIG, CHICKEN, HORSE, ENDERMAN, PIGLIN, GHAST, WARDEN -> {
                 Echoes.Voice v = Echoes.Voice.valueOf(w.name());
                 if (!v.in(Echoes.known(p))) return t("voice.none", v.who.getName());

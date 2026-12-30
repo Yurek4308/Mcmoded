@@ -1,0 +1,34 @@
+{
+  "parent": "shadowself:path/scout",
+  "display": {
+    "icon": {
+      "id": "shadowself:dusk_acorn"
+    },
+    "title": {
+      "translate": "path.shadowself.fruit"
+    },
+    "description": {
+      "translate": "path.shadowself.fruit.tip",
+      "with": [
+        {
+          "keybind": "key.sneak",
+          "color": "gold"
+        },
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

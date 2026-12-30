@@ -229,7 +229,7 @@ public final class Stars {
         f.w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.PLAYERS, 1, 1.4f);
         f.w.spawnParticles(ModParticles.SPARK, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.6, 0.4, 0.1);
         ShadowLogic.say(p, "star_mine", n);
-        ShadowLogic.addXp(p, ShadowData.get(p), 45);
+        ShadowLogic.addShare(p, 0.18f);
         Path.done(p, Path.STAR);
         if (n >= 7) Path.done(p, Path.ALL_STARS);
         Lore.open(p, Lore.Page.STAR);

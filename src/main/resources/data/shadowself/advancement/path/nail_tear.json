@@ -12,12 +12,7 @@
     },
     "description": {
       "translate": "path.shadowself.nail_tear.tip",
-      "with": [
-        {
-          "keybind": "key.use",
-          "color": "gold"
-        }
-      ]
+      "with": []
     },
     "frame": "goal",
     "show_toast": true,

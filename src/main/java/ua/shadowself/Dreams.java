@@ -535,14 +535,14 @@ public final class Dreams {
             if (kind != Dream.NIGHTMARE) DOZING.put(p.getUuid(), 6);
             ServerPlayNetworking.send(p, Net.Quest.NONE);
             if (kind != Dream.NIGHTMARE) Lore.open(p, Lore.Page.DREAM);
-            Saga.write(p, Saga.Deed.DREAM, tale(), null);
+            if (kind != Dream.NIGHTMARE) Saga.write(p, Saga.Deed.DREAM, tale(), null);
             if (won) {
                 Object[] g = gift();
                 for (int i = 0; i < g.length; i += 2) {
                     ItemStack s = new ItemStack((Item) g[i], (int) g[i + 1]);
                     if (!p.getInventory().insertStack(s)) p.dropItem(s, false);
                 }
-                ShadowLogic.addXp(p, ShadowData.get(p), 50);
+                ShadowLogic.addShare(p, 0.2f);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 200, 0));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.LUCK, 20 * 300, 0));
                 Path.done(p, kind == Dream.NIGHTMARE ? Path.NIGHTMARE : Path.DREAM);
@@ -1148,7 +1148,7 @@ public final class Dreams {
 
         @Override
         net.minecraft.text.MutableText tale() {
-            return Text.translatable("dream.shadowself.nightmare.tale", whose == null ? Text.translatable("entity.minecraft.villager") : whose.getDisplayName());
+            return Text.translatable("dream.shadowself.nightmare.tale");
         }
 
         @Override

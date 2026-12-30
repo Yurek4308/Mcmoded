@@ -12,16 +12,7 @@
     },
     "description": {
       "translate": "path.shadowself.seam.tip",
-      "with": [
-        {
-          "keybind": "key.sneak",
-          "color": "gold"
-        },
-        {
-          "keybind": "key.shadowself.skill2",
-          "color": "gold"
-        }
-      ]
+      "with": []
     },
     "frame": "goal",
     "show_toast": true,

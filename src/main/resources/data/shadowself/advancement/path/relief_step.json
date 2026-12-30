@@ -12,12 +12,7 @@
     },
     "description": {
       "translate": "path.shadowself.relief_step.tip",
-      "with": [
-        {
-          "keybind": "key.shadowself.skill3",
-          "color": "gold"
-        }
-      ]
+      "with": []
     },
     "frame": "goal",
     "show_toast": true,
