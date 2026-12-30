@@ -230,6 +230,10 @@ public final class Disco {
 
     /** Чи танцює він зараз; якщо так - поза вже танцювальна. */
     static boolean pose(LivingEntity e, float[] p, float delta) {
+        if (e instanceof GuestRenderer.Self g) {
+            GuestRenderer.pose(g, p, delta);
+            return true;
+        }
         float w = into(e, delta);
         if (w <= 0.001f || id.isEmpty() && !(e instanceof Partner)) return e instanceof Partner;
         float b = beat(delta) + shift(e);

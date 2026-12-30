@@ -67,6 +67,9 @@ public final class Words {
         HOME(1, "де дім|де ліжко|додому|де я живу|where is home|home"),
         WHERE(1, "де я|де ми|куди ми зайшли|where am i|where are we"),
         DANGER(1, "хто тут|є хтось|є хто|тут хтось є|хто поруч|who is here|is anyone here|anyone"),
+        WITNESS(3, "що тут було|хто тут був|що тут сталося|хто це зробив|що трапилося|що тут трапилося|what happened here|who was here|what happened|who did this"),
+        SHAPE(6, "перекинься|перетворись|перетворися|стань звіром|вдягни шкуру|перекинутися|shift|transform|turn into a beast"),
+        DANCE(1, "танцюй|танцюймо|потанцюймо|танці|dance|let's dance"),
         QUIET(1, "мовчи|тихо|замовкни|be quiet|shut up"),
         LIST(1, "що ти вмієш|які слова ти знаєш|слова|допоможи|поможи|what can you do|words|help me");
 
@@ -352,6 +355,18 @@ public final class Words {
             }
             case QUIET -> {
                 return t("quiet");
+            }
+            case WITNESS -> {
+                return Witness.show(p, true) > 0 ? t("witness") : null;
+            }
+            case SHAPE -> {
+                Morph.toggle(p, d);
+                return null;
+            }
+            case DANCE -> {
+                if (!Music.hears(p)) return t("dance.none");
+                Music.join(p, d);
+                return t("dance");
             }
             case LIST -> list(p, d);
             default -> {

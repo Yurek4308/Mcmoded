@@ -57,6 +57,7 @@ public class ShadowLogic {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ShadowTasks.tick();
             server.getWorlds().forEach(Wrath::tick);
+            server.getWorlds().forEach(Witness::watch);
             Eclipse.tick(server);
             Fair.tick(server);
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
@@ -82,6 +83,8 @@ public class ShadowLogic {
             Canvas.clear();
             Music.clear();
             Morph.clear();
+            Witness.clear();
+            Visits.clear();
             Hearth.clear();
             Eclipse.clear();
             Fair.clear();
@@ -335,6 +338,8 @@ public class ShadowLogic {
         Canvas.tick(p);
         Music.tick(p, d);
         Morph.tick(p, d);
+        Witness.tick(p, d);
+        Visits.tick(p);
         Path.tick(p, d);
         Lore.tick(p, d);
         Saga.tick(p, d);

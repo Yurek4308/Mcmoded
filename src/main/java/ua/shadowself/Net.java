@@ -692,7 +692,58 @@ public class Net {
         }
     }
 
+    /** Силует із памʼяті: хто, що зробив, коли починає рухатись (тіки), на якому кроці це сталося, шлях по пів секунди. */
+    public record Ghost(String type, String name, java.util.UUID id, boolean baby, int deed, int start, int beat, BlockPos place, String whom, String victim, net.minecraft.text.Text words, List<float[]> path) {
+    }
+
+    /** Тінь показує, що тут було. */
+    public record Vision(List<Ghost> all) implements CustomPayload {
+        public static final Id<Vision> ID = new Id<>(ShadowSelf.id("vision"));
+        public static final PacketCodec<RegistryByteBuf, Vision> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.all.size());
+            for (Ghost g : v.all) {
+                b.writeString(g.type);
+                b.writeString(g.name);
+                b.writeBoolean(g.id != null);
+                if (g.id != null) b.writeUuid(g.id);
+                b.writeBoolean(g.baby);
+                b.writeVarInt(g.deed);
+                b.writeVarInt(g.start);
+                b.writeVarInt(g.beat);
+                b.writeBlockPos(g.place);
+                b.writeString(g.whom);
+                b.writeString(g.victim);
+                net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.encode(b, g.words);
+                b.writeVarInt(g.path.size());
+                for (float[] p : g.path) for (int i = 0; i < 4; i++) b.writeFloat(p[i]);
+            }
+        }, b -> {
+            int n = b.readVarInt();
+            List<Ghost> all = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                String type = b.readString(), name = b.readString();
+                java.util.UUID id = b.readBoolean() ? b.readUuid() : null;
+                boolean baby = b.readBoolean();
+                int deed = b.readVarInt(), start = b.readVarInt(), beat = b.readVarInt();
+                BlockPos place = b.readBlockPos();
+                String whom = b.readString(), victim = b.readString();
+                net.minecraft.text.Text words = net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.decode(b);
+                int m = b.readVarInt();
+                List<float[]> path = new ArrayList<>();
+                for (int k = 0; k < m; k++) path.add(new float[]{b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()});
+                all.add(new Ghost(type, name, id, baby, deed, start, beat, place, whom, victim, words, path));
+            }
+            return new Vision(all);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void initServer() {
+        PayloadTypeRegistry.playS2C().register(Vision.ID, Vision.CODEC);
         PayloadTypeRegistry.playS2C().register(Shape.ID, Shape.CODEC);
         PayloadTypeRegistry.playS2C().register(Shapes.ID, Shapes.CODEC);
         PayloadTypeRegistry.playC2S().register(Become.ID, Become.CODEC);

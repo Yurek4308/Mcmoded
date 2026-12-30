@@ -393,13 +393,13 @@ public class ShadowPose {
 
     static void skill(int entity, Skill k) {
         play(entity, switch (k) {
-            case SCOUT, GUARD, DECOY, SPIKES, SPEAR_FOREST -> Moves.KNEEL;
+            case SCOUT, GUARD, BROOD, DECOY, SPIKES, SPEAR_FOREST -> Moves.KNEEL;
             case BIND, GUST, FEATHERS, FAN, RAPID, WEB -> Moves.PUSH;
-            case ABSORB -> Moves.GRASP;
-            case FEAR, BURST, WILL, SHADOW_BOOM -> Moves.ROAR;
+            case ABSORB, SHIFT -> Moves.GRASP;
+            case FEAR, BURST, WILL, SHADOW_BOOM, POWER, GROW -> Moves.ROAR;
             case GLOOM, VORTEX, RAIN, STARS, STEP -> Moves.RAISE;
             case HARDEN, MIRROR -> Moves.CROSS;
-            case RAM, AIR_DASH, DASH, SWAP -> Moves.RUSH;
+            case RAM, AIR_DASH, DASH, SWAP, POUNCE -> Moves.RUSH;
             case DIVE, METEOR, DRAGON -> Moves.LEAP;
             case SLAM -> Moves.SLAM;
             case GRAB, SOUL_PULL, RETURN -> Moves.PULL;

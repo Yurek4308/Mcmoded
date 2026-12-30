@@ -128,6 +128,8 @@ public class ModEntities {
     public static final EntityType<OddShadow> ODD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("odd_shadow"),
             EntityType.Builder.<OddShadow>create(OddShadow::new, SpawnGroup.MISC)
                     .dimensions(1.2f, 0.4f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("odd_shadow"));
+    public static final EntityType<Guest> GUEST = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("guest"),
+            EntityType.Builder.create((EntityType.EntityFactory<Guest>) Guest::new, SpawnGroup.MISC).dimensions(0.6f, 1.8f).eyeHeight(1.62f).maxTrackingRange(8).disableSaving().build("guest"));
 
     public static final EntityType<DreamOre> ORE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("dream_ore"),
             EntityType.Builder.<DreamOre>create(DreamOre::new, SpawnGroup.MISC)
@@ -139,6 +141,7 @@ public class ModEntities {
 
     public static void init() {
         FabricDefaultAttributeRegistry.register(BODY, FallenBody.createAttributes());
+        FabricDefaultAttributeRegistry.register(GUEST, Guest.createAttributes());
         FabricDefaultAttributeRegistry.register(ORE, DreamOre.createAttributes());
         FabricDefaultAttributeRegistry.register(PAL, ShadeHound.createAttributes());
         FabricDefaultAttributeRegistry.register(HOUND, AbyssHound.createAttributes());
