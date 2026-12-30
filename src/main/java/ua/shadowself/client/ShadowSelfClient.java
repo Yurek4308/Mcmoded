@@ -77,7 +77,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
         ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
         momentKey = key("moment", GLFW.GLFW_KEY_K);
-        Masks.init();
+        Masks.bind();
 
         WeaponRenderer.init();
         EntityRendererRegistry.register(ModEntities.SHADOW, ShadowEntityRenderer::new);

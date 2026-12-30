@@ -23,7 +23,6 @@ import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.AmphibiousPathAwareEntity;
 import net.minecraft.entity.mob.FlyingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.Monster;
@@ -185,7 +184,7 @@ public final class Morph {
             if (e instanceof SpiderEntity || k == EntityType.SILVERFISH || k == EntityType.ENDERMITE) s.add(Trait.CLIMB);
             if (!bird && (e instanceof FlyingEntity || e instanceof Flutterer || k == EntityType.BAT || k == EntityType.VEX || k == EntityType.ALLAY || k == EntityType.WITHER || k == EntityType.BLAZE)) s.add(Trait.FLY);
             if (bird || k == EntityType.CAT || k == EntityType.OCELOT || k == EntityType.BREEZE || s.contains(Trait.FLY)) s.add(Trait.GLIDE);
-            if (e instanceof WaterCreatureEntity || e instanceof AmphibiousPathAwareEntity || k == EntityType.DROWNED || k == EntityType.GUARDIAN || k == EntityType.ELDER_GUARDIAN || k == EntityType.AXOLOTL || k == EntityType.TURTLE || k == EntityType.FROG || k == EntityType.POLAR_BEAR) s.add(Trait.WATER);
+            if (e instanceof WaterCreatureEntity || k == EntityType.DROWNED || k == EntityType.GUARDIAN || k == EntityType.ELDER_GUARDIAN || k == EntityType.AXOLOTL || k == EntityType.TURTLE || k == EntityType.FROG || k == EntityType.POLAR_BEAR) s.add(Trait.WATER);
             if (k.isFireImmune()) s.add(Trait.FIRE);
             if (e instanceof SlimeEntity || k == EntityType.RABBIT || k == EntityType.GOAT || k == EntityType.FROG || k == EntityType.BREEZE || k == EntityType.CAMEL) s.add(Trait.JUMP);
             if (e instanceof AbstractHorseEntity || k == EntityType.WOLF || k == EntityType.FOX || k == EntityType.CAT || k == EntityType.OCELOT || k == EntityType.RABBIT || k == EntityType.STRIDER) s.add(Trait.SWIFT);

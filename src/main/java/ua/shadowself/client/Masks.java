@@ -44,7 +44,7 @@ public final class Masks extends Screen {
 
     // ---- Клавіша ----
 
-    static void init() {
+    static void bind() {
         key = ShadowSelfClient.key("mask", GLFW.GLFW_KEY_G);
     }
 
