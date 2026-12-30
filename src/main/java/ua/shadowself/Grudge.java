@@ -517,7 +517,7 @@ public final class Grudge {
         ShadowLogic.task(p, "mercy", 0.12f);
         Path.done(p, Path.MERCY);
         Lore.open(p, Lore.Page.MERCY);
-        Lore.say(p, Lore.Line.SPARED);
+        Lore.say(p, Lore.Line.PARDON);
         p.playSoundToPlayer(ModSounds.SOUL, net.minecraft.sound.SoundCategory.NEUTRAL, 0.7f, 1.1f);
     }
 
