@@ -238,7 +238,10 @@ public class Rivals extends Habit {
             go(p, FX, GROUND, FZ + 2.6, 0, 8);
             p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(StatusEffects.NIGHT_VISION, 2000));
         });
-        step("nowhere to run").ticks(240).server(p -> Dread.frighten(p, foe.getPos())).until(p -> Dread.state(foe).equals("cornered")).check(p -> Dread.state(foe).equals("cornered"));
+        step("nowhere to run").ticks(240).server(p -> Dread.frighten(p, foe.getPos())).until(p -> Dread.state(foe).equals("cornered")).check(p -> {
+            LOG.info("SMOKE in the corner: {} at {}, {} from me", Dread.state(foe), foe.getPos(), foe.distanceTo(p));
+            return Dread.state(foe).equals("cornered");
+        });
         step("he hides his face").ticks(20).clientCheck(() -> Moods.mood(foe.getId()) == 2).photo();
         step("he will not bite").ticks(10).check(p -> foe.getTarget() == null);
         scene("three in a row", 20, 18000, p -> {

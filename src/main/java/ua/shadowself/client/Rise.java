@@ -120,7 +120,7 @@ public final class Rise {
 
     /** Чи картка зараз сягає лівого кута, де стоїть підказка шляху. */
     static boolean wide() {
-        return left > 0 && left < 60 && time < lasts;
+        return left > 0 && left < Guide.WIDE + 8 && time < lasts;
     }
 
     private static float left;

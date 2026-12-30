@@ -159,6 +159,7 @@ public final class Dread {
         if (m.isRemoved() || !m.isAlive()) return false;
         if (p.isDisconnected() || p.getWorld() != m.getWorld() || !p.isAlive()) return end(c);
         c.t++;
+        ((ua.shadowself.mixin.MobEntityAccessor) m).shadowself$goals().disableControl(net.minecraft.entity.ai.goal.Goal.Control.MOVE); // з переляку не гуляють; гра сама повертає це за кілька тіків, як страх мине
         m.setTarget(null);
         m.setAttacking(false);
         if (m instanceof CreeperEntity k) k.setFuseSpeed(-1);
@@ -172,7 +173,7 @@ public final class Dread {
         }
         double far = m.distanceTo(p);
         if (c.t > RUNS || far > 30 || far > 18 && c.t > 100 && !p.canSee(m)) return end(c);
-        if (c.t % 8 == 0 && m instanceof PathAwareEntity a && !c.cornered) {
+        if ((c.t % 8 == 0 || c.t % 3 == 0 && m.getNavigation().isIdle()) && m instanceof PathAwareEntity a && !c.cornered) {
             Vec3d to = NoPenaltyTargeting.findFrom(a, 15, 6, p.getPos());
             if (to != null && to.squaredDistanceTo(p.getPos()) > far * far) m.getNavigation().startMovingTo(to.x, to.y, to.z, m instanceof net.minecraft.entity.mob.ZombieEntity ? 1.55 : 1.35);
             if (past(m, p, far)) m.getNavigation().stop(); // повз тебе не наважиться: краще вже в куток

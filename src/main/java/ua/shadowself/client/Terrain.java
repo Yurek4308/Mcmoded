@@ -396,11 +396,6 @@ public final class Terrain {
 
     // ---- Підпис ----
 
-    /** Погляд лежить на мапі, і під прицілом є підпис. */
-    static boolean looks() {
-        return aim != null;
-    }
-
     static void hud(DrawContext ctx, float delta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (aim == null || mc.player == null || mc.options.hudHidden || mc.currentScreen != null) return;

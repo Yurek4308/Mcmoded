@@ -1,5 +1,6 @@
 package ua.shadowself.mixin;
 
+import net.minecraft.entity.ai.goal.GoalSelector;
 import net.minecraft.entity.mob.MobEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -8,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface MobEntityAccessor {
     @Accessor("handDropChances")
     float[] shadowself$handDropChances();
+
+    @Accessor("goalSelector")
+    GoalSelector shadowself$goals();
 }

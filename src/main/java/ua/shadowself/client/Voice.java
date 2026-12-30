@@ -131,7 +131,6 @@ public final class Voice {
         boolean stranger = now.who() != Lore.Who.ME;
         Type face = stranger ? Type.BODY : Type.SLANT;
         float cx = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() - 74 - now.rows.size() * LINE, wide = 0; // y - лінія першого рядка
-        if (Terrain.looks()) y = 34; // під прицілом зараз підпис із живої мапи
         for (String r : now.rows) wide = Math.max(wide, face.width(r, SIZE));
         // Під літерами темна імла: читається на снігу й у небі
         float come = Math.min(1, t / 8) * (1 - gone), half = wide / 2 + 40, tall = now.rows.size() * LINE / 2 + (stranger ? 20 : 14);
