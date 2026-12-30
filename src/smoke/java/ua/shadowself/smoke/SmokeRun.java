@@ -81,7 +81,7 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
         ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = ua.shadowself.Witness.off = ua.shadowself.Visits.off = ua.shadowself.Wonder.off = ua.shadowself.client.Apart.off = true; // старі сценарії про них не знають
         script();
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((e, source, base, taken, blocked) -> {
-            if (e instanceof ServerPlayerEntity) hurt = source.getName() + " by " + source.getAttacker() + " at " + e.getServer().getTicks();
+            if (e instanceof ServerPlayerEntity) pain = source.getName() + " by " + source.getAttacker() + " at " + e.getServer().getTicks();
         });
         ClientTickEvents.END_CLIENT_TICK.register(c -> tick());
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(c -> frame());
@@ -635,7 +635,7 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
     }
 
     private boolean worked;
-    private volatile String hurt = "never";
+    private volatile String pain = "never";
     private final java.util.List<Entity> LOST = new java.util.ArrayList<>();
 
     /** Одна навичка: потрібна форма, ворог попереду, застосувати, сфотографувати. */
@@ -1839,7 +1839,7 @@ public class SmokeRun extends Rivals implements ClientModInitializer {
         try {
             boolean there = server.submit(() -> s.check.test(player(server))).join(), here = s.clientCheck.getAsBoolean();
             ok = there && here;
-            if (!ok) LOG.info("SMOKE which side: {}, last said {}, last hurt {}, now {}", there ? "screen" : here ? "server" : "both", ShadowLogic.said, hurt, server.getTicks());
+            if (!ok) LOG.info("SMOKE which side: {}, last said {}, last hurt {}, now {}", there ? "screen" : here ? "server" : "both", ShadowLogic.said, pain, server.getTicks());
         } catch (Exception e) {
             LOG.error("SMOKE exception in {}", s.name, e);
             ok = false;
