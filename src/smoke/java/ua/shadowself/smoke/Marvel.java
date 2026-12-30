@@ -78,7 +78,7 @@ public class Marvel extends Gala {
     private volatile float had;
     private volatile int count;
 
-    private static boolean did(ServerPlayerEntity p, Path s) {
+    static boolean did(ServerPlayerEntity p, Path s) {
         return s.in(data(p));
     }
 
@@ -104,20 +104,20 @@ public class Marvel extends Gala {
 
     // ---- Спільне ----
 
-    private static void use(ServerPlayerEntity p, Skill s) {
+    static void use(ServerPlayerEntity p, Skill s) {
         java.util.Arrays.fill(data(p).readyAt, 0);
         data(p).energy = data(p).maxEnergy();
         act(p, Net.SKILL + s.ordinal());
     }
 
-    private HuskEntity husk(ServerPlayerEntity p, double x, double z) {
+    HuskEntity husk(ServerPlayerEntity p, double x, double z) {
         HuskEntity h = mob(p, EntityType.HUSK, x, z);
         h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(400);
         h.setHealth(400);
         return h;
     }
 
-    private static VillagerEntity villager(ServerPlayerEntity p, double x, double z, VillagerProfession job, boolean small) {
+    static VillagerEntity villager(ServerPlayerEntity p, double x, double z, VillagerProfession job, boolean small) {
         ServerWorld w = p.getServerWorld();
         VillagerEntity v = EntityType.VILLAGER.create(w);
         v.setVillagerData(v.getVillagerData().withProfession(job).withLevel(2));
@@ -128,16 +128,16 @@ public class Marvel extends Gala {
         return v;
     }
 
-    private static void clean(ServerPlayerEntity p, double r) {
+    static void clean(ServerPlayerEntity p, double r) {
         for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(r), e -> e instanceof LivingEntity || e instanceof ItemEntity || e instanceof Wonder || e instanceof ShadowNail || e instanceof ChessTable)) e.discard();
     }
 
-    private static void bare(ServerPlayerEntity p, int r) {
+    static void bare(ServerPlayerEntity p, int r) {
         for (BlockPos b : BlockPos.iterate((int) FX - r, GROUND, (int) FZ - r, (int) FX + r, GROUND + 14, (int) FZ + r)) if (!p.getServerWorld().getBlockState(b).isAir()) p.getServerWorld().setBlockState(b, Blocks.AIR.getDefaultState(), 2);
     }
 
     /** Чисте поле, потрібна година й рівень. */
-    private Step scene(String name, int level, long time, java.util.function.Consumer<ServerPlayerEntity> more) {
+    Step scene(String name, int level, long time, java.util.function.Consumer<ServerPlayerEntity> more) {
         return step(name).ticks(30).server(p -> {
             p.getServer().getTickManager().setTickRate(20);
             if (p.hasVehicle()) p.stopRiding();
@@ -163,7 +163,7 @@ public class Marvel extends Gala {
         });
     }
 
-    private static boolean holds(ServerPlayerEntity p, net.minecraft.item.Item i) {
+    static boolean holds(ServerPlayerEntity p, net.minecraft.item.Item i) {
         for (int k = 0; k < p.getInventory().size(); k++) if (p.getInventory().getStack(k).isOf(i)) return true;
         return !p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(6), e -> e.getStack().isOf(i)).isEmpty();
     }
@@ -660,7 +660,7 @@ public class Marvel extends Gala {
 
     // ---- Плівки ----
 
-    private Step film(String clip, int ticks, float[] cam, long time, java.util.function.Consumer<ServerPlayerEntity> ready, Runnable eyes) {
+    Step film(String clip, int ticks, float[] cam, long time, java.util.function.Consumer<ServerPlayerEntity> ready, Runnable eyes) {
         return play(clip, ticks, cam, p -> {
             stage(p, 0);
             clean(p, 60);

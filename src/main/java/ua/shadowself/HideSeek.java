@@ -424,7 +424,7 @@ public final class HideSeek {
         for (Kid k : r.kids) if (k.v.isAlive()) k.v.getBrain().forget(MemoryModuleType.WALK_TARGET);
         ShadowData.get(r.p).set(ShadowData.LENT, false);
         r.ends = 0;
-        if (!r.p.isRemoved()) tell(r);
+        if (!r.p.isRemoved() && !r.p.isDisconnected()) tell(r);
     }
 
     // ---- Для перевірки ----

@@ -31,12 +31,12 @@ public final class Own {
     }
 
     /** Чи гравець уже щось собі склав. */
-    static boolean made() {
+    public static boolean made() {
         read();
         return Prefs.number("own", 0) > 0;
     }
 
-    static void put(int slot, Skill s) {
+    public static void put(int slot, Skill s) {
         read();
         Skill[] all = Skill.Set.OWN.skills;
         for (int i = 0; i < all.length; i++) if (all[i] == s) all[i] = all[slot]; // та сама двічі ні до чого: міняються місцями
@@ -97,6 +97,11 @@ public final class Own {
 
     static void clear() {
         queued = null;
+    }
+
+    /** Для перевірки: наче ще нічого не складав. */
+    public static void forget() {
+        Prefs.set("own", 0);
     }
 
     /** Чи ця навичка вже лежить у своєму наборі: котра, або -1. */

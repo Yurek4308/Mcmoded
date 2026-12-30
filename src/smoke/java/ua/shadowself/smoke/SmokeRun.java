@@ -71,7 +71,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun extends Marvel implements ClientModInitializer {
+public class SmokeRun extends Habit implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
@@ -882,8 +882,13 @@ public class SmokeRun extends Marvel implements ClientModInitializer {
             }
             case "marvel" -> {
                 site();
-                if (reel.isEmpty()) marvel();
-                else marvelFilms();
+                if (reel.isEmpty()) {
+                    marvel();
+                    habit();
+                } else {
+                    marvelFilms();
+                    habitFilms();
+                }
                 return;
             }
             case "feast" -> {

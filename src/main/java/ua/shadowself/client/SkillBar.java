@@ -128,7 +128,7 @@ public class SkillBar {
 
         // Щойно увімкнув форму - її навички одразу на кнопках
         int fresh = s.flags() & ~seenFlags;
-        if ((fresh & ShadowData.STEED) != 0) {
+        if ((fresh & ShadowData.STEED) != 0 && current != Skill.Set.OWN) {
             beforeRide = current;
             choose(Skill.Set.STEED);
         }
@@ -156,7 +156,7 @@ public class SkillBar {
         boolean typing = client.currentScreen != null;
         for (int i = 0; i < SLOTS; i++) if (pressed(client, KEYS[i], i) && !typing) press(client, i);
         pressed(client, nextKey, SLOTS);
-        if (SetWheel.tick((test || DOWN[SLOTS]) && !typing && !controlling) && !typing && !controlling) choose(list.get((list.indexOf(current) + 1) % list.size()));
+        if (SetWheel.tick((test || DOWN[SLOTS]) && !typing && !controlling) && !typing && !controlling) choose(list.get(Math.floorMod(list.indexOf(current) + (client.player.isSneaking() ? -1 : 1), list.size()))); // навприсядки гортає назад
     }
 
     /** Читає клавішу напряму, тому навичка спрацює, навіть якщо та сама клавіша зайнята чимось іншим. */
