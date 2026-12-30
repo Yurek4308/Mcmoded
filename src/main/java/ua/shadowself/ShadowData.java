@@ -51,8 +51,8 @@ public class ShadowData {
     public static final int LV_RIFT = 5;
     /** Глибокі розломи, з яких випадають серця, і рівень, вище за який пускає лише перемога над Володарем. */
     public static final int LV_DEEP = 40, LV_LORD = 49;
-    /** Дива; друга погода в кишені; друга лялька на нитках. */
-    public static final int LV_TRICKS = 10, LV_SKY = 34, LV_DOLLS = 39;
+    /** Дива; друга погода в кишені; завтра позичає довше; друга лялька на нитках. */
+    public static final int LV_TRICKS = 10, LV_SKY = 34, LV_LOAN = 37, LV_DOLLS = 39;
     public static final int MAX_RANK = 3;
 
     public static final Codec<ShadowData> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -152,6 +152,7 @@ public class ShadowData {
     public float slamDamage;
     public int slamTicks;
     public boolean slamAirborne;
+    Mastery.Cast slamCast;
     public RebelShadow boss;
     /** Володар розломів, поки з ним бʼються. */
     public RiftLord lord;
@@ -294,6 +295,7 @@ public class ShadowData {
     /** Наступне приземлення вдарить по землі. */
     public void armSlam(double radius, float damage) {
         slamRadius = radius;
+        slamCast = Mastery.now;
         slamDamage = damage;
         slamTicks = 0;
         slamAirborne = false;

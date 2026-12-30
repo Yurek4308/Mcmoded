@@ -47,7 +47,9 @@ public class Skills {
             ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), (int) (d.readyAt[s.ordinal()] - now)));
             return false;
         }
-        if (!d.canSpend(s.cost)) {
+        Mastery.Cast cast = Mastery.begin(p, s);
+        float cost = Mastery.cost(cast, s.cost);
+        if (!d.canSpend(cost)) {
             ShadowLogic.say(p, "no_energy");
             return false;
         }
@@ -57,20 +59,30 @@ public class Skills {
         Combo combo = now - d.lastSkillAt <= Combo.WINDOW ? Combo.of(d.lastSkill, s) : null;
         long before = d.comboUntil;
         if (combo != null) d.comboUntil = now + 70;
-        if (!run(p, d, s)) {
+        var held = Mastery.before(cast);
+        boolean ran;
+        Mastery.now = cast;
+        try {
+            ran = run(p, d, s);
+        } finally {
+            Mastery.now = null;
+        }
+        if (!ran) {
             d.comboUntil = before;
             return false;
         }
-        d.spend(s.cost);
+        Mastery.stretch(cast, held);
+        d.spend(cost);
+        Mastery.done(cast, d);
         d.lastSkill = s;
         d.lastSkillAt = now;
-        Net.Cast cast = new Net.Cast(p.getId(), s.ordinal());
-        for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, cast);
-        ServerPlayNetworking.send(p, cast);
+        Net.Cast shown = new Net.Cast(p.getId(), s.ordinal());
+        for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, shown);
+        ServerPlayNetworking.send(p, shown);
         if (combo != null) reward(p, d, combo);
         if (s.twin() > 0 && d.level >= s.twin()) twin(p, d, s);
         // Прокачана тінь перезаряджається швидше, до -35%
-        int ticks = Math.round(s.cooldown * (1 - d.level * 0.007f) * (combo != null ? 0.6f : 1));
+        int ticks = Math.round(s.cooldown * (1 - d.level * 0.007f) * (combo != null ? 0.6f : 1) * Mastery.cooldown(cast));
         d.readyAt[s.ordinal()] = now + ticks;
         ServerPlayNetworking.send(p, new Net.Cooldown(s.ordinal(), ticks));
         return true;
@@ -184,10 +196,13 @@ public class Skills {
             case STILL -> {
                 return Still.use(p, d);
             }
+            case LOAN -> {
+                return Debt.use(p, d);
+            }
             case STEP -> {
                 Vec3d there = Relief.aim(p); // дивиться на мапу: крок веде туди, куди вказує погляд
                 if (there != null) return Relief.step(p, d, there);
-                return step(p, d, 12 + d.level * 0.7, d.level < 30);
+                return step(p, d, Mastery.far(12 + d.level * 0.7), d.level < 30);
             }
             case ABSORB -> {
                 return absorb(p, d);
@@ -195,7 +210,8 @@ public class Skills {
 
             // ---- Форма тіні ----
             case FEAR -> {
-                List<MobEntity> scared = w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(9 + k * 0.1), e -> !(e instanceof ShadowEntity) && !(e instanceof RebelShadow));
+                List<MobEntity> scared = w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(Mastery.wide(9 + k * 0.1)), e -> !(e instanceof ShadowEntity) && !(e instanceof RebelShadow));
+                int runs = Mastery.lasts(80);
                 ShadowTasks.run(t -> {
                     for (MobEntity m : scared) {
                         if (!m.isAlive()) continue;
@@ -205,13 +221,13 @@ public class Skills {
                             m.getNavigation().startMovingTo(away.x, away.y, away.z, 1.7);
                         }
                     }
-                    return t < 80;
+                    return t < runs;
                 });
                 ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.Fx.OWN, Net.Fx.SCREAM, 9 + k * 0.1f, 26));
                 ShadowLogic.sound(p, SoundEvents.ENTITY_WITHER_AMBIENT, 0.6f);
             }
             case GLOOM -> {
-                for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(8), e -> !(e instanceof ShadowEntity))) {
+                for (MobEntity m : w.getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(Mastery.wide(8)), e -> !(e instanceof ShadowEntity))) {
                     if (m.getTarget() == p) m.setTarget(null);
                     m.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 1), p);
                     m.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1), p);
@@ -225,7 +241,8 @@ public class Skills {
             }
             case DECOY -> {
                 ShadowEntity decoy = ShadowEntity.release(p, d, ShadowEntity.Mode.DECOY, p.getPos());
-                decoy.temporary(200);
+                decoy.temporary(Mastery.lasts(200));
+                for (int i = Mastery.more(1); i > 0; i--) ShadowEntity.release(p, d, ShadowEntity.Mode.DECOY, p.getPos().add(Vec3d.fromPolar(0, p.getYaw() + 120 * i).multiply(3))).temporary(200);
                 ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.OWN, Net.Fx.TWIN, 0, 1.1f, 18));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 60, 0, false, false));
             }
@@ -250,7 +267,7 @@ public class Skills {
             case SPIKES -> spikes(p, p.getPos(), 3.8, 6 + k * 0.22f, 0.55);
             case HARDEN -> {
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 100, 3, false, false));
-                ShadowLogic.fx(p, Net.Fx.on(Net.FX_DOME, p, 1.35f, 0, 100));
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_DOME, p, 1.35f, 0, Mastery.lasts(100)));
             }
             case RAM -> {
                 p.setVelocity(flat.x * 1.7, 0.12, flat.z * 1.7);
@@ -259,8 +276,8 @@ public class Skills {
                 ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1.3f, 0, 14));
             }
             case MIRROR -> {
-                d.mirrorUntil = p.getWorld().getTime() + 120;
-                ShadowLogic.fx(p, Net.Fx.on(Net.FX_DOME, p, 1.45f, 1, 120));
+                d.mirrorUntil = p.getWorld().getTime() + Mastery.lasts(120);
+                ShadowLogic.fx(p, Net.Fx.on(Net.FX_DOME, p, 1.45f, 1, Mastery.lasts(120)));
             }
             case WILL -> {
                 p.heal(8 + k * 0.25f);
@@ -289,7 +306,7 @@ public class Skills {
                 ShadowLogic.fx(p, Net.Fx.on(Net.FX_TRAIL, p, 1.2f, 0, 18));
             }
             case FEATHERS -> {
-                int n = 9 + d.level / 8;
+                int n = 9 + d.level / 8 + Mastery.more(4);
                 for (int i = 0; i < n; i++) bolt(p, 2.5f + k * 0.08f, p.getPitch(), p.getYaw(), 2.4f, 11);
                 ShadowLogic.sound(p, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1.2f);
             }
@@ -304,7 +321,8 @@ public class Skills {
             }
             case VORTEX -> {
                 Vec3d c = lookPoint(p, 22);
-                ShadowLogic.fx(p, Net.Fx.at(Net.FX_TORNADO, c, 3.2f, 0, 100));
+                int spins = Mastery.lasts(100);
+                ShadowLogic.fx(p, Net.Fx.at(Net.FX_TORNADO, c, 3.2f, 0, spins));
                 ShadowTasks.run(t -> {
                     for (LivingEntity e : ShadowLogic.enemies(p, c, 7)) {
                         Vec3d in = c.subtract(e.getPos()).multiply(1, 0, 1);
@@ -314,7 +332,7 @@ public class Skills {
                         e.velocityModified = true;
                         if (t % 10 == 0) hit(p, e, 3 + k * 0.1f);
                     }
-                    return t < 100 && p.isAlive() && p.getWorld() == w;
+                    return t < spins && p.isAlive() && p.getWorld() == w;
                 });
             }
 
@@ -381,9 +399,9 @@ public class Skills {
                         steed.stomp(p, d);
                     }
                     case SHADE_LEAP -> {
-                        return steed.blink(p, 10 + d.level * 0.2);
+                        return steed.blink(p, Mastery.far(10 + d.level * 0.2));
                     }
-                    case MIRE -> steed.mires(160);
+                    case MIRE -> steed.mires(Mastery.lasts(160));
                     default -> steed.hurl(p);
                 }
             }
@@ -406,7 +424,8 @@ public class Skills {
             }
             case KNIVES -> {
                 after(p, 2, () -> {
-                    for (int i = 0; i < 7; i++) bolt(p, 4 + k * 0.13f, p.getPitch(), p.getYaw() + (i - 3) * 7, 2.3f, 0.5f);
+                    int n = 7 + 2 * Mastery.more(1);
+                    for (int i = 0; i < n; i++) bolt(p, 4 + k * 0.13f, p.getPitch(), p.getYaw() + (i - n / 2) * 7, 2.3f, 0.5f);
                 });
             }
             case ROT -> after(p, 2, () -> {
@@ -553,12 +572,14 @@ public class Skills {
             case THROW -> after(p, 2, () -> javelin(p, d, p.getYaw()));
             case TRIPLE -> {
                 after(p, 2, () -> {
-                    for (int i = -1; i <= 1; i++) javelin(p, d, p.getYaw() + i * 7);
+                    int side = 1 + Mastery.more(1);
+                    for (int i = -side; i <= side; i++) javelin(p, d, p.getYaw() + i * 7);
                 });
             }
             case RAIN -> {
                 Vec3d c = lookPoint(p, 26);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, c, 4, 0, 46));
+                int many = 18 + d.level / 3 + Mastery.more(10);
                 ShadowTasks.run(t -> {
                     if (p.getWorld() != w) return false;
                     double a = p.getRandom().nextDouble() * Math.PI * 2, r = Math.sqrt(p.getRandom().nextDouble()) * 4;
@@ -567,7 +588,7 @@ public class Skills {
                     b.setPosition(c.x + Math.cos(a) * r, c.y + 13, c.z + Math.sin(a) * r);
                     b.setVelocity(0, -1.6, 0);
                     w.spawnEntity(b);
-                    return t < 18 + d.level / 3;
+                    return t < many;
                 });
             }
             case THUNDER -> {
@@ -584,16 +605,17 @@ public class Skills {
                     bolt(p, 5 + k * 0.17f, p.getPitch(), p.getYaw(), 3, 1);
                     ShadowLogic.sound(p, SoundEvents.ENTITY_ARROW_SHOOT, 1.1f);
                 }
-                return t < 15;
+                return t < 15 + 3 * Mastery.more(2);
             });
             case FAN -> {
-                for (int i = 0; i < 11; i++) bolt(p, 5 + k * 0.16f, p.getPitch(), p.getYaw() + (i - 5) * 6, 2.8f, 0.4f);
+                int n = 11 + 2 * Mastery.more(2);
+                for (int i = 0; i < n; i++) bolt(p, 5 + k * 0.16f, p.getPitch(), p.getYaw() + (i - n / 2) * 6, 2.8f, 0.4f);
             }
             case WEB -> bolt(p, 5, p.getPitch(), p.getYaw(), 2.4f, 0.2f).web = 5;
             case STARS -> {
                 List<LivingEntity> targets = ShadowLogic.enemies(p, p.getPos(), 26);
                 targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(p)));
-                int n = 12 + d.level / 8;
+                int n = 12 + d.level / 8 + Mastery.more(6);
                 ShadowTasks.run(t -> {
                     if (!p.isAlive() || p.getWorld() != w) return false;
                     double a = t * Math.PI * 2 / n;
@@ -672,13 +694,21 @@ public class Skills {
 
     static void hit(ServerPlayerEntity p, LivingEntity e, float amount) {
         if (amount <= 0) return;
+        amount = Mastery.hard(amount) * power(p);
         e.timeUntilRegen = 0;
-        e.damage(p.getDamageSources().playerAttack(p), amount * power(p));
+        if (e.damage(p.getDamageSources().playerAttack(p), amount)) Mastery.landed(p, e, amount);
         // Навички зброї теж ріжуть, лише рідше
         if (p.getMainHandStack().getItem() instanceof ShadowWeaponItem w) Limbs.strike(p, ShadowData.get(p), e, w.weapon, false, Agile.NONE, 0.3f);
     }
 
+    /** Рана від дару навички: без множників і без нових дарів. */
+    static void wound(ServerPlayerEntity p, LivingEntity e, float amount) {
+        e.timeUntilRegen = 0;
+        e.damage(p.getDamageSources().playerAttack(p), amount);
+    }
+
     static void hold(ServerPlayerEntity p, LivingEntity e, int ticks) {
+        ticks = Mastery.lasts(ticks);
         if (e.getMaxHealth() >= 100) ticks /= 3;
         e.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
         ShadowLogic.fx(e, new Net.Fx(Net.FX_BIND, e.getId(), p.getX(), p.getY(), p.getZ(), 0, 0, ticks));
@@ -922,7 +952,7 @@ public class Skills {
         d.absorbed = Absorbed.of(t).name();
         d.absorbedFrom = Registries.ENTITY_TYPE.getId(t.getType()).toString();
         Echoes.eaten(p, t);
-        d.charges = 3 + d.level / 10;
+        d.charges = 3 + d.level / 10 + Mastery.more(2);
         Path.done(p, Path.ABSORB);
         t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, 60));
         t.setInvulnerable(true);

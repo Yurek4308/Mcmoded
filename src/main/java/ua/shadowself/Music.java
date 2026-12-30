@@ -32,18 +32,23 @@ public final class Music {
     private static final class Tune {
         BlockPos at;
         String id = "";
-        int told, danced, paid;
+        int told, danced, paid, jig;
         Vec3d stands = Vec3d.ZERO;
     }
 
     private static final Map<UUID, Tune> NEAR = new HashMap<>();
     /** Під які платівки вже танцювали. */
     private static AttachmentType<List<String>> songs;
+    /** Які рухи танцював на замовлення, по біту на кожен. */
+    private static AttachmentType<Long> moves;
+    /** Скільки рухів знає тінь і скільки тіків триває один. */
+    public static final int MOVES = 36, JIG = 130;
 
     private Music() {
     }
 
     static void init() {
+        moves = AttachmentRegistry.create(ShadowSelf.id("moves"), b -> b.persistent(Codec.LONG).copyOnDeath());
         songs = AttachmentRegistry.create(ShadowSelf.id("songs"), b -> b.persistent(Codec.STRING.listOf()).copyOnDeath());
     }
 
@@ -114,15 +119,17 @@ public final class Music {
                 }
             }
         }
+        if (t.jig > 0) t.jig--;
         if (!d.has(ShadowData.DANCE)) return;
-        if (t.id.isEmpty() || !p.isAlive() || p.getPos().subtract(t.stands).horizontalLengthSquared() > 0.12 || !p.isOnGround() || p.hasVehicle() || p.hurtTime > 0 || p.handSwinging) {
+        if (t.id.isEmpty() && t.jig <= 0 || !p.isAlive() || p.getPos().subtract(t.stands).horizontalLengthSquared() > 0.12 || !p.isOnGround() || p.hasVehicle() || p.hurtTime > 0 || p.handSwinging) {
             d.set(ShadowData.DANCE, false);
             return;
         }
+        if (t.id.isEmpty()) return; // без музики танцюють просто так
         t.danced++;
         if (t.danced % 100 == 0 && t.paid < 45) {
             t.paid += 3;
-            ShadowLogic.addXp(p, d, 3);
+            ShadowLogic.addXp(p, d, 2 + d.level / 8);
         }
         if (t.danced == 160) {
             Path.done(p, Path.DANCE);
@@ -132,7 +139,7 @@ public final class Music {
                 List<String> all = new ArrayList<>(known(p));
                 all.add(t.id);
                 p.setAttached(songs, List.copyOf(all));
-                ShadowLogic.addXp(p, d, 20);
+                ShadowLogic.task(p, "song", 0.05f);
                 if (all.size() >= 10) Path.done(p, Path.ALL_SONGS);
                 if (all.size() == 5 || all.size() == 10) p.getInventory().offerOrDrop(new net.minecraft.item.ItemStack(ModItems.CORE));
             }
@@ -145,6 +152,23 @@ public final class Music {
         if (t == null || t.id.isEmpty() || p.hasVehicle() || !p.isOnGround() || d.has(ShadowData.MEDITATE) || d.has(ShadowData.PUDDLE)) return;
         t.stands = p.getPos();
         d.set(ShadowData.DANCE, true);
+    }
+
+    /** Саме цей рух: і вдома під платівку, і посеред поля без жодної. */
+    public static boolean jig(ServerPlayerEntity p, ShadowData d, int move) {
+        if (move < 0 || move >= MOVES || p.hasVehicle() || !p.isOnGround() || d.has(ShadowData.PUDDLE | ShadowData.FORM | ShadowData.MORPH)) return false;
+        Tune t = NEAR.computeIfAbsent(p.getUuid(), k -> new Tune());
+        d.set(ShadowData.MEDITATE, false);
+        t.stands = p.getPos();
+        t.jig = JIG;
+        d.set(ShadowData.DANCE, true);
+        Net.Jig m = new Net.Jig(p.getId(), move, JIG);
+        ServerPlayNetworking.send(p, m);
+        for (ServerPlayerEntity o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p)) if (o != p) ServerPlayNetworking.send(o, m);
+        long all = p.getAttachedOrElse(moves, 0L) | 1L << move;
+        p.setAttached(moves, all);
+        if (Long.bitCount(all) >= 5) Path.done(p, Path.MEME);
+        return true;
     }
 
     /** Ще раз попав у такт, уже танцюючи. */

@@ -67,6 +67,8 @@ final class WonderRenderer extends EntityRenderer<Wonder> {
             case STRANGER -> stranger(e, delta, m, buffers, light);
             case FEAR -> fear(e, delta, time, m, buffers, light);
             case CACHE -> cache(e, delta, time, m, buffers, light);
+            case PALSY -> palsy(e, delta, time, m, buffers, light);
+            case HIDER -> hider(e, delta, time, m, buffers, light);
         }
         m.pop();
     }
@@ -508,6 +510,119 @@ final class WonderRenderer extends EntityRenderer<Wonder> {
                 float[] c = {x + ex + 0.13f * MathHelper.sin(time * 0.09f + 3 + seed), hy + ey, hz - Math.abs(ex) * 0.4f};
                 o.spot(c, s * 4, seen ? 0xFFF2D0 : 0xFF5A6E, 0.45f * open);
                 o.spot(c, s * 1.5f, seen ? 0xFFFFFF : 0xFFB0B8, Math.min(1, open));
+            }
+        });
+    }
+
+    // ---- Сонний параліч ----
+
+    /** Висока, з довгими руками й усмішкою не за розміром. Стоїть у ногах, сидить на грудях, а тоді вливається в того, хто лежить. */
+    private void palsy(Wonder e, float delta, float time, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-MathHelper.lerpAngleDegrees(delta, e.prevYaw, e.getYaw())));
+        float since = e.since + delta, laugh = MathHelper.sin(time * 1.55f) * (0.35f + 0.65f * Math.abs(MathHelper.sin(time * 0.11f)));
+        int stage = e.stage();
+        boolean sits = stage == 2 || stage == 3;
+        float in = stage == 3 ? ease(since / ua.shadowself.Palsy.ENTERS) : 0, back = stage == 4 ? ease(since / 12) : stage == 5 ? 1 : 0, sink = stage == 5 ? 1 - ease(since / 20) : 1, close = sits ? ease(since / 58) : 0;
+        if (sink < 0.03f) return;
+        float grow = 1 + 0.05f * e.what(), roll = 0.12f * e.what() + 0.1f * MathHelper.sin(time * 0.07f);
+        // Кожна точка тіла; у третьому стані все стікає до обличчя того, хто лежить
+        java.util.function.Function<Vector3f, Vector3f> to = p -> {
+            Vector3f o = new Vector3f(p.x, p.y * (sits ? 1 : grow) * sink, p.z - (stage == 2 ? 0 : 0.7f * back));
+            if (in > 0) {
+                float w = MathHelper.clamp(in * 1.9f - 0.9f * MathHelper.clamp(0.9f - p.z, 0, 1), 0, 1);
+                o.lerp(v(0.03 * MathHelper.sin(time + p.y * 6), 0.62, 0.98), w * w * (3 - 2 * w));
+            }
+            return o;
+        };
+        float thin = 1 - 0.75f * in, bob = 0.022f * laugh;
+        Vector3f head = sits ? v(0.02 * laugh, 0.66 + bob, 0.36 + 0.17 * close) : v(0.03 * MathHelper.sin(time * 0.05f), 1.86 + bob, 0.1), at = to.apply(head);
+        float size = (sits ? 0.2f : 0.21f) * (1 - 0.6f * in);
+        Liquid.draw(m, buffers, light, time, 0.85f, 1, q -> {
+            q.puddle(0, 0.03f, sits ? -0.05f : -0.7f * back, (sits ? 0.52f : 0.42f) * thin, 0.96f);
+            Vector3f[] spine = sits ? new Vector3f[]{v(0, 0.2, -0.16), v(0, 0.42, -0.2), v(0, 0.58 + bob, -0.02), v(0, 0.62 + bob, 0.2)} : new Vector3f[]{v(0, 0.92, 0), v(0, 1.2, 0.02), v(0, 1.5 + bob, 0), v(0.01, 1.7 + bob, 0.05)};
+            for (int i = 0; i < spine.length; i++) spine[i] = to.apply(spine[i]);
+            limb(q, 0.15f * thin, 0.075f * thin, spine);
+            q.orb(at.x, at.y, at.z, size, 0.98f);
+            for (int s = -1; s <= 1; s += 2) {
+                float wave = 0.04f * MathHelper.sin(time * 0.1f + s);
+                Vector3f[] leg = sits ? new Vector3f[]{v(0.1 * s, 0.22, -0.12), v(0.4 * s, 0.5, 0.12), v(0.34 * s, 0.03, 0.08)} : new Vector3f[]{v(0.09 * s, 0.94, 0), v(0.12 * s, 0.48, 0.05), v(0.13 * s, 0.02, 0)};
+                Vector3f[] arm = sits ? new Vector3f[]{v(0.17 * s, 0.58 + bob, 0.08), v(0.46 * s, 0.5, 0.3), v(0.4 * s, 0.05, 0.62)} : new Vector3f[]{v(0.2 * s, 1.52 + bob, 0), v((0.33 + wave) * s, 1.0, 0.06), v((0.27 + wave) * s, 0.42, 0.16)};
+                for (int i = 0; i < 3; i++) {
+                    leg[i] = to.apply(leg[i]);
+                    arm[i] = to.apply(arm[i]);
+                }
+                limb(q, 0.075f * thin, 0.05f * thin, leg);
+                limb(q, 0.055f * thin, 0.035f * thin, arm);
+                Vector3f hand = arm[2];
+                for (int f = -1; f <= 2; f++) { // пальці задовгі
+                    float tap = 0.03f * MathHelper.sin(time * 0.4f + f * 1.3f);
+                    limb(q, 0.02f * thin, 0.003f, hand, sits ? v(hand.x + 0.045 * f, hand.y + 0.05 + tap, hand.z + 0.1) : v(hand.x + 0.03 * f, hand.y - 0.1, hand.z + 0.03), sits ? v(hand.x + 0.07 * f, hand.y - 0.01, hand.z + 0.24) : v(hand.x + 0.045 * f, hand.y - 0.27 - tap, hand.z + 0.05));
+                }
+            }
+            for (int i = 0; i < 9; i++) { // волосся стікає
+                float w = -2.4f + i * 0.6f, dx = MathHelper.sin(w) * size * 0.85f, dz = -MathHelper.cos(w) * size * 0.7f;
+                limb(q, 0.035f * thin, 0.004f, v(at.x + dx * 0.7, at.y + size * 0.6, at.z + dz * 0.6), v(at.x + dx * 1.15, at.y - size * 0.3, at.z + dz), v(at.x + dx * 1.2, at.y - (sits ? 0.28 : 0.52) + 0.02 * MathHelper.sin(time * 0.13f + i), at.z + dz * 1.1));
+            }
+        });
+        if (in > 0.75f) return;
+        boolean shy = stage >= 4;
+        float open = shy ? 1.35f : (time % 90 < 4 ? 0.1f : 1), c = MathHelper.cos(roll), s0 = MathHelper.sin(roll);
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> { // обличчя: очі й усмішка від вуха до вуха
+            for (int s = -1; s <= 1; s += 2) {
+                float ex = 0.42f * size * s, ey = 0.16f * size;
+                float[] eye = {at.x + ex * c - ey * s0, at.y + ex * s0 + ey * c, at.z + size * 0.93f};
+                o.spot(eye, size * 0.85f * open, 0xB9C8FF, 0.4f);
+                o.spot(eye, size * 0.36f * open, 0xFFFFFF, 1);
+            }
+            int n = shy ? 6 : 12;
+            float[] was = null;
+            for (int i = 0; i <= n; i++) {
+                float t = i / (float) n * 2 - 1, wide = shy ? 0.13f : 0.72f + 0.06f * laugh, mx, my;
+                if (shy) { // круглий рот: «ой»
+                    mx = MathHelper.cos(t * MathHelper.PI) * wide * size;
+                    my = -0.42f * size + MathHelper.sin(t * MathHelper.PI) * wide * size;
+                } else {
+                    mx = t * wide * size;
+                    my = (-0.62f + 0.42f * t * t) * size;
+                }
+                float[] now = {at.x + mx * c - my * s0, at.y + mx * s0 + my * c, at.z + size * (0.98f - 0.28f * t * t)};
+                if (was != null) o.beam(was, now, size * 0.13f, 0xFFFFFF, 0.95f);
+                if (!shy && i % 2 == 1) { // зуби
+                    float gap = size * (0.1f + 0.07f * Math.abs(laugh)) * (1 - t * t);
+                    o.beam(now, new float[]{now[0] - gap * -s0, now[1] - gap * c, now[2]}, size * 0.07f, 0xEFE6FF, 0.8f);
+                }
+                was = now;
+            }
+        });
+    }
+
+    // ---- Хованки ----
+
+    /** Лежить тінню дерева. Майже такою, як треба. */
+    private void hider(Wonder e, float delta, float time, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        float since = e.since + delta;
+        if (e.stage() > 0) { // знайшли: підводиться й чемно махає
+            float up = ease(since / 14) * (1 - ease((since - 62) / 20));
+            figure(e, delta, m, buffers, Math.max(light, 0x500050), up, 0x5A4680, 0xFFE2A8, 0.8f, true);
+            return;
+        }
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-e.getYaw()));
+        float grown = ease((e.shown + delta) / 20), hum = 0.02f * MathHelper.sin(time * 0.9f) * (time % 150 < 26 ? 1 : 0.15f);
+        int seed = e.what();
+        Liquid.draw(m, buffers, light, time * 0.25f, 0.18f, 1, q -> {
+            for (int i = 0; i < 8; i++) q.puddle(hum * i * 0.3f, 0.02f, 0.05f + i * 0.17f * grown, 0.15f * grown, 0.9f);
+            for (int i = 0; i < 7; i++) {
+                float w = i * MathHelper.TAU / 6 + seed, d = i == 6 ? 0 : 0.3f;
+                q.puddle((MathHelper.cos(w) * d + hum) * grown, 0.021f + i * 0.0006f, (1.62f + MathHelper.sin(w) * d) * grown, (0.3f + 0.07f * rnd(seed, i)) * grown, 0.9f);
+            }
+        });
+        boolean near = e.part() > 0.5f;
+        float peek = near ? 0 : MathHelper.clamp(MathHelper.sin(time * 0.045f + seed) * 6 - 4, 0, 1);
+        if (peek > 0.05f) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+            for (int s = -1; s <= 1; s += 2) {
+                float[] c = {0.1f * s, 0.07f, 1.6f};
+                o.spot(c, 0.34f, 0xFFE2A8, 0.45f * peek);
+                o.spot(c, 0.13f, 0xFFFFFF, peek);
             }
         });
     }

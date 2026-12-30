@@ -256,10 +256,18 @@ public class ShadowScreen extends Screen {
             case SHADOW -> ShadowSelf.id("textures/gui/guard.png");
             case BOSSES -> ShadowSelf.id("textures/gui/skill/abyss.png");
             case BEAST -> ShadowSelf.id("textures/gui/mask.png");
-            case FORM, ARMOR, WINGS, CONTROL, PACK, STEED, TRICKS -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+            case FORM, ARMOR, WINGS, CONTROL, PACK, STEED, TRICKS, OWN -> ShadowSelf.id("textures/gui/" + set.name().toLowerCase(java.util.Locale.ROOT) + ".png");
             default -> WeaponRenderer.icon(ShadowWeapon.valueOf(set.name()), stage());
         };
     }
+
+    /** Над якою навичкою книги миша: 0-4 або -1. */
+    private int bookRow(double mx, double my) {
+        int size = bookStep(), x = bookLeft() + size * 2 + 8, right = Math.min(width - 4, x + 400 - size * 2 - 8), step = (height - 58) / 5, i = (int) Math.floor((my - 24) / step);
+        return mx < x || mx > right || i < 0 || i > 4 ? -1 : i;
+    }
+
+    private double lastX, lastY;
 
     private int bookLeft() {
         return Math.max(4, width / 2 - 200);
@@ -278,7 +286,9 @@ public class ShadowScreen extends Screen {
         Net.Sync s = state();
         int level = s == null ? 1 : s.level(), size = bookStep(), left = bookLeft();
         Skill.Set[] sets = Skill.Set.values();
-        int over = bookAt(mouseX, mouseY);
+        int over = bookAt(mouseX, mouseY), row0 = bookRow(mouseX, mouseY);
+        lastX = mouseX;
+        lastY = mouseY;
         for (int i = 0; i < sets.length; i++) {
             int x = left + i % 2 * size, y = 24 + i / 2 * size;
             boolean on = sets[i] == book, live = sets[i] == SkillBar.current();
@@ -294,7 +304,7 @@ public class ShadowScreen extends Screen {
             Skill k = book.skills[i];
             int y = 24 + i * step;
             boolean open = SkillBar.open(k, level);
-            ctx.fill(x, y + 1, right, y + step - 1, 0xC80B0614);
+            ctx.fill(x, y + 1, right, y + step - 1, i == row0 ? 0xD81E1136 : 0xC80B0614);
             int in = Math.min(24, step - 6), iy = y + (step - in) / 2;
             RenderSystem.enableBlend();
             ctx.setShaderColor(1, 1, 1, open ? 1 : 0.3f);
@@ -307,11 +317,21 @@ public class ShadowScreen extends Screen {
             Text info = open ? Text.translatable("menu.shadowself.numbers", Math.round(k.cost * (1 - level * 0.012f)), String.format(java.util.Locale.ROOT, "%.1f", k.cooldown * (1 - level * 0.007f) / 20))
                     : k.trophy() != null ? Text.translatable("menu.shadowself.trophy") : Text.translatable("menu.shadowself.from_level", k.level);
             ctx.drawText(textRenderer, info, right - 4 - textRenderer.getWidth(info), y + 4, open ? 0xFF8E7AB0 : 0xFFD08A9A, true);
+            int mine = Own.slot(k), rank = Knack.rank(k), room = right - tx - 4;
+            if (mine >= 0 && book != Skill.Set.OWN) { // уже у своєму наборі
+                String at = SkillBar.key(mine).getString();
+                ctx.fill(x + 2, iy + in - 7, x + 4 + textRenderer.getWidth(at), iy + in + 2, 0xE0341A5C);
+                ctx.drawText(textRenderer, at, x + 3, iy + in - 6, 0xFFFFE3A0, false);
+            }
+            if (open && rank >= 0) {
+                Knack.pips(ctx, k, right - 49, y + 16, 45);
+                if (Knack.points(k) > 0) room -= 52;
+            }
             int row = y + 15;
             Text tip = k == Skill.ABSORB && s != null && s.charges() > 0
                     ? Text.translatable("menu.shadowself.absorbed", Text.translatable("absorbed.shadowself." + s.absorbed().toLowerCase(java.util.Locale.ROOT)), s.charges())
                     : Text.translatable("skill.shadowself." + k.id() + ".tip");
-            for (OrderedText line : textRenderer.wrapLines(tip, right - tx - 4)) {
+            for (OrderedText line : textRenderer.wrapLines(tip, room)) {
                 if (row + 8 > y + step) break;
                 ctx.drawText(textRenderer, line, tx, row, 0xFFBCA9D8, true);
                 row += 9;
@@ -329,6 +349,18 @@ public class ShadowScreen extends Screen {
         int y = height - 33;
         ctx.fill(left, y, right, height, 0xD80B0614);
         ctx.fill(left, y, right, y + 1, 0xFF4A3170);
+        if (row0 >= 0) { // що навичка вже вміє й що вміти буде
+            Skill k = book.skills[row0];
+            int rank = Knack.rank(k);
+            Text grows = rank < 0 ? Text.translatable("menu.shadowself.knack.none") : rank >= ua.shadowself.Mastery.TOP ? Text.translatable("menu.shadowself.knack.top", Knack.points(k))
+                    : Text.translatable("menu.shadowself.knack", Knack.points(k), ua.shadowself.Mastery.STEPS[rank], Knack.gift(k, rank + 1));
+            net.minecraft.text.MutableText has = Text.empty();
+            for (int i = 1; i <= Math.min(3, rank); i++) has.append(i == 1 ? "" : ", ").append(Knack.gift(k, i));
+            ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(grows.getString(), right - left - 8), (left + right) / 2, y + 6, 0xFFE3A0);
+            net.minecraft.text.MutableText put = Text.translatable("menu.shadowself.own.put", SkillBar.key(0), SkillBar.key(1), SkillBar.key(2), SkillBar.key(3), SkillBar.key(4));
+            ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth((rank > 0 && (client.player.age / 50) % 2 == 0 ? has : Own.fits(k) ? put : has).getString(), right - left - 8), (left + right) / 2, y + 19, 0xA58ED0);
+            return;
+        }
         String id = book.name().toLowerCase(java.util.Locale.ROOT);
         ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("set.shadowself." + id), (left + right) / 2, y + 6, 0xF0E4FF);
         ctx.drawCenteredTextWithShadow(textRenderer, Text.translatable("menu.shadowself.how." + (book.weapon() ? "weapon" : id)), (left + right) / 2, y + 19, 0xA58ED0);
@@ -538,6 +570,14 @@ public class ShadowScreen extends Screen {
             close();
             return true;
         }
+        if (tab == 3) {
+            int slot = SkillBar.slot(key, scan), row = bookRow(lastX, lastY);
+            if (slot >= 0 && row >= 0 && Own.fits(book.skills[row])) {
+                Own.put(slot, book.skills[row]);
+                click();
+                return true;
+            }
+        }
         if (tab == 3 && (key == GLFW.GLFW_KEY_DOWN || key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_LEFT)) {
             int move = key == GLFW.GLFW_KEY_DOWN ? 2 : key == GLFW.GLFW_KEY_RIGHT ? 1 : key == GLFW.GLFW_KEY_UP ? -2 : -1;
             book = Skill.Set.values()[Math.floorMod(book.ordinal() + move, Skill.Set.values().length)];
@@ -546,7 +586,7 @@ public class ShadowScreen extends Screen {
         if (tab == 7 && Chronicle.key(key)) return true;
         int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
-            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7, GLFW.GLFW_KEY_8 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7, GLFW.GLFW_KEY_8, GLFW.GLFW_KEY_9 -> tab(key - GLFW.GLFW_KEY_1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = n == 0 ? -1 : Math.floorMod(selected + 1, n);
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = n == 0 ? -1 : Math.floorMod(Math.max(selected, 0) - 1, n);

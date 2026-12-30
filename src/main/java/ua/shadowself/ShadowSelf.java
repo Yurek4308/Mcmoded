@@ -54,6 +54,10 @@ public class ShadowSelf implements ModInitializer {
         NightTrain.init();
         Fright.init();
         UnderBed.init();
+        Mastery.init();
+        Debt.init();
+        Palsy.init();
+        HideSeek.init();
         Gossip.init();
         Stranger.init();
         ChessTable.init();

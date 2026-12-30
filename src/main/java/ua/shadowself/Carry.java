@@ -328,7 +328,7 @@ public final class Carry {
         Lore.open(p, Lore.Page.CARRY);
         Path.done(p, Path.CARRY);
         Saga.write(p, Saga.Deed.CARRY, Text.empty(), null);
-        ShadowLogic.addXp(p, ShadowData.get(p), 40);
+        ShadowLogic.task(p, "carry", 0.1f);
     }
 
     /** Не доніс: тепер по-справжньому, на тому місці, де лишилося тіло. */

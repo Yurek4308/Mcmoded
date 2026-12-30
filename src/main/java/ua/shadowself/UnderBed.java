@@ -297,7 +297,7 @@ public final class UnderBed {
         for (VillagerEntity o : w.getEntitiesByClass(VillagerEntity.class, r.kid.getBoundingBox().expand(24), e -> !e.isBaby())) o.getGossip().startGossip(p.getUuid(), VillageGossipType.MINOR_POSITIVE, love);
         w.sendEntityStatus(r.kid, (byte) 14);
         ShadowLogic.say(p, "kid_sleeps");
-        ShadowLogic.addShare(p, 0.14f);
+        ShadowLogic.task(p, "under", 0.09f);
         Lore.say(p, Lore.Line.UNDER);
     }
 

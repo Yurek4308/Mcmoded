@@ -19,7 +19,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58, PING = 48;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58, PING = 48, VIAL = 54, WRIGGLE = 59,
+            /** Свій рух у танці: сюди додається номер руху. */
+            JIG = 440;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
@@ -245,7 +247,7 @@ public class Net {
 
         public static final int STRIKE = 0, CAST = 1, LINGER = 2, LAND = 3, TURN = 4, RISE = 5, CALL = 6, BLEND = 7, OWN = 8;
         /** Власні навички з рисунком. */
-        public static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8, MOUTH = 9;
+        public static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8, MOUTH = 9, MASTER = 10, BREW = 11;
 
         /** Ефект, що рухається разом із сутністю. */
         public static Fx on(int kind, Entity e, float a, float b, int ticks) {
@@ -305,6 +307,101 @@ public class Net {
             b.writeBoolean(s.deep());
             b.writeBoolean(v.on);
         }, b -> new Chart(new Relief.Spot(b.readVarInt(), b.readVec3d(), b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readBoolean()), b.readBoolean()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Скільки разів ужито навички: which -1 - усі поспіль, інакше лише одна. */
+    public record Skillful(List<Integer> points, int which) implements CustomPayload {
+        public static final Id<Skillful> ID = new Id<>(ShadowSelf.id("skillful"));
+        public static final PacketCodec<RegistryByteBuf, Skillful> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.which + 1);
+            b.writeVarInt(v.points.size());
+            for (int i : v.points) b.writeVarInt(i);
+        }, b -> {
+            int which = b.readVarInt() - 1, n = b.readVarInt();
+            List<Integer> all = new ArrayList<>();
+            for (int i = 0; i < n; i++) all.add(b.readVarInt());
+            return new Skillful(all, which);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Досвід за завдання: скільки (0 - рівень уже найвищий) і за яке. */
+    public record Gain(int xp, String what) implements CustomPayload {
+        public static final Id<Gain> ID = new Id<>(ShadowSelf.id("gain"));
+        public static final PacketCodec<RegistryByteBuf, Gain> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.xp);
+            b.writeString(v.what);
+        }, b -> new Gain(b.readVarInt(), b.readString()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Хтось танцює саме цей рух: стільки тіків; звідки брати такт, коли музики немає, кожен екран рахує сам. */
+    public record Jig(int entity, int move, int ticks) implements CustomPayload {
+        public static final Id<Jig> ID = new Id<>(ShadowSelf.id("jig"));
+        public static final PacketCodec<RegistryByteBuf, Jig> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeVarInt(v.move);
+            b.writeVarInt(v.ticks);
+        }, b -> new Jig(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Позика в завтра: 1 - дві тіні під ногами, 2 - жодної, 0 - усе як завжди; ticks - скільки ще. */
+    public record Debt(int entity, int state, int ticks) implements CustomPayload {
+        public static final Id<Debt> ID = new Id<>(ShadowSelf.id("debt"));
+        public static final PacketCodec<RegistryByteBuf, Debt> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeVarInt(v.state);
+            b.writeVarInt(v.ticks);
+        }, b -> new Debt(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Сонний параліч: 0 - минулося, 1 - лежиш і не ворухнешся, 2 - вона на грудях, 3 - залазить; part - наскільки вже пручаєшся, від 0 до 100. */
+    public record Palsy(int stage, int ticks, int part) implements CustomPayload {
+        public static final Id<Palsy> ID = new Id<>(ShadowSelf.id("palsy"));
+        public static final PacketCodec<RegistryByteBuf, Palsy> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.stage);
+            b.writeVarInt(v.ticks);
+            b.writeVarInt(v.part);
+        }, b -> new Palsy(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Хованки: 0 - немає, 1 - лічиш із заплющеними очима, 2 - шукаєш; знайдено, усіх, скільки тіків лишилось. */
+    public record Seek(int stage, int found, int all, int ticks) implements CustomPayload {
+        public static final Id<Seek> ID = new Id<>(ShadowSelf.id("seek"));
+        public static final PacketCodec<RegistryByteBuf, Seek> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.stage);
+            b.writeVarInt(v.found);
+            b.writeVarInt(v.all);
+            b.writeVarInt(v.ticks);
+        }, b -> new Seek(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -948,6 +1045,12 @@ public class Net {
 
     public static void initServer() {
         PayloadTypeRegistry.playS2C().register(Vision.ID, Vision.CODEC);
+        PayloadTypeRegistry.playS2C().register(Skillful.ID, Skillful.CODEC);
+        PayloadTypeRegistry.playS2C().register(Gain.ID, Gain.CODEC);
+        PayloadTypeRegistry.playS2C().register(Jig.ID, Jig.CODEC);
+        PayloadTypeRegistry.playS2C().register(Debt.ID, Debt.CODEC);
+        PayloadTypeRegistry.playS2C().register(Palsy.ID, Palsy.CODEC);
+        PayloadTypeRegistry.playS2C().register(Seek.ID, Seek.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);
         PayloadTypeRegistry.playS2C().register(Belly.ID, Belly.CODEC);

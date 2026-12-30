@@ -53,7 +53,8 @@ public class ShadowHud {
         if (calm > 0) darkness(ctx, calm, time, client.options.getPerspective().isFirstPerson());
 
         if ((s.flags() & ShadowData.LENT) != 0) { // тінь позичено: ні посудини, ні навичок, лише місяць, що пливе до світанку
-            lent(ctx, client, time);
+            if (Tomorrow.state(client.player.getId()) == 2) Tomorrow.owes(ctx, client.player.getId(), time);
+            else lent(ctx, client, time);
             Guide.render(ctx, client, font, s, delta);
             Voice.render(ctx, font, delta);
             return;
@@ -98,6 +99,7 @@ public class ShadowHud {
             ix += 17;
         }
 
+        Tomorrow.strong(ctx, client.player.getId(), time, x + 2, y - (ix > x ? 50 : 33));
         SkillBar.render(ctx, s, controlling, delta);
         charge(ctx, client, s, delta);
         if (rift != null) rift(ctx, client, font, time, delta);

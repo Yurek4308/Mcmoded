@@ -653,7 +653,7 @@ public class ShadowFx {
         boolean inside = e != null && e == mc.getCameraEntity() && mc.options.getPerspective().isFirstPerson();
         // Своїми очима видно лише те, що далі від обличчя
         if (inside && (mode == Essence.TURN || mode == Essence.RISE || mode == Essence.STRIKE || mode == Essence.LINGER || mode == Essence.OWN && (what == Essence.SHROUD || what == Essence.TWIN || what == Essence.UNCHAIN || what == Essence.RIFT))) return;
-        int color = mode == Essence.OWN ? Essence.MINE[Math.min(what, Essence.MINE.length - 1)] : Essence.COLORS[Math.min(what, Essence.COLORS.length - 1)];
+        int color = mode == Essence.OWN && what == Essence.BREW ? ua.shadowself.Brew.Potion.values()[more % ua.shadowself.Brew.Potion.values().length].color : mode == Essence.OWN ? Essence.MINE[Math.min(what, Essence.MINE.length - 1)] : Essence.COLORS[Math.min(what, Essence.COLORS.length - 1)];
         // Тонкі пасма інакше губили б колір: жили в них яскравіші
         float glow = (mode == Essence.OWN || mode == Essence.LAND || mode == Essence.TURN || mode == Essence.RISE ? 1.7f : 3.4f) * (1 - 0.5f * k);
         if (mode == Essence.STRIKE || mode == Essence.BLEND || mode == Essence.CAST && !inside) { // короткий спалах того ж кольору
@@ -685,7 +685,7 @@ public class ShadowFx {
                 case Essence.TURN -> Essence.turn(ink, k, Math.max(0.6f, R * 1.15f), Math.max(1, H), time, seed);
                 case Essence.RISE -> Essence.rise(ink, k, R * 1.2f, H, time, seed);
                 case Essence.CALL -> Essence.call(ink, k, size, time, seed);
-                case Essence.OWN -> Essence.own(ink, what, k, size, H, time, seed, yaw);
+                case Essence.OWN -> Essence.own(ink, what, k, size, H, time, what == Essence.MASTER ? more : seed, yaw);
                 default -> {
                 }
             }

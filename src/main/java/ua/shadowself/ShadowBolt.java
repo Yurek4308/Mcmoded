@@ -29,10 +29,11 @@ public class ShadowBolt extends ThrownItemEntity {
     private static final TrackedData<Integer> KIND = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> HOST = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Vector3f> FACING = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.VECTOR3F);
-    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8, LUMP = 16;
+    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8, LUMP = 16, FLASK = 32;
     /** Скільки застрягле копйо чекає на господаря. */
     private static final int WAITS = 170;
     private float damage = 4;
+    private final Mastery.Cast cast = Mastery.now;
     private int bindTicks;
     /** Радіус і сила вибуху, павутина, вогонь, блискавка, самонаведення. */
     public float boom, boomDamage, web;
@@ -55,7 +56,7 @@ public class ShadowBolt extends ThrownItemEntity {
 
     public ShadowBolt(LivingEntity owner, World world, float damage, int bindTicks) {
         super(ModEntities.BOLT, owner, world);
-        this.damage = damage * (owner instanceof ServerPlayerEntity p ? Skills.power(p) * (Abyss.get(p).has(AbyssLand.VILHA) ? 1.15f : 1) : 1);
+        this.damage = Mastery.hard(damage) * (owner instanceof ServerPlayerEntity p ? Skills.power(p) * (Abyss.get(p).has(AbyssLand.VILHA) ? 1.15f : 1) : 1);
         this.bindTicks = bindTicks;
         // Снаряд того ж кольору, що й зброя господаря
         if (owner instanceof ServerPlayerEntity p) setItem(ShadowWeaponItem.tinted(new ItemStack(ModItems.BOLT), ShadowData.stage(ShadowData.get(p).level)));
@@ -105,6 +106,20 @@ public class ShadowBolt extends ThrownItemEntity {
         through = true;
     }
 
+    public boolean isFlask() {
+        return (dataTracker.get(KIND) & FLASK) != 0;
+    }
+
+    /** Що в пляшці. */
+    public Brew.Potion brew() {
+        return Brew.Potion.values()[(dataTracker.get(KIND) >> 8 & 15) % Brew.Potion.values().length];
+    }
+
+    /** Зілля відьми: летить дугою й розбивається. */
+    void becomeFlask(Brew.Potion what) {
+        kind(FLASK | what.ordinal() << 8);
+    }
+
     /** Ця тінь уже не стріла, а душа. */
     void becomeSoul(float heal) {
         soul = true;
@@ -129,7 +144,7 @@ public class ShadowBolt extends ThrownItemEntity {
 
     @Override
     protected double getGravity() {
-        return isLump() ? 0.05 : 0.015;
+        return isLump() || isFlask() ? 0.05 : 0.015;
     }
 
     @Override
@@ -220,9 +235,12 @@ public class ShadowBolt extends ThrownItemEntity {
     @Override
     protected void onEntityHit(EntityHitResult hit) {
         super.onEntityHit(hit);
+        if (isFlask()) return; // усе робить саме зілля
         if (getWorld().isClient) return;
         if (hit.getEntity() instanceof LivingEntity e) e.timeUntilRegen = 0; // щоб віяло влучало всіма снарядами
+        float was = hit.getEntity() instanceof LivingEntity e ? e.getHealth() : 0;
         hit.getEntity().damage(getDamageSources().thrown(this, getOwner()), damage);
+        if (hit.getEntity() instanceof LivingEntity e && getOwner() instanceof ServerPlayerEntity p && was > e.getHealth()) Mastery.with(cast, () -> Mastery.landed(p, e, damage));
         if (hit.getEntity() instanceof LivingEntity e && getOwner() instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof ShadowWeaponItem w) {
             Limbs.strike(p, ShadowData.get(p), e, w.weapon, isHeavy(), Agile.NONE, isSoul() ? 0.4f : 1);
             if (!isSoul() && !isSkull()) Wrath.struck(p, ShadowData.get(p), e, w.weapon, isHeavy());
@@ -239,19 +257,26 @@ public class ShadowBolt extends ThrownItemEntity {
         if (soul && hit instanceof BlockHitResult) return; // душі стіни не тримають
         super.onCollision(hit);
         if (getWorld().isClient) return;
+        if (isFlask()) {
+            if (getOwner() instanceof ServerPlayerEntity p) Brew.burst(p, hit.getPos(), hit instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity l ? l : null, brew());
+            discard();
+            return;
+        }
         if (anchor) {
             stick(hit.getPos(), hit instanceof EntityHitResult e && e.getEntity().isAlive() ? e.getEntity() : null);
             return;
         }
         if (getOwner() instanceof ServerPlayerEntity p) {
             Vec3d at = hit.getPos();
-            if (boom > 0) Skills.burst(p, at, boom, boomDamage);
-            if (isSkull()) for (LivingEntity e : ShadowLogic.enemies(p, at, boom)) e.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WITHER, 100, 1), p);
+            Mastery.with(cast, () -> {
+                if (boom > 0) Skills.burst(p, at, boom, boomDamage);
+                if (isSkull()) for (LivingEntity e : ShadowLogic.enemies(p, at, boom)) e.addStatusEffect(new StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WITHER, 100, 1), p);
+            });
             if (thunder) Skills.lightning(p.getServerWorld(), at);
-            if (web > 0) {
+            if (web > 0) Mastery.with(cast, () -> {
                 for (LivingEntity e : ShadowLogic.enemies(p, at, web)) Skills.hold(p, e, 90);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, web * 0.8f, 0, 60));
-            }
+            });
         }
         discard();
     }

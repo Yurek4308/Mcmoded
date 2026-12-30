@@ -10,11 +10,11 @@ final class Essence {
     /** Стихії в тому ж порядку, що й {@link ua.shadowself.Absorbed}. */
     static final int BLAST = 0, WARP = 1, FIRE = 2, ARROWS = 3, WEB = 4, HORDE = 5, WITCH = 6, SOAR = 7, BEAM = 8, SONIC = 9, FANGS = 10, DECAY = 11, FIREBALL = 12, FIST = 13, SWIFT = 14, FEAST = 15, FURY = 16;
     /** Власні навички: крик, саван, кратер, троянди, розрив, розкутий, душі, місяць-коса, двійник. */
-    static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8, MOUTH = 9;
+    static final int SCREAM = 0, SHROUD = 1, CRATER = 2, ROSES = 3, RIFT = 4, UNCHAIN = 5, SOULS = 6, MOON = 7, TWIN = 8, MOUTH = 9, MASTER = 10, BREW = 11;
 
     /** Якого кольору жили в кожної стихії. */
     static final int[] COLORS = {0x8CFF6A, 0xE06BFF, 0xFF8A2A, 0xE8DCC0, 0xD4E2FF, 0x9ED060, 0x6CFFB0, 0x9FE8FF, 0x4FE6D2, 0x2FF0E0, 0xF4E6D0, 0xB4A8D8, 0xFF5A3C, 0xDCB27C, 0xFFE08A, 0xFF9AC8, 0xFF3048};
-    static final int[] MINE = {0xD8C8FF, 0xA555FF, 0xB07AFF, 0xE0508C, 0xB070FF, 0xFFC04A, 0xB8F0E8, 0xE8DCFF, 0xA555FF, 0xC79CFF};
+    static final int[] MINE = {0xD8C8FF, 0xA555FF, 0xB07AFF, 0xE0508C, 0xB070FF, 0xFFC04A, 0xB8F0E8, 0xE8DCFF, 0xA555FF, 0xC79CFF, 0xFFD98A, 0x86E05A};
 
     /** Чим малювати: у грі це рідина, у перегляді - звичайний олівець. */
     interface Pen {
@@ -816,6 +816,38 @@ final class Essence {
                         });
                     }
                 }
+            }
+            case MASTER -> { // скільки ступенів у навички, стільки крапель зривається з пояса; велика ще й розкриває корону
+                int n = seed % 10;
+                boolean great = seed >= 10;
+                for (int i = 0; i < n; i++) {
+                    float from = i * TAU / n + yaw + k * 5.2f, far = 0.55f + 0.95f * open, y = H * 0.36f + 0.5f * sin(PI * k);
+                    line(q, 9, 0.05f * fade, THORN, 0.96f, 0.3f, (t, o) -> {
+                        float w = from - 0.9f * t;
+                        set(o, cos(w) * far * (1 - 0.18f * t), y - 0.28f * t * k, sin(w) * far * (1 - 0.18f * t));
+                    });
+                    q.drop(cos(from) * far, y, sin(from) * far, 0.085f * fade, 0.98f);
+                }
+                if (great) for (int i = 0; i < 9; i++) {
+                    float w = i * TAU / 9 + k * 1.4f, up = H * (0.5f + 0.95f * open);
+                    line(q, 10, 0.075f * fade, THORN, 0.98f, 0.5f, (t, o) -> {
+                        float d = 0.5f + 0.55f * open + 0.35f * t * t;
+                        set(o, cos(w + 0.5f * t) * d, 0.05f + up * t, sin(w + 0.5f * t) * d);
+                    });
+                }
+            }
+            case BREW -> { // пляшка розбилася: корона бризок, а над нею бульбашки
+                float R0 = R * out(k * 2.6f);
+                for (int i = 0; i < 14; i++) {
+                    int id = i;
+                    float w = i * TAU / 14 + hash(i, seed), far = R0 * (0.6f + 0.45f * hash(i, seed + 1)), tall = 0.9f * (0.5f + 0.7f * hash(i, seed + 2));
+                    line(q, 8, 0.1f * fade, THORN, 0.96f, 0.5f, (t, o) -> set(o, cos(w) * far * (0.35f + 0.65f * t), 0.05f + tall * sin(PI * clamp(k * 1.5f)) * (1 - t) * (1 + 0.1f * sin(time + id)), sin(w) * far * (0.35f + 0.65f * t)));
+                }
+                for (int i = 0; i < 12; i++) {
+                    float u = clamp(k * 1.5f - 0.5f * hash(i, seed + 4)), w = hash(i, seed + 5) * TAU, d = R0 * hash(i, seed + 6) * 0.8f;
+                    q.drop(cos(w) * d, 0.15f + 1.5f * u, sin(w) * d, 0.09f * (1 - u) * (0.5f + hash(i, seed + 7)), 0.92f);
+                }
+                q.puddle(0, 0.05f, 0, R0 * 0.55f * fade, 0.8f * fade);
             }
             default -> {
             }

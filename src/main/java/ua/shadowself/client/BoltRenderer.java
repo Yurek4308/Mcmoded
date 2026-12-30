@@ -46,6 +46,11 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.pop();
             return;
         }
+        if (e.isFlask()) {
+            flask(matrices, buffers, e.brew().color, time, light);
+            matrices.pop();
+            return;
+        }
         if (e.isLump()) {
             lump(matrices, buffers, dir, a, b, color, time, light);
             matrices.pop();
@@ -110,6 +115,38 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             o.spot(head, 1.2f, foe ? color : 0xB58AFF, 1);
         });
         matrices.pop();
+    }
+
+    /** Пляшка: рідина своєї барви хлюпає в животику, довкола тонке скло з тіні, на шийці корок. */
+    private static void flask(MatrixStack m, VertexConsumerProvider buffers, int color, float time, int light) {
+        m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation(time * 0.31f));
+        m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(time * 0.47f));
+        m.translate(0, -0.12f, 0);
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+            o.spot(new float[]{0, 0.02f, 0}, 0.62f, color, 0.85f);
+            o.spot(new float[]{0, 0.02f, 0}, 0.3f, 0xFFFFFF, 0.35f);
+        });
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 3.4f, color, 1, q -> {
+            q.orb(0.02f * MathHelper.sin(time * 0.6f), 0, 0.02f * MathHelper.cos(time * 0.5f), 0.125f, 0.9f);
+            for (int i = 0; i < 3; i++) {
+                float t = (time * 0.06f + i / 3f) % 1;
+                q.drop(0.05f * MathHelper.sin(i * 2.1f), -0.06f + 0.26f * t, 0.05f * MathHelper.cos(i * 2.1f), 0.022f * (1 - t), 0.9f);
+            }
+        });
+        Liquid.draw(m, buffers, light, time, 0.8f, 1, q -> {
+            float[][] glass = {{-0.15f, 0.03f}, {-0.13f, 0.1f}, {-0.05f, 0.165f}, {0.04f, 0.16f}, {0.12f, 0.09f}, {0.16f, 0.055f}, {0.25f, 0.055f}, {0.27f, 0.075f}, {0.3f, 0.06f}};
+            for (int s = 0; s < 6; s++) { // скло з шести тонких ребер: крізь них видно зілля
+                float w = s * MathHelper.TAU / 6;
+                Vector3f[] p = new Vector3f[glass.length];
+                float[] r = new float[glass.length];
+                for (int i = 0; i < glass.length; i++) {
+                    p[i] = new Vector3f(MathHelper.cos(w) * glass[i][1], glass[i][0], MathHelper.sin(w) * glass[i][1]);
+                    r[i] = 0.016f;
+                }
+                q.tube(p, r, 5, 0.97f, 0.97f, 0.04f);
+            }
+            q.orb(0, 0.31f, 0, 0.05f, 0.98f);
+        });
     }
 
     /** Жива брила: гладке тіло, що хлюпає в польоті, і хвости, які тягнуться за ним. */

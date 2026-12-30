@@ -494,8 +494,7 @@ public final class Lost {
         e.asks(false);
         e.look(p);
         Lore.say(p, Lore.Line.LOST_THANKS);
-        ShadowData data = ShadowData.get(p);
-        ShadowLogic.addXp(p, data, 60 + data.level * 3);
+        ShadowLogic.task(p, "lost", 0.12f);
         Path.done(p, Path.LOST);
         ShadowTasks.run(t -> {
             if (e.isRemoved()) return false;

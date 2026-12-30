@@ -8,6 +8,8 @@ import java.util.function.IntPredicate;
 public class ShadowTasks {
     private static class Task {
         final IntPredicate step;
+        /** Чия навичка це розпочала: її дари діють і за десять тіків. */
+        final Mastery.Cast cast = Mastery.now;
         int tick;
 
         Task(IntPredicate step) {
@@ -26,7 +28,14 @@ public class ShadowTasks {
     static void tick() {
         LIST.addAll(NEW);
         NEW.clear();
-        LIST.removeIf(t -> !t.step.test(t.tick++));
+        LIST.removeIf(t -> {
+            Mastery.now = t.cast;
+            try {
+                return !t.step.test(t.tick++);
+            } finally {
+                Mastery.now = null;
+            }
+        });
     }
 
     static void clear() {

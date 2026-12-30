@@ -13,13 +13,13 @@ import ua.shadowself.ShadowWeapon;
 import ua.shadowself.Skill;
 
 /**
- * Утримуєш клавішу набору - над хотбаром стрічка з десяти комірок, і цифра одразу ставить потрібну. Номери сталі, тому рука їх запамʼятовує.
+ * Утримуєш клавішу набору - над хотбаром стрічка з комірок, і цифра одразу ставить потрібну. Номери сталі, тому рука їх запамʼятовує.
  * Чого зараз немає в руках чи на тілі, те цифра й увімкне. Коротке натискання, як і раніше, гортає набори по колу.
  */
 public final class SetWheel {
     private enum Cell {
         SHADOW(Skill.Set.SHADOW, 0, 1, -1), WEAPON(null, 0, 1, Net.WEAPON_LAST), FORM(Skill.Set.FORM, ShadowData.FORM, ShadowData.LV_FORM, Net.FORM), ARMOR(Skill.Set.ARMOR, ShadowData.ARMOR, ShadowData.LV_ARMOR, Net.ARMOR),
-        WINGS(Skill.Set.WINGS, ShadowData.WINGS, ShadowData.LV_WINGS, Net.WINGS), STEED(Skill.Set.STEED, ShadowData.STEED, ShadowData.LV_STEED, Net.STEED), PACK(Skill.Set.PACK, 0, ShadowData.LV_GUARD, -1), BOSSES(Skill.Set.BOSSES, 0, 1, -1), BEAST(Skill.Set.BEAST, ShadowData.MORPH, ua.shadowself.Morph.LEVEL, Net.MASK), TRICKS(Skill.Set.TRICKS, 0, ShadowData.LV_TRICKS, -1);
+        WINGS(Skill.Set.WINGS, ShadowData.WINGS, ShadowData.LV_WINGS, Net.WINGS), STEED(Skill.Set.STEED, ShadowData.STEED, ShadowData.LV_STEED, Net.STEED), PACK(Skill.Set.PACK, 0, ShadowData.LV_GUARD, -1), BOSSES(Skill.Set.BOSSES, 0, 1, -1), BEAST(Skill.Set.BEAST, ShadowData.MORPH, ua.shadowself.Morph.LEVEL, Net.MASK), TRICKS(Skill.Set.TRICKS, 0, ShadowData.LV_TRICKS, -1), OWN(Skill.Set.OWN, 0, 1, -1);
 
         final Skill.Set set;
         final int flag, level, action;
@@ -34,7 +34,7 @@ public final class SetWheel {
 
     private static final int TAP = 6, SIZE = 34;
     private static int held;
-    private static boolean used, zero;
+    private static boolean used, zero, minus;
     private static float show, was;
     private static Cell chosen;
 
@@ -59,6 +59,9 @@ public final class SetWheel {
         boolean ten = net.minecraft.client.util.InputUtil.isKeyPressed(client.getWindow().getHandle(), org.lwjgl.glfw.GLFW.GLFW_KEY_0); // десята комірка: нуль стоїть одразу за дев'яткою
         if (ten && !zero) pick(client, 9);
         zero = ten;
+        boolean own = net.minecraft.client.util.InputUtil.isKeyPressed(client.getWindow().getHandle(), org.lwjgl.glfw.GLFW.GLFW_KEY_MINUS); // а одразу за нулем - свій набір
+        if (own && !minus) pick(client, 10);
+        minus = own;
     }
 
     /** Повертає true, коли це було коротке натискання. */
@@ -78,6 +81,7 @@ public final class SetWheel {
     private static boolean ready(Cell c, Net.Sync s) {
         return switch (c) {
             case SHADOW -> true;
+            case OWN -> Own.made();
             case WEAPON -> s.weapon() >= 0;
             case PACK, BOSSES, TRICKS -> c.set.available(s.flags(), s.weapon(), false);
             default -> (s.flags() & c.flag) != 0;
@@ -85,7 +89,7 @@ public final class SetWheel {
     }
 
     private static boolean locked(Cell c, Net.Sync s) {
-        return s.level() < c.level || c == Cell.BOSSES && !ready(c, s) || (c == Cell.PACK || c == Cell.TRICKS) && !ready(c, s);
+        return s.level() < c.level || c == Cell.OWN && !Own.made() || c == Cell.BOSSES && !ready(c, s) || (c == Cell.PACK || c == Cell.TRICKS) && !ready(c, s);
     }
 
     static void pick(MinecraftClient client, int i) {
@@ -94,6 +98,7 @@ public final class SetWheel {
         if (s == null || i < 0 || i >= Cell.values().length) return;
         Cell c = Cell.values()[i];
         chosen = c;
+        if (c == Cell.OWN && !Own.made()) client.player.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.own_empty", net.minecraft.text.Text.keybind("key.shadowself.menu")), true);
         if (locked(c, s)) return;
         if (ready(c, s)) SkillBar.set(c == Cell.WEAPON ? Skill.Set.of(ShadowWeapon.values()[s.weapon()]) : c.set);
         else if (c.action >= 0) ShadowSelfClient.send(c.action); // увімкнеться - і набір стане сам
@@ -136,7 +141,7 @@ public final class SetWheel {
             ctx.drawTexture(icon(c, s), cx + 7, 9, 20, 20, 0, 0, 32, 32, 32, 32);
             ctx.draw();
             ctx.setShaderColor(1, 1, 1, 1);
-            Type.HEAD.shaded(ctx, String.valueOf((i + 1) % 10), cx + 2.5f, 13.5f, 9, veil | (shut ? 0x7A6A98 : 0xFFE9C4));
+            Type.HEAD.shaded(ctx, i == 10 ? "−" : String.valueOf((i + 1) % 10), cx + 2.5f, 13.5f, 9, veil | (shut ? 0x7A6A98 : 0xFFE9C4));
             String name = shut && s.level() < c.level ? I18n.translate("menu.shadowself.from_level", c.level) : I18n.translate("set.shadowself." + (c == Cell.WEAPON ? s.weapon() >= 0 ? ShadowWeapon.values()[s.weapon()].name().toLowerCase(java.util.Locale.ROOT) : "weapon" : c.set.name().toLowerCase(java.util.Locale.ROOT)));
             Type.BODY.centered(ctx, name, cx + SIZE / 2f - 1, 42.5f, Type.BODY.fit(name, 7.6f, SIZE - 1), veil | (now ? 0xFFFFFF : shut ? 0x7A6A98 : 0xC8B4E8));
             ctx.draw();

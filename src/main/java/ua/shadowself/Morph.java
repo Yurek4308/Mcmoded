@@ -128,6 +128,7 @@ public final class Morph {
 
     static void clear() {
         ON.clear();
+        Brew.clear();
         Alloy.clear();
     }
 
@@ -317,6 +318,7 @@ public final class Morph {
         Path.done(p, Path.MASK);
         if (b.tried.size() >= 15) Path.done(p, Path.ALL_MASKS);
         Lore.say(p, Lore.Line.MASK);
+        if (Brew.slings(t)) ShadowLogic.say(p, t == EntityType.WITCH ? "sling_witch" : "sling", Text.keybind("key.attack"), Text.keybind("key.sneak"));
         return true;
     }
 
@@ -628,7 +630,7 @@ public final class Morph {
             return false;
         }
         n.before = d.size;
-        n.giant = 160;
+        n.giant = Mastery.lasts(160);
         d.size = want;
         p.heal(4);
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 160, 0, false, false, true));
@@ -640,7 +642,7 @@ public final class Morph {
 
     /** Кличе свою зграю, і вся вона в тій самій подобі. */
     static boolean brood(ServerPlayerEntity p, ShadowData d) {
-        for (int i = 0; i < 3 + d.level / 17; i++) ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos()).temporary(520);
+        for (int i = 0; i < 3 + d.level / 17 + Mastery.more(2); i++) ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos()).temporary(Mastery.lasts(520));
         Now n = ON.get(p.getUuid());
         if (n != null) ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.CALL, element(n.type, p).ordinal(), 0, Math.max(0.9f, p.getWidth()), 40));
         return true;

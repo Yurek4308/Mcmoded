@@ -232,7 +232,7 @@ public final class Kennel {
         ShadowLogic.fx(h, Net.Fx.at(Net.FX_RING, h.getPos(), 2.6f, 1, 18));
         Lore.open(p, Lore.Page.PUP);
         Path.done(p, Path.PUP);
-        ShadowLogic.addXp(p, ShadowData.get(p), 80);
+        ShadowLogic.task(p, "pup", 0.15f);
         ServerPlayNetworking.send(p, new Net.Naming(""));
     }
 

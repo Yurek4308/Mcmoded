@@ -101,7 +101,7 @@ public final class Chimes {
         Long last = p.getAttached(day);
         if (last != null && last >= now) return;
         p.setAttached(day, now);
-        ShadowLogic.addXp(p, ShadowData.get(p), 40 + 5 * MathHelper.clamp(all.size(), 6, 16));
+        ShadowLogic.task(p, "chime", 0.05f + 0.005f * MathHelper.clamp(all.size(), 6, 16));
         BlockPos at = all.get(all.size() - 1).at;
         net.minecraft.block.Block.dropStack(w, at.down(), new ItemStack(ModItems.ESSENCE, 1 + p.getRandom().nextInt(2)));
         ShadowLogic.sound(p, ModSounds.SOUL, 1.2f);

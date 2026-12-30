@@ -31,7 +31,7 @@ import java.util.function.Predicate;
  */
 public class Wonder extends Entity {
     public enum Kind {
-        STAR(0.9f, 0.9f), IMP(0.8f, 1), CAR(3, 3), UNDER(0.7f, 0.6f), STRANGER(0.6f, 1.8f), FEAR(0.9f, 2.2f), CACHE(0.8f, 0.2f);
+        STAR(0.9f, 0.9f), IMP(0.8f, 1), CAR(3, 3), UNDER(0.7f, 0.6f), STRANGER(0.6f, 1.8f), FEAR(0.9f, 2.2f), CACHE(0.8f, 0.2f), PALSY(0.7f, 2), HIDER(1.6f, 0.5f);
 
         final EntityDimensions size;
 
@@ -244,7 +244,7 @@ public class Wonder extends Entity {
     @Override
     public boolean canHit() {
         return switch (kind()) {
-            case CAR, IMP, FEAR, STAR -> true;
+            case CAR, IMP, FEAR, STAR, HIDER -> true;
             case UNDER -> stage() > 0;
             default -> false;
         };

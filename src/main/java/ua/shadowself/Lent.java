@@ -87,7 +87,7 @@ public final class Lent {
 
     /** Чи тінь зараз не з гравцем. */
     public static boolean away(ServerPlayerEntity p) {
-        return p.getAttached(loan) != null;
+        return p.getAttached(loan) != null || Debt.pays(p) || HideSeek.hides(p);
     }
 
     public static int crafts(ServerPlayerEntity p) {
@@ -112,7 +112,7 @@ public final class Lent {
         VillagerProfession job = v.getVillagerData().getProfession();
         String craft = Registries.VILLAGER_PROFESSION.getId(job).getPath();
         String no = tod < DUSK || tod > LAST ? "lend_day" : v.isBaby() ? "lend_baby" : job == VillagerProfession.NONE || job == VillagerProfession.NITWIT ? "lend_idle"
-                : d.fighting() || d.dueling() || d.rift != null || p.hurtTime > 0 ? "lend_fight" : SHADES.containsKey(v.getUuid()) ? "lend_taken" : null;
+                : d.fighting() || d.dueling() || d.rift != null || p.hurtTime > 0 ? "lend_fight" : SHADES.containsKey(v.getUuid()) ? "lend_taken" : Debt.owes(p) ? "debt_owed" : null;
         if (no != null) {
             ShadowLogic.say(p, no);
             return false;
@@ -128,6 +128,7 @@ public final class Lent {
     }
 
     private static void give(ServerPlayerEntity p, ShadowData d, VillagerEntity v, String craft, long until) {
+        if (Debt.owes(p) || HideSeek.hides(p)) return;
         ShadowLogic.dissolve(p, d);
         d.steed = null;
         for (ShadowEntity s : d.shadows) s.vanish();
@@ -158,12 +159,13 @@ public final class Lent {
 
     static void tick(ServerPlayerEntity p, ShadowData d) {
         Loan l = p.getAttached(loan);
-        d.set(ShadowData.LENT, l != null);
-        if (l == null) return;
-        if (d.active() || d.weapon >= 0) {
+        boolean gone = l != null || Debt.pays(p) || HideSeek.hides(p);
+        d.set(ShadowData.LENT, gone);
+        if (gone && (d.active() || d.weapon >= 0)) {
             ShadowLogic.dissolve(p, d);
             d.set(ShadowData.LENT, true);
         }
+        if (l == null) return;
         long now = clock(p);
         if (p.isSleeping() && p.getSleepTimer() > 60 && !l.slept) p.setAttached(loan, l = l.with(l.kills, true));
         if (now >= l.until || now < l.until - 30000) {
@@ -283,7 +285,7 @@ public final class Lent {
         int craft = CRAFTS.indexOf(l.craft), mask = crafts(p);
         boolean fresh = craft >= 0 && (mask >> craft & 1) == 0;
         if (fresh) p.setAttached(crafts, mask |= 1 << craft);
-        ShadowLogic.addXp(p, d, (l.slept ? 25 : 50) + l.kills * 8 + (fresh ? 40 : 0));
+        ShadowLogic.task(p, "lent", (l.slept ? 0.05f : 0.09f) + Math.min(0.08f, l.kills * 0.01f) + (fresh ? 0.06f : 0));
         p.sendMessage(Text.translatable(l.slept ? "msg.shadowself.lend_slept" : "msg.shadowself.lend_back", l.name, pay.get(0).getCount(), l.kills).withColor(ShadowSelf.VIOLET), false);
         Words.say(p, craft < 0 ? Text.translatable("lend.shadowself.back") : Text.translatable("lend.shadowself.craft." + l.craft));
         Path.done(p, Path.LENT);

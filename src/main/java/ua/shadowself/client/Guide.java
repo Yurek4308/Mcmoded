@@ -73,6 +73,10 @@ public final class Guide {
         if (level >= Path.GLIMPSE.level && level < Path.ABYSS.level && !Path.GLIMPSE.in(done) && Path.PUDDLE.in(done) && p.getWorld().getTimeOfDay() / 24000 % 2 == 0) return Path.GLIMPSE;
         for (Path s : ALL) {
             if (s.in(done, more) || s.extra()) continue;
+            if (SNOOZED.containsKey(s)) { // набридати одним і тим самим не варто
+                if (night == null) night = s;
+                continue;
+            }
             if (s.level > level || s.grows()) {
                 if (later == null || s.level < later.level) later = s;
                 continue;
@@ -99,10 +103,42 @@ public final class Guide {
                 || s == Path.ANGLE && p.getInventory().count(net.minecraft.item.Items.FISHING_ROD) == 0
                 || (s == Path.CANVAS || s == Path.GALLERY) && p.getWorld().getNonSpectatingEntities(net.minecraft.entity.decoration.painting.PaintingEntity.class, p.getBoundingBox().expand(12)).isEmpty()
                 || s == Path.WITNESS || s == Path.GUEST && p.getWorld().getNonSpectatingEntities(ua.shadowself.Guest.class, p.getBoundingBox().expand(40)).isEmpty()
-                || (s == Path.DANCE || s == Path.ALL_SONGS) && !Disco.plays() || (s == Path.MASK || s == Path.ALL_MASKS) && Masks.count() == 0 || s == Path.SHIFTER && Masks.count() < 2;
+                || (s == Path.DANCE || s == Path.ALL_SONGS) && !Disco.plays() || (s == Path.MASK || s == Path.ALL_MASKS) && Masks.count() == 0 || s == Path.SHIFTER && Masks.count() < 2
+                || later(p, s);
     }
 
+    /** Кроки з див: у кожного своя пора чи своє місце, і поки не вони, підказувати нічого. */
+    private static boolean later(ClientPlayerEntity p, Path s) {
+        long hour = Math.floorMod(p.getWorld().getTimeOfDay(), 24000L);
+        boolean top = p.getWorld().getRegistryKey() == net.minecraft.world.World.OVERWORLD, night = hour > 13000 && hour < 23000;
+        return switch (s) {
+            case NIGHTMARE, STAR, TRAIN, STRANGER -> !top || !night || s != Path.NIGHTMARE; // самі трапляються: кличе про них сама подія
+            case UNDER, GOSSIP, STASH, PALSY, BREW, MEME, STRANGER_IN, CARRY -> true;
+            case SCARE -> folk(p, false) == 0;
+            case LENT -> hour < 12000 || hour > 22000 || folk(p, false) == 0;
+            case HIDE -> !top || hour > 11500 || folk(p, true) == 0;
+            case SPAN -> !top || hour > 3500 && hour < 9000 || hour > 12000 || p.getWorld().isRaining();
+            case SKY, SKY_LOOSE -> !top || s == Path.SKY && !p.getWorld().isRaining();
+            case CHESS -> p.getWorld().getTimeOfDay() / 24000 % 7 != 6;
+            case FRUIT -> !top || night;
+            case VOICE_FOOL -> !Path.VOICE.in(done, more);
+            default -> false;
+        };
+    }
+
+    private static int folk(ClientPlayerEntity p, boolean small) {
+        return p.getWorld().getEntitiesByClass(net.minecraft.entity.passive.VillagerEntity.class, p.getBoundingBox().expand(24, 8, 24), v -> v.isBaby() == small).size();
+    }
+
+    /** Кроки, які гравець бачив довго, але не схотів: відпочивають і вертаються згодом. */
+    private static final java.util.Map<Path, Integer> SNOOZED = new java.util.HashMap<>();
+    private static final int ENOUGH = 20 * 60 * 6, SNOOZE = 20 * 60 * 25;
+    private static int life;
+
     static void tick(MinecraftClient client) {
+        life++;
+        SNOOZED.values().removeIf(t -> t < life);
+        if (now != null && age > ENOUGH && !SNOOZED.containsKey(now)) SNOOZED.put(now, life + SNOOZE);
         wasSlide = slide;
         wasOpen = open;
         Net.Sync s = client.player == null ? null : Net.CLIENT.get(client.player.getId());

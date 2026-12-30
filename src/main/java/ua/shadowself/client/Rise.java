@@ -97,6 +97,7 @@ public final class Rise {
         }
         if (l == ShadowData.LV_GUARD) LIST.add(new Thing(gui("pack"), 32, I18n.translate("set.shadowself.pack"), key("key.shadowself.next_set")));
         if (l == ShadowData.LV_SKY) LIST.add(new Thing(SkillBar.icon(Skill.WEATHER), 32, I18n.translate("rise.shadowself.sky"), key("key.sneak") + "+" + SkillBar.key(1).getString()));
+        if (l == ShadowData.LV_LOAN) LIST.add(new Thing(SkillBar.icon(Skill.LOAN), 32, I18n.translate("rise.shadowself.loan"), key("key.sneak") + "+" + SkillBar.key(2).getString()));
         if (l == ShadowData.LV_DOLLS) LIST.add(new Thing(SkillBar.icon(Skill.PUPPET), 32, I18n.translate("rise.shadowself.dolls"), SkillBar.key(0).getString()));
         if (l == ShadowData.LV_PREDATOR || l == ShadowData.LV_SHARDS) LIST.add(new Thing(gui("grown"), 32, I18n.translate("rise.shadowself.stage"), ""));
         if (l == ShadowData.LV_RIFT || l == ShadowData.LV_DEEP) LIST.add(new Thing(gui("rift"), 32, I18n.translate(l == ShadowData.LV_RIFT ? "rise.shadowself.rift" : "rise.shadowself.deep"), ""));
@@ -109,7 +110,7 @@ public final class Rise {
 
     /** Котра кнопка: просто або навприсядки. */
     private static String keys(Skill k) {
-        for (Skill.Set set : Skill.Set.values()) for (int i = 0; i < set.skills.length; i++) {
+        for (Skill.Set set : Skill.Set.values()) if (set != Skill.Set.OWN) for (int i = 0; i < set.skills.length; i++) {
             if (set.skills[i] == k) return SkillBar.key(i).getString();
             if (set.skills[i].under() == k) return key("key.sneak") + "+" + SkillBar.key(i).getString();
         }

@@ -233,7 +233,7 @@ public final class Angling {
             p.velocityModified = true;
             ShadowLogic.sound(b, ModSounds.EEL, 1.2f);
             p.sendMessage(Text.translatable("msg.shadowself.fish_pull").withColor(ShadowSelf.VIOLET), true);
-            ShadowLogic.addXp(p, d, 10);
+            ShadowLogic.task(p, "fish", 0.02f);
             return;
         }
         ItemStack s;
@@ -244,7 +244,7 @@ public final class Angling {
                 p.setAttached(caught, now);
                 p.sendMessage(Text.translatable("msg.shadowself.fish_new", s.getName(), Integer.bitCount(now), FISH).withColor(0xFFE9B0), true);
                 ShadowLogic.sound(p, ModSounds.COMBO, 1.2f);
-                ShadowLogic.addXp(p, d, 15 + c.rounds * 10);
+                ShadowLogic.task(p, "fish_new", 0.05f + 0.01f * c.rounds);
                 if (Integer.bitCount(now) >= FISH) {
                     Path.done(p, Path.ALL_FISH);
                     Lore.say(p, Lore.Line.ALL_FISH);
@@ -259,7 +259,7 @@ public final class Angling {
             s = thing(p.getRandom(), d.level);
             p.sendMessage(Text.translatable("msg.shadowself.fish_got", s.getName()).withColor(ShadowSelf.VIOLET), true);
         }
-        ShadowLogic.addXp(p, d, 6 + c.rounds * 5);
+        ShadowLogic.task(p, "fish", 0.02f + 0.008f * c.rounds);
         ItemEntity e = new ItemEntity(w, at.x, at.y, at.z, s);
         Vec3d to = p.getPos().subtract(at);
         e.setVelocity(to.x * 0.055, 0.36, to.z * 0.055); // злітає дугою, щоб роздивитися, що впіймав

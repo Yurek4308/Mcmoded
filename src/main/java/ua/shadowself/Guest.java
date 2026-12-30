@@ -166,6 +166,7 @@ public class Guest extends PathAwareEntity implements Calm {
                 wave();
                 say(p, "hello", from.name(), from.days());
                 Path.done(p, Path.GUEST);
+                ShadowLogic.task(p, "guest", 0.05f);
                 Lore.open(p, Lore.Page.GUEST);
                 Lore.say(p, Lore.Line.GUEST);
             }

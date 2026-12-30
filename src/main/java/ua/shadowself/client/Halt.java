@@ -144,7 +144,7 @@ public final class Halt {
         ctx.fillGradient(0, 0, w, h / 4, edge, 0x00080414);
         ctx.fillGradient(0, h - h / 4, w, h, 0x00080414, edge);
         if (mc.options.hudHidden || !on()) return;
-        float left = (Still.seen.until() - mc.world.getTime() - delta) / Still.LASTS, x = w / 2f, y = 34;
+        float left = Math.min(1, (Still.seen.until() - mc.world.getTime() - delta) / Still.LASTS), x = w / 2f, y = 34;
         ctx.draw();
         int veil = (int) (255 * a) << 24;
         Shapes.ring(ctx, x, y, 0, 15, (int) (150 * a) << 24 | 0x120A22);

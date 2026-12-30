@@ -418,7 +418,7 @@ public class ChessTable extends Entity {
                 Path.done(p, Path.CHESS_ALL);
             }
         } else if (won) {
-            if (plies > 14) ShadowLogic.addXp(p, ShadowData.get(p), 10 + 10 * skill());
+            if (plies > 14) ShadowLogic.task(p, "chess", 0.03f + 0.02f * skill());
             Words.say(p, Text.translatable("chess.shadowself.self.loses." + random.nextInt(2)));
         } else if (!draw) Words.say(p, Text.translatable("chess.shadowself.self.wins." + random.nextInt(2)));
     }

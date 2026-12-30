@@ -496,6 +496,7 @@ public final class Chores {
         Lore.say(p, Lore.Line.CHORES);
         Lore.open(p, Lore.Page.CHORES);
         Path.done(p, Path.CANDLE);
+        ShadowLogic.task(p, "chores", 0.04f);
         Saga.write(p, Saga.Deed.CHORES, list.get(0).getName(), null);
     }
 }

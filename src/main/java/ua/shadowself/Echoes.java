@@ -130,7 +130,7 @@ public final class Echoes {
         send(p);
         p.sendMessage(net.minecraft.text.Text.translatable("msg.shadowself.voice_learnt", net.minecraft.text.Text.translatable("echo.shadowself." + v.id()), net.minecraft.text.Text.keybind("key.shadowself.voice")).withColor(ShadowSelf.VIOLET), false);
         ShadowLogic.sound(p, ModSounds.COMBO, 0.8f);
-        ShadowLogic.addXp(p, ShadowData.get(p), 15);
+        ShadowLogic.task(p, "voice", 0.06f);
         Path.done(p, Path.VOICE);
         Lore.open(p, Lore.Page.VOICE);
         Lore.say(p, Lore.Line.VOICE);

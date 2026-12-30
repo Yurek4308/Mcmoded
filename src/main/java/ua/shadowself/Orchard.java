@@ -250,7 +250,7 @@ public final class Orchard {
         Fruit f = moon && w.random.nextFloat() < 0.6f ? Fruit.MOONFRUIT : of(w, s);
         int n = f == Fruit.MOONFRUIT ? 1 : 1 + w.random.nextInt(2);
         for (int i = 0; i < n; i++) drop(p, f, at.add((w.random.nextDouble() - 0.5) * 1.6, 0, (w.random.nextDouble() - 0.5) * 1.6), 4 + i * 5);
-        ShadowLogic.addXp(p, ShadowData.get(p), 2);
+        ShadowLogic.task(p, "fruit", 0.012f);
         Path.done(p, Path.FRUIT);
         int mask = p.getAttachedOrElse(tasted, 0) | 1 << f.ordinal();
         p.setAttached(tasted, mask);

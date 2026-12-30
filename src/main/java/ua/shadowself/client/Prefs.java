@@ -35,6 +35,15 @@ final class Prefs {
         }
     }
 
+    static String text(String name, String usual) {
+        return ALL.getProperty(name, usual);
+    }
+
+    static void text(String name, String value, boolean later) {
+        ALL.setProperty(name, value);
+        if (!later) save();
+    }
+
     static void set(String name, int value) {
         ALL.setProperty(name, String.valueOf(value));
         save();

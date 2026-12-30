@@ -203,7 +203,7 @@ public final class Umbra implements VertexConsumerProvider {
     static void render(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         drawn = 0;
-        if (mc.world == null || LOOKS.isEmpty() && THREADS.isEmpty() && whispers == null || ctx.consumers() == null) return;
+        if (mc.world == null || LOOKS.isEmpty() && THREADS.isEmpty() && whispers == null && !Tomorrow.any() || ctx.consumers() == null) return;
         float delta = ctx.tickCounter().getTickDelta(false), time = clock + delta;
         Vec3d cam = ctx.camera().getPos();
         VertexConsumerProvider buffers = ctx.consumers();
@@ -222,6 +222,7 @@ public final class Umbra implements VertexConsumerProvider {
             cast(mc.world, body, e.getLerpedPos(delta), way, big, shown, wet, time, delta, buffers, cam);
             drawn++;
         }
+        Tomorrow.cast(mc.world, time, delta, buffers, cam);
         for (Net.Thread t : THREADS.values()) thread(mc, t, time, delta, buffers, cam);
         if (whispers != null && mc.world.getEntityById(whispers.one()) instanceof LivingEntity a && mc.world.getEntityById(whispers.two()) instanceof LivingEntity b) { // де зійшлися, там калюжа, і з неї вистрибують слівця
             Vec3d mid = a.getLerpedPos(delta).lerp(b.getLerpedPos(delta), 0.5), g = ground(mc.world, mid.x, mid.y, mid.z);
@@ -251,6 +252,12 @@ public final class Umbra implements VertexConsumerProvider {
     }
 
     private static final Map<Long, Double> TOPS = new HashMap<>();
+
+    /** Те саме для інших: покласти на землю чиюсь тінь саме так. */
+    static void lay(ClientWorld w, LivingEntity body, Vec3d at, float[] way, float big, float shown, float wet, float time, float delta, VertexConsumerProvider buffers, Vec3d cam) {
+        cast(w, body, at, way, big, shown, wet, time, delta, buffers, cam);
+        drawn++;
+    }
 
     /** Скласти тіло на землю. */
     private static void cast(ClientWorld w, LivingEntity body, Vec3d at, float[] way, float big, float shown, float wet, float time, float delta, VertexConsumerProvider buffers, Vec3d cam) {

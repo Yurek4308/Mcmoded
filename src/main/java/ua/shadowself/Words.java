@@ -60,6 +60,7 @@ public final class Words {
         BRIDGE(13, "міст|зроби міст|проклади міст|bridge|make a bridge"),
         RAIN(17, "злови дощ|злови погоду|злови сніг|злови туман|випусти дощ|випусти погоду|catch the rain|catch the weather|let it rain"),
         DOLL(23, "візьми на нитки|на нитки|обріж нитки|take the strings|cut the strings"),
+        BORROW(19, "позич у завтра|дай сили в борг|позика|borrow from tomorrow|borrow"),
         FREEZE(38, "замри|зупини час|зупини мить|freeze|stop the time"),
         CREEPER(3, "засичи|засичи кріпером|шшш|hiss|hiss like a creeper"),
         WOLF(3, "завий|завий вовком|вий|howl|howl like a wolf"),
@@ -123,6 +124,8 @@ public final class Words {
     private static final Map<String, ShadowWeapon> ARMS = new LinkedHashMap<>();
     /** Що можна шукати словом: основа й предмет, який це означає для нюху. */
     private static final Map<String, Item> THINGS = new LinkedHashMap<>();
+    /** Назви рухів: номер той самий, що й у client/Groove. */
+    private static final Map<String, Integer> JIGS = new LinkedHashMap<>();
     private static final int LEARN = 10, MOST = 12;
 
     private static AttachmentType<Map<String, String>> taught;
@@ -141,6 +144,8 @@ public final class Words {
                 {"скелет", Items.BONE}, {"кіст", Items.BONE}, {"skeleton", Items.BONE}, {"ендермен", Items.ENDER_PEARL}, {"enderman", Items.ENDER_PEARL}, {"коров", Items.BEEF}, {"cow", Items.BEEF}, {"свин", Items.PORKCHOP}, {"pig", Items.PORKCHOP},
                 {"вівц", Items.MUTTON}, {"вівц", Items.MUTTON}, {"sheep", Items.MUTTON}, {"курк", Items.CHICKEN}, {"курей", Items.CHICKEN}, {"chicken", Items.CHICKEN}, {"крол", Items.RABBIT}, {"rabbit", Items.RABBIT}};
         for (Object[] t : things) THINGS.put((String) t[0], (Item) t[1]);
+        String[] jigs = {"деб|дебни|зроби деб|dab", "шафл|shuffle", "каблук|каблучок|п'ята носок|griddy", "курча|танець курчати|каченята|chicken dance", "макарена|macarena", "поливалка|sprinkler", "черв'як|зроби черв'яка|worm", "т поза|т-поза|стань літерою т|t pose|t-pose", "щур|крутись щуром|дзиґа|rat|spin", "вайб|вайбуй|vibe", "розніжка|гопак|split", "стеля|підніми стелю|raise the roof", "фонк|phonk", "проводи|труна|танець із труною|coffin dance"};
+        for (int i = 0; i < jigs.length; i++) for (String s : jigs[i].split("\\|")) JIGS.put(s, 22 + i);
     }
 
     private Words() {
@@ -237,7 +242,7 @@ public final class Words {
     }
 
     private static boolean means(String s) {
-        return KNOWN.containsKey(s) || arm(s) != null || thing(s) != null;
+        return KNOWN.containsKey(s) || JIGS.containsKey(s) || arm(s) != null || thing(s) != null;
     }
 
     private static ShadowWeapon arm(String s) {
@@ -269,6 +274,11 @@ public final class Words {
         if (what != null) {
             if (d.level < Word.FIND.level) return small(p, Word.FIND.level);
             return done(p, true, find(p, d, what));
+        }
+        Integer jig = JIGS.get(s);
+        if (jig != null) {
+            boolean ok = Music.jig(p, d, jig);
+            return done(p, false, t(ok ? "jig." + p.getRandom().nextInt(3) : "dance.none"));
         }
         Word w = KNOWN.get(s);
         if (w == null) return false;
@@ -351,6 +361,7 @@ public final class Words {
             case RAIN -> Skills.use(p, Skill.WEATHER);
             case DOLL -> Skills.use(p, Skill.PUPPET);
             case FREEZE -> Skills.use(p, Skill.STILL);
+            case BORROW -> Debt.use(p, d);
             case CREEPER, WOLF, CAT, VILLAGER, ZOMBIE, COW, SHEEP, PIG, CHICKEN, HORSE, ENDERMAN, PIGLIN, GHAST, WARDEN -> {
                 Echoes.Voice v = Echoes.Voice.valueOf(w.name());
                 if (!v.in(Echoes.known(p))) return t("voice.none", v.who.getName());
@@ -414,9 +425,9 @@ public final class Words {
                 return null;
             }
             case DANCE -> {
-                if (!Music.hears(p)) return t("dance.none");
-                Music.join(p, d);
-                return t("dance");
+                if (Music.hears(p)) Music.join(p, d);
+                else if (!Music.jig(p, d, JIGS.values().stream().skip(p.getRandom().nextInt(JIGS.size())).findFirst().orElse(0))) return t("dance.none");
+                return t(Music.hears(p) ? "dance" : "dance.hum");
             }
             case LIST -> list(p, d);
             default -> {

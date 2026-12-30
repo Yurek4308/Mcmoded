@@ -52,6 +52,12 @@ public class SkillBar {
         return current;
     }
 
+    /** Котра з п'яти кнопок навичок натиснута; -1 - жодна. */
+    static int slot(int key, int scan) {
+        for (int i = 0; i < SLOTS; i++) if (KEYS[i].matchesKey(key, scan)) return i;
+        return -1;
+    }
+
     public static Text key(int slot) {
         return KEYS[slot].getBoundKeyLocalizedText();
     }
@@ -66,6 +72,7 @@ public class SkillBar {
         seenFlags = 0;
         seenWeapon = -1;
         SetWheel.clear();
+        Own.clear();
         java.util.Arrays.fill(READY, 0);
         last = null;
     }
@@ -84,7 +91,7 @@ public class SkillBar {
 
     private static List<Skill.Set> available(Net.Sync s, boolean controlling) {
         List<Skill.Set> list = new ArrayList<>();
-        for (Skill.Set set : Skill.Set.values()) if (set.available(s.flags(), s.weapon(), controlling)) list.add(set);
+        for (Skill.Set set : Skill.Set.values()) if (set.available(s.flags(), s.weapon(), controlling) || set == Skill.Set.OWN && Own.made() && !controlling) list.add(set);
         return list;
     }
 
@@ -125,11 +132,12 @@ public class SkillBar {
             beforeRide = current;
             choose(Skill.Set.STEED);
         }
-        if ((fresh & ShadowData.ARMOR) != 0) choose(Skill.Set.ARMOR);
-        if ((fresh & ShadowData.WINGS) != 0) choose(Skill.Set.WINGS);
-        if ((fresh & ShadowData.FORM) != 0) choose(Skill.Set.FORM);
-        if ((fresh & ShadowData.MORPH) != 0) choose(Skill.Set.BEAST);
-        if (s.weapon() >= 0 && s.weapon() != seenWeapon) choose(Skill.Set.of(ua.shadowself.ShadowWeapon.values()[s.weapon()]));
+        boolean stays = current == Skill.Set.OWN; // свій набір обрано навмисне: ніщо його не збиває
+        if (!stays && (fresh & ShadowData.ARMOR) != 0) choose(Skill.Set.ARMOR);
+        if (!stays && (fresh & ShadowData.WINGS) != 0) choose(Skill.Set.WINGS);
+        if (!stays && (fresh & ShadowData.FORM) != 0) choose(Skill.Set.FORM);
+        if (!stays && (fresh & ShadowData.MORPH) != 0) choose(Skill.Set.BEAST);
+        if (!stays && s.weapon() >= 0 && s.weapon() != seenWeapon) choose(Skill.Set.of(ua.shadowself.ShadowWeapon.values()[s.weapon()]));
         seenFlags = s.flags();
         seenWeapon = s.weapon();
 
@@ -140,10 +148,11 @@ public class SkillBar {
         } else if (!list.contains(current)) {
             Skill.Set back = current == Skill.Set.CONTROL ? beforeControl : current == Skill.Set.STEED ? beforeRide : null;
             // Зграя чекає наказів завжди, та сама на кнопки не лізе
-            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK && set != Skill.Set.BOSSES && set != Skill.Set.TRICKS) back = set;
+            if (back == null || !list.contains(back)) for (Skill.Set set : list) if (set != Skill.Set.PACK && set != Skill.Set.BOSSES && set != Skill.Set.TRICKS && set != Skill.Set.OWN) back = set;
             choose(back);
         }
 
+        Own.tick(client);
         boolean typing = client.currentScreen != null;
         for (int i = 0; i < SLOTS; i++) if (pressed(client, KEYS[i], i) && !typing) press(client, i);
         pressed(client, nextKey, SLOTS);
@@ -181,6 +190,7 @@ public class SkillBar {
         if (skill == Skill.RETURN) {
             ShadowSelfClient.toggleControl(client, client.player);
         } else if (READY[skill.ordinal()] <= clock) {
+            if (current == Skill.Set.OWN && !Own.press(client, base, Net.CLIENT.get(client.player.getId()))) return;
             ShadowSelfClient.send(Net.SKILL + base.ordinal());
         }
     }
@@ -261,7 +271,7 @@ public class SkillBar {
             Skill k = shown(current.skills[i]);
             int x = x0 + i * 20 + Math.round(flash * flash * 14), left = READY[k.ordinal()] - clock;
             boolean open = open(k, s.level());
-            boolean poor = !max && s.energy() < k.cost * (1 - s.level() * 0.012f);
+            boolean poor = !max && s.energy() < k.cost * (1 - s.level() * 0.012f) * Knack.thrift(k);
             int edge = !open ? 0xFF2A2433 : left > 0 ? 0xFF4A3170 : poor ? 0xFF7A2A48 : 0xFFA878F0;
             // Золота рамка підказує, чим продовжити комбо
             boolean combo = open && left <= 0 && clock - lastAt < Combo.WINDOW && Combo.of(last, k) != null;
@@ -294,6 +304,7 @@ public class SkillBar {
                 String n = String.valueOf(s.charges());
                 ctx.drawText(font, n, x + 18 - font.getWidth(n), y + 10, 0xFFFFE08A, true);
             }
+            if (open) Knack.pips(ctx, k, x + 1, y + 16, 17);
             if (PRESSED[i] > 0 || SHINE[k.ordinal()] > 0) ctx.fill(x + 1, y + 1, x + 18, y + 18, (int) (130 * Math.max(PRESSED[i], SHINE[k.ordinal()] / 10f)) << 24 | 0xE2CCFF);
             if (k == current.skills[i] && k.under() != null && s.level() >= k.under().level) ctx.fill(x + 14, y + 2, x + 17, y + 5, 0xFFFFE3A0); // є другий бік: присядь
             String key = key(i).getString();

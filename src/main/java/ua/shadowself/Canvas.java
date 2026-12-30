@@ -130,14 +130,12 @@ public final class Canvas {
         if (r == null) return;
         leave(p);
         if (!won || r.age < 40) return; // за дві секунди цього не пройти
-        ShadowData d = ShadowData.get(p);
         Map<String, Integer> all = new HashMap<>(gallery(p));
         Integer was = all.get(r.id);
         falls = Math.max(0, Math.min(999, falls));
         if (was == null || falls < was) all.put(r.id, falls);
         p.setAttached(done, Map.copyOf(all));
-        int xp = was == null ? 24 + 9 * r.size : 5 + r.size;
-        ShadowLogic.addXp(p, d, falls == 0 ? xp * 3 / 2 : xp);
+        ShadowLogic.task(p, was == null ? "canvas" : "canvas_again", (was == null ? 0.07f + 0.006f * r.size : 0.025f) * (falls == 0 ? 1.4f : 1));
         if (was == null) {
             give(p, new ItemStack(ModItems.ESSENCE, 1 + r.size / 6));
             if (falls == 0 && r.size >= 4) give(p, new ItemStack(ModItems.DARK_MATTER));

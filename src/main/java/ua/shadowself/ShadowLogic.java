@@ -53,6 +53,7 @@ import java.util.List;
 public class ShadowLogic {
     public static void init() {
         Trophies.init();
+        tasks = net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry.create(ShadowSelf.id("tasks"), b -> b.persistent(com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING, com.mojang.serialization.Codec.INT)).copyOnDeath());
         calm = net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry.create(ShadowSelf.id("calm"), b -> b.persistent(com.mojang.serialization.Codec.LONG).copyOnDeath());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ShadowTasks.tick();
@@ -103,6 +104,10 @@ public class ShadowLogic {
             Gossip.clear();
             Stranger.clear();
             Still.clear();
+            Mastery.clear();
+            Debt.clear();
+            Palsy.clear();
+            HideSeek.clear();
             Witness.clear();
             Visits.clear();
             Hearth.clear();
@@ -123,6 +128,7 @@ public class ShadowLogic {
             Eclipse.join(p);
             Fair.join(p);
             Echoes.send(p);
+            Mastery.send(p);
             Abyss.send(p);
             if (!d.greeted) {
                 d.greeted = true;
@@ -139,6 +145,9 @@ public class ShadowLogic {
                 RiftLord.refund(handler.player);
                 lord.discard();
             }
+            Palsy.leave(handler.player);
+            HideSeek.leave(handler.player);
+            Mastery.forget(handler.player);
             if (d.rift != null) d.rift.vanish();
             if (d.steed != null) {
                 if (handler.player.getVehicle() == d.steed) handler.player.stopRiding();
@@ -357,6 +366,7 @@ public class ShadowLogic {
         }
         Carry.tick(p, d);
         Odd.tick(p, d);
+        Palsy.tick(p, d);
         Dreams.tick(p, d);
         Angling.tick(p, d);
         Canvas.tick(p);
@@ -364,6 +374,8 @@ public class ShadowLogic {
         Morph.tick(p, d);
         Relief.tick(p, d);
         Echoes.tick(p, d);
+        Debt.tick(p, d);
+        HideSeek.tick(p, d);
         Lent.tick(p, d);
         Gulp.tick(p, d);
         Puppet.tick(p, d);
@@ -427,8 +439,10 @@ public class ShadowLogic {
         p.fallDistance = 0;
         if (!p.isOnGround()) d.slamAirborne = true;
         if (d.slamAirborne && (p.isOnGround() || p.isTouchingWater())) {
-            Skills.slam(p, d.slamRadius, d.slamDamage);
-            Skills.spikes(p, p.getPos(), d.slamRadius * 0.7, 0, 0.2);
+            Mastery.with(d.slamCast, () -> {
+                Skills.slam(p, d.slamRadius, d.slamDamage);
+                Skills.spikes(p, p.getPos(), d.slamRadius * 0.7, 0, 0.2);
+            });
             d.slamRadius = 0;
         } else if (++d.slamTicks > 80) {
             d.slamRadius = 0;
@@ -554,10 +568,14 @@ public class ShadowLogic {
         }
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
+        if (a == Net.WRIGGLE) {
+            Palsy.wriggle(p);
+            return;
+        }
         if (d.has(ShadowData.INSIDE)) return; // його тут немає: він у картині
         if (d.has(ShadowData.SPIRIT) && !(a >= Net.MOVE && a < Net.STRIKE)) return; // поки тягне власне тіло, вміє лише ривок
         if (d.has(ShadowData.LENT) && !(a >= Net.MOVE && a < Net.STRIKE)) { // сьогодні ти просто людина
-            say(p, "lend_away");
+            say(p, Debt.pays(p) ? "debt_away" : HideSeek.hides(p) ? "hide_away" : "lend_away");
             return;
         }
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
@@ -637,8 +655,13 @@ public class ShadowLogic {
                 if (!locked(p, d, Morph.LEVEL)) Morph.toggle(p, d);
             }
             case Net.RHYTHM -> Music.rhythm(p, d);
+            case Net.VIAL -> Brew.sling(p, d);
             case Net.PING -> Relief.ping(p);
             default -> {
+                if (a >= Net.JIG) {
+                    Music.jig(p, d, a - Net.JIG);
+                    return;
+                }
                 if (a >= Net.SKILL) {
                     if (a - Net.SKILL < Skill.values().length) Skills.use(p, Skill.values()[a - Net.SKILL]);
                     return;
@@ -675,6 +698,10 @@ public class ShadowLogic {
         puff(p, 16);
     }
 
+    private static boolean full(ShadowData d) {
+        return d.shadows.size() >= d.maxShadows();
+    }
+
     private static boolean noRoom(ServerPlayerEntity p, ShadowData d) {
         if (d.shadows.size() < d.maxShadows()) return false;
         say(p, "limit", d.maxShadows());
@@ -686,6 +713,7 @@ public class ShadowLogic {
         // Летить туди, куди дивишся, на 60% дальності; далі нишпорить сама
         Vec3d where = p.getEyePos().add(p.getRotationVector().multiply(d.scoutRange() * 0.6));
         ShadowEntity.release(p, d, ShadowEntity.Mode.SCOUT, where);
+        for (int i = Mastery.more(1); i > 0 && !full(d); i--) ShadowEntity.release(p, d, ShadowEntity.Mode.SCOUT, p.getEyePos().add(Vec3d.fromPolar(0, p.getYaw() + (i % 2 == 0 ? -70 : 70)).multiply(d.scoutRange() * 0.6))); // досвідчена шле ще одну вбік
         Scent only = Scent.of(p.getOffHandStack());
         if (only != null) say(p, "scout_for", only.name);
         else say(p, "scout");
@@ -695,7 +723,7 @@ public class ShadowLogic {
 
     static boolean guard(ServerPlayerEntity p, ShadowData d) {
         if (disobeys(p, d)) return false;
-        int count = d.infinite() ? 5 : 1; // на максимумі - цілий загін за раз
+        int count = (d.infinite() ? 5 : 1) + Mastery.more(1); // на максимумі - цілий загін за раз
         for (int i = 0; i < count; i++) {
             if (noRoom(p, d)) return i > 0;
             ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos());
@@ -800,13 +828,13 @@ public class ShadowLogic {
             say(p, "no_target");
             return false;
         }
-        int count = 1 + d.level / 10;
+        int count = 1 + d.level / 10 + Mastery.more(2);
         List<LivingEntity> targets = enemies(p, first.getPos(), 7);
         targets.remove(first);
         targets.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(first)));
         targets.add(0, first);
         for (LivingEntity t : targets.subList(0, Math.min(count, targets.size()))) {
-            int ticks = 60 + d.level * 5;
+            int ticks = Mastery.lasts(60 + d.level * 5);
             if (t.getMaxHealth() >= 100) ticks /= 3; // боси вириваються швидше
             t.addStatusEffect(new StatusEffectInstance(ModEffects.BOUND, ticks), p);
             fx(t, new Net.Fx(Net.FX_BIND, t.getId(), from.getX(), from.getY(), from.getZ(), 0, 0, ticks));
@@ -899,14 +927,30 @@ public class ShadowLogic {
 
     // ---- Досвід ----
 
-    /** Досвід часткою теперішнього рівня: пригода важить однаково й на п'ятому, й на сорок п'ятому. */
-    public static void addShare(ServerPlayerEntity p, float part) {
+    /** Скільки чого зроблено за сьогодні: у ключі «день» сам день. */
+    private static net.fabricmc.fabric.api.attachment.v1.AttachmentType<java.util.Map<String, Integer>> tasks;
+
+    /** Мала нагорода за завдання: частка теперішнього рівня, тож важить однаково й на п'ятому, й на сорок п'ятому. Те саме вдруге за день дає менше. */
+    public static void task(ServerPlayerEntity p, String what, float part) {
         ShadowData d = ShadowData.get(p);
-        addXp(p, d, Math.max(6, Math.round(ShadowData.xpNeeded(d.level) * part)));
+        int day = (int) Rifts.day(p.getServer().getOverworld());
+        java.util.Map<String, Integer> all = new java.util.HashMap<>(p.getAttachedOrElse(tasks, java.util.Map.of()));
+        if (all.getOrDefault("day", -1) != day) {
+            all.clear();
+            all.put("day", day);
+        }
+        int n = all.merge(what, 1, Integer::sum) - 1;
+        p.setAttached(tasks, all);
+        int xp = Math.max(2, Math.round(ShadowData.xpNeeded(d.level) * part * Math.max(0.15f, 1 / (1 + 0.5f * n))));
+        ServerPlayNetworking.send(p, new Net.Gain(d.level >= ShadowData.MAX_LEVEL ? 0 : xp, what));
+        addXp(p, d, xp);
     }
 
     public static void addXp(ServerPlayerEntity p, ShadowData d, int amount) {
-        if (d.level >= ShadowData.MAX_LEVEL) return;
+        if (d.level >= ShadowData.MAX_LEVEL) { // рости далі є куди: у навички
+            Mastery.feed(p, d, amount);
+            return;
+        }
         if (p.hasStatusEffect(ModEffects.GROWTH)) {
             amount = amount == 1 ? 1 + p.getRandom().nextInt(2) : amount * 3 / 2;
         }
@@ -973,14 +1017,16 @@ public class ShadowLogic {
     }
 
     /** Моби, яких можна бити здібностями: вороги та ті, хто полює на гравця. */
-    public static List<LivingEntity> enemies(ServerPlayerEntity p, Vec3d center, double radius) {
+    public static List<LivingEntity> enemies(ServerPlayerEntity p, Vec3d center, double reach) {
+        double radius = Mastery.wide(reach);
         return p.getServerWorld().getEntitiesByClass(LivingEntity.class, Box.of(center, radius * 2, radius * 2, radius * 2),
                 e -> e.isAlive() && !(e instanceof ShadowEntity) && e.squaredDistanceTo(center) <= radius * radius
                         && (e instanceof Monster || e instanceof LooseShade s && s.wild() || e instanceof MobEntity m && m.getTarget() == p));
     }
 
     /** Моб, на якого дивиться from (з невеликою допомогою у прицілюванні). */
-    public static LivingEntity lookTarget(ServerPlayerEntity p, LivingEntity from, double range) {
+    public static LivingEntity lookTarget(ServerPlayerEntity p, LivingEntity from, double reach) {
+        double range = Mastery.far(reach);
         Vec3d eye = from.getEyePos(), look = from.getRotationVector();
         LivingEntity best = null;
         double bestScore = 0.94;
@@ -1022,6 +1068,7 @@ public class ShadowLogic {
     /** Показати ефект усім, хто бачить сутність. */
     public static void fx(Entity near, Net.Fx m) {
         if (near.getWorld().isClient) return;
+        m = Mastery.look(m);
         if (near instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof ShadowWeaponItem) m = m.tinted(ShadowData.stage(ShadowData.get(p).level));
         for (ServerPlayerEntity other : PlayerLookup.tracking(near)) if (other != near) ServerPlayNetworking.send(other, m);
         if (near instanceof ServerPlayerEntity p) ServerPlayNetworking.send(p, m);

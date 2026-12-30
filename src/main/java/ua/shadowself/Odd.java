@@ -311,7 +311,7 @@ public final class Odd {
             a.done |= 1 << s.kind().ordinal();
             w.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.COMBO, SoundCategory.PLAYERS, 0.8f, 1.1f);
             ShadowLogic.puff(p, 14);
-            ShadowLogic.addXp(p, ShadowData.get(p), 60);
+            ShadowLogic.task(p, "odd", 0.12f);
             Path.done(p, Path.ODD);
             if (a.done == 31) Path.done(p, Path.ALL_ODD);
             p.sendMessage(Text.translatable("odd.shadowself." + s.kind().id() + ".done").withColor(0xFFE9B0), true);

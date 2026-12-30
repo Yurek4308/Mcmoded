@@ -269,6 +269,11 @@ public final class Dreams {
         return Dream.values()[best];
     }
 
+    /** Цієї ночі сну вже не буде. */
+    static void skip(ServerPlayerEntity p) {
+        get(p).night = (p.getServer().getOverworld().getTimeOfDay() + 2000) / 24000;
+    }
+
     /** Для перевірки й для «ще раз»: заснути просто зараз. */
     public static void begin(ServerPlayerEntity p, Dream k) {
         ServerWorld w = p.getServer().getWorld(Abyss.WORLD);
@@ -542,7 +547,7 @@ public final class Dreams {
                     ItemStack s = new ItemStack((Item) g[i], (int) g[i + 1]);
                     if (!p.getInventory().insertStack(s)) p.dropItem(s, false);
                 }
-                ShadowLogic.addShare(p, 0.2f);
+                ShadowLogic.task(p, kind == Dream.NIGHTMARE ? "nightmare" : "dream", 0.12f);
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 200, 0));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.LUCK, 20 * 300, 0));
                 Path.done(p, kind == Dream.NIGHTMARE ? Path.NIGHTMARE : Path.DREAM);

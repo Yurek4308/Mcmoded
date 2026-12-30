@@ -289,7 +289,7 @@ public final class Memories {
             a.memories |= 1 << memory;
             Abyss.send(p);
             if (Integer.bitCount(a.memories) >= 5) Path.done(p, Path.MEMORIES);
-            ShadowLogic.addXp(p, d, first ? 300 : 80);
+            ShadowLogic.task(p, "memory", first ? 0.5f : 0.12f);
             ShadowTasks.run(t -> {
                 if (t < 60) return true;
                 if (p.isDisconnected()) return false;

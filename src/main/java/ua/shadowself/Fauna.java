@@ -73,7 +73,7 @@ public final class Fauna {
         Abyss.send(p);
         p.sendMessage(Text.translatable("msg.shadowself.friend", Text.translatable("beast.shadowself." + s.id())).withColor(0xFFD9A0), false);
         ShadowLogic.sound(p, ModSounds.AWAKEN, 1.5f);
-        ShadowLogic.addXp(p, ShadowData.get(p), 60);
+        ShadowLogic.task(p, "friend", 0.12f);
         Lore.open(p, s.page());
         Path.done(p, Path.BEAST);
         Text who = Text.translatable("beast.shadowself." + s.id());

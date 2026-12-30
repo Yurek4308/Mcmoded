@@ -39,7 +39,9 @@ public enum Skill {
     // Другий бік навички: та сама кнопка, але присівши
     SEW(10, 14, 16), RELIEF(5, 10, 30), LEND(6, 0, 20), GULP(11, 10, 50),
     // Дива: що тінь уміє зі світом, а не з ворогом
-    PUPPET(23, 18, 80), WEATHER(17, 30, 100), SPAN(13, 20, 100), DREAM(10, 12, 60), STILL(38, 0, 2400);
+    PUPPET(23, 18, 80), WEATHER(17, 30, 100), SPAN(13, 20, 100), DREAM(10, 12, 60), STILL(38, 0, 2400),
+    // Другий бік кроку: взяти в борг у завтрашньої тіні
+    LOAN(19, 0, 40);
 
     public final int level, cost, cooldown;
 
@@ -65,6 +67,7 @@ public enum Skill {
     public Skill under() {
         return switch (this) {
             case BIND -> SEW;
+            case STEP -> LOAN;
             case SCOUT -> RELIEF;
             case GUARD -> LEND;
             case ABSORB -> GULP;
@@ -102,6 +105,8 @@ public enum Skill {
         BOSSES(SKULLS, BREATH, HEARTBEAT, CURSE, ABYSS),
         BEAST(POWER, POUNCE, SHIFT, GROW, BROOD),
         TRICKS(PUPPET, WEATHER, SPAN, DREAM, STILL),
+        /** Свій: п'ять улюблених навичок з будь-яких наборів. Складає його сам гравець, і живе він лише на його екрані. */
+        OWN(SCOUT, BIND, STEP, ABSORB, GUARD),
         CONTROL(CLAW, BIND, SWAP, SHADOW_BOOM, RETURN),
         DAGGER(BACKSTAB, KNIVES, ROT, DANCE, BIND),
         SWORD(DASH, BLADE_WAVE, WHIRL, SKY_CLEAVE, BIND),
@@ -138,6 +143,7 @@ public enum Skill {
                 case BEAST -> (flags & ShadowData.MORPH) != 0;
                 case STEED -> (flags & ShadowData.STEED) != 0;
                 case TRICKS -> (flags & ShadowData.TRICKS) != 0;
+                case OWN -> false;
                 case CONTROL -> controlling;
                 default -> weapon >= 0 && of(ShadowWeapon.values()[weapon]) == this;
             };

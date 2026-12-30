@@ -179,6 +179,11 @@ public class ShadowSelfClient implements ClientModInitializer {
             Maw.overlay(ctx, counter.getTickDelta(false));
             Halt.overlay(ctx, counter.getTickDelta(false));
             Rise.render(ctx, counter.getTickDelta(false));
+            Knack.render(ctx, counter.getTickDelta(false));
+            Gains.render(ctx, counter.getTickDelta(false));
+            Disco.hud(ctx, counter.getTickDelta(false));
+            Cue.render(ctx, counter.getTickDelta(false));
+            Blind.render(ctx, counter.getTickDelta(false));
             ChessHand.hud(ctx, counter.getTickDelta(false));
             if (!MinecraftClient.getInstance().options.hudHidden) Tally.render(ctx, counter.getTickDelta(false));
         });
@@ -191,7 +196,9 @@ public class ShadowSelfClient implements ClientModInitializer {
         // Зброя з тіні в другій руці ні до чого, тож клавіша обміну рук перетікає в іншу форму. Перехопити треба до самої гри
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             if (client.player == null || client.currentScreen != null) return;
-            SetWheel.before(client, controlled == null && SkillBar.holding(client));
+            boolean sets = controlled == null && SkillBar.holding(client);
+            SetWheel.before(client, sets);
+            if (!sets) Disco.digits(client);
             // Поки дивишся на шахівницю чи живу мапу, права кнопка належить їм
             if (ChessHand.busy()) while (client.options.useKey.wasPressed()) ChessHand.click(client);
             else if (Terrain.aims()) while (client.options.useKey.wasPressed()) send(Net.PING);
@@ -214,7 +221,7 @@ public class ShadowSelfClient implements ClientModInitializer {
                 }
                 return true;
             }
-            if (controlled == null) return false;
+            if (controlled == null) return sling(client, player, clicks);
             if (clicks > 0) send(Net.SKILL + Skill.CLAW.ordinal());
             return true;
         });
@@ -242,6 +249,12 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Skillful.ID, (m, ctx) -> Knack.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Gain.ID, (m, ctx) -> Gains.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Jig.ID, (m, ctx) -> Disco.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Debt.ID, (m, ctx) -> Tomorrow.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Palsy.ID, (m, ctx) -> PalsyScreen.receive(ctx.client(), m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Seek.ID, (m, ctx) -> Blind.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Song.ID, (m, ctx) -> Disco.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Shape.ID, (m, ctx) -> Mask.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Shapes.ID, (m, ctx) -> Masks.receive(m));
@@ -331,6 +344,12 @@ public class ShadowSelfClient implements ClientModInitializer {
             Skies.clear();
             Halt.clear();
             Rise.clear();
+            Knack.clear();
+            Gains.clear();
+            Tomorrow.clear();
+            PalsyScreen.clear();
+            Blind.clear();
+            Cue.clear();
             WonderRenderer.clear();
             Choir.clear();
             ChessHand.clear();
@@ -342,6 +361,15 @@ public class ShadowSelfClient implements ClientModInitializer {
             controlled = null;
             waitForShadow = 0;
         }));
+    }
+
+    /** У шкурі відьми чи стрільця порожня рука б'є так, як б'є сам моб. Поруч із блоком усе ж копає, а впритул стрілець б'є кулаком. */
+    private static boolean sling(MinecraftClient client, ClientPlayerEntity p, int clicks) {
+        if (!ua.shadowself.Brew.ready(p) || client.crosshairTarget == null) return false;
+        var kind = client.crosshairTarget.getType();
+        if (kind == net.minecraft.util.hit.HitResult.Type.BLOCK || kind == net.minecraft.util.hit.HitResult.Type.ENTITY && ua.shadowself.Morph.of(p) != net.minecraft.entity.EntityType.WITCH) return false;
+        if (clicks > 0 || p.age % 5 == 0) send(Net.VIAL);
+        return true;
     }
 
     /** Гравець зараз дивиться очима тіні. */
@@ -421,6 +449,12 @@ public class ShadowSelfClient implements ClientModInitializer {
         Skies.tick(client);
         Halt.tick(client);
         Rise.tick(client);
+        Knack.tick(client);
+        Gains.tick();
+        Tomorrow.tick(client);
+        PalsyScreen.tick(client);
+        Blind.tick();
+        Cue.tick(client);
         Apart.tick(client);
         ChessHand.tick(client);
         WellRenderer.tick(client.world);

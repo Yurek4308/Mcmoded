@@ -330,6 +330,7 @@ public final class Witness {
         ShadowLogic.sound(p, ModSounds.WHISPER, 0.8f);
         ShadowLogic.puddle(p, 1.3f, 40);
         Path.done(p, Path.WITNESS);
+        ShadowLogic.task(p, "witness", 0.03f);
         Lore.open(p, Lore.Page.WITNESS);
         return out.size();
     }

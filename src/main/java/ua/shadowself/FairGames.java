@@ -235,6 +235,7 @@ public final class FairGames {
         for (Fair.Guest g : Fair.GUESTS) if (g.who.squaredDistanceTo(at) < 81 && g.job != Fair.Job.MUSIC && g.job != Fair.Job.RIDE && g.job != Fair.Job.DANCE) g.who.pose(AbyssEcho.Pose.CHEER);
         ShadowLogic.say(p, "fair_won", tokens);
         Path.done(p, Path.WINNER);
+        ShadowLogic.task(p, "fair", 0.04f);
         Saga.write(p, Saga.Deed.PRIZE, what, null);
         Saga.get(p).wins++;
     }

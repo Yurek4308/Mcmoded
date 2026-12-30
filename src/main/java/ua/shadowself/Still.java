@@ -44,9 +44,9 @@ public final class Still {
             return false;
         }
         ServerWorld w = p.getServerWorld();
-        Moment m = new Moment(w, p.getPos(), p.getId(), w.getTime() + LASTS);
+        Moment m = new Moment(w, p.getPos(), p.getId(), w.getTime() + Mastery.lasts(LASTS));
         SERVER.add(m);
-        for (ServerPlayerEntity o : w.getPlayers()) if (m.covers(o)) ServerPlayNetworking.send(o, new Net.Stop(p.getId(), p.getPos(), LASTS));
+        for (ServerPlayerEntity o : w.getPlayers()) if (m.covers(o)) ServerPlayNetworking.send(o, new Net.Stop(p.getId(), p.getPos(), Mastery.lasts(LASTS)));
         d.energy = 0;
         ShadowLogic.sound(p, ModSounds.BURST, 0.4f);
         Path.done(p, Path.STILL);

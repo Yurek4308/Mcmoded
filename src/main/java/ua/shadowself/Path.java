@@ -129,7 +129,15 @@ public enum Path {
     GOSSIP("gui/gossip", 1, WORDS, "key.sneak"),
     STASH("gui/stash", 1, GOSSIP),
     STRANGER("gui/stranger", 1, UNDER, "key.attack"),
-    STRANGER_IN("gui/stranger_in", 1, STRANGER, "key.attack");
+    STRANGER_IN("gui/stranger_in", 1, STRANGER, "key.attack"),
+    MASTER("gui/master", 1, SPECIAL),
+    MASTER_TOP("gui/master_top", 1, MASTER),
+    BREW("gui/brew", 7, MASK, "key.attack"),
+    MEME("gui/meme", 1, DANCE, "key.hotbar.1"),
+    PALSY("gui/palsy", 2, DREAM, "key.left", "key.right"),
+    DEBT("gui/skill/loan", 19, STEED, "key.sneak", "key.shadowself.skill3"),
+    HIDE("gui/hide", 2, UNDER, "key.use"),
+    HIDE_FAST("gui/hide_fast", 2, HIDE);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -155,7 +163,7 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || trophy();
+        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || trophy();
     }
 
     /**
