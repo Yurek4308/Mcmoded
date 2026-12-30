@@ -248,7 +248,7 @@ final class Drench implements VertexConsumerProvider {
         float wide = c.maxX - c.minX, tall = c.maxY - c.minY, deep = c.maxZ - c.minZ, eye = MathHelper.clamp(wide * 0.13f, 0.45f, 1.1f);
         for (int side = -1; side <= 1; side += 2) {
             float x = (c.minX + c.maxX) / 2 + side * wide * 0.27f, y = c.minY + tall * 0.46f, z = c.minZ - 0.12f;
-            if (deep > tall * 2.4f) { // довга пласка морда: очі згори
+            if (deep > tall * 3.1f) { // довга пласка морда: очі згори
                 y = c.minY - 0.12f;
                 z = c.minZ + deep * 0.62f;
                 x = (c.minX + c.maxX) / 2 + side * wide * 0.36f;
@@ -323,7 +323,7 @@ final class Drench implements VertexConsumerProvider {
 
         @Override
         public void render(MatrixStack m, VertexConsumerProvider buffers, int light, T e, float limb, float speed, float delta, float age, float yaw, float pitch) {
-            if (e != current) return;
+            if (e != current || e instanceof net.minecraft.entity.passive.SnifferEntity) return; // у нюхача перед очима дзьоб: очі знайде сама морда
             M model = getContextModel();
             ModelPart head = head(model);
             if (head == null || !head.visible) return;

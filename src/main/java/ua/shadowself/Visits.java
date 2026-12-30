@@ -231,7 +231,7 @@ public final class Visits {
     // ---- Прихід ----
 
     static void tick(ServerPlayerEntity p) {
-        if (off) return;
+        if (off || !Rules.on(p.getServerWorld(), Rules.Rule.GUESTS)) return;
         if (!CARDS.containsKey(p.getUuid())) read(p);
         if (p.age % 100 != 0 || p.getWorld().getRegistryKey() != World.OVERWORLD) return;
         ServerWorld w = p.getServerWorld();

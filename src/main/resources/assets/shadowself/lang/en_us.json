@@ -2158,5 +2158,9 @@
   "path.shadowself.shifter": "Three Times Someone Else",
   "path.shadowself.shifter.tip": "In another skin, shift three times in a row with the Shift skill, %s.",
   "path.shadowself.all_masks": "Fifteen Skins",
-  "path.shadowself.all_masks.tip": "Spend time as fifteen different creatures."
+  "path.shadowself.all_masks.tip": "Spend time as fifteen different creatures.",
+  "options.shadowself.mine.dance": "Dances",
+  "options.shadowself.mine.dance.about": "Whether your shadow comes out to dance when a record plays",
+  "options.shadowself.world.guests": "Guests",
+  "options.shadowself.world.guests.about": "Whether guests come in the evening from your other worlds. Those worlds are only read, nothing in them is changed"
 }

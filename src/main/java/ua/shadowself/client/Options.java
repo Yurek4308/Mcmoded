@@ -13,7 +13,7 @@ import java.util.List;
 public final class Options {
     /** Своє: назва й можливі значення; 0 і 100 читаються як «ні» й «так». */
     private enum Mine {
-        VOICE(100, 0, 100), HINTS(100, 0, 100), SHAKE(100, 0, 50, 100), FALLS(100, 0, 50, 100), TWIN(100, 0, 100), MOTHS(100, 0, 100), BAR(100, 75, 100, 125), SOUND(100, 0, 50, 100, 150);
+        VOICE(100, 0, 100), HINTS(100, 0, 100), SHAKE(100, 0, 50, 100), FALLS(100, 0, 50, 100), TWIN(100, 0, 100), MOTHS(100, 0, 100), BAR(100, 75, 100, 125), SOUND(100, 0, 50, 100, 150), DANCE(100, 0, 100);
 
         final int usual;
         final int[] choices;
@@ -62,6 +62,10 @@ public final class Options {
         return Mine.TWIN.get() > 0;
     }
 
+    static boolean dance() {
+        return Mine.DANCE.get() > 0;
+    }
+
     static boolean moths() {
         return Mine.MOTHS.get() > 0;
     }
@@ -87,7 +91,7 @@ public final class Options {
         return width / 2 + (column == 0 ? -wide(width) - 4 : 4);
     }
 
-    private static final int ROWS = 8;
+    private static final int ROWS = 9;
 
     private static float step(int height) {
         return Math.min(25, (height - TOP - 54) / (float) ROWS);

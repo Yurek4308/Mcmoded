@@ -2158,5 +2158,9 @@
   "path.shadowself.shifter": "Тричі не той",
   "path.shadowself.shifter.tip": "У чужій шкурі перекинься тричі поспіль навичкою «Перекинутися», %s.",
   "path.shadowself.all_masks": "П'ятнадцять шкур",
-  "path.shadowself.all_masks.tip": "Побудь п'ятнадцятьма різними істотами."
+  "path.shadowself.all_masks.tip": "Побудь п'ятнадцятьма різними істотами.",
+  "options.shadowself.mine.dance": "Танці",
+  "options.shadowself.mine.dance.about": "Чи виходить тінь танцювати, коли грає платівка",
+  "options.shadowself.world.guests": "Гості",
+  "options.shadowself.world.guests.about": "Чи приходять увечері гості з інших твоїх світів. Ті світи гра лише читає, нічого в них не міняє"
 }

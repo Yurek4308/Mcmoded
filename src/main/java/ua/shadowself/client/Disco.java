@@ -195,7 +195,7 @@ public final class Disco {
 
     private static boolean welcome(AbstractClientPlayerEntity p) {
         int f = Net.flags(p);
-        return near(p) && p.isOnGround() && !p.isSpectator() && !p.isInvisible() && !p.hasVehicle() && !AbyssSea.here((ClientWorld) p.getWorld()) && Net.CLIENT.containsKey(p.getId())
+        return Options.dance() && near(p) && p.isOnGround() && !p.isSpectator() && !p.isInvisible() && !p.hasVehicle() && !AbyssSea.here((ClientWorld) p.getWorld()) && Net.CLIENT.containsKey(p.getId())
                 && (f & (ShadowData.PUDDLE | ShadowData.FORM | ShadowData.SPIRIT | ShadowData.INSIDE | ShadowData.MEDITATE)) == 0;
     }
 

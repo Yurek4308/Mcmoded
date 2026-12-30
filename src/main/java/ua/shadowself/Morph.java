@@ -65,20 +65,24 @@ public final class Morph {
         private static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("slain", Map.of()).forGetter(b -> b.slain),
                 Codec.STRING.listOf().optionalFieldOf("recent", List.of()).forGetter(b -> b.recent),
-                Codec.STRING.listOf().optionalFieldOf("tried", List.of()).forGetter(b -> b.tried)
+                Codec.STRING.listOf().optionalFieldOf("tried", List.of()).forGetter(b -> b.tried),
+                Codec.BOOL.optionalFieldOf("flies", false).forGetter(b -> b.flies)
         ).apply(i, Book::new));
 
         final Map<String, Integer> slain;
         final List<String> recent, tried;
+        /** Літати навчила подоба, а не режим гри: якщо світ закрився посеред польоту, при вході це забереться назад. */
+        boolean flies;
 
         Book() {
-            this(Map.of(), List.of(), List.of());
+            this(Map.of(), List.of(), List.of(), false);
         }
 
-        private Book(Map<String, Integer> slain, List<String> recent, List<String> tried) {
+        private Book(Map<String, Integer> slain, List<String> recent, List<String> tried, boolean flies) {
             this.slain = new LinkedHashMap<>(slain);
             this.recent = new ArrayList<>(recent);
             this.tried = new ArrayList<>(tried);
+            this.flies = flies;
         }
     }
 
@@ -108,8 +112,15 @@ public final class Morph {
             if (!busy && taken > 0 && source.getAttacker() instanceof ServerPlayerEntity p && e != p) infuse(p, e, taken);
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, source, amount) -> !(e instanceof ServerPlayerEntity p) || !source.isOf(DamageTypes.FALL) || !soft(p));
-        ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> server.execute(() -> list(h.player)));
-        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> ON.remove(h.player.getUuid()));
+        ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> server.execute(() -> {
+            Book b = h.player.getAttachedOrCreate(book);
+            if (b.flies && !ON.containsKey(h.player.getUuid())) wings(h.player, false);
+            list(h.player);
+        }));
+        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> {
+            Now n = ON.remove(h.player.getUuid());
+            if (n != null && n.flies) wings(h.player, false);
+        });
         EntityTrackingEvents.START_TRACKING.register((seen, p) -> {
             if (seen instanceof ServerPlayerEntity o && ON.containsKey(o.getUuid())) ServerPlayNetworking.send(p, packet(o));
         });
@@ -336,10 +347,18 @@ public final class Morph {
         n.flies = false;
         if (p.isCreative() || p.isSpectator()) return;
         boolean high = p.getAbilities().flying;
-        p.getAbilities().allowFlying = false;
-        p.getAbilities().flying = false;
-        p.sendAbilitiesUpdate();
+        wings(p, false);
         if (high) p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 120, 0, false, false, false));
+    }
+
+    private static void wings(ServerPlayerEntity p, boolean on) {
+        Book b = p.getAttachedOrCreate(book);
+        b.flies = on;
+        p.setAttached(book, b);
+        if (!on && (p.isCreative() || p.isSpectator())) return;
+        p.getAbilities().allowFlying = on;
+        if (!on) p.getAbilities().flying = false;
+        p.sendAbilitiesUpdate();
     }
 
     static void tick(ServerPlayerEntity p, ShadowData d) {
@@ -356,12 +375,17 @@ public final class Morph {
         if (++n.told % 100 == 0) tell(p);
         Set<Trait> can = traits(n.type, p.getWorld());
         if (can.contains(Trait.FLY)) {
-            if (!n.flies && !p.getAbilities().allowFlying) {
+            if (!p.getAbilities().allowFlying && (d.infinite() || d.energy >= Math.min(20, d.maxEnergy() * 0.15f))) {
                 n.flies = true;
-                p.getAbilities().allowFlying = true;
-                p.sendAbilitiesUpdate();
+                wings(p, true);
             }
-            if (p.getAbilities().flying && !p.isCreative()) d.energy = Math.max(0, d.energy - d.cost(0.16f * Math.max(0.6f, d.size)));
+            if (p.getAbilities().flying && !p.isCreative()) {
+                d.energy = Math.max(0, d.energy - d.cost(0.16f * Math.max(0.6f, d.size)));
+                if (d.energy <= 0 && n.flies && !d.infinite()) { // сили скінчились: донизу планерує
+                    wings(p, false);
+                    ShadowLogic.say(p, "no_energy");
+                }
+            }
         } else if (n.flies) ground(p, n);
         if (p.age % 10 == 0) {
             if (can.contains(Trait.WATER)) {

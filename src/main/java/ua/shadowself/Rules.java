@@ -34,7 +34,9 @@ public final class Rules {
         /** Чи може тінь донести тіло після смертельного удару. */
         CARRY(100, 0, 100),
         /** Як часто щось сниться. */
-        DREAMS(100, 0, 50, 100);
+        DREAMS(100, 0, 50, 100),
+        /** Чи приходять гості зі старих світів. */
+        GUESTS(100, 0, 100);
 
         public final int usual;
         public final int[] choices;

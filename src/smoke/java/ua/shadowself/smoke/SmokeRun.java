@@ -170,6 +170,12 @@ public class SmokeRun extends Gala implements ClientModInitializer {
             ua.shadowself.Rifts.call(p);
         }
         if (rnd.nextInt(700) == 0 && d.rift != null) d.rift.vanish();
+        if (rnd.nextInt(170) == 0) { // чужа шкура посеред усього
+            var skin = CROWD.get(rnd.nextInt(CROWD.size()));
+            ua.shadowself.Morph.teach(p, skin);
+            remember("skin " + skin.getUntranslatedName(), p);
+            ua.shadowself.Morph.become(p, d, net.minecraft.registry.Registries.ENTITY_TYPE.getId(skin).toString(), 0.3f + rnd.nextFloat() * 2.5f);
+        }
         if (!deep && rnd.nextInt(260) == 0) p.teleport(p.getServerWorld(), rnd.nextInt(20) - 10, GROUND + rnd.nextInt(30), rnd.nextInt(20) - 10, 0, 0);
         if (!Double.isFinite(p.getX() + p.getY() + p.getZ())) throw new IllegalStateException("position is broken");
         double low = Abyss.within(p) ? -12 : GROUND - 6, wide = Abyss.within(p) ? 400 : 90;
@@ -225,6 +231,7 @@ public class SmokeRun extends Gala implements ClientModInitializer {
         if (rnd.nextInt(25) == 0) mc.options.useKey.setPressed(rnd.nextBoolean());
         if (rnd.nextInt(18) == 0 && mc.currentScreen == null) flow();
         if (rnd.nextInt(16) == 0 && mc.currentScreen == null) press(GLFW.GLFW_KEY_LEFT_ALT);
+        if (rnd.nextInt(90) == 0 && mc.currentScreen == null) press(GLFW.GLFW_KEY_G);
         if (rnd.nextInt(40) == 0) view(Perspective.values()[rnd.nextInt(3)]);
         if (rnd.nextInt(70) == 0) ShadowSelfClient.toggleControl(mc, mc.player);
         if (rnd.nextInt(60) == 0) {

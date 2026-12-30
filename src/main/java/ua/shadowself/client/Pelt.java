@@ -49,7 +49,7 @@ final class Pelt {
         String s = layer.toString();
         Matcher m = NAME.matcher(s);
         Identifier id = m.find() ? Identifier.tryParse(m.group(1)) : null;
-        k = new Kind(s.contains("eyes"), id != null && id.getPath().contains("atlas/"), id);
+        k = new Kind(s.contains("eyes"), id != null && (id.getPath().contains("atlas/blocks") || id.getPath().contains("atlas/armor")), id);
         KINDS.put(layer, k);
         return k;
     }
