@@ -110,7 +110,9 @@ public class ShadowLogic {
             HideSeek.clear();
             Dread.clear();
             Grudge.clear();
+            Pals.clear();
             Hollow.clear();
+            Sightless.clear();
             Sight.clear();
             Witness.clear();
             Visits.clear();
@@ -382,7 +384,9 @@ public class ShadowLogic {
         HideSeek.tick(p, d);
         Sight.tick(p, d);
         Grudge.tick(p, d);
+        Pals.tick(p, d);
         Hollow.tick(p, d);
+        Sightless.tick(p, d);
         Lent.tick(p, d);
         Gulp.tick(p, d);
         Puppet.tick(p, d);
@@ -1029,7 +1033,7 @@ public class ShadowLogic {
     public static List<LivingEntity> enemies(ServerPlayerEntity p, Vec3d center, double reach) {
         double radius = Mastery.wide(reach);
         return p.getServerWorld().getEntitiesByClass(LivingEntity.class, Box.of(center, radius * 2, radius * 2, radius * 2),
-                e -> e.isAlive() && !(e instanceof ShadowEntity) && e.squaredDistanceTo(center) <= radius * radius
+                e -> e.isAlive() && !(e instanceof ShadowEntity) && !Grudge.peace(e) && e.squaredDistanceTo(center) <= radius * radius
                         && (e instanceof Monster || e instanceof LooseShade s && s.wild() || e instanceof MobEntity m && m.getTarget() == p));
     }
 
@@ -1040,7 +1044,7 @@ public class ShadowLogic {
         LivingEntity best = null;
         double bestScore = 0.94;
         for (MobEntity e : p.getServerWorld().getEntitiesByClass(MobEntity.class, from.getBoundingBox().expand(range),
-                e -> e.isAlive() && !(e instanceof ShadowEntity) && !(e instanceof Calm) && e != p.getVehicle() && !(e instanceof Tameable t && p.getUuid().equals(t.getOwnerUuid())))) {
+                e -> e.isAlive() && !(e instanceof ShadowEntity) && !(e instanceof Calm) && !Pals.ours(e) && e != p.getVehicle() && !(e instanceof Tameable t && p.getUuid().equals(t.getOwnerUuid())))) {
             Vec3d to = e.getPos().add(0, e.getHeight() * 0.5, 0).subtract(eye);
             double dist = to.length();
             if (dist > range) continue;
@@ -1068,6 +1072,7 @@ public class ShadowLogic {
 
     public static void sound(Entity e, SoundEvent sound, float pitch) {
         e.getWorld().playSound(null, e.getX(), e.getY(), e.getZ(), sound, SoundCategory.PLAYERS, 0.7f, pitch);
+        if (e instanceof ServerPlayerEntity) Sightless.noise(e.getWorld(), e.getPos(), 13, e); // навички теж чути
     }
 
     public static void puff(Entity e, int count) {

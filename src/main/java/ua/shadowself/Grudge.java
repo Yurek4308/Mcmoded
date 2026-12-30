@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
@@ -30,6 +31,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -91,7 +93,9 @@ public final class Grudge {
         int t, dodge, told = -1000;
         /** Доки захист тріснутий і доки він розкритий після власного замаху. */
         long cracked = -1, open = -1;
-        boolean ran, leaves;
+        boolean ran;
+        /** Скільки ще стоятиме навколішки; скільки вже йде геть помилуваний, -1 - не йде. */
+        int kneels, freed = -1;
     }
 
     private static final int NAMES = 12, MOST = 3, TOP = 3;
@@ -123,6 +127,13 @@ public final class Grudge {
             f.dealt += taken;
             f.ways[way(source, p).ordinal()] += taken;
         });
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient || !(player instanceof ServerPlayerEntity p) || !(entity instanceof MobEntity m)) return ActionResult.PASS;
+            Out o = OUT.get(m.getUuid());
+            if (o == null || o.kneels <= 0 || o.p != p) return ActionResult.PASS;
+            spare(o);
+            return ActionResult.SUCCESS;
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
             FIGHTS.remove(e.getUuid());
             Out o = OUT.remove(e.getUuid());
@@ -133,7 +144,10 @@ public final class Grudge {
             if (e instanceof MobEntity m && m.getAttachedOrElse(mark, false) && !OUT.containsKey(m.getUuid())) STALE.add(m);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
-            for (Out o : new ArrayList<>(OUT.values())) if (o.p == h.player) withdraw(o, 1);
+            for (Out o : new ArrayList<>(OUT.values())) if (o.p == h.player) {
+                if (o.freed >= 0) o.m.discard();
+                else withdraw(o, 1);
+            }
         });
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             STALE.forEach(Entity::discard);
@@ -149,7 +163,7 @@ public final class Grudge {
         STALE.clear();
     }
 
-    private static long day(ServerPlayerEntity p) {
+    static long day(ServerPlayerEntity p) {
         return p.getServer().getOverworld().getTimeOfDay() / 24000;
     }
 
@@ -313,7 +327,7 @@ public final class Grudge {
     }
 
     /** Що він тепер носить: з цього й видно, чого навчився. */
-    private static void dress(MobEntity m, Foe f) {
+    static void dress(MobEntity m, Foe f) {
         wear(m, EquipmentSlot.HEAD, has(f, Way.SKILL) ? Items.GOLDEN_HELMET : has(f, Way.SHOT) ? Items.IRON_HELMET : Items.LEATHER_HELMET);
         if (has(f, Way.STEEL)) {
             wear(m, EquipmentSlot.CHEST, Items.IRON_CHESTPLATE);
@@ -334,7 +348,7 @@ public final class Grudge {
         return (f.ways >> w.ordinal() & 1) != 0;
     }
 
-    private static Vec3d place(ServerPlayerEntity p, EntityType<?> t) {
+    static Vec3d place(ServerPlayerEntity p, EntityType<?> t) {
         ServerWorld w = p.getServerWorld();
         boolean sky = w.getDimension().hasSkyLight() && w.isSkyVisible(p.getBlockPos().up());
         for (int i = 0; i < 40; i++) {
@@ -361,6 +375,12 @@ public final class Grudge {
         if (o == null || !(source.getAttacker() instanceof ServerPlayerEntity p)) return true;
         Way way = way(source, p);
         long now = m.getWorld().getTime();
+        if (o.freed >= 0) return false;
+        if (o.kneels > 0) { // добити може лише твоя рука, і лише свідомо: замах, що вже летів, не рахується
+            if (o.kneels > KNEELS - 18 || way == Way.PACK) return false;
+            m.setHealth(Math.min(m.getHealth(), 0.5f));
+            return true;
+        }
         if (!has(o.foe, way)) {
             o.cracked = now + 60; // несподіване збиває з пантелику, і на мить проходить будь-що
             return true;
@@ -390,10 +410,12 @@ public final class Grudge {
         o.t++;
         if (!m.isAlive()) return true; // прибере подія смерті
         if (m.isRemoved() || p.isDisconnected() || p.getWorld() != m.getWorld()) {
-            withdraw(o, 1);
+            if (o.freed >= 0) m.discard();
+            else withdraw(o, 1);
             return false;
         }
         if (Dread.runs(m)) return true;
+        if (o.kneels > 0 || o.freed >= 0) return yields(o);
         ServerWorld w = (ServerWorld) m.getWorld();
         long now = w.getTime();
         if (m.handSwinging && m.handSwingTicks <= 1) o.open = now + 14; // щойно замахнувся: щит опущено
@@ -408,8 +430,12 @@ public final class Grudge {
             o.dodge = 26 - 4 * o.foe.scars;
         }
         // Обпікся вдруге: ще встигне навчитися
-        if (!o.ran && o.foe.scars < TOP && o.t > 60 && m.getHealth() < m.getMaxHealth() * 0.3f) {
+        if (!o.ran && o.t > 60 && m.getHealth() < m.getMaxHealth() * 0.3f) {
             o.ran = true;
+            if (o.foe.scars >= TOP || !o.foe.won && m.getRandom().nextFloat() < 0.6f) {
+                kneel(o);
+                return true;
+            }
             if (m.getRandom().nextFloat() < 0.55f) {
                 ShadowLogic.say(p, "grudge_runs", o.foe.title());
                 Dread.begin(m, p, false);
@@ -422,6 +448,82 @@ public final class Grudge {
             return false;
         }
         return true;
+    }
+
+    // ---- Здається ----
+
+    private static final int KNEELS = 230;
+
+    private static void kneel(Out o) {
+        MobEntity m = o.m;
+        o.kneels = KNEELS;
+        m.setTarget(null);
+        m.getNavigation().stop();
+        m.setHealth(Math.max(m.getHealth(), 2));
+        if (m.hasVehicle()) m.stopRiding();
+        Dread.tell(m);
+        m.playSound(SoundEvents.ITEM_ARMOR_EQUIP_CHAIN.value(), 1, 0.6f);
+        ShadowLogic.say(o.p, "grudge_kneels", o.foe.title());
+        Lore.say(o.p, Lore.Line.KNEELS);
+    }
+
+    /** Кого зараз не б'ють: хто здався і хто прийшов по дружбі. */
+    static boolean peace(Entity e) {
+        return e instanceof MobEntity m && (kneels(m) || Pals.ours(m));
+    }
+
+    static boolean kneels(MobEntity m) {
+        Out o = OUT.isEmpty() ? null : OUT.get(m.getUuid());
+        return o != null && (o.kneels > 0 || o.freed >= 0);
+    }
+
+    /** Він більше не б'ється. Не вдариш, доки стоїть навколішки, і це вже відповідь. */
+    private static boolean yields(Out o) {
+        MobEntity m = o.m;
+        m.setTarget(null);
+        m.setAttacking(false);
+        m.setFireTicks(0);
+        if (m instanceof net.minecraft.entity.mob.CreeperEntity c) c.setFuseSpeed(-1);
+        ((ua.shadowself.mixin.MobEntityAccessor) m).shadowself$goals().disableControl(net.minecraft.entity.ai.goal.Goal.Control.MOVE);
+        if (o.kneels > 0) {
+            m.getNavigation().stop();
+            m.setVelocity(0, Math.min(0, m.getVelocity().y), 0);
+            m.getLookControl().lookAt(o.p.getX(), o.p.getY() - 1, o.p.getZ(), 10, 40);
+            if (o.kneels == KNEELS - 50) ShadowLogic.say(o.p, "grudge_choose", o.foe.title());
+            if (--o.kneels == 0) spare(o);
+            return true;
+        }
+        o.freed++;
+        if (o.freed < 30) {
+            m.getNavigation().stop();
+            m.getLookControl().lookAt(o.p, 30, 30);
+        } else if (o.freed % 10 == 4) Pals.away(m, o.p);
+        if (o.freed < 130 && (o.freed < 70 || m.squaredDistanceTo(o.p) < 15 * 15)) return true;
+        ShadowLogic.puff(m, 12);
+        m.discard();
+        return false;
+    }
+
+    private static void spare(Out o) {
+        ServerPlayerEntity p = o.p;
+        o.kneels = 0;
+        o.freed = 0;
+        List<Foe> left = new ArrayList<>(of(p));
+        left.removeIf(x -> x.name == o.foe.name);
+        p.setAttached(type, List.copyOf(left));
+        Pals.spared(p, o.foe);
+        Dread.tell(o.m);
+        ShadowLogic.say(p, "grudge_spared", o.foe.title());
+        ShadowLogic.task(p, "mercy", 0.12f);
+        Path.done(p, Path.MERCY);
+        Lore.open(p, Lore.Page.MERCY);
+        Lore.say(p, Lore.Line.SPARED);
+        p.playSoundToPlayer(ModSounds.SOUL, net.minecraft.sound.SoundCategory.NEUTRAL, 0.7f, 1.1f);
+    }
+
+    /** Для перевірки: стає навколішки просто зараз. */
+    public static void surrender(ServerPlayerEntity p) {
+        for (Out o : OUT.values()) if (o.p == p) kneel(o);
     }
 
     private static boolean aimed(Out o, ServerWorld w) {
@@ -465,7 +567,7 @@ public final class Grudge {
         Lore.say(p, Lore.Line.GRUDGE_DEAD);
     }
 
-    private static ItemStack keepsake(Foe f, MobEntity m, ServerPlayerEntity p) {
+    static ItemStack keepsake(Foe f, MobEntity m, ServerPlayerEntity p) {
         Item i = has(f, Way.STEEL) ? Items.SHIELD : has(f, Way.SKILL) ? Items.GOLDEN_HELMET : has(f, Way.SHOT) ? Items.IRON_HELMET : Items.IRON_BOOTS;
         ItemStack s = new ItemStack(i);
         s.set(DataComponentTypes.CUSTOM_NAME, Text.translatable("grudge.shadowself.item." + (i == Items.SHIELD ? "shield" : i == Items.IRON_BOOTS ? "boots" : "helmet"), f.title()).styled(x -> x.withItalic(false).withColor(ShadowSelf.VIOLET)));
@@ -481,6 +583,8 @@ public final class Grudge {
     /** Що про нього знати екранові; null - звичайний моб у доброму гуморі. */
     static Net.Temper temper(MobEntity m, int mood) {
         Out o = OUT.get(m.getUuid());
+        if (Pals.ours(m)) return new Net.Temper(m.getId(), Pals.scars(m), 0, 4);
+        if (o != null && o.kneels > 0) mood = 3;
         return o == null && mood == 0 ? null : new Net.Temper(m.getId(), o == null ? 0 : o.foe.scars, o == null ? 0 : o.foe.ways, mood);
     }
 

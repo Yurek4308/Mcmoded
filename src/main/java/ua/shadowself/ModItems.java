@@ -80,6 +80,7 @@ public class ModItems {
                     entries.add(ChessTable.ITEM);
                     entries.add(StarJar.ITEM);
                     entries.add(NightTrain.TICKET);
+                    entries.add(Sightless.EAR);
                     for (Orchard.Fruit f : Orchard.Fruit.values()) entries.add(f.item);
                     AbyssBlocks.ITEMS.forEach(entries::add);
                 }).build());

@@ -62,7 +62,7 @@ public abstract class PlayerEntityMixin {
 
     @Inject(method = "shouldDismount", at = @At("HEAD"), cancellable = true)
     private void shadowself$carried(CallbackInfoReturnable<Boolean> cir) {
-        if (((PlayerEntity) (Object) this).getVehicle() instanceof ua.shadowself.OddShadow s && s.holds()) cir.setReturnValue(false);
+        if (((PlayerEntity) (Object) this).getVehicle() instanceof ua.shadowself.OddShadow s && s.holds() || ((PlayerEntity) (Object) this).getVehicle() instanceof ua.shadowself.Sightless) cir.setReturnValue(false);
     }
 
     @Inject(method = "clipAtLedge", at = @At("HEAD"), cancellable = true)

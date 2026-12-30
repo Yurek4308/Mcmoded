@@ -142,7 +142,17 @@ public enum Path {
     SLIT("gui/slit", 3, PUDDLE, "key.sneak"),
     DREAD("gui/dread", 1, AWAKE),
     GRUDGE("gui/grudge", 1, DREAD),
-    HOLLOW("gui/hollow", 6, GRUDGE, "key.attack");
+    HOLLOW("gui/hollow", 6, GRUDGE, "key.attack"),
+    BLIND("gui/blind", 10, HOLLOW, "key.sneak"),
+    BLIND_FOOL("gui/blind_fool", 10, BLIND, "key.shadowself.voice"),
+    MERCY("gui/mercy", 1, GRUDGE, "key.use"),
+    FRIEND("gui/friend", 1, MERCY),
+    LURE("gui/lure", 7, HOLLOW, "key.attack"),
+    CHANGELING("gui/changeling", 3, GRUDGE, "key.attack"),
+    SWARM("gui/swarm", 8, CHANGELING),
+    SNAIL("gui/snail", 1, AWAKE, "key.use"),
+    STALKER("gui/stalker", 8, HOLLOW),
+    STALKER_DEAD("gui/stalker_dead", 8, STALKER, "key.attack");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -168,7 +178,7 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || this == DREAD || this == GRUDGE || this == HOLLOW || trophy();
+        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || this == DREAD || this == GRUDGE || this == HOLLOW || ordinal() >= BLIND.ordinal() || trophy();
     }
 
     /**
@@ -202,24 +212,25 @@ public enum Path {
         return s;
     }
 
-    /** Лише для перших шістдесяти чотирьох; решта живе в другому числі. */
+    /** Лише для перших шістдесяти чотирьох; решта живе в двох інших числах. */
     public boolean in(long done) {
         return ordinal() < 64 && (done >> ordinal() & 1) != 0;
     }
 
-    public boolean in(long done, long more) {
-        return ordinal() < 64 ? in(done) : (more >> ordinal() - 64 & 1) != 0;
+    public boolean in(long done, long more, long far) {
+        return ordinal() < 64 ? in(done) : ((ordinal() < 128 ? more : far) >> (ordinal() & 63) & 1) != 0;
     }
 
     public boolean in(ShadowData d) {
-        return in(d.path, d.path2);
+        return in(d.path, d.path2, d.path3);
     }
 
     /** Поставити чи зняти позначку, не чіпаючи досягнень. */
     public void mark(ShadowData d, boolean yes) {
         long bit = 1L << (ordinal() & 63);
         if (ordinal() < 64) d.path = yes ? d.path | bit : d.path & ~bit;
-        else d.path2 = yes ? d.path2 | bit : d.path2 & ~bit;
+        else if (ordinal() < 128) d.path2 = yes ? d.path2 | bit : d.path2 & ~bit;
+        else d.path3 = yes ? d.path3 | bit : d.path3 & ~bit;
     }
 
     // ---- Сервер ----
@@ -247,6 +258,7 @@ public enum Path {
     public static void join(ServerPlayerEntity p, ShadowData d) {
         d.path = read(p);
         d.path2 = read(p, 1);
+        d.path3 = read(p, 2);
         if (!AWAKE.in(d.path)) {
             grant(p, d, AWAKE);
             // Прийшов зі старшої версії вже прокачаним: прості кроки давно позаду
@@ -266,10 +278,11 @@ public enum Path {
     static void tick(ServerPlayerEntity p, ShadowData d) {
         if (p.age % 5 != 0) return;
         if (p.age % 60 == 0) {
-            long now = read(p), more = read(p, 1);
-            if (now != d.path || more != d.path2) {
+            long now = read(p), more = read(p, 1), far = read(p, 2);
+            if (now != d.path || more != d.path2 || far != d.path3) {
                 d.path = now;
                 d.path2 = more;
+                d.path3 = far;
                 send(p, d);
             }
         }
@@ -340,6 +353,6 @@ public enum Path {
     }
 
     private static void send(ServerPlayerEntity p, ShadowData d) {
-        ServerPlayNetworking.send(p, new Net.Steps(d.path, d.path2));
+        ServerPlayNetworking.send(p, new Net.Steps(d.path, d.path2, d.path3));
     }
 }

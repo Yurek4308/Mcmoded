@@ -173,7 +173,7 @@ public final class Pack {
         }
         LivingEntity want = null;
         for (LivingEntity e : new LivingEntity[]{p.getAttacking(), p.getAttacker()}) {
-            if (e == null || !e.isAlive() || e == p || e instanceof ShadowEntity || e instanceof ShadowSteed || e.getWorld() != p.getWorld()) continue;
+            if (e == null || !e.isAlive() || e == p || e instanceof ShadowEntity || e instanceof ShadowSteed || Grudge.peace(e) || e.getWorld() != p.getWorld()) continue;
             int ago = p.age - (e == p.getAttacking() ? p.getLastAttackTime() : p.getLastAttackedTime());
             if (ago > 200 || e.squaredDistanceTo(p) > 24 * 24) continue;
             want = e;

@@ -99,7 +99,7 @@ public final class Dread {
     }
 
     public static boolean scared(MobEntity m, ServerPlayerEntity p) {
-        return ON.containsKey(m.getUuid()) || !MEEK.isEmpty() && MEEK.contains(m.getUuid());
+        return ON.containsKey(m.getUuid()) || Grudge.peace(m) || !MEEK.isEmpty() && MEEK.contains(m.getUuid());
     }
 
     public static boolean runs(MobEntity m) {
@@ -124,7 +124,7 @@ public final class Dread {
 
     /** Найближчий із тих, хто це бачив, не витримує. */
     public static boolean frighten(ServerPlayerEntity p, Vec3d where) {
-        List<MobEntity> near = new ArrayList<>(p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(16, 6, 16), m -> m.isAlive() && plain(m) && !ON.containsKey(m.getUuid()) && !Grudge.back(m) && !m.hasVehicle() && (m.getTarget() == p || m.canSee(p))));
+        List<MobEntity> near = new ArrayList<>(p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(16, 6, 16), m -> m.isAlive() && plain(m) && !ON.containsKey(m.getUuid()) && !Grudge.back(m) && !Pals.ours(m) && !m.hasVehicle() && (m.getTarget() == p || m.canSee(p))));
         if (near.isEmpty()) return false;
         near.sort(Comparator.comparingDouble(m -> m.squaredDistanceTo(where)));
         MobEntity m = near.get(0);

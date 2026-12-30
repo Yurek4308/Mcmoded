@@ -587,12 +587,13 @@ public class Net {
 
     /** Знахідки розвідника, які клієнт підсвічує крізь стіни. */
     /** Пройдені кроки шляху, по біту на кожен. */
-    public record Steps(long done, long more) implements CustomPayload {
+    public record Steps(long done, long more, long far) implements CustomPayload {
         public static final Id<Steps> ID = new Id<>(ShadowSelf.id("steps"));
         public static final PacketCodec<RegistryByteBuf, Steps> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeLong(v.done);
             b.writeLong(v.more);
-        }, b -> new Steps(b.readLong(), b.readLong()));
+            b.writeLong(v.far);
+        }, b -> new Steps(b.readLong(), b.readLong(), b.readLong()));
 
         @Override
         public Id<Steps> getId() {

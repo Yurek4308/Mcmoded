@@ -388,7 +388,7 @@ public class Habit extends Marvel {
             for (BlockPos b : BlockPos.iterate((int) FX - 2, GROUND, 4, (int) FX + 2, GROUND + 3, 4)) w.setBlockState(b, Blocks.STONE_BRICKS.getDefaultState(), 2);
             PaintingEntity.placePainting(w, new BlockPos((int) FX, GROUND + 1, 3), Direction.NORTH).ifPresent(w::spawnEntity);
             Path.CANVAS.mark(data(p), false);
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new Net.Steps(data(p).path, data(p).path2));
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new Net.Steps(data(p).path, data(p).path2, data(p).path3));
             aim = new Vec3d(FX, GROUND + 1.5, 4);
         });
         step("what one can do with it").ticks(30).each(p -> {

@@ -87,6 +87,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BOLT, BoltRenderer::new);
         EntityRendererRegistry.register(ModEntities.SHADE, ShadeRenderer::new);
         EntityRendererRegistry.register(ModEntities.HOLLOW, HollowRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SIGHTLESS, GiantRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BOULDER, GiantRenderer.OfRock::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);

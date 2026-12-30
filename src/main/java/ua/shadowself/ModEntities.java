@@ -155,7 +155,16 @@ public class ModEntities {
             EntityType.Builder.<Wonder>create(Wonder::new, SpawnGroup.MISC)
                     .dimensions(0.9f, 0.9f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("wonder"));
 
+    public static final EntityType<Sightless> SIGHTLESS = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("sightless"),
+            EntityType.Builder.<Sightless>create(Sightless::new, SpawnGroup.MONSTER)
+                    .dimensions(1.45f, 2.9f).eyeHeight(2.1f).maxTrackingRange(8).trackingTickInterval(2).makeFireImmune().disableSaving().build("sightless"));
+
+    public static final EntityType<Boulder> BOULDER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("boulder"),
+            EntityType.Builder.<Boulder>create(Boulder::new, SpawnGroup.MISC)
+                    .dimensions(0.9f, 0.9f).maxTrackingRange(6).trackingTickInterval(2).makeFireImmune().disableSaving().build("boulder"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(SIGHTLESS, Sightless.createAttributes());
         FabricDefaultAttributeRegistry.register(BODY, FallenBody.createAttributes());
         FabricDefaultAttributeRegistry.register(GUEST, Guest.createAttributes());
         FabricDefaultAttributeRegistry.register(ORE, DreamOre.createAttributes());

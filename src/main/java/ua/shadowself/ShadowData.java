@@ -109,6 +109,7 @@ public class ShadowData {
     public long path;
     /** Кроки від шістдесят четвертого й далі. */
     public long path2;
+    public long path3;
 
     // Живе лише до виходу зі світу
     public int flags;

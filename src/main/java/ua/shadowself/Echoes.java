@@ -213,45 +213,45 @@ public final class Echoes {
 
     private static void react(ServerPlayerEntity p, ShadowData d, Voice v, Vec3d at) {
         double far = 12 + d.level * 0.16;
-        int fooled = 0;
+        int fooled = Sightless.voice(p, v, at);
         switch (v) {
-            case CREEPER -> fooled = flee(p, around(p, MobEntity.class, at, far, e -> !(e instanceof CreeperEntity) && (e instanceof MerchantEntity || e instanceof AnimalEntity || e instanceof IllagerEntity || e instanceof ZombieEntity || e instanceof AbstractPiglinEntity)), at, 110, 0.75);
+            case CREEPER -> fooled += flee(p, around(p, MobEntity.class, at, far, e -> !(e instanceof CreeperEntity) && (e instanceof MerchantEntity || e instanceof AnimalEntity || e instanceof IllagerEntity || e instanceof ZombieEntity || e instanceof AbstractPiglinEntity)), at, 110, 0.75);
             case WOLF -> {
-                fooled = flee(p, around(p, MobEntity.class, at, far + 4, e -> e instanceof AbstractSkeletonEntity || e instanceof RabbitEntity || e instanceof FoxEntity || e.getType() == EntityType.SHEEP), at, 130, 0.7);
+                fooled += flee(p, around(p, MobEntity.class, at, far + 4, e -> e instanceof AbstractSkeletonEntity || e instanceof RabbitEntity || e instanceof FoxEntity || e.getType() == EntityType.SHEEP), at, 130, 0.7);
                 fooled += come(p, around(p, WolfEntity.class, at, far + 14, e -> !e.isSitting()), at, 160, 1.2);
             }
-            case CAT -> fooled = flee(p, around(p, MobEntity.class, at, far + 2, e -> e instanceof CreeperEntity || e instanceof PhantomEntity || e instanceof RabbitEntity), at, 140, 0.8);
+            case CAT -> fooled += flee(p, around(p, MobEntity.class, at, far + 2, e -> e instanceof CreeperEntity || e instanceof PhantomEntity || e instanceof RabbitEntity), at, 140, 0.8);
             case VILLAGER -> {
-                fooled = come(p, around(p, MobEntity.class, at, far + 8, e -> e instanceof ZombieEntity || e instanceof IllagerEntity || e.getType() == EntityType.VEX), at, 140, 1.1);
+                fooled += come(p, around(p, MobEntity.class, at, far + 8, e -> e instanceof ZombieEntity || e instanceof IllagerEntity || e.getType() == EntityType.VEX), at, 140, 1.1);
                 come(p, around(p, MerchantEntity.class, at, far, e -> true), at, 120, 0.6);
             }
             case ZOMBIE -> {
                 TRUST.put(p.getUuid(), new long[]{Voice.ZOMBIE.ordinal(), p.getWorld().getTime() + 300});
-                fooled = calm(around(p, MobEntity.class, p.getPos(), 32, e -> e.getType().isIn(EntityTypeTags.UNDEAD)), p);
+                fooled += calm(around(p, MobEntity.class, p.getPos(), 32, e -> e.getType().isIn(EntityTypeTags.UNDEAD)), p);
                 flee(p, around(p, MobEntity.class, at, far, e -> e instanceof MerchantEntity), at, 100, 0.7);
             }
             case COW, SHEEP, PIG, CHICKEN, HORSE -> {
                 Class<? extends MobEntity> kind = v == Voice.HORSE ? AbstractHorseEntity.class : AnimalEntity.class;
                 List<? extends MobEntity> own = around(p, kind, at, far + 10, e -> v == Voice.HORSE || e.getType() == v.who);
-                fooled = come(p, own, at, 200, 1.25);
+                fooled += come(p, own, at, 200, 1.25);
                 fooled += come(p, around(p, MobEntity.class, at, far, e -> e instanceof WolfEntity w && !w.isTamed() || e instanceof FoxEntity), at, 120, 1.1);
             }
             case ENDERMAN -> {
                 List<MobEntity> all = around(p, MobEntity.class, at, far, e -> e instanceof Monster);
-                fooled = calm(all, p);
+                fooled += calm(all, p);
                 for (MobEntity e : all) if (!(e instanceof EndermanEntity)) freeze(p, e, at, 46);
             }
             case PIGLIN -> {
                 TRUST.put(p.getUuid(), new long[]{Voice.PIGLIN.ordinal(), p.getWorld().getTime() + 400});
-                fooled = calm(around(p, MobEntity.class, p.getPos(), 32, e -> e instanceof AbstractPiglinEntity || e.getType() == EntityType.ZOMBIFIED_PIGLIN || e.getType() == EntityType.HOGLIN), p);
+                fooled += calm(around(p, MobEntity.class, p.getPos(), 32, e -> e instanceof AbstractPiglinEntity || e.getType() == EntityType.ZOMBIFIED_PIGLIN || e.getType() == EntityType.HOGLIN), p);
             }
             case GHAST -> {
-                fooled = calm(around(p, MobEntity.class, p.getPos(), 64, e -> e instanceof GhastEntity || e.getType() == EntityType.BLAZE || e.getType() == EntityType.MAGMA_CUBE), p);
+                fooled += calm(around(p, MobEntity.class, p.getPos(), 64, e -> e instanceof GhastEntity || e.getType() == EntityType.BLAZE || e.getType() == EntityType.MAGMA_CUBE), p);
                 TRUST.put(p.getUuid(), new long[]{Voice.GHAST.ordinal(), p.getWorld().getTime() + 240});
                 fooled += flee(p, around(p, MobEntity.class, at, far, e -> e instanceof AbstractPiglinEntity || e instanceof MerchantEntity), at, 110, 0.8);
             }
             case WARDEN -> {
-                fooled = flee(p, around(p, MobEntity.class, at, far + 8, e -> !(e instanceof WardenEntity)), at, 150, 1.25);
+                fooled += flee(p, around(p, MobEntity.class, at, far + 8, e -> !(e instanceof WardenEntity)), at, 150, 1.25);
                 for (MobEntity e : around(p, MobEntity.class, at, far + 8, e -> e instanceof Monster)) e.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.WEAKNESS, 200, 1), p);
             }
         }

@@ -26,7 +26,7 @@ import java.util.Map;
 public final class Moods {
     private static final class Look {
         Net.Temper now;
-        float fear, lastFear, low, lastLow;
+        float fear, lastFear, low, lastLow, knee, lastKnee;
         int lost;
     }
 
@@ -55,6 +55,15 @@ public final class Moods {
         return l == null ? 0 : l.now.scars();
     }
 
+    private static boolean afraid(Look l) {
+        return l.now.mood() == 1 || l.now.mood() == 2;
+    }
+
+    private static float knee(Look l, float delta) {
+        float k = MathHelper.lerp(delta, l.lastKnee, l.knee);
+        return k * k * (3 - 2 * k);
+    }
+
     static void tick(MinecraftClient mc) {
         if (ALL.isEmpty()) return;
         ALL.entrySet().removeIf(en -> {
@@ -63,13 +72,15 @@ public final class Moods {
             l.lost = e == null ? l.lost + 1 : 0;
             l.lastFear = l.fear;
             l.lastLow = l.low;
-            l.fear = MathHelper.clamp(l.fear + (l.now.mood() > 0 ? 0.16f : -0.08f), 0, 1);
+            l.lastKnee = l.knee;
+            l.knee = MathHelper.clamp(l.knee + (l.now.mood() == 3 ? 0.14f : -0.11f), 0, 1);
+            l.fear = MathHelper.clamp(l.fear + (afraid(l) ? 0.16f : -0.08f), 0, 1);
             l.low = MathHelper.clamp(l.low + (l.now.mood() == 2 ? 0.14f : -0.16f), 0, 1);
-            if (e != null && l.now.mood() > 0 && e.age % 3 == 0) { // піт аж бризкає
+            if (e != null && afraid(l) && e.age % 3 == 0) { // піт аж бризкає
                 double a = e.age * 2.4, r = e.getWidth() * 0.55;
                 mc.world.addParticle(ParticleTypes.SPLASH, e.getX() + Math.cos(a) * r, e.getEyeY() + 0.25, e.getZ() + Math.sin(a) * r, Math.cos(a) * 0.1, 0.12, Math.sin(a) * 0.1);
             }
-            return l.lost > 60 || l.now.mood() == 0 && l.now.scars() == 0 && l.fear <= 0 && l.low <= 0;
+            return l.lost > 60 || l.now.mood() == 0 && l.now.scars() == 0 && l.fear <= 0 && l.low <= 0 && l.knee <= 0;
         });
     }
 
@@ -77,6 +88,8 @@ public final class Moods {
     public static void shake(LivingEntity e, MatrixStack m, float delta) {
         Look l = ALL.isEmpty() ? null : ALL.get(e.getId());
         if (l == null) return;
+        float knee = knee(l, delta);
+        if (knee > 0) m.translate(0, (e.getHeight() > 1.2f && e.getWidth() < 1 ? -0.58f : -0.12f) * knee, 0);
         float k = MathHelper.lerp(delta, l.lastFear, l.fear), t = e.age + delta;
         if (k <= 0) return;
         m.translate(0.022f * k * MathHelper.sin(t * 2.9f), 0, 0.022f * k * MathHelper.cos(t * 3.7f));
@@ -86,6 +99,17 @@ public final class Moods {
         Look l = ALL.isEmpty() ? null : ALL.get(e.getId());
         if (l == null || !(model instanceof BipedEntityModel<?> b)) return;
         float delta = MathHelper.clamp(age - e.age, 0, 1), k = MathHelper.lerp(delta, l.lastFear, l.fear), low = MathHelper.lerp(delta, l.lastLow, l.low);
+        float knee = knee(l, delta);
+        if (knee > 0) { // навколішках: руки опущені, голова теж
+            float sigh = 0.04f * MathHelper.sin(age * 0.09f);
+            turn(b.rightLeg, knee, 1.5f, 0.06f, 0);
+            turn(b.leftLeg, knee, 1.5f, -0.06f, 0);
+            turn(b.rightArm, knee, -0.32f + sigh, 0, 0.14f);
+            turn(b.leftArm, knee, -0.32f + sigh, 0, -0.14f);
+            b.head.pitch = MathHelper.lerp(knee, b.head.pitch, 0.62f + sigh);
+            b.hat.copyTransform(b.head);
+            return;
+        }
         if (k <= 0) {
             if ((l.now.ways() >> Grudge.Way.STEEL.ordinal() & 1) != 0 && !e.handSwinging && !e.getOffHandStack().isEmpty()) { // щит перед собою
                 b.leftArm.pitch = -0.95f + 0.05f * MathHelper.sin(age * 0.1f);
@@ -127,6 +151,7 @@ public final class Moods {
         @Override
         public void render(MatrixStack m, VertexConsumerProvider buffers, int light, T e, float limb, float speed, float delta, float age, float yaw, float pitch) {
             int n = ALL.isEmpty() ? 0 : scars(e.getId());
+            boolean friend = n > 0 && mood(e.getId()) == 4;
             if (n == 0 || buffers instanceof Umbra || e.isInvisible()) return;
             M model = getContextModel();
             ModelPart head = Drench.Sight.head(model);
@@ -145,6 +170,7 @@ public final class Moods {
             ModelPart.Cuboid c = BIG[0];
             if (c == null) return;
             drawn++;
+            if (friend) Metal.draw(new MatrixStack(), buffers, light, 1, o -> band(o, c, e.age + delta));
             Metal.draw(new MatrixStack(), buffers, light, 1, o -> {
                 for (int i = 0; i < Math.min(n, CUTS.length); i++) {
                     float[][] cut = CUTS[i];
@@ -157,6 +183,40 @@ public final class Moods {
                     }
                 }
             });
+        }
+
+        private static float[] spot(ModelPart.Cuboid c, float x, float y, float z) {
+            Vector3f p = PLACE.transformPosition(new Vector3f(x / 16, (c.minY + (c.maxY - c.minY) * y) / 16, z / 16));
+            return new float[]{p.x, p.y, p.z};
+        }
+
+        /** Фіолетова стрічка довкола голови, з вузлом і двома кінцями ззаду: на ній видно, що свій. */
+        private static void band(Forge.Out o, ModelPart.Cuboid c, float time) {
+            float g = 0.62f, x0 = c.minX - g, x1 = c.maxX + g, z0 = c.minZ - g, z1 = c.maxZ + g;
+            float[][] round = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
+            int[] shade = {0xFF8A4FE0, 0xFF6A35B8, 0xFF54289A, 0xFF6A35B8};
+            for (int i = 0; i < 4; i++) {
+                float[] a = round[i], b = round[(i + 1) % 4];
+                for (int j = 0; j < 2; j++) {
+                    float up = j == 0 ? 0.13f : 0.24f, low = j == 0 ? 0.24f : 0.31f;
+                    float[] p0 = spot(c, a[0], up, a[1]), p1 = spot(c, a[0], low, a[1]), p2 = spot(c, b[0], low, b[1]), p3 = spot(c, b[0], up, b[1]);
+                    o.face(p0, p1, p2, p3, j == 0 ? shade[i] : 0xFF3C1C70, 0.35f);
+                    o.face(p3, p2, p1, p0, j == 0 ? shade[i] : 0xFF3C1C70, 0.35f);
+                }
+            }
+            float mid = (c.minX + c.maxX) / 2;
+            for (int i = 0; i < 2; i++) { // кінці теліпаються
+                float side = i == 0 ? -1 : 1, x = mid + side * 0.4f, z = z1 + 0.15f, px = x, py = 0.18f, pz = z;
+                for (int k = 1; k <= 4; k++) {
+                    float nx = x + side * 0.45f * k + 0.4f * MathHelper.sin(time * 0.16f + k * 0.8f + i), ny = 0.18f + 0.16f * k, nz = z + 0.35f * k + 0.3f * MathHelper.sin(time * 0.21f + k + i * 2);
+                    float[] p0 = spot(c, px - 0.75f, py, pz), p1 = spot(c, nx - 0.75f, ny, nz), p2 = spot(c, nx + 0.75f, ny, nz), p3 = spot(c, px + 0.75f, py, pz);
+                    o.face(p0, p1, p2, p3, k % 2 == 0 ? 0xFF6A35B8 : 0xFF8A4FE0, 0.35f);
+                    o.face(p3, p2, p1, p0, k % 2 == 0 ? 0xFF54289A : 0xFF6A35B8, 0.35f);
+                    px = nx;
+                    py = ny;
+                    pz = nz;
+                }
+            }
         }
 
         private static float size(ModelPart.Cuboid c) {

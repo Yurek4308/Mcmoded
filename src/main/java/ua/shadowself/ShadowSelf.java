@@ -60,7 +60,9 @@ public class ShadowSelf implements ModInitializer {
         HideSeek.init();
         Dread.init();
         Grudge.init();
+        Pals.init();
         Hollow.init();
+        Sightless.init();
         Gossip.init();
         Stranger.init();
         ChessTable.init();
