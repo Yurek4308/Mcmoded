@@ -400,6 +400,7 @@ public class ShadowPose {
             case PUPPET, WEATHER -> Moves.RAISE;
             case SPAN -> Moves.KNEEL;
             case STILL -> Moves.HALT;
+            case LOAN -> Moves.RAISE;
             case BIND, GUST, FEATHERS, FAN, RAPID, WEB -> Moves.PUSH;
             case ABSORB, SHIFT -> Moves.GRASP;
             case FEAR, BURST, WILL, SHADOW_BOOM, POWER, GROW -> Moves.ROAR;

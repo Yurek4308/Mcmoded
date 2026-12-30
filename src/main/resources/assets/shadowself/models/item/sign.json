@@ -519,6 +519,54 @@
         "custom_model_data": 113
       },
       "model": "shadowself:item/path/stranger_in"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 114
+      },
+      "model": "shadowself:item/path/master"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 115
+      },
+      "model": "shadowself:item/path/master_top"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 116
+      },
+      "model": "shadowself:item/path/brew"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 117
+      },
+      "model": "shadowself:item/path/meme"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 118
+      },
+      "model": "shadowself:item/path/palsy"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 119
+      },
+      "model": "shadowself:item/path/debt"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 120
+      },
+      "model": "shadowself:item/path/hide"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 121
+      },
+      "model": "shadowself:item/path/hide_fast"
     }
   ]
 }
