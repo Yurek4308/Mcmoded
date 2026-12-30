@@ -49,7 +49,7 @@ public final class Gains {
     static void render(DrawContext ctx, float delta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (ROWS.isEmpty() || mc.player == null || mc.options.hudHidden) return;
-        float y = ctx.getScaledWindowHeight() - 58;
+        float y = ctx.getScaledWindowHeight() - Math.max(58, 23 + ShadowHud.roof);
         for (int i = ROWS.size() - 1; i >= 0; i--) {
             Row r = ROWS.get(i);
             float t = r.age + delta, a = MathHelper.clamp(Math.min(t / 7, (LASTS - t) / 14), 0, 1);

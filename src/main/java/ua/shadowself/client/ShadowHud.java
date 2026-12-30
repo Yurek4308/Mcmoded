@@ -42,6 +42,9 @@ public class ShadowHud {
         }
     }
 
+    /** Наскільки вище посудини вже щось намальовано: рядки досвіду стають над цим. */
+    static int roof;
+
     public static void render(DrawContext ctx, boolean controlling, float delta) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
@@ -53,6 +56,7 @@ public class ShadowHud {
         if (calm > 0) darkness(ctx, calm, time, client.options.getPerspective().isFirstPerson());
 
         if ((s.flags() & ShadowData.LENT) != 0) { // тінь позичено: ні посудини, ні навичок, лише місяць, що пливе до світанку
+            roof = 0;
             if (Tomorrow.state(client.player.getId()) == 2) Tomorrow.owes(ctx, client.player.getId(), time);
             else lent(ctx, client, time);
             Guide.render(ctx, client, font, s, delta);
@@ -99,6 +103,8 @@ public class ShadowHud {
             ix += 17;
         }
 
+        boolean twice = Tomorrow.state(client.player.getId()) == 1;
+        roof = twice ? ix > x ? 56 : 39 : 0;
         Tomorrow.strong(ctx, client.player.getId(), time, x + 2, y - (ix > x ? 50 : 33));
         SkillBar.render(ctx, s, controlling, delta);
         charge(ctx, client, s, delta);

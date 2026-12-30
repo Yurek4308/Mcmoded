@@ -40,6 +40,7 @@ public final class Guide {
         known = false;
         now = want = null;
         slide = wasSlide = open = wasOpen = 0;
+        SNOOZED.clear();
     }
 
     public static boolean isDone(Path s) {
