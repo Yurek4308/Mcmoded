@@ -1012,10 +1012,10 @@ public class Gala extends Dusk {
         }, () -> {
         }).each(p -> {
             int[] what = {Net.Fx.SCREAM, Net.Fx.ROSES, Net.Fx.MOON, Net.Fx.SOULS, Net.Fx.UNCHAIN, Net.Fx.CRATER, Net.Fx.RIFT}, last = {30, 64, 26, 32, 30, 26, 20};
-            float[] size = {8, 5.5f, 6.5f, 8, 0.75f, 4.6f, 0.9f};
+            float[] wide = {8, 5.5f, 6.5f, 8, 0.75f, 4.6f, 0.9f};
             int t = beatsOf(p), at = 6;
             for (int i = 0; i < what.length; i++) {
-                if (t == at) ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.OWN, what[i], 0, size[i], last[i]));
+                if (t == at) ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.OWN, what[i], 0, wide[i], last[i]));
                 at += last[i] + 16;
             }
         }, () -> {
