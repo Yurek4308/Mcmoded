@@ -271,7 +271,7 @@ public final class Lent {
         List<ItemStack> pay = wage(l, p.getRandom());
         boolean near = v != null && v.squaredDistanceTo(p) < 14 * 14;
         for (ItemStack i : pay) {
-            if (near) net.minecraft.entity.ai.brain.task.TargetUtil.give(v, i, p.getPos().add(0, 0.4, 0));
+            if (near) net.minecraft.entity.ai.brain.task.LookTargetUtil.give(v, i, p.getPos().add(0, 0.4, 0));
             else p.getInventory().offerOrDrop(i);
         }
         if (v != null) {
