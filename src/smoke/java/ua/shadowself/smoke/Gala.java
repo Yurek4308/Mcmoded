@@ -245,7 +245,7 @@ public class Gala extends Dusk {
             p.changeGameMode(GameMode.SURVIVAL);
             go(p, FX, GROUND, FZ, 0, 8);
             if (!Morph.become(p, data(p), net.minecraft.registry.Registries.ENTITY_TYPE.getId(t).toString(), size)) LOG.info("SMOKE FAIL cannot become {}", t);
-        }).client(() -> aside(150, 12, 3.4f + 1.2f * size, 0.1f)).check(p -> {
+        }).client(() -> aside(150, 12, 1.5f + 1.5f * size * Math.max(Morph.body(t).height(), Morph.body(t).width()), 0.1f)).check(p -> {
             LOG.info("SMOKE skin {}: {}, health {}, speed {}", name, Morph.state(p), p.getMaxHealth(), p.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED));
             return Morph.of(p) == t && data(p).has(ShadowData.MORPH) && good.test(p);
         }).clientCheck(() -> Morph.of(mc.player) == t).photo();
@@ -274,7 +274,7 @@ public class Gala extends Dusk {
 
     private static final EntityType<?>[] ZOO = {EntityType.SPIDER, EntityType.BAT, EntityType.CREEPER, EntityType.ENDERMAN, EntityType.IRON_GOLEM, EntityType.COW, EntityType.SLIME, EntityType.BLAZE, EntityType.GUARDIAN, EntityType.WOLF, EntityType.HORSE,
             EntityType.GHAST, EntityType.WARDEN, EntityType.ALLAY, EntityType.VILLAGER, EntityType.WITCH, EntityType.SKELETON, EntityType.PHANTOM, EntityType.RABBIT, EntityType.FROG, EntityType.SQUID, EntityType.PANDA, EntityType.HOGLIN, EntityType.SNIFFER,
-            EntityType.WITHER, EntityType.BREEZE, EntityType.STRIDER, EntityType.AXOLOTL};
+            EntityType.WITHER, EntityType.BREEZE, EntityType.STRIDER, EntityType.AXOLOTL, EntityType.LLAMA, EntityType.BEE, EntityType.TURTLE, EntityType.SILVERFISH, EntityType.RAVAGER, EntityType.SHULKER, EntityType.MAGMA_CUBE, EntityType.VEX, EntityType.PARROT, EntityType.COD, EntityType.DOLPHIN, EntityType.FOX};
 
     void skins() {
         field("skins", 40);
@@ -294,6 +294,7 @@ public class Gala extends Dusk {
         }).photo();
         step("back by the key").ticks(20).client(() -> press(GLFW.GLFW_KEY_G)).check(p -> Morph.of(p) == null && !data(p).has(ShadowData.MORPH) && Math.abs(p.getHeight() - 1.8f * data(p).size) < 0.9f);
         step("a whole zoo").ticks(6).server(p -> {
+            sweep(p, 40);
             Morph.teach(p, ZOO);
             data(p).level = 50;
             p.getServerWorld().setTimeOfDay(5000);
@@ -328,7 +329,7 @@ public class Gala extends Dusk {
             LOG.info("SMOKE bat: {} flying {} energy {}", p.getPos(), p.getAbilities().flying, data(p).energy);
             return p.getY() > GROUND + 3 && data(p).energy < data(p).maxEnergy();
         }).photo();
-        step("wings off").ticks(90).client(this::hold).server(p -> Morph.become(p, data(p), "minecraft:creeper", 1)).check(p -> !p.getAbilities().allowFlying && p.isOnGround() && p.getHealth() == p.getMaxHealth());
+        step("wings off").ticks(260).client(this::hold).server(p -> Morph.become(p, data(p), "minecraft:creeper", 1)).check(p -> !p.getAbilities().allowFlying && p.isOnGround() && p.getHealth() == p.getMaxHealth());
         step("one of them").ticks(90).server(p -> {
             sweep(p, 40);
             go(p, FX, GROUND, FZ, 0, 8);

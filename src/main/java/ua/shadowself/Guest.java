@@ -235,7 +235,7 @@ public class Guest extends PathAwareEntity implements Calm {
 
     /** Між справами сидить біля багаття, а як його немає, то неподалік від господаря. */
     private void relax(ServerWorld w, ServerPlayerEntity p, double far) {
-        if (age % 60 == 0) {
+        if (age % (fire == null ? 15 : 60) == 0) {
             fire = null;
             for (BlockPos b : BlockPos.iterateOutwards(p.getBlockPos(), 9, 4, 9)) if (w.getBlockState(b).getBlock() instanceof CampfireBlock) {
                 fire = b.toImmutable();

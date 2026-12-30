@@ -34,12 +34,65 @@ final class Drench implements VertexConsumerProvider {
 
     private static final class Sheet implements VertexConsumer {
         RenderLayer layer;
-        float[] v = new float[STEP * 512];
+        float[] v = new float[STEP * 512], spare = new float[STEP * 512];
         int n;
+
+        private void room(int more) {
+            if (n + more > v.length) v = Arrays.copyOf(v, Math.max(v.length * 2, n + more));
+        }
+
+        /**
+         * Рідина не знає прозорих клаптів чужої шкури: криси відьомського капелюха чи гриви стали б суцільними дошками.
+         * Тож кожен прямокутник ріжеться по пікселях: повні лишаються, порожні зникають, мішані йдуть смужками.
+         */
+        void cut(Pelt m) {
+            if (m == null || m.full) return;
+            boolean any = false;
+            for (int k = 0; k + 4 * STEP <= n && !any; k += 4 * STEP) any = m.share(v[k + 3], v[k + 4], v[k + 2 * STEP + 3], v[k + 2 * STEP + 4], v[k + STEP + 3], v[k + STEP + 4]) < 1;
+            if (!any) return;
+            float[] from = v;
+            int all = n;
+            v = spare;
+            spare = from;
+            n = 0;
+            for (int k = 0; k + 4 * STEP <= all; k += 4 * STEP) {
+                float share = m.share(from[k + 3], from[k + 4], from[k + 2 * STEP + 3], from[k + 2 * STEP + 4], from[k + STEP + 3], from[k + STEP + 4]);
+                if (share <= 0) continue;
+                if (share >= 1) {
+                    room(4 * STEP);
+                    System.arraycopy(from, k, v, n, 4 * STEP);
+                    n += 4 * STEP;
+                    continue;
+                }
+                // Уздовж першого ребра - a, уздовж другого - b; які з них u, а які v, у різних граней по-різному
+                float au = from[k + STEP + 3] - from[k + 3], av = from[k + STEP + 4] - from[k + 4], bu = from[k + 3 * STEP + 3] - from[k + 3], bv = from[k + 3 * STEP + 4] - from[k + 4];
+                int wa = MathHelper.clamp(Math.round(Math.max(Math.abs(au) * m.w, Math.abs(av) * m.h)), 1, 40), wb = MathHelper.clamp(Math.round(Math.max(Math.abs(bu) * m.w, Math.abs(bv) * m.h)), 1, 40);
+                for (int j = 0; j < wb; j++) for (int i = 0; i < wa; ) {
+                    if (!m.solid(from[k + 3] + au * (i + 0.5f) / wa + bu * (j + 0.5f) / wb, from[k + 4] + av * (i + 0.5f) / wa + bv * (j + 0.5f) / wb)) {
+                        i++;
+                        continue;
+                    }
+                    int end = i + 1;
+                    while (end < wa && m.solid(from[k + 3] + au * (end + 0.5f) / wa + bu * (j + 0.5f) / wb, from[k + 4] + av * (end + 0.5f) / wa + bv * (j + 0.5f) / wb)) end++;
+                    room(4 * STEP);
+                    corner(from, k, i / (float) wa, j / (float) wb);
+                    corner(from, k, end / (float) wa, j / (float) wb);
+                    corner(from, k, end / (float) wa, (j + 1) / (float) wb);
+                    corner(from, k, i / (float) wa, (j + 1) / (float) wb);
+                    i = end;
+                }
+            }
+        }
+
+        private void corner(float[] f, int k, float a, float b) {
+            for (int q = 0; q < STEP - 1; q++) v[n + q] = (f[k + q] * (1 - a) + f[k + STEP + q] * a) * (1 - b) + (f[k + 3 * STEP + q] * (1 - a) + f[k + 2 * STEP + q] * a) * b;
+            v[n + STEP - 1] = f[k + STEP - 1];
+            n += STEP;
+        }
 
         @Override
         public void vertex(float x, float y, float z, int color, float u, float w, int overlay, int light, float nx, float ny, float nz) {
-            if (n + STEP > v.length) v = Arrays.copyOf(v, v.length * 2);
+            room(STEP);
             float[] to = v;
             to[n] = x;
             to[n + 1] = y;
@@ -86,7 +139,9 @@ final class Drench implements VertexConsumerProvider {
 
     private static final List<Sheet> POOL = new ArrayList<>();
     private static final Drench ONE = new Drench();
+    private static final Sheet NOWHERE = new Sheet();
     private int used;
+    private boolean whole;
     private VertexConsumerProvider real;
 
     /** Хто просто зараз малюється крізь рідину; його очі: чотири числа на кожне. */
@@ -99,7 +154,12 @@ final class Drench implements VertexConsumerProvider {
 
     @Override
     public VertexConsumer getBuffer(RenderLayer layer) {
-        if (layer.getVertexFormat() != VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL || layer.toString().contains("eyes")) return real.getBuffer(layer);
+        Pelt.Kind kind = Pelt.kind(layer);
+        if (layer.getVertexFormat() != VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL || kind.eyes()) return real.getBuffer(layer);
+        if (kind.atlas()) { // річ у руці лишається справжньою, але з калюжі не стирчить
+            NOWHERE.n = 0;
+            return whole ? real.getBuffer(layer) : NOWHERE;
+        }
         if (used == POOL.size()) POOL.add(new Sheet());
         Sheet s = POOL.get(used++);
         s.layer = layer;
@@ -114,6 +174,7 @@ final class Drench implements VertexConsumerProvider {
     static void pour(LivingEntity who, VertexConsumerProvider buffers, Vec3d at, Vec3d cam, int light, float time, float rise, float glow, int tint, int iris, Consumer<VertexConsumerProvider> draw) {
         ONE.real = buffers;
         ONE.used = 0;
+        ONE.whole = rise > 0.97f;
         eyes = 0;
         current = who;
         try {
@@ -121,6 +182,8 @@ final class Drench implements VertexConsumerProvider {
         } finally {
             current = null;
         }
+        for (int i = 0; i < ONE.used; i++) POOL.get(i).cut(Pelt.of(POOL.get(i).layer));
+        if (eyes == 0) face(who, (float) at.y);
         float fx = (float) at.x, fy = (float) at.y, fz = (float) at.z, up = rise * rise * (3 - 2 * rise), wide = 1 + 0.75f * (1 - up), shake = 0.014f + 0.10f * (1 - up);
         double floor = at.y + cam.y;
         for (int i = 0; i < ONE.used; i++) {
@@ -162,29 +225,90 @@ final class Drench implements VertexConsumerProvider {
 
     private static final ModelPart.Cuboid[] BIG = new ModelPart.Cuboid[1];
     private static final MatrixStack.Entry[] PLACE = new MatrixStack.Entry[1];
+    private static boolean named;
 
-    /** Запамʼятати, де на передній грані голови мають бути очі. */
+    /** Запамʼятати, де на передній грані голови мають бути очі. strict - голова захована десь у моделі, шукати за назвою. */
     static void eyes(MatrixStack m, ModelPart head) {
+        eyes(m, head, false);
+    }
+
+    private static void eyes(MatrixStack m, ModelPart head, boolean strict) {
         BIG[0] = null;
+        named = false;
         head.forEachCuboid(m, (at, path, i, c) -> {
-            if (BIG[0] != null && size(c) <= size(BIG[0]) * 1.01f) return;
+            boolean own = path.endsWith("head"); // у коня голова сидить на шиї, а шия більша
+            if (strict && !own || named && !own) return;
+            if (BIG[0] != null && own == named && size(c) <= size(BIG[0]) * 1.01f) return;
+            named = own;
             BIG[0] = c;
             PLACE[0] = at.copy();
         });
         ModelPart.Cuboid c = BIG[0];
         if (c == null || eyes > 0) return;
-        Vector3f p = new Vector3f(), q = new Vector3f();
-        float wide = c.maxX - c.minX, tall = c.maxY - c.minY, eye = MathHelper.clamp(wide * 0.13f, 0.45f, 1.1f);
+        float wide = c.maxX - c.minX, tall = c.maxY - c.minY, deep = c.maxZ - c.minZ, eye = MathHelper.clamp(wide * 0.13f, 0.45f, 1.1f);
         for (int side = -1; side <= 1; side += 2) {
-            float x = (c.minX + c.maxX) / 2 + side * wide * 0.27f, y = c.minY + tall * 0.46f;
-            PLACE[0].getPositionMatrix().transformPosition(x / 16, y / 16, (c.minZ - 0.12f) / 16, p);
-            PLACE[0].getPositionMatrix().transformPosition((x + eye) / 16, y / 16, (c.minZ - 0.12f) / 16, q);
-            EYES[eyes * 4] = p.x;
-            EYES[eyes * 4 + 1] = p.y;
-            EYES[eyes * 4 + 2] = p.z;
-            EYES[eyes * 4 + 3] = p.distance(q);
-            eyes++;
+            float x = (c.minX + c.maxX) / 2 + side * wide * 0.27f, y = c.minY + tall * 0.46f, z = c.minZ - 0.12f;
+            if (deep > tall * 2.4f) { // довга пласка морда: очі згори
+                y = c.minY - 0.12f;
+                z = c.minZ + deep * 0.62f;
+                x = (c.minX + c.maxX) / 2 + side * wide * 0.36f;
+            }
+            Vector3f p = new Vector3f(), q = new Vector3f();
+            PLACE[0].getPositionMatrix().transformPosition(x / 16, y / 16, z / 16, p);
+            PLACE[0].getPositionMatrix().transformPosition((x + eye) / 16, y / 16, z / 16, q);
+            eye(p, p.distance(q));
         }
+    }
+
+    private static void eye(Vector3f p, float size) {
+        EYES[eyes * 4] = p.x;
+        EYES[eyes * 4 + 1] = p.y;
+        EYES[eyes * 4 + 2] = p.z;
+        EYES[eyes * 4 + 3] = size;
+        eyes++;
+    }
+
+    /** Модель голови не назвала: очі стають на ту грань, що найдалі попереду на висоті очей. */
+    private static void face(LivingEntity who, float floor) {
+        float yaw = who.headYaw * MathHelper.RADIANS_PER_DEGREE, fx = -MathHelper.sin(yaw), fz = MathHelper.cos(yaw), level = floor + who.getStandingEyeHeight(), best = -1e9f, wide = who.getWidth() * 0.3f;
+        int from = -1;
+        Sheet sheet = null;
+        for (int i = 0; i < ONE.used; i++) {
+            Sheet s = POOL.get(i);
+            for (int k = 0; k + 4 * STEP <= s.n; k += 4 * STEP) {
+                if (s.v[k + 5] * fx + s.v[k + 7] * fz < 0.6f) continue;
+                float low = 1e9f, high = -1e9f, l = 1e9f, r = -1e9f, far = 0;
+                for (int q = k; q < k + 4 * STEP; q += STEP) {
+                    low = Math.min(low, s.v[q + 1]);
+                    high = Math.max(high, s.v[q + 1]);
+                    float side = s.v[q] * fz - s.v[q + 2] * fx;
+                    l = Math.min(l, side);
+                    r = Math.max(r, side);
+                    far += (s.v[q] * fx + s.v[q + 2] * fz) / 4;
+                }
+                if (r - l < wide || high - low < wide * 0.4f) continue;
+                float off = Math.max(0, Math.max(low - level, level - high)), worth = far - off * 3;
+                if (worth <= best) continue;
+                best = worth;
+                from = k;
+                sheet = s;
+            }
+        }
+        if (sheet == null) return;
+        Vector3f mid = new Vector3f(), across = new Vector3f();
+        float low = 1e9f, high = -1e9f, l = 1e9f, r = -1e9f;
+        for (int q = from; q < from + 4 * STEP; q += STEP) {
+            mid.add(sheet.v[q] / 4, sheet.v[q + 1] / 4, sheet.v[q + 2] / 4);
+            low = Math.min(low, sheet.v[q + 1]);
+            high = Math.max(high, sheet.v[q + 1]);
+            float side = sheet.v[q] * fz - sheet.v[q + 2] * fx;
+            l = Math.min(l, side);
+            r = Math.max(r, side);
+        }
+        float w = r - l;
+        mid.y = MathHelper.clamp(level, low + (high - low) * 0.35f, high - (high - low) * 0.25f);
+        across.set(fz, 0, -fx);
+        for (int side = -1; side <= 1; side += 2) eye(new Vector3f(mid).add(across.x * side * w * 0.27f + fx * 0.012f, 0, across.z * side * w * 0.27f + fz * 0.012f), MathHelper.clamp(w * 0.13f, 0.028f, 0.09f));
     }
 
     private static float size(ModelPart.Cuboid c) {
@@ -203,6 +327,7 @@ final class Drench implements VertexConsumerProvider {
             M model = getContextModel();
             ModelPart head = head(model);
             if (head == null || !head.visible) return;
+            boolean whole = !(model instanceof ModelWithHead) && model instanceof SinglePartEntityModel<?>;
             m.push();
             if (model instanceof AnimalModel<?> a && model.child) {
                 AnimalModelAccessor k = (AnimalModelAccessor) a;
@@ -212,7 +337,7 @@ final class Drench implements VertexConsumerProvider {
                 }
                 m.translate(0, k.shadowself$up() / 16, k.shadowself$ahead() / 16);
             }
-            eyes(m, head);
+            eyes(m, head, whole);
             m.pop();
         }
 
@@ -222,7 +347,7 @@ final class Drench implements VertexConsumerProvider {
                 Iterator<ModelPart> i = ((AnimalModelAccessor) a).shadowself$head().iterator();
                 return i.hasNext() ? i.next() : null;
             }
-            if (model instanceof SinglePartEntityModel<?> s) return s.getChild("head").orElse(null);
+            if (model instanceof SinglePartEntityModel<?> s) return s.getPart(); // голова може сидіти глибоко: шукаємо від самого кореня
             return null;
         }
     }

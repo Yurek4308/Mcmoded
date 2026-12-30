@@ -47,6 +47,7 @@ public final class Mask {
         ALL.clear();
         PACK.clear();
         Net.SHAPES.clear();
+        Pelt.forget();
     }
 
     static void receive(Net.Shape m) {

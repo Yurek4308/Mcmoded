@@ -503,8 +503,8 @@ final class Etude {
             }
             case BLINK -> {
                 for (int i = 1; i < ledges.size(); i++) {
-                    float c = (time + (i % 2) * 2.3f) % 4.6f;
-                    ledges.get(i).shade = ledges.get(i) == door && open() ? 1 : Math.max(0.12f, 1 - smooth((c - 2.9f) / 0.7f) * smooth((4.5f - c) / 0.25f));
+                    float c = (time + (i % 2) * 3) % 6; // сусідні якусь мить видно разом: тоді й стрибати
+                    ledges.get(i).shade = ledges.get(i) == door && open() ? 1 : Math.max(0.12f, 1 - smooth((c - 4.1f) / 0.7f) * smooth((5.9f - c) / 0.25f));
                     if (ledges.get(i).shade < 0.35f && on == ledges.get(i)) on = null;
                 }
             }
@@ -656,8 +656,11 @@ final class Etude {
         }
         float start = Math.max(on.x0 + half * 0.6f, Math.min(on.x1 - half * 0.6f, tx));
         boolean below = to.y > on.y + 0.1f;
-        if (rule == Rule.BLINK && to.shade < 0.95f || rule == Rule.BLINK && (time + (ledges.indexOf(to) % 2) * 2.3f) % 4.6f > 1.6f && !below) { // чекає, доки проступить
-            if (on == ground || on.shade > 0.98f) return k;
+        if (rule == Rule.BLINK && (to.shade < 0.95f || (time + (ledges.indexOf(to) % 2) * 3) % 6 > 2.9f && !below)) { // чекає на краєчку, доки проступить
+            if (on == ground || on.shade > 0.98f) {
+                k.x = Math.abs(start - x) > tall * 0.16f ? Math.signum(start - x) : 0;
+                return k;
+            }
         }
         if (below && x > to.x0 && x < to.x1 && on != ground) {
             k.down = true;

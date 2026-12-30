@@ -284,6 +284,7 @@ public final class Morph {
         n.type = t;
         d.size = want;
         d.set(ShadowData.MORPH, true);
+        reshape(p, d);
         b.recent.remove(what);
         b.recent.add(0, what);
         while (b.recent.size() > 6) b.recent.remove(b.recent.size() - 1);
@@ -301,6 +302,14 @@ public final class Morph {
         return true;
     }
 
+    /** Нове тіло, а рани ті самі: здоровʼя лишається тією ж часткою, що й було. */
+    private static void reshape(ServerPlayerEntity p, ShadowData d) {
+        if (!p.isAlive()) return;
+        float part = p.getHealth() / p.getMaxHealth();
+        ShadowLogic.attributes(p, d);
+        p.setHealth(Math.max(1, part * p.getMaxHealth()));
+    }
+
     private static boolean room(ServerPlayerEntity p, EntityDimensions e, float k) {
         double half = e.width() * k / 2 - 0.02;
         return p.getWorld().isSpaceEmpty(p, new Box(p.getX() - half, p.getY() + 0.01, p.getZ() - half, p.getX() + half, p.getY() + e.height() * k, p.getZ() + half));
@@ -311,6 +320,7 @@ public final class Morph {
         d.set(ShadowData.MORPH, false);
         if (n == null) return;
         if (n.giant > 0) d.size = n.before;
+        reshape(p, d);
         ground(p, n);
         p.calculateDimensions();
         tell(p);

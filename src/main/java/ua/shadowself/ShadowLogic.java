@@ -411,7 +411,7 @@ public class ShadowLogic {
         puff(p, 25);
     }
 
-    private static void attributes(ServerPlayerEntity p, ShadowData d) {
+    static void attributes(ServerPlayerEntity p, ShadowData d) {
         boolean form = d.has(ShadowData.FORM), armor = d.has(ShadowData.ARMOR), swim = d.has(ShadowData.SWIM);
         int tier = d.armorTier();
         boolean weapon = p.getMainHandStack().getItem() instanceof ShadowWeaponItem;

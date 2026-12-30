@@ -207,7 +207,7 @@ public final class Masks extends Screen {
         int px = x0 + COLS * CELL + 24, w = panel - 20;
         LivingEntity e = body(k);
         float shown = MathHelper.clamp(0.62f + 0.38f * (float) (Math.log(size) / Math.log(2.6)), 0.3f, 1.15f);
-        draw(ctx, k, px, y0 - 22, px + w, y0 + 44, Math.round(44 * shown), level >= k.need, time * 0.03f);
+        draw(ctx, k, px, y0 - 22, px + w, y0 + 46, Math.round(56 * shown), level >= k.need, time * 0.03f);
         Type.HEAD.shaded(ctx, k.name, px, y0 + 55, Type.HEAD.fit(k.name, 13, w), veil | 0xFFE9C4);
         float y = y0 + 66;
         if (level < k.need) {

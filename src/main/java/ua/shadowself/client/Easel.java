@@ -181,6 +181,7 @@ public final class Easel extends Screen {
     @Override
     public void tick() {
         ticks++;
+        if (over > 3.4f && client != null && client.currentScreen == this) close(); // не посеред кадру: полотно ще малюється
     }
 
     @Override
@@ -278,7 +279,6 @@ public final class Easel extends Screen {
         waves.removeIf(w -> game.time - w[2] > 2.6f);
         if (over >= 0) {
             over += dt;
-            if (over > 3.4f && client.currentScreen == this) close();
         }
         boolean spreads = false;
         for (Etude.Hue d : game.hues) spreads |= d.got() && d.since < 1.7f;
