@@ -23,7 +23,8 @@ public abstract class PlayerEntityRendererMixin {
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
             at = @At("HEAD"), cancellable = true)
     private void shadowself$puddle(AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
-        if (ShadowPuddle.render(player, tickDelta, matrices, buffers, light)) ci.cancel();
+        if ((ua.shadowself.Net.flags(player) & ShadowData.INSIDE) != 0) ci.cancel(); // він зараз у картині
+        else if (ShadowPuddle.render(player, tickDelta, matrices, buffers, light)) ci.cancel();
         else Pools.player(player, tickDelta, matrices, buffers, light);
     }
 

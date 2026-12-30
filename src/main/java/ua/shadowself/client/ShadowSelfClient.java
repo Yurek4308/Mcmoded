@@ -148,6 +148,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Depth::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Recall::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Twin::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Disco::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
         for (Block b : new Block[]{AbyssBlocks.LEAF, AbyssBlocks.LEAF_PALE, AbyssBlocks.LEAF_EMBER, AbyssBlocks.GRASS, AbyssBlocks.TURF, AbyssBlocks.SHARD, AbyssBlocks.VEIL, AbyssBlocks.BUD, AbyssBlocks.BLOOM, AbyssBlocks.STRAND}) BlockRenderLayerMap.INSTANCE.putBlock(b, RenderLayer.getCutoutMipped());
         HudRenderCallback.EVENT.register((ctx, counter) -> ShadowHud.render(ctx, controlled != null, counter.getTickDelta(false)));
@@ -215,6 +216,9 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Cooldown.ID, (m, ctx) -> SkillBar.cooldown(m.skill(), m.ticks()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Marks.ID, (m, ctx) -> MarkRenderer.add(m.list()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Steps.ID, (m, ctx) -> Guide.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Song.ID, (m, ctx) -> Disco.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Easel.ID, (m, ctx) -> Easel.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Gallery.ID, (m, ctx) -> Easel.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Reply.ID, (m, ctx) -> Voice.reply(m.words().getString()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
@@ -277,6 +281,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Whip.clear();
             Apparition.clear();
             Drake.clear();
+            Easel.clear();
+            Disco.clear();
             SteedRide.clear();
             controlled = null;
             waitForShadow = 0;
@@ -347,6 +353,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Beam.tick(client);
         Recall.tick(client);
         Twin.tick(client);
+        Disco.tick(client);
         WellRenderer.tick(client.world);
 
         while (menuKey.wasPressed()) client.setScreen(new ShadowScreen());

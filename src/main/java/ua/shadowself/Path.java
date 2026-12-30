@@ -86,7 +86,13 @@ public enum Path {
     DREAM("gui/dream", 1, AWAKE),
     ANGLE("gui/angle", 5, PUDDLE, "key.use"),
     ALL_ODD("gui/skill/decoy", 2, ODD),
-    ALL_FISH("item/noonfish", 5, ANGLE);
+    ALL_FISH("item/noonfish", 5, ANGLE),
+    CANVAS("gui/canvas", 4, FORM, "key.use"),
+    WITNESS("gui/witness", 3, SCOUT, "key.sneak"),
+    GUEST("gui/guest", 1, AWAKE, "key.use"),
+    DANCE("gui/dance", 1, AWAKE, "key.sneak"),
+    GALLERY("gui/gallery", 4, CANVAS),
+    ALL_SONGS("gui/songs", 1, DANCE);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -112,7 +118,7 @@ public enum Path {
 
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || trophy();
+        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || trophy();
     }
 
     /** Перемога над босом: лишає його тінь. */

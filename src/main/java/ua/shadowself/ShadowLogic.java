@@ -79,6 +79,8 @@ public class ShadowLogic {
             Odd.clear();
             Dreams.clear();
             Angling.clear();
+            Canvas.clear();
+            Music.clear();
             Hearth.clear();
             Eclipse.clear();
             Fair.clear();
@@ -305,7 +307,7 @@ public class ShadowLogic {
         if (d.infinite()) {
             d.energy = d.maxEnergy();
         } else {
-            d.energy = MathHelper.clamp(d.energy + d.regen(dark) - d.cost(drain), 0, d.maxEnergy());
+            d.energy = MathHelper.clamp(d.energy + d.regen(dark) * Music.lift(p, d) - d.cost(drain), 0, d.maxEnergy());
             if (d.energy <= 0 && drain > 0) {
                 dissolve(p, d);
                 say(p, "exhausted");
@@ -328,6 +330,8 @@ public class ShadowLogic {
         Odd.tick(p, d);
         Dreams.tick(p, d);
         Angling.tick(p, d);
+        Canvas.tick(p);
+        Music.tick(p, d);
         Path.tick(p, d);
         Lore.tick(p, d);
         Saga.tick(p, d);
@@ -498,6 +502,7 @@ public class ShadowLogic {
         }
         if (!p.isAlive() || p.isSpectator()) return;
         ShadowData d = ShadowData.get(p);
+        if (d.has(ShadowData.INSIDE)) return; // його тут немає: він у картині
         if (d.has(ShadowData.SPIRIT) && !(a >= Net.MOVE && a < Net.STRIKE)) return; // поки тягне власне тіло, вміє лише ривок
         // Бій і перевтілення переривають медитацію, а посилати тіні можна й сидячи
         if (a == Net.FORM || a == Net.WINGS || a == Net.WEAPON_LAST || a == Net.WEAPON_OTHER || a == Net.WEAPON_NEXT || a >= Net.WEAPON && a < Net.SKILL) d.set(ShadowData.MEDITATE, false);
@@ -571,6 +576,8 @@ public class ShadowLogic {
             case Net.STEED -> steed(p, d);
             case Net.PACK -> d.pack.quick(p, d);
             case Net.PACK_FORM -> d.pack.form(p, d);
+            case Net.DANCE -> Music.join(p, d);
+            case Net.RHYTHM -> Music.rhythm(p, d);
             default -> {
                 if (a >= Net.SKILL) {
                     if (a - Net.SKILL < Skill.values().length) Skills.use(p, Skill.values()[a - Net.SKILL]);

@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Net {
     // Дії гравця
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
-            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55;
+            SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
@@ -563,7 +563,79 @@ public class Net {
         }
     }
 
+    /** Картина, у яку зайшов гравець: ширина й висота в блоках (0 - вийти негайно), скільки падав найкращого разу (-1 - ще не проходив). */
+    public record Easel(String id, net.minecraft.util.Identifier art, int wide, int high, int best, int many) implements CustomPayload {
+        public static final Id<Easel> ID = new Id<>(ShadowSelf.id("easel"));
+        public static final PacketCodec<RegistryByteBuf, Easel> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeString(v.id);
+            b.writeIdentifier(v.art);
+            b.writeVarInt(v.wide);
+            b.writeVarInt(v.high);
+            b.writeVarInt(v.best + 1);
+            b.writeVarInt(v.many);
+        }, b -> new Easel(b.readString(), b.readIdentifier(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1, b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Вийшов із картини. */
+    public record Leave(boolean won, int falls) implements CustomPayload {
+        public static final Id<Leave> ID = new Id<>(ShadowSelf.id("leave_canvas"));
+        public static final PacketCodec<RegistryByteBuf, Leave> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeBoolean(v.won);
+            b.writeVarInt(v.falls);
+        }, b -> new Leave(b.readBoolean(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Картини, яким повернуто барви. */
+    public record Gallery(List<String> done) implements CustomPayload {
+        public static final Id<Gallery> ID = new Id<>(ShadowSelf.id("gallery"));
+        public static final PacketCodec<RegistryByteBuf, Gallery> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.done.size());
+            for (String s : v.done) b.writeString(s);
+        }, b -> {
+            int n = b.readVarInt();
+            List<String> list = new ArrayList<>();
+            for (int i = 0; i < n; i++) list.add(b.readString());
+            return new Gallery(list);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Поруч грає платівка: де, яка, що саме звучить і скільки тіків уже; порожня назва - тиша. */
+    public record Song(BlockPos at, String id, net.minecraft.util.Identifier sound, int ticks) implements CustomPayload {
+        public static final Id<Song> ID = new Id<>(ShadowSelf.id("song"));
+        public static final PacketCodec<RegistryByteBuf, Song> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeBlockPos(v.at);
+            b.writeString(v.id);
+            b.writeIdentifier(v.sound);
+            b.writeVarInt(v.ticks);
+        }, b -> new Song(b.readBlockPos(), b.readString(), b.readIdentifier(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public static void initServer() {
+        PayloadTypeRegistry.playS2C().register(Song.ID, Song.CODEC);
+        PayloadTypeRegistry.playS2C().register(Easel.ID, Easel.CODEC);
+        PayloadTypeRegistry.playS2C().register(Gallery.ID, Gallery.CODEC);
+        PayloadTypeRegistry.playC2S().register(Leave.ID, Leave.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Leave.ID, (m, ctx) -> ua.shadowself.Canvas.finish(ctx.player(), m.won(), m.falls()));
         PayloadTypeRegistry.playC2S().register(Action.ID, Action.CODEC);
         PayloadTypeRegistry.playC2S().register(Steer.ID, Steer.CODEC);
         PayloadTypeRegistry.playC2S().register(Surface.ID, Surface.CODEC);

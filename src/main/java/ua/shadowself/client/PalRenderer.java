@@ -69,11 +69,26 @@ final class PalRenderer extends PreyRenderer.Of<ShadeHound> {
         h.yaw = -MathHelper.clamp(MathHelper.wrapDegrees(head - body), -70, 70) * MathHelper.RADIANS_PER_DEGREE * look;
         if (h.bank > 0.2f && e.state() == SPIN) h.yaw = 1.1f;
         h.pitch = MathHelper.clamp(MathHelper.lerp(delta, e.prevPitch, e.getPitch()), -40, 35) * MathHelper.RADIANS_PER_DEGREE * look;
+        float[] jig = Disco.hound(e, delta); // {наскільки танцює, доля}
+        if (jig[0] > 0.01f) {
+            float w = jig[0], b = jig[1], hop = Math.abs(MathHelper.sin(b * MathHelper.PI));
+            h.wag = Math.max(h.wag, w);
+            h.sit *= 1 - w;
+            h.lie *= 1 - w;
+            h.nap *= 1 - w;
+            h.bow = Math.max(h.bow, w * (b % 8 < 2 ? hop : 0));
+            h.howl = Math.max(h.howl, w * (b % 16 > 14 ? 1 : 0));
+            h.bank += 0.22f * w * MathHelper.sin(b * MathHelper.PI);
+            h.step += w * b * MathHelper.PI;
+            h.stride = Math.max(h.stride, 0.35f * w);
+            body += w * (b % 8 >= 4 && b % 8 < 6 ? 360 * Moves.ease((b % 8 - 4) / 2) : 18 * MathHelper.sin(b * MathHelper.HALF_PI));
+        }
         BOXES.clear();
         DROPS.clear();
         h.draw(BOXES, DROPS);
         float k = e.getScale(), gone = e.deathTime > 0 ? Math.min(1, (e.deathTime + delta) / 19) : 0;
         m.push();
+        m.translate(0, 0.16f * jig[0] * Math.abs(MathHelper.sin(jig[1] * MathHelper.PI)), 0);
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-body));
         m.scale(k * (1 + 0.7f * gone), k * (1 - gone * gone), k * (1 + 0.7f * gone));
         Coat coat = tame ? Coat.of("shade_hound", kind, () -> new Hound.Skin(Hide.PAL), e.getWorld().getTime() / 2 * 2) : Coat.of("abyss_hound", kind, Hound.Skin::new, e.getWorld().getTime() / 2 * 2);

@@ -24,6 +24,7 @@
     "client.HeldItemRendererMixin",
     "client.IllagerEntityModelMixin",
     "client.LivingEntityRendererMixin",
+    "client.PaintingEntityRendererMixin",
     "client.PlayerEntityRendererMixin",
     "client.PlayerTravelMixin",
     "client.HeldItemFeatureRendererMixin",

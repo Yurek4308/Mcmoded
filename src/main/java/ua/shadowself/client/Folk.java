@@ -43,11 +43,11 @@ final class Folk {
             r.addChild("right_leg", ModelPartBuilder.create().uv(0, 0).cuboid(-1, 0, -1, 2, 7, 2), ModelTransform.pivot(-1.2f, 17, 0));
             r.addChild("left_leg", ModelPartBuilder.create().uv(0, 0).cuboid(-1, 0, -1, 2, 7, 2), ModelTransform.pivot(1.2f, 17, 0));
         } else {
-            ModelPartData h = r.addChild("head", ModelPartBuilder.create().uv(0, 0).cuboid(-4, -8, -4, 8, 8, 8), ModelTransform.NONE);
-            h.addChild("a", ModelPartBuilder.create().uv(0, 0).cuboid(-6.4f, -1, -6.4f, 12.8f, 1.1f, 12.8f).cuboid(-4.1f, -8, -4.1f, 8.2f, 7, 8.2f), ModelTransform.of(0, -7.3f, 0, -0.07f, 0, 0.03f)); // циліндр
+            ModelPartData h = r.addChild("head", ModelPartBuilder.create().uv(0, 0).cuboid(-3.6f, -7.4f, -3.6f, 7.2f, 7.4f, 7.2f), ModelTransform.NONE);
+            h.addChild("a", ModelPartBuilder.create().uv(0, 0).cuboid(-5.6f, -1, -5.6f, 11.2f, 1.1f, 11.2f).cuboid(-3.2f, -7.2f, -3.2f, 6.4f, 6.4f, 6.4f).cuboid(-3.6f, -7.8f, -3.6f, 7.2f, 0.9f, 7.2f), ModelTransform.of(0, -6.7f, 0, -0.1f, 0, 0.05f)); // циліндр
             h.addChild("b", ModelPartBuilder.create().uv(0, 0).cuboid(-4.7f, -1.2f, -3.2f, 9.4f, 2.6f, 6.4f), ModelTransform.pivot(0, 1, 0)); // комір
             ModelPartData t = r.addChild("body", ModelPartBuilder.create().uv(0, 0).cuboid(-4.2f, 0, -2.2f, 8.4f, 12, 4.4f), ModelTransform.NONE);
-            t.addChild("skirt", ModelPartBuilder.create().uv(0, 0).cuboid(-4.5f, 0, -2.6f, 9, 4, 5.2f).cuboid(-5.1f, 4, -3.2f, 10.2f, 5, 6.4f), ModelTransform.pivot(0, 9.5f, 0));
+            t.addChild("skirt", ModelPartBuilder.create().uv(0, 0).cuboid(-4.5f, 0, -2.6f, 9, 4, 5.2f).cuboid(-5.3f, 4, -3.4f, 10.6f, 4.4f, 6.8f), ModelTransform.pivot(0, 9.5f, 0));
             ModelPartData hand = r.addChild("right", ModelPartBuilder.create().uv(0, 0).cuboid(-3, -2, -2, 4, 12, 4), ModelTransform.pivot(-5, 2, 0));
             hand.addChild("cane", ModelPartBuilder.create().uv(0, 0).cuboid(-0.5f, -1.5f, -0.5f, 1, 14.5f, 1).cuboid(-0.8f, -2.2f, -1.6f, 1.6f, 1.2f, 3.2f), ModelTransform.pivot(-1, 9.6f, -1.6f)); // ціпок
             r.addChild("left", ModelPartBuilder.create().uv(0, 0).cuboid(-1, -2, -2, 4, 12, 4), ModelTransform.pivot(5, 2, 0));
@@ -92,10 +92,10 @@ final class Folk {
             head.pitch = 0.06f + 0.03f * breath;
             head.yaw = 0.5f * still * MathHelper.sin(time * 0.05f);
             body.pitch = 0.07f * pace;
-            right.pitch = -0.5f * s * pace - 0.16f;
-            left.pitch = 0.75f * s * pace;
-            right.roll = 0.1f + 0.02f * breath;
-            left.roll = -0.1f - 0.02f * breath;
+            right.pitch = -0.62f * s * pace - 0.2f;
+            left.pitch = 0.95f * s * pace;
+            right.roll = 0.16f + 0.02f * breath;
+            left.roll = -0.18f - 0.02f * breath;
             float call = still * MathHelper.clamp(2 * MathHelper.sin(time * 0.055f), 0, 1); // стоїть і кличе рукою
             left.pitch -= call * 1.5f;
             left.roll -= call * (0.5f + 0.3f * MathHelper.sin(time * 0.35f));
@@ -111,7 +111,7 @@ final class Folk {
         if (soul == null) return;
         soul.setId(e.getId());
         Folk f = small ? child : man;
-        float time = e.age + delta, size = small ? 1.02f : 1.12f;
+        float time = e.age + delta, size = small ? 1.02f : 1.03f;
         f.pose(time, MathHelper.lerp(delta, e.lastStep, e.step), MathHelper.lerp(delta, e.lastPace, e.pace));
         Vector3f at = new Matrix4f(m.peek().getPositionMatrix()).transformPosition(0, 0, 0, new Vector3f());
         m.push();

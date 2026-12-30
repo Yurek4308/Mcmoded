@@ -537,10 +537,6 @@ public class ShadowPose {
             m.leftLeg.pivotX = 1.9f;
         }
         State s = STATES.get(e.getId());
-        if (s == null) {
-            m.hat.copyTransform(m.head);
-            return;
-        }
         float[] pose = new float[Moves.SIZE];
         read(m.head, pose, Moves.HEAD);
         read(m.body, pose, Moves.BODY);
@@ -548,6 +544,13 @@ public class ShadowPose {
         read(m.leftArm, pose, Moves.LEFT_ARM);
         read(m.rightLeg, pose, Moves.RIGHT_LEG);
         read(m.leftLeg, pose, Moves.LEFT_LEG);
+        if (s == null) {
+            if (Disco.pose(e, pose, tickDelta)) { // танцюристки в списку гри немає, рухи веде сама музика
+                Spine.settle(pose);
+                put(m, pose);
+            } else m.hat.copyTransform(m.head);
+            return;
+        }
         System.arraycopy(pose, Moves.BODY + 3, pose, Moves.PELVIS, 3);
         s.left = e.getMainArm() == Arm.LEFT;
         s.size = e instanceof PlayerEntity ? 0.9375f : 1;
@@ -574,11 +577,16 @@ public class ShadowPose {
         pose = d.raw(tick);
         s.flow.pass(pose, clock + tickDelta, s.changes);
         d.second(pose, tick); // друга рука не губить держак
+        Disco.pose(e, pose, tickDelta);
         Spine.settle(pose);
         s.shown = pose.clone();
         s.shownAt = tick;
         s.seen = clock;
         if (s.left) Moves.mirror(pose);
+        put(m, pose);
+    }
+
+    private static void put(BipedEntityModel<?> m, float[] pose) {
         write(m.head, pose, Moves.HEAD);
         write(m.body, pose, Moves.BODY);
         Bones.spine(m.body, pose[Moves.SPINE], pose[Moves.SPINE + 1], pose[Moves.SPINE + 2]);
@@ -680,6 +688,7 @@ public class ShadowPose {
 
     /** Рух усього тіла: нахил у польоті й бігу, оберт, крок уперед, присідання. */
     public static void root(LivingEntity e, MatrixStack matrices, float tickDelta) {
+        Disco.root(e, matrices, tickDelta);
         State s = STATES.get(e.getId());
         if (s == null) return;
         float run = MathHelper.lerp(tickDelta, s.lastRun, s.run), fly = MathHelper.lerp(tickDelta, s.lastFly, s.fly);
