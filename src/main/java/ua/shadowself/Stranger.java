@@ -216,11 +216,10 @@ public final class Stranger {
         ShadowLogic.sound(p, ModSounds.WHISPER, 0.5f);
         ShadowLogic.sound(p, ModSounds.GIGGLE, 0.6f);
         Data a = p.getAttachedOrCreate(type);
-        if (a.taken.isEmpty()) for (int i = 0; i < 40 && a.taken.isEmpty(); i++) { // бере щось із рюкзака, не з рук; уранці поверне
-            int slot = 9 + w.random.nextInt(27);
-            ItemStack s = p.getInventory().getStack(slot);
-            if (s.isEmpty()) continue;
-            a.taken = p.getInventory().removeStack(slot);
+        if (a.taken.isEmpty()) { // бере щось із рюкзака, не з рук; уранці поверне
+            java.util.List<Integer> full = new java.util.ArrayList<>();
+            for (int slot = 9; slot < 36; slot++) if (!p.getInventory().getStack(slot).isEmpty()) full.add(slot);
+            if (!full.isEmpty()) a.taken = p.getInventory().removeStack(full.get(w.random.nextInt(full.size())));
         }
         p.setAttached(type, a);
         ShadowLogic.say(p, a.taken.isEmpty() ? "stranger_empty" : "stranger_took", a.taken.toHoverableText());

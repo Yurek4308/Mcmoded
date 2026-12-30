@@ -367,7 +367,7 @@ public class Habit extends Marvel {
             if (p.age % 12 == 0 && p.getPos().distanceTo(at) > 3.4) {
                 for (int i = 0; i < 16; i++) { // звідки його справді видно: не крізь хату
                     Vec3d to = new Vec3d(at.x + 2.4 * Math.cos(i * 0.393), GROUND, at.z + 2.4 * Math.sin(i * 0.393)), eye = to.add(0, 1.6, 0);
-                    if (!p.getServerWorld().getBlockState(BlockPos.ofFloored(to)).isAir() || !p.getServerWorld().getBlockState(BlockPos.ofFloored(eye)).isAir()) continue;
+                    if (!p.getServerWorld().isSpaceEmpty(p, p.getDimensions(net.minecraft.entity.EntityPose.STANDING).getBoxAt(to.add(0, 0.13, 0)))) continue; // сніг чи листя під ногами не заважають
                     if (p.getServerWorld().raycast(new net.minecraft.world.RaycastContext(eye, at.add(0, 0.3, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p)).getType() != net.minecraft.util.hit.HitResult.Type.MISS) continue;
                     go(p, to.x, GROUND, to.z, p.getYaw(), p.getPitch());
                     break;

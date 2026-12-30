@@ -432,7 +432,10 @@ public class Marvel extends Gala {
             p.getServerWorld().setWeather(0, 6000, true, false);
             p.getServerWorld().getGameRules().get(net.minecraft.world.GameRules.DO_WEATHER_CYCLE).set(true, p.getServer());
         });
-        step("it rains").ticks(60).check(p -> p.getServerWorld().isRaining());
+        step("it rains").ticks(200).server(p -> p.getServer().getCommandManager().executeWithPrefix(p.getServer().getCommandSource().withSilent(), "weather rain")).until(p -> p.getServerWorld().isRaining()).check(p -> {
+            LOG.info("SMOKE rain asked: {} in the world, {} by the clock, gradient {}, {} above", p.getServerWorld().isRaining(), p.getServerWorld().getLevelProperties().isRaining(), p.getServerWorld().getRainGradient(1), p.getServerWorld().getBiome(p.getBlockPos()).value().getPrecipitation(p.getBlockPos()));
+            return p.getServerWorld().isRaining();
+        });
         step("into the pocket").ticks(20).server(p -> use(p, Skill.WEATHER)).check(p -> Sky.has(p) == Sky.Kind.RAIN && did(p, Path.SKY)).clientCheck(() -> Skies.held(false) == Sky.Kind.RAIN).photo();
         step("the sky clears").ticks(130).check(p -> {
             p.getServerWorld().getGameRules().get(net.minecraft.world.GameRules.DO_WEATHER_CYCLE).set(false, p.getServer());
