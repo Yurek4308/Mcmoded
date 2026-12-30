@@ -567,6 +567,36 @@
         "custom_model_data": 121
       },
       "model": "shadowself:item/path/hide_fast"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 122
+      },
+      "model": "shadowself:item/path/sight"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 123
+      },
+      "model": "shadowself:item/path/slit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 124
+      },
+      "model": "shadowself:item/path/dread"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 125
+      },
+      "model": "shadowself:item/path/grudge"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 126
+      },
+      "model": "shadowself:item/path/hollow"
     }
   ]
 }

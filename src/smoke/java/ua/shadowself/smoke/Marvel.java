@@ -237,9 +237,9 @@ public class Marvel extends Gala {
             one = husk(p, FX - 1.6, FZ + 5);
             two = husk(p, FX + 1.6, FZ + 5);
         });
-        step("the first stitch").ticks(20).client(() -> hold("c")).each(p -> aim = one.getPos(), () -> face(1, "c", 99)).check(p -> p.isSneaking());
+        step("the first stitch").ticks(20).client(() -> hold("c")).each(p -> aim = one.getPos(), () -> face(1, "c", -1)).check(p -> p.isSneaking());
         step("sewn to one").ticks(14).server(p -> use(p, Skill.BIND)).check(p -> Seam.knots(p) == 1).photo();
-        step("the second stitch").ticks(16).each(p -> aim = two.getPos(), () -> face(1, "c", 99));
+        step("the second stitch").ticks(16).each(p -> aim = two.getPos(), () -> face(1, "c", -1));
         step("sewn together").ticks(24).server(p -> use(p, Skill.BIND)).check(p -> Seam.knots(p) == 2 && did(p, Path.SEAM)).photo();
         step("what hurts one").ticks(12).client(this::hold).server(p -> {
             had = two.getHealth();
@@ -292,7 +292,7 @@ public class Marvel extends Gala {
             man = villager(p, FX + 0.5, FZ + 2.6, VillagerProfession.FARMER, false);
             man.setAiDisabled(true);
         });
-        step("crouch and give").ticks(12).each(p -> aim = man.getPos(), () -> face(1, "c", 99)).check(p -> p.isSneaking());
+        step("crouch and give").ticks(12).each(p -> aim = man.getPos(), () -> face(1, "c", -1)).check(p -> p.isSneaking());
         step("lent").ticks(50).server(p -> use(p, Skill.GUARD)).client(this::hold).check(p -> Lent.away(p) && data(p).has(ShadowData.LENT) && did(p, Path.LENT)).photo();
         step("no skills tonight").ticks(10).server(p -> act(p, Net.FORM)).check(p -> !data(p).has(ShadowData.FORM));
         step("the night shift").ticks(300).check(p -> Lent.shade(man.getUuid()) != null).photo();
@@ -701,7 +701,7 @@ public class Marvel extends Gala {
             aim = t < 60 ? one.getPos() : t < 110 ? two.getPos() : one.getPos();
             if (t == 30 || t == 86) use(p, Skill.BIND);
             if (t > 130 && t % 22 == 0) one.damage(p.getDamageSources().playerAttack(p), 6);
-        }, () -> face(1, "c", 99)).at(128, this::hold);
+        }, () -> face(1, "c", -1)).at(128, this::hold);
         film("fd-relief", 220, null, 2600, p -> {
             for (int i = 0; i < 5; i++) for (int k = 0; k <= i; k++) for (BlockPos b : BlockPos.iterate((int) FX + 8 + k, GROUND, 6 + k, (int) FX + 16 - k, GROUND + k, 14 - k)) p.getServerWorld().setBlockState(b, Blocks.STONE.getDefaultState(), 2);
             husk(p, FX - 8, FZ + 9).setAiDisabled(false);

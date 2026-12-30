@@ -1054,7 +1054,11 @@ public class ShadowLogic {
         return best;
     }
 
+    /** Останнє сказане: для перевірки. */
+    public static String said = "";
+
     public static void say(ServerPlayerEntity p, String key, Object... args) {
+        said = key;
         p.sendMessage(Text.translatable("msg.shadowself." + key, args).withColor(ShadowSelf.VIOLET), true);
     }
 

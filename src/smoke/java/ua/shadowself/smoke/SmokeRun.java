@@ -1825,7 +1825,9 @@ public class SmokeRun extends Habit implements ClientModInitializer {
         if (!early && lastTick - startTick < s.ticks) return;
         boolean ok;
         try {
-            ok = server.submit(() -> s.check.test(player(server))).join() && s.clientCheck.getAsBoolean();
+            boolean there = server.submit(() -> s.check.test(player(server))).join(), here = s.clientCheck.getAsBoolean();
+            ok = there && here;
+            if (!ok) LOG.info("SMOKE which side: {}, last said {}", there ? "screen" : here ? "server" : "both", ShadowLogic.said);
         } catch (Exception e) {
             LOG.error("SMOKE exception in {}", s.name, e);
             ok = false;
