@@ -182,7 +182,7 @@ public class Gloom extends Rivals {
     }
 
     /** Чужий голос лунає, куди глянув. */
-    private static void say(ServerPlayerEntity p, Echoes.Voice v, float yaw) {
+    private void say(ServerPlayerEntity p, Echoes.Voice v, float yaw) {
         go(p, p.getX(), p.getY(), p.getZ(), yaw, 12);
         Echoes.speak(p, v.ordinal());
     }
