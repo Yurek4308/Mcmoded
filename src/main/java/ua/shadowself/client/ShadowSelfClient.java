@@ -276,6 +276,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             WellRenderer.clear();
             Whip.clear();
             Apparition.clear();
+            Drake.clear();
             SteedRide.clear();
             controlled = null;
             waitForShadow = 0;

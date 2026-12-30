@@ -43,6 +43,9 @@ public class OddShadow extends Entity {
     private int left = -1;
     /** Для екрана: наскільки проступила. */
     public float shown, lastShown;
+    /** Наскільки підвелася із землі; хода: фаза й розгін. */
+    public float up, lastUp, step, lastStep, pace, lastPace;
+    public boolean stood;
 
     public OddShadow(EntityType<? extends OddShadow> type, World world) {
         super(type, world);
@@ -121,6 +124,15 @@ public class OddShadow extends Entity {
         if (getWorld().isClient) {
             lastShown = shown;
             shown = MathHelper.clamp(shown + (state() == GOING ? -0.07f : 0.045f), 0, 1);
+            boolean stands = state() == FLY || state() == WALK;
+            stood |= stands;
+            lastUp = up;
+            up = MathHelper.clamp(up + (stands ? 0.07f : -0.075f), 0, 1);
+            double gone = Math.hypot(getX() - prevX, getZ() - prevZ);
+            lastPace = pace;
+            lastStep = step;
+            pace += ((float) Math.min(1, gone * (kind() == Kind.CHILD ? 5 : 6.5f)) - pace) * 0.35f;
+            step += (float) gone * (kind() == Kind.CHILD ? 2.6f : 2.0f);
             Entity h = host();
             if (h != null && state() != FLY) setPosition(h.getX(), h.getY(), h.getZ()); // за господарем без жодного відставання
             return;

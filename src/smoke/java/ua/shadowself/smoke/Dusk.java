@@ -692,7 +692,7 @@ public class Dusk extends Kin {
     }
 
     /** Що знімати цього разу; порожньо - усе. */
-    private static final List<String> ONLY = List.of();
+    private static final List<String> ONLY = List.of("fs-dragon", "fs-man", "fs-child", "fs-angle");
 
     @Override
     Step play(String clip, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> ready, java.util.function.Consumer<ServerPlayerEntity> then, Runnable eyes) {

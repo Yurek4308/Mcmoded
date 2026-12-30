@@ -37,15 +37,15 @@ import java.util.function.Consumer;
  * роблять свою справу й стікають назад.
  */
 final class Apparition {
-    private static final RenderLayer DRAGON_EYES = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/enderdragon/dragon_eyes.png")),
+    static final RenderLayer DRAGON_EYES = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/enderdragon/dragon_eyes.png")),
             WARDEN_GLOW = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/warden/warden_bioluminescent_layer.png")),
             WARDEN_HEART = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/warden/warden_heart.png")),
             WITHER_GLOW = RenderLayer.getEyes(Identifier.ofVanilla("textures/entity/wither/wither.png")),
             GUARDIAN_EYE = RenderLayer.getEyes(ShadowSelf.id("textures/entity/guardian_eye.png"));
     /** Під рідиною лишається справжня шкура боса, тільки притемнена: ребра, шипи й морду видно. */
-    private static final Skin WITHER = new Skin("wither/wither", 0xB79BE6), DRAGON = new Skin("enderdragon/dragon", 0xC4A8F0), WARDEN = new Skin("warden/warden", 0x8E7CC0), GUARDIAN = new Skin("guardian_elder", 0x6E569C);
+    static final Skin WITHER = new Skin("wither/wither", 0xB79BE6), DRAGON = new Skin("enderdragon/dragon", 0xC4A8F0), WARDEN = new Skin("warden/warden", 0x8E7CC0), GUARDIAN = new Skin("guardian_elder", 0x6E569C);
 
-    private record Skin(RenderLayer layer, int tint) {
+    record Skin(RenderLayer layer, int tint) {
         Skin(String path, int tint) {
             this(RenderLayer.getEntityTranslucent(Identifier.ofVanilla("textures/entity/" + path + ".png")), tint);
         }
@@ -253,7 +253,7 @@ final class Apparition {
     }
 
     /** Шкура боса, на ній плівка темної рідини, а поверх світні жили. */
-    private static void flood(BiConsumer<VertexConsumer, Integer> shape, Skin skin, VertexConsumerProvider buffers, Vec3d cam, int light, float time, float alpha, float glow, double floor) {
+    static void flood(BiConsumer<VertexConsumer, Integer> shape, Skin skin, VertexConsumerProvider buffers, Vec3d cam, int light, float time, float alpha, float glow, double floor) {
         shape.accept(buffers.getBuffer(skin.layer), Math.round(255 * Math.min(1, alpha * 1.05f)) << 24 | skin.tint);
         shape.accept(Liquid.soak(buffers, false, light, time, glow, Liquid.VIOLET, cam, alpha * 0.42f, floor), -1);
         shape.accept(Liquid.soak(buffers, true, light, time, glow, Liquid.VIOLET, cam, alpha, floor), -1);

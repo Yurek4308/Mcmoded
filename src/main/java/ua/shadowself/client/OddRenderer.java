@@ -10,14 +10,13 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
 import org.joml.Matrix4f;
 import ua.shadowself.OddShadow;
 
-/** Силует, що лягає на землю за її рельєфом, а коли летить - стає тонким темним крилом під ногами. */
+/** Чужа тінь: силует, що лягає на землю за її рельєфом, доки не торкнешся; далі - дракон або постать, вилиті з рідини. */
 public class OddRenderer extends EntityRenderer<OddShadow> {
     public OddRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
@@ -28,16 +27,15 @@ public class OddRenderer extends EntityRenderer<OddShadow> {
     public void render(OddShadow e, float yaw, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
         float shown = MathHelper.lerp(delta, e.lastShown, e.shown), time = e.age + delta;
         if (shown <= 0.01f) return;
-        VertexConsumer v = buffers.getBuffer(Layers.decal(e.kind().id()));
-        if (e.state() == OddShadow.FLY || e.state() == OddShadow.GOING && e.kind() == OddShadow.Kind.DRAGON && !e.isOnGround()) wings(e, delta, time, shown, m, v);
-        else {
+        float up = MathHelper.lerp(delta, e.lastUp, e.up);
+        // Доки лежить - пласка, як і годиться тіні; а торкнулися - підводиться вже обʼємна
+        if (up < 0.98f && (e.state() != OddShadow.GOING || !e.stood)) {
             float[] lie = e.lie(delta);
-            Vec3d at = e.getLerpedPos(delta);
-            boolean walks = e.state() == OddShadow.WALK;
-            // Хто йде, той трохи похитується; хто лежить - ледь тремтить, наче крізь воду
-            float sway = walks ? 7 * MathHelper.sin(time * 0.55f) : 0, tall = e.kind().tall * lie[1] * (walks ? 1 + 0.05f * MathHelper.sin(time * 1.1f) : 1);
-            lay(e.getWorld(), at, lie[0] + sway, e.kind().wide, tall, walks ? -0.35f : 0, time, 0.86f * shown, 0xFFFFFF, m, v, dispatcher.camera.getPos());
+            lay(e.getWorld(), e.getLerpedPos(delta), lie[0], e.kind().wide, e.kind().tall * lie[1] * (1 - 0.6f * up), -0.3f * up, time, 0.86f * shown * (1 - up), 0xFFFFFF, m, buffers.getBuffer(Layers.decal(e.kind().id())), dispatcher.camera.getPos());
         }
+        if (up <= 0.02f) return;
+        if (e.kind() == OddShadow.Kind.DRAGON) Drake.draw(e, delta, up, shown, m, buffers, light, dispatcher.camera.getPos());
+        else Folk.draw(e, delta, up, m, buffers, light, dispatcher.camera.getPos());
     }
 
     /**
@@ -101,23 +99,6 @@ public class OddRenderer extends EntityRenderer<OddShadow> {
             return y + i + shape.getMax(Direction.Axis.Y);
         }
         return Double.NaN;
-    }
-
-    /** Дракон у польоті: дві половини на завісі, що махають, вигинаючись до кінчиків. */
-    private static void wings(OddShadow e, float delta, float time, float shown, MatrixStack m, VertexConsumer v) {
-        m.push();
-        m.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(e.getYaw(delta)));
-        m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(MathHelper.lerp(delta, e.prevPitch, e.getPitch())));
-        Matrix4f p = m.peek().getPositionMatrix();
-        float half = e.kind().wide / 2, tall = e.kind().tall;
-        int a = MathHelper.clamp((int) (250 * shown), 0, 255) << 24 | 0xFFFFFF, nx = 9, nz = 8;
-        for (int side = -1; side <= 1; side += 2) for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) for (int k = 0; k < 4; k++) {
-            float r = (i + (k == 1 || k == 2 ? 1 : 0)) / (float) nx, l = (j + (k >= 2 ? 1 : 0)) / (float) nz;
-            float body = MathHelper.clamp((r - 0.12f) / 0.88f, 0, 1), beat = MathHelper.sin(time * 0.38f - r * 1.5f);
-            float y = body * half * (0.34f * beat + 0.06f) - 0.05f + (l < 0.4f ? (0.4f - l) * 1.1f * MathHelper.sin(time * 0.2f - l * 5) * (1 - body) : 0);
-            v.vertex(p, -side * r * half * (1 - 0.1f * beat * beat), y, (l - 0.5f) * tall).texture(0.5f + side * r * 0.5f, 1 - l).color(a);
-        }
-        m.pop();
     }
 
     @Override
