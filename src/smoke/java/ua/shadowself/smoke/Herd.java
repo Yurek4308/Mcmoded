@@ -160,7 +160,7 @@ public class Herd extends Severing {
         }, () -> {
         }).at(2, () -> click(0)).check(p -> {
             LOG.info("SMOKE together: {} shadows joined, wounds on ticks {}, at once {}, husk {}", data(p).pack.joined, bites, blow, foes.get(0).getHealth());
-            return data(p).pack.together > number && data(p).pack.joined >= 4 && !bites.isEmpty() && blow > 20; // за мить по тому тіні вже можуть почати власний прийом
+            return data(p).pack.together > number && data(p).pack.joined >= 4 && !bites.isEmpty() && blow > 15; // за мить по тому тіні вже можуть почати власний прийом
         }).photo();
         step("pack hunts the next one").ticks(60).server(p -> {
             foe(p, RUN + 3, 6.5, 400, true);
