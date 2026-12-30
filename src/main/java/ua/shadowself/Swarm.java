@@ -1,0 +1,320 @@
+package ua.shadowself;
+
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.block.AbstractFireBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.CampfireBlock;
+import net.minecraft.block.LanternBlock;
+import net.minecraft.block.TorchBlock;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.World;
+
+/**
+ * Рій. Сотня чорних метеликів, що думають одну думку. Меч проходить крізь них, стріла теж. Зате вони все одно метелики:
+ * де горить вогонь, туди вони й летять, навіть коли знають, чим це скінчиться.
+ */
+public class Swarm extends HostileEntity {
+    /** Кружляє, складається в обличчя, кидається, летить на світло. */
+    public static final int CLOUD = 0, FACE = 1, RUSH = 2, LIGHT = 3;
+    public static final int SHOWS = 30;
+    private static final TrackedData<Integer> FORM = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER), PREY = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER);
+    private static AttachmentType<Long> last;
+
+    private int t, rest = 60, idle, held;
+    private BlockPos lamp;
+    private Vec3d course = Vec3d.ZERO;
+    private boolean hit, told;
+
+    public Swarm(EntityType<? extends Swarm> type, World world) {
+        super(type, world);
+        setPersistent();
+        setNoGravity(true);
+        experiencePoints = 14;
+    }
+
+    public static DefaultAttributeContainer.Builder createAttributes() {
+        return HostileEntity.createHostileAttributes()
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 40)
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1);
+    }
+
+    static void init() {
+        last = AttachmentRegistry.create(ShadowSelf.id("swarm_day"), b -> b.persistent(Codec.LONG).copyOnDeath());
+    }
+
+    public static Swarm create(ServerWorld w, Vec3d at, int level) {
+        Swarm s = new Swarm(ModEntities.SWARM, w);
+        s.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(30 + level * 1.3);
+        s.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(4 + level * 0.1);
+        s.setHealth(s.getMaxHealth());
+        Rules.harden(s, w);
+        s.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
+        w.spawnEntity(s);
+        return s;
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder b) {
+        super.initDataTracker(b);
+        b.add(FORM, CLOUD);
+        b.add(PREY, 0);
+    }
+
+    @Override
+    protected void initGoals() {
+    }
+
+    public int form() {
+        return dataTracker.get(FORM);
+    }
+
+    public Entity prey() {
+        return getWorld().getEntityById(dataTracker.get(PREY));
+    }
+
+    private void form(int f) {
+        if (f == form()) return;
+        dataTracker.set(FORM, f);
+        t = 0;
+    }
+
+    static void tick(ServerPlayerEntity p, ShadowData d) {
+        if (p.age % 100 != 23 || Wonder.off || d.level < 8 || p.isCreative() || p.isSpectator() || p.hasVehicle() || d.has(ShadowData.LENT | ShadowData.SPIRIT) || d.has(ShadowData.INSIDE) || d.fighting() || d.dueling() || Abyss.within(p)) return;
+        ServerWorld w = p.getServerWorld();
+        long day = w.getServer().getOverworld().getTimeOfDay() / 24000;
+        if (w.getRegistryKey() != World.OVERWORLD || !w.isNight() || w.isRaining() || p.getAttachedOrElse(last, -9L) + 3 > day || !w.isSkyVisible(p.getBlockPos().up()) || !Wonder.may(p) || p.getRandom().nextInt(10) != 0) return;
+        double a = p.getRandom().nextDouble() * MathHelper.TAU;
+        Vec3d at = p.getPos().add(Math.cos(a) * 19, 6, Math.sin(a) * 19);
+        if (!w.isSkyVisible(BlockPos.ofFloored(at))) return;
+        p.setAttached(last, day);
+        create(w, at, d.level);
+    }
+
+    // ---- Розум ----
+
+    private static boolean flame(BlockState s) {
+        return s.getBlock() instanceof AbstractFireBlock || s.getBlock() instanceof CampfireBlock && s.get(Properties.LIT) || s.isOf(net.minecraft.block.Blocks.LAVA);
+    }
+
+    private void seek(ServerWorld w) {
+        lamp = null;
+        double best = 1e9;
+        for (BlockPos b : BlockPos.iterate(getBlockPos().add(-13, -7, -13), getBlockPos().add(13, 4, 13))) {
+            BlockState s = w.getBlockState(b);
+            boolean hot = flame(s);
+            if (!hot && !Hollow.lamp(s)) continue;
+            double k = b.getSquaredDistance(getPos()) * (hot ? 0.3 : 1);
+            if (k >= best) continue;
+            best = k;
+            lamp = b.toImmutable();
+        }
+    }
+
+    @Override
+    protected void mobTick() {
+        super.mobTick();
+        ServerWorld w = (ServerWorld) getWorld();
+        t++;
+        if (rest > 0) rest--;
+        ServerPlayerEntity p = w.getClosestPlayer(getX(), getY(), getZ(), 40, e -> e instanceof ServerPlayerEntity s && !s.isCreative() && !s.isSpectator() && s.isAlive()) instanceof ServerPlayerEntity s ? s : null;
+        idle = p == null ? idle + 1 : 0;
+        if (idle > 20 * 40 || age % 40 == 0 && w.isDay() && w.isSkyVisible(getBlockPos())) { // розвиднілось: розлетілися хто куди
+            ShadowLogic.puff(this, 20);
+            discard();
+            return;
+        }
+        dataTracker.set(PREY, p == null ? 0 : p.getId());
+        if (age % 9 == 0) playSound(SoundEvents.ENTITY_BAT_TAKEOFF, 0.25f, 1.5f + random.nextFloat() * 0.4f);
+        if (age % 14 == 0 && form() != RUSH && form() != FACE) seek(w);
+        if (p != null && !told && p.squaredDistanceTo(this) < 20 * 20) {
+            told = true;
+            Lore.say(p, Lore.Line.SWARM);
+        }
+        if (form() == RUSH) {
+            rush(w);
+            return;
+        }
+        if (form() == FACE) {
+            steer(p == null ? getPos() : p.getPos().add(p.getRotationVec(1).multiply(1, 0, 1).normalize().multiply(5.5)).add(0, 2.2, 0), 0.05);
+            if (t == 4) playSound(SoundEvents.ENTITY_PHANTOM_AMBIENT, 1.4f, 0.5f);
+            if (t < SHOWS) return;
+            if (p == null) {
+                form(CLOUD);
+                return;
+            }
+            course = p.getPos().add(0, 0.7, 0).subtract(getPos()).normalize().multiply(0.56);
+            hit = false;
+            form(RUSH);
+            playSound(SoundEvents.ENTITY_PHANTOM_SWOOP, 1.4f, 0.7f);
+            return;
+        }
+        if (lamp != null) { // світло. Інших думок у них нема
+            form(LIGHT);
+            burn(w, p);
+            return;
+        }
+        form(CLOUD);
+        if (p == null) {
+            steer(getPos().add(0, 0.2 * MathHelper.sin(age * 0.05f), 0), 0.02);
+            return;
+        }
+        double a = age * 0.045;
+        steer(p.getPos().add(Math.cos(a) * 6.5, 3 + Math.sin(age * 0.07) * 0.7, Math.sin(a) * 6.5), 0.045);
+        if (rest == 0 && squaredDistanceTo(p) < 13 * 13) form(FACE);
+    }
+
+    private void steer(Vec3d to, double k) {
+        Vec3d v = to.subtract(getPos()).multiply(k);
+        double far = v.length();
+        if (far > 0.42) v = v.multiply(0.42 / far);
+        setVelocity(getVelocity().multiply(0.8).add(v.multiply(0.2 / 0.2 * 0.35)));
+    }
+
+    private void rush(ServerWorld w) {
+        setVelocity(course);
+        velocityModified = true;
+        if (!hit) for (PlayerEntity e : w.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(0.3), e -> e.isAlive() && !e.isSpectator())) {
+            hit = true;
+            if (!e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE))) continue;
+            e.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 45, 0, false, false), this);
+            if (e instanceof ServerPlayerEntity p) ShadowLogic.say(p, "swarm_eyes");
+        }
+        if (t < 24 && !horizontalCollision) return;
+        rest = 70 + random.nextInt(40);
+        form(CLOUD);
+    }
+
+    private void burn(ServerWorld w, ServerPlayerEntity p) {
+        BlockState s = w.getBlockState(lamp);
+        boolean hot = flame(s);
+        if (!hot && !Hollow.lamp(s)) {
+            lamp = null;
+            held = 0;
+            return;
+        }
+        Vec3d at = Vec3d.ofCenter(lamp).add(0, 0.7, 0);
+        steer(at, 0.06);
+        if (squaredDistanceTo(at.x, at.y - 0.4, at.z) > 2.2 * 2.2) return;
+        held++;
+        if (held % 10 == 0) {
+            super.damage(getDamageSources().onFire(), hot ? 2.5f + getMaxHealth() * 0.05f : 1);
+            w.spawnParticles(net.minecraft.particle.ParticleTypes.SMALL_FLAME, getX(), getY() + 0.5, getZ(), hot ? 10 : 3, 0.5, 0.4, 0.5, 0.02);
+            if (hot && isAlive() && p != null && held == 10) {
+                ShadowLogic.say(p, "swarm_burns");
+                Path.done(p, Path.SWARM);
+                Lore.open(p, Lore.Page.SWARM);
+            }
+            if (!isAlive() && p != null) won(p);
+        }
+        if (!hot && held > 90 && isAlive() && w.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) { // забили крильми
+            if (s.getBlock() instanceof TorchBlock || s.getBlock() instanceof LanternBlock) w.breakBlock(lamp, true, this);
+            else if (s.contains(Properties.LIT)) w.setBlockState(lamp, s.with(Properties.LIT, false));
+            w.playSound(null, lamp, SoundEvents.BLOCK_CANDLE_EXTINGUISH, SoundCategory.HOSTILE, 1, 0.8f);
+            lamp = null;
+            held = 0;
+        }
+    }
+
+    private static boolean torch(ItemStack s) {
+        return s.getItem() instanceof BlockItem b && Hollow.lamp(b.getBlock().getDefaultState()) || s.isOf(Items.FLINT_AND_STEEL) || s.isOf(Items.LAVA_BUCKET);
+    }
+
+    @Override
+    public boolean damage(DamageSource source, float amount) {
+        if (getWorld().isClient || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.damage(source, amount);
+        if (source.isIn(DamageTypeTags.IS_FALL)) return false;
+        ServerPlayerEntity p = source.getAttacker() instanceof ServerPlayerEntity s ? s : null;
+        boolean lit = p != null && source.getSource() == p && torch(p.getMainHandStack()), fire = source.isIn(DamageTypeTags.IS_FIRE) || source.getSource() != null && source.getSource().isOnFire();
+        float k = lit ? 1 : fire ? 2 : source.isIn(DamageTypeTags.IS_EXPLOSION) ? 1.3f : Mastery.now != null ? 0.7f : 0.18f;
+        boolean done = super.damage(source, lit ? Math.max(9, getMaxHealth() * 0.16f) : amount * k);
+        if (p == null || !done) return done;
+        if (lit) {
+            ((ServerWorld) getWorld()).spawnParticles(net.minecraft.particle.ParticleTypes.FLAME, getX(), getY() + 0.6, getZ(), 24, 0.6, 0.5, 0.6, 0.05);
+            Path.done(p, Path.SWARM);
+        } else if (k < 0.5f && p.age % 3 == 0) ShadowLogic.say(p, "swarm_through");
+        return true;
+    }
+
+    private void won(ServerPlayerEntity p) {
+        ShadowLogic.say(p, "swarm_dead");
+        ShadowLogic.task(p, "swarm", 0.12f);
+        Path.done(p, Path.SWARM);
+        Lore.open(p, Lore.Page.SWARM);
+        for (ItemStack s : new ItemStack[]{new ItemStack(ModItems.ESSENCE, 3 + random.nextInt(3)), new ItemStack(Curios.JAR_ITEM)}) dropStack(s);
+    }
+
+    @Override
+    public void onDeath(DamageSource source) {
+        super.onDeath(source);
+        if (!getWorld().isClient && source.getAttacker() instanceof ServerPlayerEntity p) won(p);
+    }
+
+    // ---- Дрібниці ----
+
+    @Override
+    public void travel(Vec3d input) {
+        move(MovementType.SELF, getVelocity());
+        if (form() != RUSH) setVelocity(getVelocity().multiply(0.94));
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean isPushedByFluids() {
+        return false;
+    }
+
+    @Override
+    public boolean canHaveStatusEffect(StatusEffectInstance effect) {
+        return false;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.ENTITY_BAT_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.ENTITY_BAT_DEATH;
+    }
+
+    @Override
+    public float getSoundPitch() {
+        return 0.7f + random.nextFloat() * 0.3f;
+    }
+}

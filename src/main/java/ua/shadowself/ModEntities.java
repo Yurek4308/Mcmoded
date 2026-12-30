@@ -167,7 +167,27 @@ public class ModEntities {
             EntityType.Builder.<Stalker>create(Stalker::new, SpawnGroup.MONSTER)
                     .dimensions(0.8f, 1).eyeHeight(0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("stalker"));
 
+    public static final EntityType<FalseLight> FALSE_LIGHT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("false_light"),
+            EntityType.Builder.<FalseLight>create(FalseLight::new, SpawnGroup.MONSTER)
+                    .dimensions(1.5f, 1.05f).maxTrackingRange(8).trackingTickInterval(2).makeFireImmune().disableSaving().build("false_light"));
+
+    public static final EntityType<Changeling> CHANGELING = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("changeling"),
+            EntityType.Builder.<Changeling>create(Changeling::new, SpawnGroup.MONSTER)
+                    .dimensions(0.95f, 1.35f).maxTrackingRange(8).disableSaving().build("changeling"));
+
+    public static final EntityType<Swarm> SWARM = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("swarm"),
+            EntityType.Builder.<Swarm>create(Swarm::new, SpawnGroup.MONSTER)
+                    .dimensions(1.5f, 1.6f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("swarm"));
+
+    public static final EntityType<HutSnail> SNAIL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("hut_snail"),
+            EntityType.Builder.<HutSnail>create(HutSnail::new, SpawnGroup.CREATURE)
+                    .dimensions(0.95f, 1.3f).maxTrackingRange(8).disableSaving().build("hut_snail"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
+        FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());
+        FabricDefaultAttributeRegistry.register(SWARM, Swarm.createAttributes());
+        FabricDefaultAttributeRegistry.register(SNAIL, HutSnail.createAttributes());
         FabricDefaultAttributeRegistry.register(STALKER, Stalker.createAttributes());
         FabricDefaultAttributeRegistry.register(SIGHTLESS, Sightless.createAttributes());
         FabricDefaultAttributeRegistry.register(BODY, FallenBody.createAttributes());

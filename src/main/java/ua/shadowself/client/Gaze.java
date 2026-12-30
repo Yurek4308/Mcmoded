@@ -172,17 +172,17 @@ public final class Gaze {
         var m = ctx.getMatrices();
         float u = h / 100f;
         for (int i = 0; i < 4; i++) {
-            float late = MathHelper.clamp(in * 1.35f - 0.09f * i, 0, 1), len = (w * 0.30f + 4 * u) / 3, y = h * (0.18f + 0.2f * i), x = side > 0 ? -len * 3.1f * (1 - late) - 3 * u : w + len * 3.1f * (1 - late) + 3 * u;
+            float late = MathHelper.clamp(in * 1.35f - 0.09f * i, 0, 1), len = (w * 0.40f + 4 * u) / 3, y = h * (0.18f + 0.2f * i), x = side > 0 ? -len * 3.1f * (1 - late) - 3 * u : w + len * 3.1f * (1 - late) + 3 * u;
             m.push();
             m.translate(x, y, 0);
-            m.scale(side, 1, 1);
+            if (side < 0) m.multiply(RotationAxis.POSITIVE_Z.rotation(MathHelper.PI)); // не дзеркалом, бо вивернуту грань гра не малює
             float curl = 0.05f * MathHelper.sin(time * 0.22f + i);
-            m.multiply(RotationAxis.POSITIVE_Z.rotation(0.16f - 0.10f * i + curl));
+            m.multiply(RotationAxis.POSITIVE_Z.rotation(side * (0.16f - 0.10f * i) + curl));
             for (int j = 0; j < 3; j++) {
                 float thick = (8.6f - 1.7f * j) * u;
                 bone(ctx, len, thick, j, u);
                 m.translate(len, 0, 0);
-                m.multiply(RotationAxis.POSITIVE_Z.rotation(0.10f + curl * 2));
+                m.multiply(RotationAxis.POSITIVE_Z.rotation(side * 0.10f + curl * 2));
             }
             m.pop();
         }

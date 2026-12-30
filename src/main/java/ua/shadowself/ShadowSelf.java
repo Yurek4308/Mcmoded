@@ -64,6 +64,10 @@ public class ShadowSelf implements ModInitializer {
         Hollow.init();
         Sightless.init();
         Stalker.init();
+        FalseLight.init();
+        Changeling.init();
+        Swarm.init();
+        HutSnail.init();
         Gossip.init();
         Stranger.init();
         ChessTable.init();

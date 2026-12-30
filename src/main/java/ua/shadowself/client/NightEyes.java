@@ -115,7 +115,7 @@ public final class NightEyes {
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         BufferBuilder buf = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        for (LivingEntity e : mc.world.getEntitiesByClass(LivingEntity.class, mc.player.getBoundingBox().expand(16), e -> e != mc.player && e.isAlive() && !e.isInvisible() && !(e instanceof ArmorStandEntity) && !(e instanceof ShadowEntity) && !(e instanceof Hollow))) {
+        for (LivingEntity e : mc.world.getEntitiesByClass(LivingEntity.class, mc.player.getBoundingBox().expand(16), e -> e != mc.player && e.isAlive() && !e.isInvisible() && !(e instanceof ArmorStandEntity) && !(e instanceof ShadowEntity) && !(e instanceof Hollow) && !(e instanceof ua.shadowself.Stalker) && !(e instanceof ua.shadowself.Swarm))) {
             float far = e.distanceTo(mc.player), a = k * MathHelper.clamp((16 - far) / 5, 0, 1) * MathHelper.clamp((far - 1.5f) / 2, 0, 1);
             if (mc.player.canSee(e)) a *= 0.35f; // кого й так видно, тому досить жаринки
             if (a < 0.02f) continue;

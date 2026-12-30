@@ -947,7 +947,7 @@ public class Stalker extends HostileEntity {
         if (left > 26) speed *= 1.7;
         if (door(h, w)) return;
         double was = h.at;
-        if (left > 1.3) h.at = Math.min(top, h.at + speed / STEP);
+        if (left > 0.7) h.at = Math.min(top, h.at + speed / STEP);
         put(h);
         upright(speed / 1.2);
         if ((int) was / 4 != (int) h.at / 4) {
@@ -955,7 +955,7 @@ public class Stalker extends HostileEntity {
             w.playSound(null, getX(), getY(), getZ(), g.getStepSound(), SoundCategory.HOSTILE, 0.22f, 0.8f);
         }
         if (age % 24 == 0 && h.lamps < 7 && far < 16) snuff(h, w, getPos(), 4);
-        if (far < 1.75 && h.unseen > 6 && h.away == 0) {
+        if (far < 2.1 && h.unseen > 6 && h.away == 0 && (h.still > 5 || h.unseen > 160)) { // доки йдеш, не торкнеться
             h.cover = 0;
             dataTracker.set(STATE, COVERS);
             dataTracker.set(SMILE, 1f);

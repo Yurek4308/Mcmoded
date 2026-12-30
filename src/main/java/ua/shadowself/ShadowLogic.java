@@ -389,6 +389,10 @@ public class ShadowLogic {
         Hollow.tick(p, d);
         Sightless.tick(p, d);
         Stalker.tick(p, d);
+        FalseLight.tick(p, d);
+        Changeling.tick(p, d);
+        Swarm.tick(p, d);
+        HutSnail.tick(p, d);
         Lent.tick(p, d);
         Gulp.tick(p, d);
         Puppet.tick(p, d);

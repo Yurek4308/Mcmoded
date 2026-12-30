@@ -82,6 +82,7 @@ public class ModItems {
                     entries.add(NightTrain.TICKET);
                     entries.add(Sightless.EAR);
                     entries.add(Stalker.EXTRA);
+                    entries.add(FalseLight.ITEM);
                     for (Orchard.Fruit f : Orchard.Fruit.values()) entries.add(f.item);
                     AbyssBlocks.ITEMS.forEach(entries::add);
                 }).build());

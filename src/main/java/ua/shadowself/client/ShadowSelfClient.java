@@ -90,6 +90,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SIGHTLESS, GiantRenderer::new);
         EntityRendererRegistry.register(ModEntities.BOULDER, GiantRenderer.OfRock::new);
         EntityRendererRegistry.register(ModEntities.STALKER, FollowerRenderer::new);
+        EntityRendererRegistry.register(ModEntities.FALSE_LIGHT, GloomRenderer.OfLight::new);
+        EntityRendererRegistry.register(ModEntities.CHANGELING, GloomRenderer.OfChangeling::new);
+        EntityRendererRegistry.register(ModEntities.SWARM, GloomRenderer.OfSwarm::new);
+        EntityRendererRegistry.register(ModEntities.SNAIL, GloomRenderer.OfSnail::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
@@ -367,6 +371,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Moods.clear();
             Gaze.clear();
             FollowerRenderer.clear();
+            GloomRenderer.clear();
             NightEyes.clear();
             Cue.clear();
             WonderRenderer.clear();
