@@ -60,8 +60,8 @@ public enum Absorbed {
     boolean use(ServerPlayerEntity p, ShadowData d) {
         Vec3d from = p.getPos();
         if (!cast(p, d)) return false;
-        ShadowLogic.fx(p, Net.Fx.essence(p, Net.CAST, ordinal(), 0, 1, this == WEB || this == DECAY || this == WITCH ? 40 : this == HORDE || this == FEAST ? 34 : 24));
-        if (this == WARP) ShadowLogic.fx(p, Net.Fx.essence(from, Net.STRIKE, ordinal(), 1.5f, 20));
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.CAST, ordinal(), 0, 1, this == WEB || this == DECAY || this == WITCH ? 40 : this == HORDE || this == FEAST ? 34 : 24));
+        if (this == WARP) ShadowLogic.fx(p, Net.Fx.essence(from, Net.Fx.STRIKE, ordinal(), 1.5f, 20));
         return true;
     }
 

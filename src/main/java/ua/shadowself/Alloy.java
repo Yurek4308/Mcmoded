@@ -72,7 +72,7 @@ public final class Alloy {
             return;
         }
         ON.put(e.getId(), new Soaked(kind, now + 100, fresh ? 0 : was.rest));
-        if (fresh || was.kind != kind || now % 40 < 2) ShadowLogic.fx(e, Net.Fx.essence(e, Net.LINGER, kind.ordinal(), 0, 1, 100));
+        if (fresh || was.kind != kind || now % 40 < 2) ShadowLogic.fx(e, Net.Fx.essence(e, Net.Fx.LINGER, kind.ordinal(), 0, 1, 100));
     }
 
     private static void mix(ServerPlayerEntity p, LivingEntity e, Absorbed first, Absorbed second, float taken) {
@@ -144,13 +144,13 @@ public final class Alloy {
                     Morph.hurt(p, e, hit * 1.2f);
                     e.setVelocity(0, -1.1, 0);
                     e.velocityModified = true;
-                    ShadowLogic.fx(e, Net.Fx.essence(e.getPos(), Net.OWN, Net.CRATER, 2.4f, 20));
+                    ShadowLogic.fx(e, Net.Fx.essence(e.getPos(), Net.Fx.OWN, Net.Fx.CRATER, 2.4f, 20));
                     ShadowLogic.sound(e, ModSounds.SLAM, 1.1f);
                 });
             }
             case FRACTURE -> Morph.hurt(p, e, Math.max(hit * 0.5f, Math.min(8 + k * 0.3f, e.getMaxHealth() * 0.12f))); // тріскає те, що було найміцніше
         }
-        ShadowLogic.fx(e, Net.Fx.essence(e, Net.BLEND, first.ordinal(), second.ordinal(), 1.15f, 24));
+        ShadowLogic.fx(e, Net.Fx.essence(e, Net.Fx.BLEND, first.ordinal(), second.ordinal(), 1.15f, 24));
         ShadowLogic.sound(e, ModSounds.BURST, 1.35f);
         ShadowLogic.sound(e, ModSounds.CHIME, 0.7f);
         ShadowLogic.addXp(p, ShadowData.get(p), 2);

@@ -308,7 +308,7 @@ public final class Morph {
         ShadowLogic.puddle(p, 1.2f, 26);
         ShadowLogic.puff(p, 20);
         ShadowLogic.sound(p, ModSounds.FLOW_IN, 0.8f);
-        ShadowLogic.fx(p, Net.Fx.essence(p, Net.TURN, element(t, p).ordinal(), 0, 1, 22));
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.TURN, element(t, p).ordinal(), 0, 1, 22));
         Path.done(p, Path.MASK);
         if (b.tried.size() >= 15) Path.done(p, Path.ALL_MASKS);
         Lore.say(p, Lore.Line.MASK);
@@ -338,7 +338,7 @@ public final class Morph {
         p.calculateDimensions();
         tell(p);
         if (!loud) return;
-        ShadowLogic.fx(p, Net.Fx.essence(p, Net.TURN, element(n.type, p).ordinal(), 0, 1, 20));
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.TURN, element(n.type, p).ordinal(), 0, 1, 20));
         ShadowLogic.puddle(p, 1.1f, 24);
         ShadowLogic.puff(p, 16);
         ShadowLogic.sound(p, ModSounds.FLOW_OUT, 0.9f);
@@ -529,7 +529,7 @@ public final class Morph {
         }
         extra += taken * (chain(p) - 1);
         if (extra > 0.05f && e.isAlive()) hurt(p, e, extra);
-        ShadowLogic.fx(e, Net.Fx.essence(e, Net.STRIKE, kind.ordinal(), 0, 1, kind.lasts()));
+        ShadowLogic.fx(e, Net.Fx.essence(e, Net.Fx.STRIKE, kind.ordinal(), 0, 1, kind.lasts()));
         Alloy.touch(p, e, kind, taken);
     }
 
@@ -585,7 +585,7 @@ public final class Morph {
             e.addVelocity(off.x * 0.5, 0.3, off.z * 0.5);
             e.velocityModified = true;
         }
-        ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.LAND, 0, (float) (reach + 1 + 0.6 * d.size), 20));
+        ShadowLogic.fx(p, Net.Fx.essence(p.getPos(), Net.Fx.LAND, 0, (float) (reach + 1 + 0.6 * d.size), 20));
         ShadowLogic.sound(p, ModSounds.SLAM, Math.max(0.6f, 1.2f - 0.2f * d.size));
     }
 
@@ -628,7 +628,7 @@ public final class Morph {
         p.heal(4);
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 160, 0, false, false, true));
         Skills.burst(p, p.getPos(), 2.5 + 1.2 * want, 6 + d.level * 0.25f);
-        ShadowLogic.fx(p, Net.Fx.essence(p, Net.RISE, element(n.type, p).ordinal(), 0, 1, 28));
+        ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.RISE, element(n.type, p).ordinal(), 0, 1, 28));
         ShadowLogic.sound(p, ModSounds.FLOW_IN, 0.5f);
         return true;
     }
@@ -637,7 +637,7 @@ public final class Morph {
     static boolean brood(ServerPlayerEntity p, ShadowData d) {
         for (int i = 0; i < 3 + d.level / 17; i++) ShadowEntity.release(p, d, ShadowEntity.Mode.GUARD, p.getPos()).temporary(520);
         Now n = ON.get(p.getUuid());
-        if (n != null) ShadowLogic.fx(p, Net.Fx.essence(p, Net.CALL, element(n.type, p).ordinal(), 0, Math.max(0.9f, p.getWidth()), 40));
+        if (n != null) ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.CALL, element(n.type, p).ordinal(), 0, Math.max(0.9f, p.getWidth()), 40));
         return true;
     }
 

@@ -510,7 +510,7 @@ public class Gala extends Dusk {
         int[] lasts = {26, 66, 24, 60, 18, 28, 30, 24, 18};
         for (int i = 0; i < names.length; i++) {
             int n = i;
-            step("own " + names[i]).ticks(Math.round(lasts[i] * 0.45f)).server(p -> ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, n, 0, sizes[n], lasts[n]))).client(() -> aside(150, 20, sizes[n] > 6 ? 13 : sizes[n] > 3 ? 9 : 4.6f, 0.1f)).photo();
+            step("own " + names[i]).ticks(Math.round(lasts[i] * 0.45f)).server(p -> ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.OWN, n, 0, sizes[n], lasts[n]))).client(() -> aside(150, 20, sizes[n] > 6 ? 13 : sizes[n] > 3 ? 9 : 4.6f, 0.1f)).photo();
             step("after " + names[i]).ticks(lasts[i]);
         }
         step("quiet again").ticks(10).client(this::own).server(p -> {
@@ -1011,11 +1011,11 @@ public class Gala extends Dusk {
         }, p -> {
         }, () -> {
         }).each(p -> {
-            int[] what = {Net.SCREAM, Net.ROSES, Net.MOON, Net.SOULS, Net.UNCHAIN, Net.CRATER, Net.RIFT}, last = {30, 64, 26, 32, 30, 26, 20};
+            int[] what = {Net.Fx.SCREAM, Net.Fx.ROSES, Net.Fx.MOON, Net.Fx.SOULS, Net.Fx.UNCHAIN, Net.Fx.CRATER, Net.Fx.RIFT}, last = {30, 64, 26, 32, 30, 26, 20};
             float[] size = {8, 5.5f, 6.5f, 8, 0.75f, 4.6f, 0.9f};
             int t = beatsOf(p), at = 6;
             for (int i = 0; i < what.length; i++) {
-                if (t == at) ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.OWN, what[i], 0, size[i], last[i]));
+                if (t == at) ua.shadowself.ShadowLogic.fx(p, Net.Fx.essence(p, Net.Fx.OWN, what[i], 0, size[i], last[i]));
                 at += last[i] + 16;
             }
         }, () -> {
