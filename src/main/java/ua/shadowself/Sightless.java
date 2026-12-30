@@ -105,6 +105,9 @@ public class Sightless extends HostileEntity {
     /** Хвилі від вуха в руках гравця. */
     private static final List<Wave> WAVES = new ArrayList<>();
 
+    /** Для перевірки: сам не цокає. */
+    public static boolean mute;
+
     private Trick trick = Trick.SLAM, wish;
     private int rest = 20, quiet, stuck, deaf, lured, hold, open, feel, clickIn = 140, roam = 60, idle, ringAt = -1;
     private Vec3d heard, home, ring, near;
@@ -464,7 +467,7 @@ public class Sightless extends HostileEntity {
             clickIn = 200 + random.nextInt(110);
             boolean any = false;
             for (PlayerEntity p : w.getPlayers()) any |= p.squaredDistanceTo(this) < 20 * 20 && !p.isSpectator();
-            if (any) {
+            if (any && !mute) {
                 begin(Trick.CLICK);
                 return;
             }

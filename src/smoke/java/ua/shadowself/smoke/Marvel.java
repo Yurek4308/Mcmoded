@@ -730,12 +730,20 @@ public class Marvel extends Gala {
     }
 
     void marvelFilms() {
+        meadow();
+        only();
+    }
+
+    void meadow() {
         field("films", 40);
         step("a meadow").ticks(20).server(p -> {
             ServerWorld w = p.getServerWorld();
             p.getServer().getGameRules().get(net.minecraft.world.GameRules.ANNOUNCE_ADVANCEMENTS).set(false, p.getServer());
             for (int[] t : new int[][]{{676, 1}, {664, 22}, {688, 34}, {720, 30}, {712, -24}, {684, -22}, {650, -8}, {735, 6}}) tree(w, t[0], t[1]);
         }).check(p -> true);
+    }
+
+    private void only() {
         film("fd-nail", 170, new double[]{6.4, 2.2, 0.8, 0.8, 0.7, 2.5, 5.4, 1.6, 3.2, 0.8, 0.6, 3, 52}, 10300, p -> {
             one = husk(p, FX, FZ + 4.6);
             act(p, Net.WEAPON + ShadowWeapon.DAGGER.ordinal());

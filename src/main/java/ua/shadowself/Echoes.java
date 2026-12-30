@@ -170,7 +170,7 @@ public final class Echoes {
 
     // ---- Говорити ----
 
-    static void speak(ServerPlayerEntity p, int which) {
+    public static void speak(ServerPlayerEntity p, int which) {
         ShadowData d = ShadowData.get(p);
         int mask = known(p), v0 = which < 0 ? p.getAttachedOrElse(last, 0) : which;
         if (mask == 0) {

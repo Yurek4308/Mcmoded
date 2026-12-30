@@ -72,7 +72,7 @@ public class Rivals extends Habit {
     }
 
     /** Глуха кімната: ні сонця, ні місяця. */
-    private static void dark(ServerPlayerEntity p, int r, int back) {
+    static void dark(ServerPlayerEntity p, int r, int back) {
         ServerWorld w = p.getServerWorld();
         int x = (int) FX, z = (int) FZ;
         for (BlockPos b : BlockPos.iterate(x - r, GROUND, z - back, x + r, GROUND + 5, z + 2 * r - back)) {
@@ -270,7 +270,7 @@ public class Rivals extends Habit {
         return all.isEmpty() ? null : all.get(all.size() - 1);
     }
 
-    private MobEntity arrive(ServerPlayerEntity p, String type, int scars, int ways, double x, double z) {
+    MobEntity arrive(ServerPlayerEntity p, String type, int scars, int ways, double x, double z) {
         ServerWorld w = p.getServerWorld();
         MobEntity m = (MobEntity) net.minecraft.registry.Registries.ENTITY_TYPE.get(net.minecraft.util.Identifier.of(type)).create(w);
         m.refreshPositionAndAngles(x, GROUND, z, 180, 0);
