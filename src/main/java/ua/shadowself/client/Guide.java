@@ -96,7 +96,10 @@ public final class Guide {
                 || s == Path.TOYS && p.getWorld().getTimeOfDay() / 24000 % 7 != 6 || (s == Path.HOUNDS || s == Path.EEL || s == Path.PUP || s == Path.LOST || s == Path.CHIME || s == Path.REALMS) && p.getWorld().getRegistryKey() != ua.shadowself.Abyss.WORLD
                 || (s == Path.NOSE || s == Path.GROWN) && !Path.PUP.in(done)
                 || s == Path.CARRY || s == Path.ODD && !Beam.odd(p) || s == Path.DREAM && p.getWorld().isDay()
-                || s == Path.ANGLE && p.getInventory().count(net.minecraft.item.Items.FISHING_ROD) == 0;
+                || s == Path.ANGLE && p.getInventory().count(net.minecraft.item.Items.FISHING_ROD) == 0
+                || (s == Path.CANVAS || s == Path.GALLERY) && p.getWorld().getNonSpectatingEntities(net.minecraft.entity.decoration.painting.PaintingEntity.class, p.getBoundingBox().expand(12)).isEmpty()
+                || s == Path.WITNESS || s == Path.GUEST && p.getWorld().getNonSpectatingEntities(ua.shadowself.Guest.class, p.getBoundingBox().expand(40)).isEmpty()
+                || (s == Path.DANCE || s == Path.ALL_SONGS) && !Disco.plays() || (s == Path.MASK || s == Path.ALL_MASKS) && Masks.count() == 0 || s == Path.SHIFTER && Masks.count() < 2;
     }
 
     static void tick(MinecraftClient client) {

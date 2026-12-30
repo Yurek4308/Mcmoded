@@ -159,6 +159,12 @@ public final class Morph {
         list(p);
     }
 
+    /** Для перевірки: наче ще нікого не здолав. */
+    public static void forget(ServerPlayerEntity p) {
+        p.removeAttached(book);
+        list(p);
+    }
+
     public static int known(ServerPlayerEntity p) {
         return p.getAttachedOrCreate(book).slain.size();
     }

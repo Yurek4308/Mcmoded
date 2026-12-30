@@ -56,18 +56,18 @@ import java.util.List;
 public class Dusk extends Kin {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     /** Чисте поле подалі від старих стін. */
-    private static final double FX = 700.5, FZ = 0.5;
+    static final double FX = 700.5, FZ = 0.5;
     private static final BlockPos BED = new BlockPos(700, GROUND, 18);
-    private volatile Vec3d aim;
-    private int clicks, most;
+    volatile Vec3d aim;
+    int clicks, most;
     private long clock;
-    private String heard = "";
+    String heard = "";
 
     private static boolean did(ServerPlayerEntity p, Path s) {
         return s.in(data(p));
     }
 
-    private void field(String name, int level) {
+    void field(String name, int level) {
         ready(name, ShadowWeapon.SWORD, level, FX, FZ);
         step(name + ": a field").ticks(60).server(p -> {
             above = true;
@@ -87,7 +87,7 @@ public class Dusk extends Kin {
         }).client(this::own);
     }
 
-    private void word(String name, String said, java.util.function.Predicate<ServerPlayerEntity> then) {
+    void word(String name, String said, java.util.function.Predicate<ServerPlayerEntity> then) {
         step("word: " + name).ticks(26).client(() -> mc.player.networkHandler.sendChatMessage(said)).each(p -> {
         }, () -> {
             if (!Voice.words().isEmpty()) heard = Voice.words();
@@ -196,7 +196,7 @@ public class Dusk extends Kin {
 
     // ---- Донеси мене ----
 
-    private void bed(ServerWorld w) {
+    void bed(ServerWorld w) {
         var s = Blocks.RED_BED.getDefaultState().with(net.minecraft.block.BedBlock.FACING, Direction.SOUTH);
         w.setBlockState(BED, s);
         w.setBlockState(BED.south(), s.with(net.minecraft.block.BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD));
@@ -280,7 +280,7 @@ public class Dusk extends Kin {
 
     // ---- Чужа тінь ----
 
-    private <T extends MobEntity> T mob(ServerPlayerEntity p, EntityType<T> t, double x, double z) {
+    <T extends MobEntity> T mob(ServerPlayerEntity p, EntityType<T> t, double x, double z) {
         T m = t.create(p.getServerWorld());
         m.refreshPositionAndAngles(x, GROUND, z, 150, 0);
         m.setAiDisabled(true);
@@ -618,7 +618,7 @@ public class Dusk extends Kin {
     // ---- Плівки ----
 
     /** Де ставити все для плівок: рівне поле з кількома деревами. */
-    private void stage(ServerPlayerEntity p, float yaw) {
+    void stage(ServerPlayerEntity p, float yaw) {
         above = true;
         isle = null;
         began = -1;
@@ -638,7 +638,7 @@ public class Dusk extends Kin {
         go(p, FX, GROUND, FZ, yaw, 4);
     }
 
-    private void tree(ServerWorld w, int x, int z) {
+    void tree(ServerWorld w, int x, int z) {
         for (int y = 0; y < 5; y++) w.setBlockState(new BlockPos(x, GROUND + y, z), Blocks.OAK_LOG.getDefaultState());
         for (BlockPos b : BlockPos.iterate(x - 2, GROUND + 3, z - 2, x + 2, GROUND + 6, z + 2))
             if (w.getBlockState(b).isAir() && Math.hypot(b.getX() - x, b.getZ() - z) < (b.getY() > GROUND + 4 ? 1.7 : 2.7)) w.setBlockState(b, Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true));
@@ -658,7 +658,7 @@ public class Dusk extends Kin {
         }, eyes);
     }
 
-    private void face(double up, String keys, double near) {
+    void face(double up, String keys, double near) {
         Vec3d to = aim;
         if (to == null) return;
         Vec3d d = to.add(0, up, 0).subtract(mc.player.getEyePos());
@@ -682,21 +682,22 @@ public class Dusk extends Kin {
         }).until(p -> !Abyss.within(p)).check(p -> !Abyss.within(p));
     }
 
-    private long began;
+    long began;
 
     /** Скільки тіків минуло від початку цієї плівки. */
-    private int beatsOf(ServerPlayerEntity p) {
+    int beatsOf(ServerPlayerEntity p) {
         long t = p.getServer().getTicks();
         if (began < 0) began = t;
         return (int) (t - began);
     }
 
     /** Що знімати цього разу; порожньо - усе. */
-    private static final List<String> ONLY = List.of("fs-dragon", "fs-man", "fs-child", "fs-angle");
+    List<String> only = List.of();
+    static final List<String> ONLY = List.of("fs-dragon", "fs-man", "fs-child", "fs-angle");
 
     @Override
     Step play(String clip, int ticks, float[] cam, java.util.function.Consumer<ServerPlayerEntity> ready, java.util.function.Consumer<ServerPlayerEntity> then, Runnable eyes) {
-        return ONLY.isEmpty() || ONLY.contains(clip) ? super.play(clip, ticks, cam, ready, then, eyes) : new Step(clip);
+        return only.isEmpty() || only.contains(clip) ? super.play(clip, ticks, cam, ready, then, eyes) : new Step(clip);
     }
 
     void duskFilms() {

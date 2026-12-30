@@ -1,0 +1,28 @@
+{
+  "parent": "shadowself:path/canvas",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 75
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.gallery"
+    },
+    "description": {
+      "translate": "path.shadowself.gallery.tip",
+      "with": []
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

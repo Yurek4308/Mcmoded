@@ -98,6 +98,22 @@ public final class Easel extends Screen {
         return e == null ? "none" : e.game.rule + " " + e.game.got + "/" + e.game.hues.length + " falls " + e.game.falls + " time " + (int) e.game.time + (e.game.won ? " won" : "");
     }
 
+    /** Для перевірки: сама проходить картину наперед, без екрана. Повертає правило, скільки барв, падінь, секунд і чи пройшла. */
+    public static String rehearse(String id, Identifier art, int wide, int high) {
+        Identifier file = Identifier.of(art.getNamespace(), "textures/painting/" + art.getPath() + ".png");
+        try (InputStream in = MinecraftClient.getInstance().getResourceManager().getResourceOrThrow(file).getInputStream(); NativeImage image = NativeImage.read(in)) {
+            Etude e = etude(id, image, wide, high);
+            float t = 0;
+            while (!e.won && t < 150) {
+                e.step(e.solve());
+                t += Etude.STEP;
+            }
+            return e.rule + " " + wide + "x" + high + " hues " + e.got + "/" + e.hues.length + " ledges " + e.ledges.size() + " falls " + e.falls + " time " + (int) t + (e.won ? " won" : " lost");
+        } catch (Exception ex) {
+            return "broken " + ex;
+        }
+    }
+
     static Etude etude(String id, NativeImage image, int wide, int high) {
         int w = wide * 16, h = high * 16;
         int[] rgb = new int[w * h];

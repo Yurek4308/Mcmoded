@@ -71,14 +71,14 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun extends Dusk implements ClientModInitializer {
+public class SmokeRun extends Gala implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
 
     @Override
     public void onInitializeClient() {
-        ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = true; // старі сценарії про них не знають
+        ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = ua.shadowself.Witness.off = ua.shadowself.Visits.off = true; // старі сценарії про них не знають
         script();
         ClientTickEvents.END_CLIENT_TICK.register(c -> tick());
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(c -> frame());
@@ -859,6 +859,12 @@ public class SmokeRun extends Dusk implements ClientModInitializer {
                 site();
                 if (reel.isEmpty()) dusk();
                 else duskFilms();
+                return;
+            }
+            case "gala" -> {
+                site();
+                if (reel.isEmpty()) gala();
+                else galaFilms();
                 return;
             }
             case "feast" -> {

@@ -279,6 +279,60 @@
         "custom_model_data": 69
       },
       "model": "shadowself:item/path/all_odd"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 71
+      },
+      "model": "shadowself:item/path/canvas"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 72
+      },
+      "model": "shadowself:item/path/witness"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73
+      },
+      "model": "shadowself:item/path/guest"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 74
+      },
+      "model": "shadowself:item/path/dance"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 75
+      },
+      "model": "shadowself:item/path/gallery"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 76
+      },
+      "model": "shadowself:item/path/all_songs"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 77
+      },
+      "model": "shadowself:item/path/mask"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 78
+      },
+      "model": "shadowself:item/path/shifter"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 79
+      },
+      "model": "shadowself:item/path/all_masks"
     }
   ]
 }

@@ -392,6 +392,11 @@ public final class Witness {
         REST.put(p.getUuid(), 0);
     }
 
+    /** Для перевірки: скільки подій переживе збереження світу. */
+    public static int keeps(ServerWorld w) {
+        return Log.read(log(w).writeNbt(new NbtCompound(), w.getRegistryManager()), w.getRegistryManager()).scenes.size();
+    }
+
     static int clamp(int v, int lo, int hi) {
         return MathHelper.clamp(v, lo, hi);
     }

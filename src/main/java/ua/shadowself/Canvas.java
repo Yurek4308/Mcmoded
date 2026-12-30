@@ -158,6 +158,14 @@ public final class Canvas {
         p.getInventory().offerOrDrop(s);
     }
 
+    /** Для перевірки: наче цю картину вже пройдено. */
+    public static void mark(ServerPlayerEntity p, String id) {
+        Map<String, Integer> all = new HashMap<>(gallery(p));
+        all.put(id, 0);
+        p.setAttached(done, Map.copyOf(all));
+        show(p);
+    }
+
     /** Для перевірки: наче нічого ще не пройдено. */
     public static void forget(ServerPlayerEntity p) {
         p.removeAttached(done);

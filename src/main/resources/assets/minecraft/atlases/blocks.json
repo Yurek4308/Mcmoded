@@ -179,6 +179,58 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/ride"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/canvas"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/gallery"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/witness"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/guest"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/dance"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/songs"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/mask"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/masks"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/skill/power"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/skill/pounce"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/skill/shift"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/skill/grow"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/skill/brood"
     }
   ]
 }

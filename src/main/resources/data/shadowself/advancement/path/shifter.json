@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/mask",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 78
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.shifter"
+    },
+    "description": {
+      "translate": "path.shadowself.shifter.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.skill3",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}
