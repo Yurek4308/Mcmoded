@@ -43,7 +43,7 @@ public final class Rise {
         joined++;
         if (known >= 0 && s.level() > known && joined > 30) show(known, s.level());
         known = s.level();
-        if (time < lasts && mc.currentScreen == null) time += mc.player.hurtTime > 0 || mc.player.handSwinging ? 3 : 1; // у бою не до читання
+        if (time < lasts && mc.currentScreen == null) time += mc.player.hurtTime > 0 || mc.player.handSwinging || SetWheel.shown() > 0.1f ? 3 : 1; // у бою не до читання
     }
 
     /** Скільки ще видно картку: для перевірки. */
@@ -83,9 +83,9 @@ public final class Rise {
     }
 
     private static void gather(int l) {
-        Object[][] own = {{ShadowData.LV_FORM, "form", "form"}, {ShadowData.LV_SWIM, "swim", null}, {ShadowData.LV_SIGHT, "sight", "sight"}, {ShadowData.LV_ARMOR, "armor", "armor"}, {ShadowData.LV_POCKET, "pocket", "pocket"},
+        Object[][] own = {{ShadowData.LV_FORM, "form", "form"}, {ShadowData.LV_SWIM, "swim", null}, {ShadowData.LV_SIGHT, "sight", ""}, {ShadowData.LV_ARMOR, "armor", "armor"}, {ShadowData.LV_POCKET, "pocket", "pocket"},
                 {ShadowData.LV_WINGS, "wings", "wings"}, {ShadowData.LV_STEED, "steed", "steed"}, {ShadowData.LV_SHIELD, "shield", "shield"}};
-        for (Object[] o : own) if ((int) o[0] == l) LIST.add(new Thing(gui((String) o[1]), 32, I18n.translate("menu.shadowself." + o[1]), o[2] == null ? "" : key("key.shadowself." + o[2])));
+        for (Object[] o : own) if ((int) o[0] == l) LIST.add(new Thing(gui((String) o[1]), 32, I18n.translate("menu.shadowself." + o[1]), o[2] == null ? "" : o[1].equals("sight") ? Choir.eyes() : key("key.shadowself." + o[2])));
         if (l == Morph.LEVEL) LIST.add(new Thing(gui("mask"), 32, I18n.translate("set.shadowself.beast"), key("key.shadowself.mask")));
         if (l == ShadowData.LV_TRICKS) LIST.add(new Thing(gui("tricks"), 32, I18n.translate("set.shadowself.tricks"), key("key.shadowself.next_set")));
         for (ShadowWeapon w : ShadowWeapon.values()) if (w.level == l) LIST.add(new Thing(WeaponRenderer.icon(w, ShadowData.stage(l)), 64, I18n.translate("item.shadowself.shadow_" + w.id), key("key.shadowself.weapon")));
@@ -96,7 +96,7 @@ public final class Rise {
             if (!kit) LIST.add(new Thing(SkillBar.icon(k), 32, I18n.translate("skill.shadowself." + k.id()), keys(k)));
         }
         if (l == ShadowData.LV_GUARD) LIST.add(new Thing(gui("pack"), 32, I18n.translate("set.shadowself.pack"), key("key.shadowself.next_set")));
-        if (l == ShadowData.LV_WARM) LIST.add(new Thing(gui("sight"), 32, I18n.translate("rise.shadowself.warm"), key("key.shadowself.sight")));
+        if (l == ShadowData.LV_WARM) LIST.add(new Thing(gui("sight"), 32, I18n.translate("rise.shadowself.warm"), Choir.eyes()));
         if (l == ShadowData.LV_SKY) LIST.add(new Thing(SkillBar.icon(Skill.WEATHER), 32, I18n.translate("rise.shadowself.sky"), key("key.sneak") + "+" + SkillBar.key(1).getString()));
         if (l == ShadowData.LV_LOAN) LIST.add(new Thing(SkillBar.icon(Skill.LOAN), 32, I18n.translate("rise.shadowself.loan"), key("key.sneak") + "+" + SkillBar.key(2).getString()));
         if (l == ShadowData.LV_DOLLS) LIST.add(new Thing(SkillBar.icon(Skill.PUPPET), 32, I18n.translate("rise.shadowself.dolls"), SkillBar.key(0).getString()));
@@ -118,17 +118,26 @@ public final class Rise {
         return "";
     }
 
+    /** Чи картка зараз сягає лівого кута, де стоїть підказка шляху. */
+    static boolean wide() {
+        return left > 0 && left < 60 && time < lasts;
+    }
+
+    private static float left;
+
     static void render(DrawContext ctx, float delta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (time >= lasts || mc.player == null || mc.options.hudHidden || mc.currentScreen != null) return;
         float t = time + delta, in = MathHelper.clamp(t / 12, 0, 1), out = MathHelper.clamp((lasts - t) / 14, 0, 1), a = in * in * (3 - 2 * in) * out * out * (3 - 2 * out);
         if (a < 0.02f) return;
-        int n = LIST.size(), cols = n > 3 ? 2 : 1, lines = (n + cols - 1) / cols, cell = 0;
-        for (Thing o : LIST) cell = Math.max(cell, (int) (28 + Type.BODY.width(o.name, 10) + (o.key.isEmpty() ? 0 : 12 + Type.BODY.width(o.key, 8.5f))));
+        int all = LIST.size(), n = ctx.getScaledWindowHeight() < 300 && all > 6 ? 6 : all, cols = n > 3 ? 2 : 1, lines = (n + cols - 1) / cols, cell = 0;
+        for (Thing o : LIST.subList(0, n)) cell = Math.max(cell, (int) (28 + Type.BODY.width(o.name, 10) + (o.key.isEmpty() ? 0 : 12 + Type.BODY.width(o.key, 8.5f))));
         cell = Math.max(cell, 96);
-        float foot = Type.SLANT.width(grew, 8.5f);
+        String foots = n < all ? I18n.translate("rise.shadowself.more", all - n, key("key.shadowself.menu")) + "  ·  " + grew : grew; // у малому вікні картка не затуляє прицілу
+        float foot = Type.SLANT.width(foots, 8.5f);
         int wide = (int) Math.max(Math.max(cols * cell + 16, foot + 24), 130), high = 30 + lines * 20 + 15;
         float k = Math.min(1, (ctx.getScaledWindowWidth() - 12f) / wide), x = ctx.getScaledWindowWidth() / 2f - wide * k / 2, y = (Beam.kind() != 0 ? 46 : 8) - 18 * (1 - a);
+        left = x;
         int veil = (int) (255 * a) << 24;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(x, y, 120);
@@ -161,7 +170,7 @@ public final class Rise {
             ctx.fill((int) kx, (int) by + 3, (int) (kx + kw), (int) by + 15, (int) (150 * show) << 24 | 0x4A2F78);
             Type.BODY.draw(ctx, o.key, kx + 3.5f, by + 12, 8.5f, ink | 0xFFD98A);
         }
-        Type.SLANT.centered(ctx, grew, cx, high - 6, 8.5f, veil | 0xB9A2DC);
+        Type.SLANT.centered(ctx, foots, cx, high - 6, 8.5f, veil | 0xB9A2DC);
         ctx.getMatrices().pop();
     }
 }

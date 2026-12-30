@@ -99,7 +99,7 @@ public final class Cue {
             if (!v.isBaby() && hour > 12000 && hour < 22000 && job != VillagerProfession.NONE && job != VillagerProfession.NITWIT && can(Path.LENT, level)) return new Said(Path.LENT, "lend", "key.sneak", "key.shadowself.skill5");
         }
         if (can(Path.HOLLOW, level)) for (ua.shadowself.Hollow h : p.getWorld().getEntitiesByClass(ua.shadowself.Hollow.class, p.getBoundingBox().expand(11), h -> h.isAlive() && h.stage() == ua.shadowself.Hollow.FIGHTS)) return h.lit() ? new Said(Path.HOLLOW, "hollow", "key.attack") : new Said(Path.HOLLOW, "hollow_dark");
-        if ((s.flags() & ShadowData.SIGHT) == 0 && can(Path.SIGHT, level) && p.getWorld().getLightLevel(BlockPos.ofFloored(p.getEyePos())) < 4 && !p.isSleeping()) return new Said(Path.SIGHT, "sight", "key.shadowself.sight");
+        if ((s.flags() & ShadowData.SIGHT) == 0 && can(Path.SIGHT, level) && p.getWorld().getLightLevel(BlockPos.ofFloored(p.getEyePos())) < 4 && !p.isSleeping()) return new Said(Path.SIGHT, "sight", "key.sneak", "key.shadowself.voice");
         if ((s.flags() & (ShadowData.FORM | ShadowData.PUDDLE)) == ShadowData.FORM && can(Path.SLIT, level) && mc.crosshairTarget instanceof BlockHitResult b && b.getType() != net.minecraft.util.hit.HitResult.Type.MISS && ua.shadowself.Seep.kind(p.getWorld().getBlockState(b.getBlockPos())) > 0) return new Said(Path.SLIT, "slit", "key.sneak");
         EntityType<?> shape = Morph.of(p);
         if (shape != null && Brew.ready(p) && can(Path.BREW, level) && shape == EntityType.WITCH) return new Said(Path.BREW, "brew", "key.attack");

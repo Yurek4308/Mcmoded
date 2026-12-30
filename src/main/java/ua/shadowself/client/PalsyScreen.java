@@ -91,7 +91,7 @@ public final class PalsyScreen extends Screen {
             return;
         }
         Blind.lids(ctx, width, height, lids(t), 0x030108);
-        float cy = height - 74;
+        float cy = height - 60;
         Type.SLANT.centered(ctx, I18n.translate("palsy.shadowself.stuck"), width / 2f, cy - 14, 12, 0xFFCDBBE8);
         String[] keys = {client.options.leftKey.getBoundKeyLocalizedText().getString(), client.options.rightKey.getBoundKeyLocalizedText().getString()};
         for (int i = 0; i < 2; i++) {

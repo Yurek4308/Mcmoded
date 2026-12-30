@@ -91,8 +91,22 @@ public class Rivals extends Habit {
             foe = mob(p, EntityType.COW, FX + 2, FZ + 6);
             next = mob(p, EntityType.ZOMBIE, FX - 2, FZ + 7);
         });
+        step("keys do not argue").ticks(2).clientCheck(() -> {
+            Map<String, String> taken = new LinkedHashMap<>();
+            boolean fine = true;
+            for (net.minecraft.client.option.KeyBinding k : mc.options.allKeys) {
+                String at = k.getDefaultKey().getTranslationKey(), was = k.isUnbound() ? null : taken.put(at, k.getTranslationKey());
+                if (was == null || !was.contains("shadowself") && !k.getTranslationKey().contains("shadowself")) continue;
+                LOG.info("SMOKE one key for two: {} for {} and {}", at, was, k.getTranslationKey());
+                fine = false;
+            }
+            return fine;
+        });
         step("nothing to see").ticks(50).check(p -> !p.hasStatusEffect(StatusEffects.NIGHT_VISION)).photo();
-        step("her eyes").ticks(40).server(p -> act(p, Net.SIGHT)).check(p -> data(p).has(ShadowData.SEES) && p.hasStatusEffect(StatusEffects.NIGHT_VISION) && did(p, Path.SIGHT)).clientCheck(() -> {
+        step("her eyes").ticks(40).client(() -> {
+            mc.options.sneakKey.setPressed(true);
+            press(org.lwjgl.glfw.GLFW.GLFW_KEY_H);
+        }).at(4, () -> mc.options.sneakKey.setPressed(false)).check(p -> data(p).has(ShadowData.SEES) && p.hasStatusEffect(StatusEffects.NIGHT_VISION) && did(p, Path.SIGHT)).clientCheck(() -> {
             LOG.info("SMOKE eyes: {}", NightEyes.open());
             return NightEyes.open() > 0.9f;
         }).photo();
@@ -214,8 +228,8 @@ public class Rivals extends Habit {
             ServerWorld w = p.getServerWorld();
             for (int i = -2; i <= 2; i++) for (int y = 0; y < 3; y++) {
                 w.setBlockState(new BlockPos((int) FX + i, GROUND + y, 7), Blocks.STONE_BRICKS.getDefaultState(), 2);
-                w.setBlockState(new BlockPos((int) FX - 1, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
-                w.setBlockState(new BlockPos((int) FX + 1, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
+                w.setBlockState(new BlockPos((int) FX - 2, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
+                w.setBlockState(new BlockPos((int) FX + 2, GROUND + y, 5 + i), Blocks.STONE_BRICKS.getDefaultState(), 2);
             }
             foe = mob(p, EntityType.ZOMBIE, FX, FZ + 5.4);
             foe.setAiDisabled(false);

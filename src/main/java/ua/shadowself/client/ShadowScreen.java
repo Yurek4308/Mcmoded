@@ -86,6 +86,7 @@ public class ShadowScreen extends Screen {
             case "guard" -> "skill5";
             case "recall" -> "recall_all";
             case "swim", "rebel" -> "menu";
+            case "sight" -> "voice"; // навприсядки
             default -> id;
         };
     }

@@ -31,6 +31,11 @@ public final class Choir extends Screen {
         key = ShadowSelfClient.key("voice", GLFW.GLFW_KEY_H);
     }
 
+    /** Клавіша, яка належить обличчю тіні: просто - голос, навприсядки - очі. */
+    static String eyes() {
+        return Text.keybind("key.sneak").getString() + "+" + Text.keybind("key.shadowself.voice").getString();
+    }
+
     static void receive(Net.Choir m) {
         known = m.known();
         last = m.last();
@@ -46,7 +51,10 @@ public final class Choir extends Screen {
 
     static void tick(MinecraftClient mc) {
         boolean down = key.isPressed() && mc.currentScreen == null;
-        while (key.wasPressed()) if (held == 0) held = 1;
+        while (key.wasPressed()) {
+            if (mc.options.sneakKey.isPressed()) ShadowSelfClient.send(Net.SIGHT); // навприсядки та сама клавіша розплющує очі тіні
+            else if (held == 0) held = 1;
+        }
         if (held == 0) return;
         if (down) {
             if (++held > 6) {

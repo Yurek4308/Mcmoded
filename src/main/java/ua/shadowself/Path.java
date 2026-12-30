@@ -138,7 +138,7 @@ public enum Path {
     DEBT("gui/skill/loan", 19, STEED, "key.sneak", "key.shadowself.skill3"),
     HIDE("gui/hide", 2, UNDER, "key.use"),
     HIDE_FAST("gui/hide_fast", 2, HIDE),
-    SIGHT("gui/sight", 4, FORM, "key.shadowself.sight"),
+    SIGHT("gui/sight", 4, FORM, "key.sneak", "key.shadowself.voice"),
     SLIT("gui/slit", 3, PUDDLE, "key.sneak"),
     DREAD("gui/dread", 1, AWAKE),
     GRUDGE("gui/grudge", 1, DREAD),

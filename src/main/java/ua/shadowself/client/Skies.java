@@ -108,6 +108,9 @@ public final class Skies {
         float k = MathHelper.clamp((c.age + delta) / c.m.ticks(), 0, 1), on = Math.min(1, k * 6) * (1 - ease((k - 0.75f) / 0.25f));
         if (on < 0.02f) return;
         int color = tint(c.kind());
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean inside = mc.options.getPerspective().isFirstPerson() && mc.gameRenderer.getCamera().getPos().subtract(c.m.at()).horizontalLengthSquared() < 1.4; // своїми очима: лійка довкола тебе, а не перед самим носом
+        float near = inside ? 1.5f : 0.1f, thin = inside ? 0.45f : 1;
         Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.2f, color, 1, q -> {
             q.puddle(0, 0.04f, 0, 1.1f * on, 0.97f);
             for (int s = 0; s < 7; s++) {
@@ -115,9 +118,9 @@ public final class Skies {
                 Vector3f[] p = new Vector3f[n];
                 float[] r = new float[n];
                 for (int i = 0; i < n; i++) {
-                    float t = i / (n - 1f), a = s * MathHelper.TAU / 7 + t * 5.5f + time * 0.16f, far = 0.1f + 3.4f * t * t * (1 - 0.6f * k);
+                    float t = i / (n - 1f), a = s * MathHelper.TAU / 7 + t * 5.5f + time * 0.16f, far = near * Math.min(1, t * 6) + 3.4f * t * t * (1 - 0.6f * k);
                     p[i] = new Vector3f(MathHelper.cos(a) * far, t * 9.5f * (1 - 0.35f * k), MathHelper.sin(a) * far);
-                    r[i] = (0.05f + 0.07f * t) * on * (0.75f + 0.25f * MathHelper.sin(t * 20 + time * 0.8f));
+                    r[i] = (0.05f + 0.07f * t) * thin * on * (0.75f + 0.25f * MathHelper.sin(t * 20 + time * 0.8f));
                 }
                 q.tube(p, r, 6, 0.97f, 0.25f, 0.12f);
             }

@@ -76,7 +76,6 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("bigger", GLFW.GLFW_KEY_RIGHT_BRACKET), Net.BIGGER);
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
         ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
-        ACTIONS.put(key("sight", GLFW.GLFW_KEY_H), Net.SIGHT);
         momentKey = key("moment", GLFW.GLFW_KEY_K);
         Masks.bind();
         Choir.bind();

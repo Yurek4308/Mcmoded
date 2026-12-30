@@ -108,6 +108,7 @@ public final class Voice {
     }
 
     static void tick(MinecraftClient client) {
+        if (PalsyScreen.stage() > 0) return; // поки тіло спить, на екрані лише дві клавіші
         if (now != null && ++age > now.lasts()) now = null;
         if (now == null && !QUEUE.isEmpty()) {
             now = QUEUE.poll();
@@ -124,12 +125,13 @@ public final class Voice {
     }
 
     static void render(DrawContext ctx, TextRenderer font, float delta) {
-        if (now == null) return;
+        if (now == null || PalsyScreen.stage() > 0) return;
         float t = age + delta, gone = MathHelper.clamp((t - now.lasts() + 9) / 9, 0, 1);
         if (t <= 0) return;
         boolean stranger = now.who() != Lore.Who.ME;
         Type face = stranger ? Type.BODY : Type.SLANT;
         float cx = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() - 74 - now.rows.size() * LINE, wide = 0; // y - лінія першого рядка
+        if (Terrain.looks()) y = 34; // під прицілом зараз підпис із живої мапи
         for (String r : now.rows) wide = Math.max(wide, face.width(r, SIZE));
         // Під літерами темна імла: читається на снігу й у небі
         float come = Math.min(1, t / 8) * (1 - gone), half = wide / 2 + 40, tall = now.rows.size() * LINE / 2 + (stranger ? 20 : 14);

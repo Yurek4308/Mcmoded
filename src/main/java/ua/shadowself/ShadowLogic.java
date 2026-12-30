@@ -985,7 +985,6 @@ public class ShadowLogic {
         if (d.level >= ShadowData.MAX_LEVEL) d.xp = 0;
         if (up) {
             d.energy = d.maxEnergy();
-            say(p, "level_up", d.level);
             sound(p, SoundEvents.ENTITY_PLAYER_LEVELUP, 0.5f);
             puddle(p, 1.7f, 44);
             fx(p, Net.Fx.on(Net.FX_TORNADO, p, 0.8f, 0, 26)); // тінь підводиться навколо й осідає більшою

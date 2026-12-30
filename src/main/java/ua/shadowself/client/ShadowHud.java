@@ -198,6 +198,7 @@ public class ShadowHud {
     private static void rift(DrawContext ctx, MinecraftClient client, TextRenderer font, float time, float delta) {
         if (rift.wave() > 0) return;
         double dx = rift.pos().getX() + 0.5 - client.player.getX(), dz = rift.pos().getZ() + 0.5 - client.player.getZ();
+        if (dx * dx + dz * dz > 1.2e6) return; // сон чи картина: туди звідси не дійти
         float turn = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - client.player.getYaw(delta)), side = MathHelper.clamp(turn / 70, -1, 1);
         int cx = ctx.getScaledWindowWidth() / 2, half = Math.min(110, ctx.getScaledWindowWidth() / 4), x = cx + Math.round(side * half), y = 12;
         float beat = 0.6f + 0.4f * MathHelper.sin(time * 0.15f);

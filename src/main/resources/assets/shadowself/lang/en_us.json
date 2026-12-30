@@ -2256,7 +2256,7 @@
   "skill.shadowself.lend.tip": "In the evening give your shadow to a villager: he works until dawn while you go without skills. Expect a wage in the morning",
   "menu.shadowself.under": "%s: %s. %s",
   "menu.shadowself.under.locked": "Crouching, from level %2$s: %1$s",
-  "key.shadowself.voice": "Borrowed voice (hold to choose)",
+  "key.shadowself.voice": "Borrowed voice (hold to choose), shadow's eyes while sneaking",
   "relief.shadowself.far": "%s blocks",
   "relief.shadowself.up": "%s higher",
   "relief.shadowself.down": "%s lower",
@@ -2934,9 +2934,8 @@
   "grudge.shadowself.item.boots": "Boots of %s",
   "grudge.shadowself.item.lore": "%s, day %s",
   "entity.shadowself.hollow": "Hollow Armor",
-  "key.shadowself.sight": "Shadow's Eyes",
   "menu.shadowself.sight": "Shadow's Eyes",
-  "menu.shadowself.sight.tip": "Switch it on once, and the shadow will see for you whenever it gets dark. From level 19 you see the warmth of the living through walls",
+  "menu.shadowself.sight.tip": "While sneaking. Switch it on once, and the shadow will see for you whenever it gets dark. From level 19 you see the warmth of the living through walls",
   "hud.shadowself.poke": "%s: press with the shadow's hands",
   "rise.shadowself.warm": "The shadow's eyes see the warmth of the living",
   "task.shadowself.grudge": "Old scores settled",
@@ -2946,7 +2945,7 @@
   "cue.shadowself.sight": "look with the shadow's eyes",
   "cue.shadowself.slit": "spill and seep through the gap",
   "path.shadowself.sight": "A Cat in a Black Room",
-  "path.shadowself.sight.tip": "Ask the shadow for its eyes, %s, and go somewhere dark. From then on they open by themselves.",
+  "path.shadowself.sight.tip": "Ask the shadow for its eyes, %s and %s together, and go somewhere dark. From then on they open by themselves.",
   "path.shadowself.slit": "Water Finds a Way",
   "path.shadowself.slit.tip": "Spill into a puddle, %s, and seep through a gap: a fence, bars, past a chest, through cracked bricks. Or reach a lever with the hands of the shadow you control.",
   "path.shadowself.dread": "Fear Has Big Eyes",
@@ -2956,5 +2955,6 @@
   "path.shadowself.hollow": "Aim Lower",
   "path.shadowself.hollow.tip": "Hollow armor stands in dark places. Place a light and strike not the armor but its shadow on the floor, %s.",
   "word.shadowself.eyes": "give me your eyes",
-  "msg.shadowself.train_waits": "The train is still here. Wait until it leaves"
+  "msg.shadowself.train_waits": "The train is still here. Wait until it leaves",
+  "rise.shadowself.more": "and %s more in the menu: %s"
 }

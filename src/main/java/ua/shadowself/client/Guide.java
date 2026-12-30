@@ -147,7 +147,7 @@ public final class Guide {
         // Бажаний крок памʼятається, поки попередній заїжджає за край: інакше підказка застрягла б на тому, чого зараз не зробиш
         if (want == null || client.player.age % 8 == 0 || now != null && now.in(done, more)) want = next(client.player, s.level());
         // У бою з бунтівною тінню чи хвилею, чужими очима й у темряві медитації підказка не заважає
-        boolean quiet = !shown || ShadowHud.fighting() || ShadowSelfClient.controlling() || (s.flags() & ShadowData.MEDITATE) != 0 && now != Path.MEDITATE;
+        boolean quiet = !shown || Rise.wide() || ShadowHud.fighting() || ShadowSelfClient.controlling() || (s.flags() & ShadowData.MEDITATE) != 0 && now != Path.MEDITATE;
         if (want != now || quiet) {
             slide = Math.max(0, slide - 0.12f);
             if (slide <= 0 && want != now) {
@@ -177,6 +177,7 @@ public final class Guide {
         Text title = soon ? Text.translatable("hud.shadowself.grow", now.level) : now.title();
         List<OrderedText> lines = font.wrapLines(soon ? now.title() : now.how(), WIDE - 34);
         String key = soon || now.keys.length == 0 ? "" : Text.keybind(now.keys[0]).getString();
+        if (!soon && now.keys.length == 2 && now.keys[0].equals("key.sneak")) key += "+" + Text.keybind(now.keys[1]).getString();
         int small = 26 + (key.isEmpty() ? 0 : font.getWidth(key) + 8);
         int w = Math.round(MathHelper.lerp(wide, small, WIDE)), h = Math.round(MathHelper.lerp(wide, 22, 20 + lines.size() * 10));
         int x = Math.round(-WIDE * (1 - in)) + 5, y = 6;

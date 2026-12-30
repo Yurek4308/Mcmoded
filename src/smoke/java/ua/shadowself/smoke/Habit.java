@@ -282,7 +282,8 @@ public class Habit extends Marvel {
         step("two of you").ticks(80).until(p -> Palsy.state(p).equals("inside")).check(p -> {
             LOG.info("SMOKE palsy ends: {}", Palsy.state(p));
             return Palsy.state(p).equals("inside") && did(p, Path.PALSY) && p.hasStatusEffect(StatusEffects.STRENGTH);
-        }).clientCheck(() -> PalsyScreen.stage() == 0);
+        });
+        step("the room again").ticks(10).clientCheck(() -> PalsyScreen.stage() == 0);
         step("up").ticks(30).server(p -> {
             p.wakeUp(true, true);
             Palsy.forget(p);
