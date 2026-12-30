@@ -644,7 +644,15 @@ public class ShadowFx {
         // Своїми очима видно лише те, що далі від обличчя
         if (inside && (mode == Essence.TURN || mode == Essence.RISE || mode == Essence.STRIKE || mode == Essence.LINGER || mode == Essence.OWN && (what == Essence.SHROUD || what == Essence.TWIN || what == Essence.UNCHAIN || what == Essence.RIFT))) return;
         int color = mode == Essence.OWN ? Essence.MINE[Math.min(what, Essence.MINE.length - 1)] : Essence.COLORS[Math.min(what, Essence.COLORS.length - 1)];
-        float glow = 1.5f * (1 - 0.5f * k);
+        // Тонкі пасма інакше губили б колір: жили в них яскравіші
+        float glow = (mode == Essence.OWN || mode == Essence.LAND || mode == Essence.TURN || mode == Essence.RISE ? 1.7f : 3.4f) * (1 - 0.5f * k);
+        if (mode == Essence.STRIKE || mode == Essence.BLEND || mode == Essence.CAST && !inside) { // короткий спалах того ж кольору
+            float hot = mode == Essence.BLEND ? Essence.clamp(1 - Math.abs(k - 0.45f) * 4) : Essence.clamp(1 - k * 2.6f);
+            if (hot > 0.02f) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+                o.spot(new float[]{0, H * 0.55f, 0}, R * size * (mode == Essence.BLEND ? 3.6f : 2.4f) * (0.6f + 0.4f * hot), color, 0.75f * hot);
+                if (mode == Essence.BLEND) o.spot(new float[]{0, H * 0.55f, 0}, R * size * 2.2f, Essence.COLORS[Math.min(more, Essence.COLORS.length - 1)], 0.8f * hot);
+            });
+        }
         if (mode == Essence.BLEND) {
             for (int side = 0; side < 2; side++) {
                 int part = side;

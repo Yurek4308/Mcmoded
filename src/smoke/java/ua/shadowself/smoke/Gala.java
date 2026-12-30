@@ -277,7 +277,7 @@ public class Gala extends Dusk {
         }).client(() -> aside(150, 12, 1.5f + 1.5f * size * Math.max(Morph.body(t).height(), Morph.body(t).width()), 0.1f)).check(p -> {
             LOG.info("SMOKE skin {}: {}, health {}, speed {}", name, Morph.state(p), p.getMaxHealth(), p.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED));
             return Morph.of(p) == t && data(p).has(ShadowData.MORPH) && good.test(p);
-        }).clientCheck(() -> Morph.of(mc.player) == t).photo();
+        }).clientCheck(() -> Morph.of(mc.player) == t && Math.abs(mc.player.getWidth() - Morph.body(t).width() * size) < 0.03f + 0.02f * size).photo(); // і на екрані тіло того ж розміру
     }
 
     private HuskEntity victim(ServerPlayerEntity p, double x, double z) {
@@ -320,7 +320,7 @@ public class Gala extends Dusk {
         }).check(p -> {
             LOG.info("SMOKE skin by key: {}", Morph.state(p));
             return Morph.of(p) != null && did(p, Path.MASK) && p.getHeight() < 1.2f;
-        }).photo();
+        }).clientCheck(() -> mc.player.getHeight() < 1.2f).photo();
         step("back by the key").ticks(20).client(() -> press(GLFW.GLFW_KEY_G)).check(p -> Morph.of(p) == null && !data(p).has(ShadowData.MORPH) && Math.abs(p.getHeight() - 1.8f * data(p).size) < 0.9f);
         step("a whole zoo").ticks(6).server(p -> {
             sweep(p, 40);
@@ -761,7 +761,7 @@ public class Gala extends Dusk {
     }
 
     /** Що знімати цього разу; порожньо - усе нове. */
-    static final List<String> FILMS = List.of("fc-spider", "fc-trace", "fc-dance", "fc-stal", "fc-pack", "fc-witness", "fc-guest", "fc-fire", "fc-bat", "fc-size", "fc-shift", "fc-brood", "fc-wardrobe");
+    static final List<String> FILMS = List.of("fc-bust", "fc-wanderer", "fc-water", "fc-match", "fc-earth", "fc-spider", "fc-pack", "fc-witness", "fc-shift", "fc-brood", "fc-mix", "fc-powers", "fc-own");
 
     private void art(String clip, String id, int ticks) {
         play(clip, ticks, null, p -> {
@@ -823,7 +823,7 @@ public class Gala extends Dusk {
             if (Disco.partner(mc.player.getId()) > 0.9f && (Net.flags(mc.player) & ShadowData.DANCE) == 0) tap();
             else hold();
         });
-        play("fc-pack", 320, new float[]{158, 17, 6.6f, 0.1f}, p -> {
+        play("fc-pack", 320, new float[]{205, 17, 6.6f, 0.1f}, p -> {
             stage(p, 0);
             for (int i = 0; i < 4; i++) ShadowEntity.release(p, data(p), ShadowEntity.Mode.GUARD, p.getPos());
             Kennel.test(p, true, 80, "Смолка");
@@ -871,9 +871,9 @@ public class Gala extends Dusk {
             hold("s");
         });
         step("an hour later").ticks(150).client(this::hold);
-        play("fc-witness", 560, new float[]{-34, 17, 5.4f, 0.4f}, p -> {
+        play("fc-witness", 330, new float[]{-14, 15, 5, 0.4f}, p -> {
             stage(p, 0);
-            go(p, FX - 1.2, GROUND, FZ - 0.6, -20, 10);
+            go(p, FX - 3.2, GROUND, FZ - 0.4, -50, 10);
             Witness.unsee(p);
         }, p -> {
         }, () -> hold("c"));

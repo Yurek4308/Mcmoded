@@ -200,8 +200,8 @@ public class ShadowSelfClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(Net.Sync.ID, (m, ctx) -> {
             Net.Sync old = Net.CLIENT.put(m.entity(), m);
-            // Калюжа змінює розмір тіла: перерахувати одразу
-            boolean changed = (((old == null ? 0 : old.flags()) ^ m.flags()) & (ShadowData.PUDDLE | ShadowData.LOW | ShadowData.PRONE)) != 0;
+            // Калюжа й чужа шкура змінюють розмір тіла: перерахувати одразу
+            boolean changed = (((old == null ? 0 : old.flags()) ^ m.flags()) & (ShadowData.PUDDLE | ShadowData.LOW | ShadowData.PRONE | ShadowData.MORPH)) != 0;
             Entity e = ctx.client().world == null ? null : ctx.client().world.getEntityById(m.entity());
             if (changed && e != null) e.calculateDimensions();
         });

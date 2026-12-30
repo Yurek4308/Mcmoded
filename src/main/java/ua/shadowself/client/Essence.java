@@ -582,7 +582,7 @@ final class Essence {
         float up = ease(k * 2.1f), late = ease((k - 0.5f) / 0.5f), fade = 1 - late;
         for (int i = 0; i < 9; i++) {
             float from = i * TAU / 9 + seed;
-            line(q, 17, 0.12f * R * (0.25f + 0.75f * fade), LEAF, 0.97f, 0.97f * (0.4f + 0.6f * fade), (t, o) -> {
+            line(q, 17, 0.09f * R * (0.25f + 0.75f * fade), LEAF, 0.97f, 0.97f * (0.4f + 0.6f * fade), (t, o) -> {
                 float w = from + t * 4.6f + k * 3.2f, d = R * (1.3f - 0.62f * sin(PI * t)) * (1 + 1.1f * late * (0.4f + 0.6f * t));
                 set(o, cos(w) * d, H * 1.2f * t * up + 0.03f, sin(w) * d);
             });
@@ -655,7 +655,7 @@ final class Essence {
         switch (what) {
             case SCREAM -> { // крик: роззявлені роти котяться навсібіч
                 for (int i = 0; i < 9; i++) {
-                    float w = i * TAU / 9 + seed, far = R * (0.12f + 0.88f * out(k * 1.15f)), size = (0.4f + 1.1f * open) * fade, c = cos(w), s = sin(w), y = H * 0.55f + 0.18f * sin(time * 0.7f + i);
+                    float w = i * TAU / 9 + seed, far = R * (0.12f + 0.88f * out(k * 1.15f)), size = (0.4f + 1.1f * open) * fade, c = cos(w), s = sin(w), y = H * 0.45f + 0.62f * size + 0.18f * sin(time * 0.7f + i);
                     line(q, 19, 0.075f * size, EVEN, 0.97f, 0.97f, (t, o) -> { // рот
                         float a = t * TAU, b = cos(a) * 0.42f * size, u = sin(a) * 0.72f * size * (1 + 0.08f * sin(time * 2));
                         set(o, c * far - s * b, y + u - 0.2f * size, s * far + c * b);
