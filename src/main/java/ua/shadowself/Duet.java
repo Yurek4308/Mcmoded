@@ -94,10 +94,15 @@ public final class Duet {
             return a.isAlive() && b.isAlive() && !a.isDisconnected() && !b.isDisconnected() && a.getWorld() == w && b.getWorld() == w && a.squaredDistanceTo(b) < most * most;
         }
 
-        /** Куди дивляться обоє разом. */
+        /** Куди дивляться обоє разом. Дивляться один на одного - тоді туди, де найближчий ворог. */
         Vec3d way() {
             Vec3d v = Vec3d.fromPolar(0, a.getYaw()).add(Vec3d.fromPolar(0, b.getYaw()));
-            return v.lengthSquared() < 0.05 ? Vec3d.fromPolar(0, b.getYaw()) : v.normalize();
+            if (v.lengthSquared() > 0.4) return v.normalize();
+            Vec3d mid = mid();
+            LivingEntity near = null;
+            for (LivingEntity e : foes(this, mid, 14)) if (near == null || e.squaredDistanceTo(mid) < near.squaredDistanceTo(mid)) near = e;
+            Vec3d to = near == null ? Vec3d.ZERO : near.getPos().subtract(mid).multiply(1, 0, 1);
+            return to.lengthSquared() < 0.3 ? Vec3d.fromPolar(0, b.getYaw() + 90) : to.normalize();
         }
     }
 

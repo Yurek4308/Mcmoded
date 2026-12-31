@@ -109,6 +109,9 @@ public class Company extends Gloom {
         p.clearStatusEffects();
         p.extinguish();
         if (p.hasVehicle()) p.stopRiding();
+        p.changeGameMode(GameMode.SURVIVAL);
+        p.getAbilities().flying = false;
+        p.sendAbilitiesUpdate();
     }
 
     private static void wipe(ServerPlayerEntity p, double r) {
@@ -183,9 +186,9 @@ public class Company extends Gloom {
             return Duet.lastKind == null;
         });
         pair("real keys, real wires", 6, p -> crowd(p, FZ + 3, 4, 2));
-        step("fear and fear").ticks(30).server(p -> {
-            tell("skill " + Skill.FEAR.ordinal());
-            use(p, Skill.FEAR);
+        step("fear and fear").ticks(44).server(p -> tell("skill " + Skill.FEAR.ordinal())).each(p -> {
+            if (beatsOf(p) < 30 && Together.offered() && Duet.lastKind == null) use(p, Skill.FEAR); // побачив його заклик і відповів
+        }, () -> {
         }).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> Together.shown() == Duet.Kind.GIANT).photo();
         strike(Duet.Kind.GIANT, Skill.FEAR, Skill.WHIRL, 5, 3, 32, 80);
         strike(Duet.Kind.CAROUSEL, Skill.BIND, Skill.SLAM, 4, 0, 20, 90);
@@ -292,7 +295,9 @@ public class Company extends Gloom {
             double[] s = HallLand.seat(2);
             int[] o = LairLand.origin(Commune.of(p).plot);
             BlockPos at = BlockPos.ofFloored(o[0] + 0.5 + s[0], HallLand.TOP + 1, o[1] + 0.5 + s[1]);
-            go(p, at.getX() + 0.5, HallLand.TOP + 2, at.getZ() + 0.5, 0, 0);
+            p.getAbilities().flying = false;
+            p.sendAbilitiesUpdate();
+            p.teleport(p.getServerWorld(), at.getX() + 0.5, HallLand.TOP + 2, at.getZ() + 0.5, 0, 0);
             p.getInventory().clear();
             p.interactionManager.interactBlock(p, p.getWorld(), ItemStack.EMPTY, Hand.MAIN_HAND, new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(at), net.minecraft.util.math.Direction.UP, at, false));
         }).check(p -> p.hasVehicle());
@@ -373,7 +378,10 @@ public class Company extends Gloom {
             Impostor.point(p, other(p));
         }).check(p -> data(p).energy < felt * 0.6 && Impostor.game() != null);
         String[] what = {"wave", "flip", "stuck", "swell", "reach", "eyes"};
-        step("he is the fake one").ticks(30).server(p -> Impostor.begin(List.of(p, other(p)), other(p), Impostor.LASTS)).client(() -> {
+        step("he is the fake one").ticks(30).server(p -> {
+            Impostor.begin(List.of(p, other(p)), other(p), Impostor.LASTS);
+            Impostor.hurry(p.getServer(), 1 << 20, 0);
+        }).client(() -> {
             mc.options.setPerspective(Perspective.FIRST_PERSON);
             mc.player.setPitch(24);
         }).clientCheck(() -> Tells.plays() && !Tells.mine()).photo();

@@ -273,7 +273,7 @@ public final class Impostor {
         ShadowLogic.fx(at, Net.Fx.at(Net.FX_RING, at.getPos(), 3.4f, 1, 18));
         for (ServerPlayerEntity p : by) { // власна тінь ображена: сили лишила на денці
             ShadowData d = ShadowData.get(p);
-            d.spend(d.energy * 0.8f);
+            d.energy *= 0.2f;
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 1, false, false, true));
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 200, 0, false, false, true));
             now.rested.put(p.getUuid(), s.getTicks() + 20 * 40);

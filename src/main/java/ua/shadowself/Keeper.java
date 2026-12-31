@@ -142,7 +142,7 @@ public final class Keeper {
         ShadowData d = ShadowData.get(p);
         MinecraftServer s = p.getServer();
         ServerWorld w = p.getServerWorld();
-        if (d.level < LEVEL || p.isSpectator() || !p.isAlive() || !Rules.on(w, Rules.Rule.KEEPER) || Carry.of(p) != null || Lent.away(p)) return;
+        if (d.level < LEVEL || p.isSpectator() || p.getHealth() <= 0 || !Rules.on(w, Rules.Rule.KEEPER) || Carry.of(p) != null || Lent.away(p)) return;
         Vec3d at = p.getPos();
         float yaw = p.getYaw();
         BlockPos bed = p.getSpawnPointPosition();

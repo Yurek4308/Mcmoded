@@ -128,8 +128,7 @@ public final class Lair {
         boolean wild = now.isAir() || now.isOf(Blocks.WATER) || grows(now);
         if (!wild) return;
         if (m == AbyssMat.AIR && now.isAir()) return;
-        w.setBlockState(at, to, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
-        if (m == AbyssMat.WALL) w.getChunk(at).markBlockForPostProcessing(at);
+        w.setBlockState(at, m == AbyssMat.WALL ? Block.postProcessState(to, w, at) : to, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
     }
 
     /** Те, що виросло саме: трава, земля, крона. Лише воно й поступається місцем. */
