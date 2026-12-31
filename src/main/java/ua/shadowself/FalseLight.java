@@ -49,7 +49,7 @@ import java.util.List;
  */
 public class FalseLight extends HostileEntity {
     /** Чатує, вирнув і лютує, оглушений, пірнає; лагідна приманка в руках гравця. */
-    public static final int LURES = 0, UP = 1, DAZED = 2, DIVES = 3, BAIT = 4;
+    public static final int LURES = 0, UP = 1, DAZED = 2, DIVES = 3, BAIT = 4, HUNT = 5;
     public static final int SNAP = 13, LUNGE = 12;
     private static final TrackedData<Integer> STAGE = DataTracker.registerData(FalseLight.class, TrackedDataHandlerRegistry.INTEGER), WINDUP = DataTracker.registerData(FalseLight.class, TrackedDataHandlerRegistry.INTEGER);
 
@@ -74,6 +74,13 @@ public class FalseLight extends HostileEntity {
     private int t, rest = 30, idle, lunge, moves;
     private float since;
     private boolean told;
+    private final Wits.Mind mind = new Wits.Mind(this);
+    /** Скільки ще кидків у цій зв'язці й скільки разів клацне з-під землі. */
+    private int chain, snaps;
+    private boolean wished;
+    /** Приманка-близнюк: зникає разом зі справжнім. */
+    private FalseLight elder;
+    private final java.util.List<FalseLight> twins = new java.util.ArrayList<>();
 
     public FalseLight(EntityType<? extends FalseLight> type, World world) {
         super(type, world);
@@ -182,6 +189,12 @@ public class FalseLight extends HostileEntity {
         super.mobTick();
         ServerWorld w = (ServerWorld) getWorld();
         t++;
+        mind.tick();
+        if (elder != null && (elder.isRemoved() || !elder.isAlive())) {
+            ShadowLogic.puff(this, 16);
+            discard();
+            return;
+        }
         if (stage() == BAIT) {
             bait(w);
             return;
@@ -195,6 +208,7 @@ public class FalseLight extends HostileEntity {
         switch (stage()) {
             case LURES -> lures(w, p);
             case UP -> rages(w, p);
+            case HUNT -> hunts(w);
             case DAZED -> {
                 if (t % 9 == 0) dust(6);
                 if (t > 120) stage(DIVES);
@@ -207,11 +221,99 @@ public class FalseLight extends HostileEntity {
                     discard();
                     return;
                 }
+                if (p.squaredDistanceTo(this) < 20 * 20 && (wished || Wits.level(this) > 0 && random.nextFloat() < 0.3f + 0.15f * Wits.level(this))) {
+                    prowl();
+                    return;
+                }
                 Vec3d at = place(w, getPos(), p, 8, 18, false);
                 if (at != null) refreshPositionAndAngles(at.x, at.y, at.z, random.nextInt(360), 0);
                 rest = 40;
                 stage(LURES);
             }
+        }
+    }
+
+    /** Йде попід землею просто за тобою. Видно лише, як здіймається порох; де він спинився, звідти зараз клацне. */
+    private void prowl() {
+        wished = false;
+        snaps = 1 + Math.max(1, Wits.level(this));
+        mind.opens(snaps);
+        stage(HUNT);
+    }
+
+    /** Для перевірки: одразу пірнути й полювати. */
+    public void hunt() {
+        wished = true;
+        stage(DIVES);
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
+    private void hunts(ServerWorld w) {
+        ServerPlayerEntity p = Wits.pick(this, 28, q -> q == quarry ? -1 : 0);
+        if (windup() > 0) {
+            int left = windup() - 1;
+            dataTracker.set(WINDUP, left);
+            if (left % 3 == 0) dust(20);
+            if (left > 0) return;
+            snaps--;
+            mind.next();
+            boolean hit = jaws(w);
+            playSound(SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 1.6f, 0.6f + 0.08f * snaps);
+            dust(44);
+            t = 0;
+            rest = 10;
+            if (snaps > 0 && p != null) return;
+            stage(UP);
+            rest = hit ? 34 : 54;
+            since = getHealth();
+            mind.tires(Wits.BREATH);
+            return;
+        }
+        if (p == null) {
+            stage(DIVES);
+            return;
+        }
+        quarry = p;
+        if (rest > 0) {
+            rest--;
+            return;
+        }
+        Vec3d go = p.getPos().subtract(getPos()).multiply(1, 0, 1);
+        double far = go.length(), step = Math.min(far, 0.21 + 0.035 * Wits.level(this));
+        if (far > 0.05) {
+            Vec3d on = getPos().add(go.multiply(step / far));
+            double y = Slant.top(w, new BlockPos.Mutable(), MathHelper.floor(on.x), MathHelper.floor(getY() + 0.01), MathHelper.floor(on.z), 2, 5);
+            if (Double.isNaN(y)) t += 6; // у стіну не пролізе
+            else setPosition(on.x, y, on.z);
+        }
+        if (t % 2 == 0) dust(7);
+        if (t % 7 == 0) playSound(SoundEvents.BLOCK_ROOTED_DIRT_BREAK, 1, 0.6f);
+        if (far > 0.8 && t < 90) return;
+        dataTracker.set(WINDUP, SNAP - Wits.level(this));
+        playSound(SoundEvents.ENTITY_RAVAGER_STEP, 1.6f, 0.5f);
+        dust(24);
+    }
+
+    private ServerPlayerEntity quarry;
+
+    /** Кожному з гурту по вогнику, і справжній лише один. */
+    private void litter(ServerWorld w) {
+        if (elder != null || !twins.isEmpty() || !Wits.many(this)) return;
+        for (ServerPlayerEntity q : Wits.party(this, 26)) {
+            if (twins.size() >= 2 || twins.size() + 1 >= Wits.party(this, 26).size()) return;
+            Vec3d at = place(w, q.getPos(), q, 4, 10, false);
+            if (at == null) continue;
+            FalseLight f = create(w, at, random.nextInt(360), 1);
+            f.elder = this;
+            f.told = true;
+            f.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(getMaxHealth() * 0.3);
+            f.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(getAttributeBaseValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.7);
+            f.setHealth(f.getMaxHealth());
+            twins.add(f);
+            ShadowLogic.say(q, "lure_twins");
         }
     }
 
@@ -251,7 +353,7 @@ public class FalseLight extends HostileEntity {
         if (!s.isAir()) w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, s), getX(), getY() + 0.1, getZ(), n, 0.9, 0.05, 0.9, 0.1);
     }
 
-    private void snap(ServerWorld w) {
+    private boolean jaws(ServerWorld w) {
         boolean hit = false;
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(1.9, 1, 1.9), this::prey)) {
             if (e.squaredDistanceTo(getX(), e.getY(), getZ()) > 1.95 * 1.95 || e.getY() - getY() > 1.35) continue;
@@ -266,6 +368,12 @@ public class FalseLight extends HostileEntity {
             }
             hit = true;
         }
+        return hit;
+    }
+
+    private void snap(ServerWorld w) {
+        boolean hit = jaws(w);
+        litter(w);
         playSound(SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 1.6f, 0.6f);
         dust(50);
         stage(UP);
@@ -277,16 +385,23 @@ public class FalseLight extends HostileEntity {
     private void rages(ServerWorld w, ServerPlayerEntity p) {
         if (rest > 0) rest--;
         if (t > 200 || since - getHealth() > getMaxHealth() * 0.4f || p == null) {
-            if (isOnGround()) stage(DIVES);
+            if (isOnGround()) {
+                chain = 0;
+                mind.breaks();
+                stage(DIVES);
+            }
             return;
         }
         if (lunge > 0) {
             lunge--;
+            if (lunge == 0) settle();
             for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, getBoundingBox().expand(0.45), this::prey)) {
                 if (!e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE))) continue;
                 playSound(SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 1.2f, 0.8f);
                 e.takeKnockback(0.6, getX() - e.getX(), getZ() - e.getZ());
                 lunge = 0;
+                settle();
+                return;
             }
             return;
         }
@@ -294,18 +409,39 @@ public class FalseLight extends HostileEntity {
             int left = windup() - 1;
             dataTracker.set(WINDUP, left);
             if (left > 4) face(p.getPos());
-            if (left == 0) {
+            if (left == 0 && !isOnGround()) dataTracker.set(WINDUP, 1);
+            else if (left == 0) {
                 Vec3d to = p.getPos().subtract(getPos()).multiply(1, 0, 1);
                 double k = MathHelper.clamp(to.length() * 0.15, 0.35, 0.95);
                 setVelocity(to.normalize().multiply(k).add(0, 0.34, 0));
                 velocityModified = true;
                 lunge = 16;
-                rest = 24;
+                rest = Wits.rest(this, 24);
+                mind.next();
                 playSound(SoundEvents.ENTITY_RAVAGER_ATTACK, 1.2f, 0.8f);
             }
             return;
         }
-        if (rest == 0 && isOnGround() && p.squaredDistanceTo(this) < 11 * 11) dataTracker.set(WINDUP, LUNGE);
+        if (rest == 0 && isOnGround() && p.squaredDistanceTo(this) < 11 * 11) {
+            dataTracker.set(WINDUP, LUNGE);
+            if (random.nextFloat() < Wits.eager(this, 0)) {
+                chain = Wits.level(this);
+                mind.opens(chain + 1);
+            }
+        }
+    }
+
+    /** Кидок скінчився: або одразу ще один, або хапає повітря. */
+    private void settle() {
+        if (mind.left() <= 0 && chain <= 0) return;
+        if (chain-- > 0) {
+            dataTracker.set(WINDUP, 9);
+            rest = 0;
+            return;
+        }
+        chain = 0;
+        mind.tires(Wits.BREATH);
+        rest = 44;
     }
 
     private void face(Vec3d at) {
@@ -335,11 +471,11 @@ public class FalseLight extends HostileEntity {
     public boolean damage(DamageSource source, float amount) {
         if (getWorld().isClient || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.damage(source, amount);
         if (stage() == BAIT || source.isIn(DamageTypeTags.IS_FALL)) return false;
-        if (stage() == LURES || stage() == DIVES) {
+        if (stage() == LURES || stage() == DIVES || stage() == HUNT) {
             if (stage() == LURES && source.getAttacker() instanceof ServerPlayerEntity p) burst(p);
             return false;
         }
-        return super.damage(source, stage() == DAZED ? amount * 1.6f : amount);
+        return super.damage(source, stage() == DAZED ? amount * 1.6f : mind.hurts(amount));
     }
 
     // ---- Приманка ----
@@ -380,6 +516,7 @@ public class FalseLight extends HostileEntity {
         super.onDeath(source);
         if (getWorld().isClient) return;
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.6f, 0, 50));
+        if (elder != null) return;
         if (!(source.getAttacker() instanceof ServerPlayerEntity p)) return;
         ShadowLogic.say(p, "lure_dead");
         ShadowLogic.task(p, "lure", 0.14f);
@@ -389,7 +526,7 @@ public class FalseLight extends HostileEntity {
 
     @Override
     protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        if (!causedByPlayer) return;
+        if (!causedByPlayer || elder != null) return;
         dropStack(new ItemStack(ITEM, 2 + random.nextInt(2)));
         dropStack(new ItemStack(ModItems.ESSENCE, 3 + random.nextInt(3)));
     }
@@ -453,10 +590,10 @@ public class FalseLight extends HostileEntity {
         System.arraycopy(mood, 0, was, 0, mood.length);
         int s = stage(), left = windup();
         boolean out = s == UP || s == DAZED;
-        mood[0] += ((out ? 1 : s == LURES && left > 0 ? 0.42f : 0) - mood[0]) * (s == DIVES ? 0.16f : 0.42f);
+        mood[0] += ((out ? 1 : (s == LURES || s == HUNT) && left > 0 ? 0.42f : 0) - mood[0]) * (s == DIVES ? 0.16f : 0.42f);
         mood[1] += ((left > 0 ? 1 : s == DAZED ? 0.45f + 0.15f * MathHelper.sin(age * 0.5f) : 0) - mood[1]) * (left > 0 ? 0.28f : 0.6f);
         mood[2] += ((s == DAZED ? 1 : out ? 0.45f + (isOnGround() ? 0 : 0.6f) : 0) - mood[2]) * 0.2f;
-        mood[3] += ((s == DAZED || s == DIVES ? 1 : 0) - mood[3]) * (s == DAZED ? 0.7f : 0.03f);
+        mood[3] += ((s == DAZED || s == DIVES || s == HUNT ? 1 : 0) - mood[3]) * (s == DAZED ? 0.7f : 0.03f);
         mood[4] += ((isOnGround() || !out ? 0 : MathHelper.clamp((float) (getY() - prevY) * 2.4f, -1, 1)) - mood[4]) * 0.4f;
     }
 }

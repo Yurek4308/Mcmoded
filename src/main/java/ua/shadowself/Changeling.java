@@ -46,6 +46,16 @@ public class Changeling extends HostileEntity {
 
     private int breaks, rest = 20, near, roam = 40, idle;
     private boolean spring, air;
+    /** Порожня шкура: ходить і скубе, а торкнешся - лопне. */
+    private static final TrackedData<Boolean> HUSK = DataTracker.registerData(Changeling.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final int JAB = 0, LEAP = 1, BACK = 2;
+    private static final int[][] COMBOS = {{JAB, JAB, BACK, LEAP}, {LEAP, JAB, JAB}, {JAB, BACK, LEAP}, {JAB, JAB}};
+    private final java.util.Deque<Integer> plan = new java.util.ArrayDeque<>();
+    private final Wits.Mind mind = new Wits.Mind(this);
+    private final java.util.List<Changeling> husks = new java.util.ArrayList<>();
+    private Changeling core;
+    private boolean winded, molted;
+    private int feint, waits;
 
     public Changeling(EntityType<? extends Changeling> type, World world) {
         super(type, world);
@@ -86,6 +96,7 @@ public class Changeling extends HostileEntity {
         super.initDataTracker(b);
         b.add(STAGE, HIDES);
         b.add(SHAPE, 0);
+        b.add(HUSK, false);
         b.add(WINDUP, 0);
     }
 
@@ -104,6 +115,28 @@ public class Changeling extends HostileEntity {
 
     public EntityType<? extends AnimalEntity> shape() {
         return SHAPES.get(MathHelper.clamp(dataTracker.get(SHAPE), 0, SHAPES.size() - 1));
+    }
+
+    public boolean husk() {
+        return dataTracker.get(HUSK);
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i) {
+        plan.clear();
+        int[] c = COMBOS[i % COMBOS.length];
+        for (int k : c) plan.add(k);
+        mind.opens(c.length);
+        winded = true;
+        rest = 0;
+    }
+
+    public java.util.List<Changeling> husks() {
+        return husks;
     }
 
     // ---- Як потрапляє в череду ----
@@ -137,6 +170,15 @@ public class Changeling extends HostileEntity {
         ServerWorld w = (ServerWorld) getWorld();
         ServerPlayerEntity p = w.getClosestPlayer(getX(), getY(), getZ(), 48, e -> e instanceof ServerPlayerEntity s && !s.isCreative() && !s.isSpectator() && s.isAlive()) instanceof ServerPlayerEntity s ? s : null;
         idle = p == null ? idle + 1 : 0;
+        mind.tick();
+        if (husk() && (core == null || core.isRemoved() || !core.isAlive() || core.stage() != HIDES || age > 20 * 60)) {
+            pop(null);
+            return;
+        }
+        if (molted && !husk() && stage() == HIDES && ++waits > 20 * 11 && p != null && p.squaredDistanceTo(this) < 9 * 9) { // сам дочекався
+            ambush(p);
+            return;
+        }
         if (idle > 20 * 60 || stage() == HIDES && age > 20 * 60 * 12 && (p == null || p.squaredDistanceTo(this) > 30 * 30)) {
             discard();
             return;
@@ -150,6 +192,7 @@ public class Changeling extends HostileEntity {
                 dataTracker.set(STAGE, FIGHTS);
                 getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0.33);
                 rest = 6;
+                if (molted && Wits.level(this) > 0) combo(1);
             }
         } else fights(w, p);
     }
@@ -168,7 +211,7 @@ public class Changeling extends HostileEntity {
             else if (far < 26) getLookControl().lookAt(p, 40, 40); // а щойно відвернешся, знову дивиться
             if (looks && far < 20 && age % 40 == 0 && Slant.of(w, getPos(), 1) != null && random.nextInt(4) == 0) Lore.say(p, Lore.Line.CHANGELING);
             near = far < 3 ? near + 1 : Math.max(0, near - 1);
-            if (near > (looks ? 90 : 26)) {
+            if (!husk() && near > (looks ? 90 : 26)) {
                 ambush(p);
                 return;
             }
@@ -179,6 +222,61 @@ public class Changeling extends HostileEntity {
         List<AnimalEntity> own = w.getEntitiesByClass(AnimalEntity.class, getBoundingBox().expand(18, 6, 18), a -> a.getType() == shape());
         if (!own.isEmpty()) to = to.lerp(own.get(random.nextInt(own.size())).getPos(), 0.45);
         getNavigation().startMovingTo(to.x, to.y, to.z, 1);
+    }
+
+    /** Поранений скидає шкуру: довкола вже кілька однакових, і лише в одного тінь на чужих ногах. */
+    private void molt(ServerWorld w, ServerPlayerEntity p) {
+        molted = true;
+        waits = near = 0;
+        plan.clear();
+        winded = air = false;
+        mind.breaks();
+        dataTracker.set(WINDUP, 0);
+        int n = 2 + Math.min(3, Math.max(0, Wits.party(this, 24).size() - 1) * 2);
+        double from = random.nextDouble() * MathHelper.TAU;
+        Vec3d mid = p == null ? getPos() : p.getPos();
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 0.8, 0), 4, 1, 16));
+        ShadowLogic.sound(this, ModSounds.BURST, 0.6f);
+        int mine = random.nextInt(n + 1);
+        for (int i = 0; i <= n; i++) {
+            double a = from + i * MathHelper.TAU / (n + 1), r = 4.6 + random.nextDouble() * 1.4;
+            Vec3d at = Skills.ground(w, mid.add(Math.cos(a) * r, 0.2, Math.sin(a) * r));
+            if (!w.isSpaceEmpty(this, getDimensions(getPose()).getBoxAt(at).contract(0.05))) at = getPos().add(Math.cos(a) * 0.8, 0, Math.sin(a) * 0.8);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 1.2f, 1, 24));
+            ShadowLogic.puff(this, 8);
+            float yaw = random.nextInt(360);
+            if (i == mine) {
+                refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
+                continue;
+            }
+            Changeling c = create(w, at, yaw, dataTracker.get(SHAPE), 1);
+            c.dataTracker.set(HUSK, true);
+            c.core = this;
+            c.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(4);
+            c.setHealth(4);
+            c.experiencePoints = 0;
+            husks.add(c);
+        }
+        dataTracker.set(STAGE, HIDES);
+        getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0.2);
+        getNavigation().stop();
+        setTarget(null);
+        setAttacking(false);
+        for (ServerPlayerEntity q : Wits.party(this, 24)) ShadowLogic.say(q, "changeling_molt");
+    }
+
+    /** Шкура лопається чорною рідиною тому, хто вдарив. */
+    private void pop(ServerPlayerEntity by) {
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.5f, 1, 34));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 0.7, 0), 1.8f, 1, 12));
+        ShadowLogic.sound(this, ModSounds.SPLAT, 0.8f);
+        ShadowLogic.puff(this, 14);
+        if (by != null) {
+            by.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SLOWNESS, 60, 2, false, false));
+            ShadowLogic.say(by, "changeling_husk");
+            if (core != null && core.isAlive() && core.stage() == HIDES) core.ambush(by);
+        }
+        discard();
     }
 
     private void ambush(ServerPlayerEntity p) {
@@ -214,14 +312,23 @@ public class Changeling extends HostileEntity {
     @Override
     protected ActionResult interactMob(PlayerEntity player, Hand hand) {
         if (stage() != HIDES) return super.interactMob(player, hand);
-        if (player instanceof ServerPlayerEntity p && !p.isCreative()) ambush(p); // підійшов подоїти
+        if (player instanceof ServerPlayerEntity p && !p.isCreative()) {
+            if (husk()) pop(p);
+            else ambush(p); // підійшов подоїти
+        }
         return ActionResult.success(getWorld().isClient);
     }
 
     private void fights(ServerWorld w, ServerPlayerEntity p) {
         if (rest > 0) rest--;
+        ServerPlayerEntity best = windup() > 0 || air || !plan.isEmpty() ? null : Wits.pick(this, 32, q -> 0);
+        if (best != null) p = best;
         if (p == null) {
             getNavigation().stop();
+            return;
+        }
+        if (!molted && !air && windup() == 0 && Wits.level(this) > 0 && getHealth() < getMaxHealth() * 0.5f && isOnGround()) {
+            molt(w, p);
             return;
         }
         setAttacking(true);
@@ -236,21 +343,28 @@ public class Changeling extends HostileEntity {
         }
         if (windup() > 0) {
             int left = windup() - 1;
-            dataTracker.set(WINDUP, left);
             getNavigation().stop();
+            if (!spring && left == 4 && feint > 0) { // завмер із занесеною лапою
+                feint--;
+                turn(p);
+                return;
+            }
+            dataTracker.set(WINDUP, left);
             if (left > 3) turn(p);
             if (left > 0) return;
+            mind.next();
+            mind.learns();
             if (spring) {
-                Vec3d to = p.getPos().add(p.getVelocity().multiply(4)).subtract(getPos());
+                Vec3d to = mind.aim(p, 8).subtract(getPos());
                 setVelocity(to.multiply(1, 0, 1).multiply(0.125).add(0, 0.46, 0));
                 velocityModified = true;
                 air = true;
                 setOnGround(false);
-                rest = 34;
+                rest = plan.isEmpty() ? Wits.rest(this, 34) : 3;
                 playSound(SoundEvents.ENTITY_SPIDER_HURT, 1, 0.6f);
                 return;
             }
-            rest = 20;
+            rest = plan.isEmpty() ? Wits.rest(this, 20) : 2;
             playSound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1, 1.4f);
             Vec3d look = Vec3d.fromPolar(0, bodyYaw);
             for (PlayerEntity e : w.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(2.6), e -> e.isAlive() && !e.isSpectator())) {
@@ -261,12 +375,51 @@ public class Changeling extends HostileEntity {
             return;
         }
         double far = distanceTo(p);
+        if (!plan.isEmpty()) {
+            getNavigation().stop();
+            if (rest > 0 || !isOnGround()) return;
+            int k = plan.poll();
+            if (k == JAB && far > 3.4) k = far < 9 ? LEAP : BACK;
+            if (far > 11) {
+                plan.clear();
+                return;
+            }
+            mind.eyes(p);
+            if (k == BACK) { // відскакує, щоб одразу стрибнути
+                Vec3d back = getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
+                setVelocity(back.x * 0.62, 0.34, back.z * 0.62);
+                velocityModified = true;
+                mind.next();
+                rest = 9;
+                return;
+            }
+            spring = k == LEAP;
+            feint = 0;
+            dataTracker.set(WINDUP, spring ? 8 : 7);
+            return;
+        }
+        if (winded && isOnGround()) {
+            winded = false;
+            mind.tires(Wits.BREATH);
+            rest = 42;
+            getNavigation().stop();
+            playSound(SoundEvents.ENTITY_SPIDER_AMBIENT, 1.2f, 0.4f);
+        }
+        if (mind.spent() && rest > 6) {
+            getNavigation().stop();
+            return;
+        }
         if (rest == 0 && isOnGround() && far < 2.7) {
             spring = false;
-            dataTracker.set(WINDUP, STAB);
+            mind.eyes(p);
+            feint = random.nextFloat() < 0.2f * Wits.level(this) ? 6 + random.nextInt(6) : 0;
+            if (random.nextFloat() < Wits.eager(this, 0)) combo(new int[]{0, 2, 3}[random.nextInt(3)]);
+            else dataTracker.set(WINDUP, STAB);
         } else if (rest == 0 && isOnGround() && far > 4 && far < 9 && canSee(p) && random.nextInt(12) == 0) {
             spring = true;
-            dataTracker.set(WINDUP, SPRING);
+            mind.eyes(p);
+            if (random.nextFloat() < Wits.eager(this, 0)) combo(1);
+            else dataTracker.set(WINDUP, SPRING);
             playSound(SoundEvents.ENTITY_SPIDER_AMBIENT, 1.2f, 0.5f);
         } else if (far > 2.1 && age % 5 == 0) getNavigation().startMovingTo(p, rest > 12 ? 0.7 : 1);
         else if (far <= 2.1) getNavigation().stop();
@@ -280,7 +433,11 @@ public class Changeling extends HostileEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
-        if (getWorld().isClient || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY) || stage() == FIGHTS) return super.damage(source, amount);
+        if (getWorld().isClient || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY) || stage() == FIGHTS) return super.damage(source, mind.hurts(amount));
+        if (husk()) {
+            pop(source.getAttacker() instanceof ServerPlayerEntity p ? p : null);
+            return true;
+        }
         if (stage() == HIDES && source.getAttacker() instanceof ServerPlayerEntity p) { // розкрив першим
             boolean done = super.damage(source, amount * 1.6f);
             if (!isAlive()) return done;
@@ -308,7 +465,7 @@ public class Changeling extends HostileEntity {
 
     @Override
     protected void dropEquipment(ServerWorld world, DamageSource source, boolean causedByPlayer) {
-        if (!causedByPlayer) return;
+        if (!causedByPlayer || husk()) return;
         dropStack(new ItemStack(ModItems.ESSENCE, 3 + random.nextInt(3)));
         dropStack(new ItemStack(shape() == EntityType.COW ? Items.LEATHER : shape() == EntityType.PIG ? Items.PORKCHOP : Items.WHITE_WOOL, 1 + random.nextInt(2)));
         if (random.nextInt(3) == 0) dropStack(new ItemStack(ModItems.DARK_MATTER));

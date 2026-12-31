@@ -197,9 +197,27 @@ final class GloomRenderer {
                 ".##.....##.",
                 "..#######..",
                 "...#####..."};
-        private static final float[][] SPOTS;
+        /** Долоня згори: п'ять пальців і зап'ясток. */
+        private static final String[] HAND = {
+                "......#......",
+                "...#..#..#...",
+                "...##.#..#...",
+                "....#.#.##.#.",
+                "....#.#.#..#.",
+                "....#####.##.",
+                "#...#######..",
+                "##..#######..",
+                ".##.######...",
+                "..########...",
+                "....#####....",
+                ".....###.....",
+                ".....###....."};
+        private static final float[][] SPOTS, PALM;
 
         static {
+            java.util.List<float[]> hand = new java.util.ArrayList<>();
+            for (int y = 0; y < HAND.length; y++) for (int x = 0; x < 13; x++) if (HAND[y].charAt(x) == '#') hand.add(new float[]{(x - 6) * 0.2f, (6 - y) * 0.2f});
+            PALM = hand.toArray(new float[0][]);
             java.util.List<float[]> all = new java.util.ArrayList<>();
             for (int y = 0; y < FACE.length; y++) for (int x = 0; x < 11; x++) if (FACE[y].charAt(x) == '#') all.add(new float[]{(x - 5) * 0.17f, (6 - y) * 0.17f});
             SPOTS = all.toArray(new float[0][]);
@@ -214,6 +232,7 @@ final class GloomRenderer {
             /** Площина обличчя й те, наскільки воно вже склалося. */
             Vec3d side = new Vec3d(1, 0, 0), up = new Vec3d(0, 1, 0), look = new Vec3d(0, 0, 1);
             float face, lastFace;
+            boolean palm;
         }
 
         OfSwarm(EntityRendererFactory.Context ctx) {
@@ -236,8 +255,19 @@ final class GloomRenderer {
             int form = e.form();
             float t = e.age;
             f.lastFace = f.face;
-            f.face += ((form == Swarm.FACE ? 1 : 0) - f.face) * (form == Swarm.FACE ? 0.2f : 0.45f);
-            if (form == Swarm.FACE || f.face < 0.05f) {
+            boolean shaped = form == Swarm.FACE || form == Swarm.HAND;
+            f.face += ((shaped ? 1 : 0) - f.face) * (shaped ? 0.2f : 0.45f);
+            if (form == Swarm.HAND) { // лягає долонею донизу, пальцями від себе
+                if (!f.palm) {
+                    Vec3d flat = look.multiply(1, 0, 1);
+                    f.up = flat.lengthSquared() < 0.01 ? new Vec3d(0, 0, 1) : flat.normalize();
+                    f.side = f.up.crossProduct(new Vec3d(0, 1, 0)).normalize();
+                    f.look = new Vec3d(0, -1, 0);
+                    f.face = Math.min(f.face, 0.3f);
+                }
+                f.palm = true;
+            } else if (form == Swarm.FACE || f.face < 0.05f) {
+                f.palm = false;
                 f.side = side;
                 f.up = up;
                 f.look = look;
@@ -255,6 +285,14 @@ final class GloomRenderer {
                     y = c.y + side.y * s[0] * 1.35 + up.y * (s[1] * 1.35 + open);
                     z = c.z + side.z * s[0] * 1.35 + up.z * (s[1] * 1.35 + open);
                     pull = 0.26f;
+                    wild = 0.012f;
+                } else if (form == Swarm.HAND) {
+                    float[] s = PALM[i % PALM.length];
+                    double curl = s[1] > 0.3 ? -0.22 * (s[1] - 0.3) * (1 + MathHelper.sin(t * 0.22f)) : 0, k = 1.5;
+                    x = c.x + f.side.x * s[0] * k + f.up.x * s[1] * k;
+                    y = c.y + curl * k + 0.05 * (i % 3);
+                    z = c.z + f.side.z * s[0] * k + f.up.z * s[1] * k;
+                    pull = 0.34f;
                     wild = 0.012f;
                 } else if (form == Swarm.RUSH) {
                     double back = -h * 3.2, r = 0.28 + 0.3 * h;
@@ -327,7 +365,7 @@ final class GloomRenderer {
                     }
                     if (i % 9 == 0) q.spot(head, 0.07f, burns ? 0xFFB050 : 0xB98CFF, 0.8f * (1 - 0.7f * face));
                 }
-                if (face > 0.3f && e.deathTime == 0) for (int s = -1; s <= 1; s += 2) { // дивиться
+                if (face > 0.3f && !f.palm && e.deathTime == 0) for (int s = -1; s <= 1; s += 2) { // дивиться
                     float k = (face - 0.3f) / 0.7f, u = 0.40f + 0.02f * MathHelper.sin(time * 0.4f), w = 0.69f * s;
                     float[] eye = {su[0] * w + su[3] * u + su[6] * 0.06f, 0.8f + su[1] * w + su[4] * u + su[7] * 0.06f, su[2] * w + su[5] * u + su[8] * 0.06f};
                     q.spot(eye, 0.34f, 0x8A5CFF, 0.35f * k);

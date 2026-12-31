@@ -45,7 +45,7 @@ import net.minecraft.world.World;
  */
 public class Swarm extends HostileEntity {
     /** Кружляє, складається в обличчя, кидається, летить на світло. */
-    public static final int CLOUD = 0, FACE = 1, RUSH = 2, LIGHT = 3;
+    public static final int CLOUD = 0, FACE = 1, RUSH = 2, LIGHT = 3, HAND = 4;
     public static final int SHOWS = 46;
     private static final TrackedData<Integer> FORM = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER), PREY = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER);
     private static AttachmentType<Long> last;
@@ -53,7 +53,12 @@ public class Swarm extends HostileEntity {
     private int t, rest = 60, idle, held;
     private BlockPos lamp;
     private Vec3d course = Vec3d.ZERO;
-    private boolean hit, told;
+    private boolean hit, told, wished;
+    private final Wits.Mind mind = new Wits.Mind(this);
+    /** Скільки ще разів розвернеться й кинеться; скільки висить перед розворотом. */
+    private int turns, pause;
+    private ServerPlayerEntity quarry;
+    private Vec3d mark = Vec3d.ZERO;
 
     public Swarm(EntityType<? extends Swarm> type, World world) {
         super(type, world);
@@ -109,6 +114,25 @@ public class Swarm extends HostileEntity {
         t = 0;
     }
 
+    /** Для перевірки: скластися в долоню, або кинутися стільки разів поспіль. */
+    public void hand() {
+        wished = true;
+        rest = 0;
+        form(FACE);
+    }
+
+    public void rush(int n) {
+        turns = n - 1;
+        mind.opens(n);
+        rest = 0;
+        form(FACE);
+        t = SHOWS - 8;
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
     static void tick(ServerPlayerEntity p, ShadowData d) {
         if (p.age % 100 != 23 || Wonder.off || d.level < 8 || p.isCreative() || p.isSpectator() || p.hasVehicle() || d.has(ShadowData.LENT | ShadowData.SPIRIT) || d.has(ShadowData.INSIDE) || d.fighting() || d.dueling() || Abyss.within(p)) return;
         ServerWorld w = p.getServerWorld();
@@ -147,6 +171,7 @@ public class Swarm extends HostileEntity {
         ServerWorld w = (ServerWorld) getWorld();
         t++;
         if (rest > 0) rest--;
+        mind.tick();
         ServerPlayerEntity p = w.getClosestPlayer(getX(), getY(), getZ(), 40, e -> e instanceof ServerPlayerEntity s && !s.isCreative() && !s.isSpectator() && s.isAlive()) instanceof ServerPlayerEntity s ? s : null;
         idle = p == null ? idle + 1 : 0;
         if (idle > 20 * 40 || age % 40 == 0 && w.isDay() && w.isSkyVisible(getBlockPos())) { // розвиднілось: розлетілися хто куди
@@ -156,13 +181,22 @@ public class Swarm extends HostileEntity {
         }
         dataTracker.set(PREY, p == null ? 0 : p.getId());
         if (age % 9 == 0) playSound(SoundEvents.ENTITY_BAT_TAKEOFF, 0.25f, 1.5f + random.nextFloat() * 0.4f);
-        if (age % 14 == 0 && form() != RUSH && form() != FACE) seek(w);
+        if (age % 14 == 0 && form() != RUSH && form() != FACE && form() != HAND) seek(w);
         if (p != null && !told && p.squaredDistanceTo(this) < 20 * 20) {
             told = true;
             Lore.say(p, Lore.Line.SWARM);
         }
         if (form() == RUSH) {
             rush(w);
+            return;
+        }
+        if (pause > 0) { // збивається докупи й розвертається
+            steer(getPos().add(0, 0.6, 0), 0.05);
+            if (--pause == 0) dive(w, next(w));
+            return;
+        }
+        if (form() == HAND) {
+            hand(w, p);
             return;
         }
         if (form() == FACE) {
@@ -173,10 +207,18 @@ public class Swarm extends HostileEntity {
                 form(CLOUD);
                 return;
             }
-            course = p.getPos().add(0, 0.7, 0).subtract(getPos()).normalize().multiply(0.56);
-            hit = false;
-            form(RUSH);
-            playSound(SoundEvents.ENTITY_PHANTOM_SWOOP, 1.4f, 0.7f);
+            if (wished || mind.left() == 0 && Wits.level(this) > 0 && random.nextInt(3) == 0) {
+                wished = false;
+                form(HAND);
+                playSound(SoundEvents.ENTITY_PHANTOM_AMBIENT, 1.6f, 0.4f);
+                return;
+            }
+            if (mind.left() == 0) {
+                turns = Wits.level(this) == 0 ? 0 : (random.nextFloat() < Wits.eager(this, 0) ? Wits.level(this) : 0) + Math.min(3, Wits.party(this, 24).size() - 1);
+                if (turns > 0) mind.opens(turns + 1);
+            }
+            quarry = null;
+            dive(w, p);
             return;
         }
         if (lamp != null) { // світло. Інших думок у них нема
@@ -190,7 +232,7 @@ public class Swarm extends HostileEntity {
             return;
         }
         double a = age * 0.045;
-        steer(p.getPos().add(Math.cos(a) * 6.5, 3 + Math.sin(age * 0.07) * 0.7, Math.sin(a) * 6.5), 0.045);
+        steer(p.getPos().add(Math.cos(a) * 6.5, (mind.spent() ? 0.5 : 3) + Math.sin(age * 0.07) * 0.7, Math.sin(a) * 6.5), mind.spent() ? 0.02 : 0.045); // видихлися: ледь тримаються над травою
         if (rest == 0 && squaredDistanceTo(p) < 13 * 13) form(FACE);
     }
 
@@ -199,6 +241,66 @@ public class Swarm extends HostileEntity {
         double far = v.length();
         if (far > 0.42) v = v.multiply(0.42 / far);
         setVelocity(getVelocity().multiply(0.8).add(v.multiply(0.2 / 0.2 * 0.35)));
+    }
+
+    /** Кого цього разу: по черзі кожного. */
+    private ServerPlayerEntity next(ServerWorld w) {
+        java.util.List<ServerPlayerEntity> all = Wits.party(this, 26);
+        if (all.isEmpty()) return null;
+        return all.get((all.indexOf(quarry) + 1) % all.size());
+    }
+
+    private void dive(ServerWorld w, ServerPlayerEntity p) {
+        if (p == null) {
+            turns = 0;
+            mind.breaks();
+            form(CLOUD);
+            return;
+        }
+        quarry = p;
+        dataTracker.set(PREY, p.getId());
+        course = Blows.ahead(p, 6).add(0, 0.7, 0).subtract(getPos()).normalize().multiply(0.56 + 0.04 * Wits.level(this));
+        hit = false;
+        mind.next();
+        form(CLOUD);
+        form(RUSH);
+        playSound(SoundEvents.ENTITY_PHANTOM_SWOOP, 1.4f, 0.7f);
+    }
+
+    /** Долоня з сотні крил висить над головою й падає пласко. */
+    private void hand(ServerWorld w, ServerPlayerEntity p) {
+        if (p == null && t < 40) {
+            form(CLOUD);
+            return;
+        }
+        if (t < 40) {
+            steer((t < 34 ? p.getPos() : mark).add(0, 5.2, 0), 0.11);
+            if (t < 34) mark = Skills.ground(w, Blows.ahead(p, 4));
+            if (t == 33) {
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, mark, 2.7f, 1, 26));
+                ShadowLogic.sound(this, ModSounds.CHARGE, 0.7f);
+            }
+            return;
+        }
+        if (t < 47) {
+            setVelocity((mark.x - getX()) * 0.3, 0.12, (mark.z - getZ()) * 0.3); // замах
+            return;
+        }
+        setVelocity((mark.x - getX()) * 0.3, -0.95, (mark.z - getZ()) * 0.3);
+        velocityModified = true;
+        if (getY() > mark.y + 0.35 && t < 60 && !verticalCollision) return;
+        for (ServerPlayerEntity q : Blows.prey(w, mark, 2.8)) {
+            if (!q.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 1.5f)) continue;
+            q.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 40, 0, false, false), this);
+            q.setVelocity(q.getVelocity().multiply(0.2, 0, 0.2));
+            q.velocityModified = true;
+        }
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, mark.add(0, 0.05, 0), 3.4f, 1, 12));
+        ShadowLogic.sound(this, ModSounds.SLAM, 0.9f);
+        setVelocity(Vec3d.ZERO);
+        mind.tires(Wits.BREATH + 10);
+        rest = Wits.rest(this, 90);
+        form(CLOUD);
     }
 
     private void rush(ServerWorld w) {
@@ -211,8 +313,15 @@ public class Swarm extends HostileEntity {
             if (e instanceof ServerPlayerEntity p) ShadowLogic.say(p, "swarm_eyes");
         }
         if (t < 24 && !horizontalCollision) return;
-        rest = 70 + random.nextInt(40);
         form(CLOUD);
+        if (turns-- > 0) {
+            pause = 13 - 2 * Wits.level(this);
+            setVelocity(course.multiply(0.3));
+            return;
+        }
+        if (turns < -1 || mind.left() == 0 && turns == -1 && quarry != null && Wits.level(this) > 0) mind.tires(Wits.BREATH);
+        turns = 0;
+        rest = Wits.rest(this, 70 + random.nextInt(40));
     }
 
     private void burn(ServerWorld w, ServerPlayerEntity p) {
@@ -263,7 +372,7 @@ public class Swarm extends HostileEntity {
         ServerPlayerEntity p = source.getAttacker() instanceof ServerPlayerEntity s ? s : null;
         boolean lit = p != null && source.getSource() == p && torch(p.getMainHandStack()), fire = source.isIn(DamageTypeTags.IS_FIRE) || source.getSource() != null && source.getSource().isOnFire();
         float k = lit ? 1 : fire ? 2 : source.isIn(DamageTypeTags.IS_EXPLOSION) ? 1.3f : Mastery.now != null ? 0.7f : 0.18f;
-        boolean done = super.damage(source, lit ? Math.max(9, getMaxHealth() * 0.16f) : amount * k);
+        boolean done = super.damage(source, mind.hurts(lit ? Math.max(9, getMaxHealth() * 0.16f) : amount * k));
         if (p == null || !done) return done;
         if (lit) {
             ((ServerWorld) getWorld()).spawnParticles(ModParticles.EMBER, getX(), getY() + 0.6, getZ(), 24, 0.6, 0.5, 0.6, 0.05);
