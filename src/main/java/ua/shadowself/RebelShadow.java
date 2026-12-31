@@ -51,7 +51,8 @@ public class RebelShadow extends HostileEntity {
     private enum Trick {
         STEP(Skill.STEP, 9, 1, 0, 40), DASH(Skill.DASH, 9, 1, 3, 16), SPEARS(Skill.HARDEN, 9, 1, 4, 40), SERIES(Skill.LUNGE, 9, 1, 0, 4.5),
         WAVES(Skill.BLADE_WAVE, 12, 1, 3, 20), CLONES(Skill.GUARD, 8, 2, 0, 40), DIVE(Skill.MIRE, 10, 2, 0, 30), MIRROR(Skill.MIRROR, 7, 2, 0, 9),
-        SKY(Skill.METEOR, 7, 3, 0, 40), HARVEST(Skill.SOUL_PULL, 14, 3, 0, 14), RAIN(Skill.RAIN, 12, 3, 4, 40);
+        SKY(Skill.METEOR, 7, 3, 0, 40), HARVEST(Skill.SOUL_PULL, 14, 3, 0, 14), RAIN(Skill.RAIN, 12, 3, 4, 40),
+        FACES(Skill.GUARD, 12, 4, 0, 40);
 
         final Skill pose;
         final int warn, phase;
@@ -68,7 +69,15 @@ public class RebelShadow extends HostileEntity {
 
     /** Прийом, до якого тінь уже готується: поза видна за пів секунди до удару. */
     private Trick pending, before, wish;
-    private int windup, sunk, mirror, busy;
+    private int windup, sunk, mirror, busy, echoed;
+    private ServerPlayerEntity prey;
+    private long heard;
+    /** Зв'язки: одне витікає з іншого, як у доброго бійця. */
+    private static final Trick[][] COMBOS = {{Trick.STEP, Trick.SERIES}, {Trick.DASH, Trick.STEP, Trick.WAVES}, {Trick.SPEARS, Trick.DASH, Trick.SERIES}, {Trick.WAVES, Trick.DASH}, {Trick.SERIES, Trick.STEP, Trick.SPEARS},
+            {Trick.DIVE, Trick.WAVES, Trick.DASH}, {Trick.CLONES, Trick.DIVE}, {Trick.HARVEST, Trick.SKY}, {Trick.RAIN, Trick.STEP, Trick.SERIES}, {Trick.SKY, Trick.SERIES, Trick.DASH, Trick.HARVEST}};
+    private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
+    private boolean winded;
+    private final Wits.Mind mind = new Wits.Mind(this);
 
     public RebelShadow(EntityType<? extends RebelShadow> type, World world) {
         super(type, world);
@@ -147,7 +156,10 @@ public class RebelShadow extends HostileEntity {
         setAttacking(getTarget() != null);
         if (!(getWorld() instanceof ServerWorld w)) return;
         ServerPlayerEntity p = owner == null ? null : w.getServer().getPlayerManager().getPlayer(owner);
-        if (p == null || !p.isAlive() || p.getWorld() != w || squaredDistanceTo(p) > 72 * 72 || isClone() && --life <= 0) {
+        boolean lost = p == null || !p.isAlive() || p.getWorld() != w || squaredDistanceTo(p) > 72 * 72;
+        List<ServerPlayerEntity> all = isClone() ? List.of() : Wits.party(this, 48);
+        if (lost && p != null && !all.isEmpty()) lost = false; // господар упав, а друзі ще стоять: бій триває
+        if (lost || isClone() && --life <= 0) {
             if (p != null && !isClone()) {
                 ShadowLogic.say(p, "rebel_left");
                 if (p.isAlive()) Lore.say(p, Lore.Line.REBEL_LEFT);
@@ -156,16 +168,28 @@ public class RebelShadow extends HostileEntity {
             discard();
             return;
         }
+        if (isClone()) {
+            setTarget(p.isCreative() ? null : p);
+            return;
+        }
+        ServerPlayerEntity lord = p;
+        if (!all.isEmpty() && (prey == null || !all.contains(prey) || windup == 0 && busy == 0 && sunk == 0 && mirror == 0 && plan.isEmpty() && age % 60 == 0))
+            prey = all.size() == 1 ? all.get(0) : Wits.pick(this, 48, q -> q == prey ? 2 : 0);
+        if (prey != null && all.contains(prey)) p = prey;
         setTarget(p.isCreative() ? null : p);
-        if (isClone()) return;
+        mind.tick();
 
         float part = getHealth() / getMaxHealth();
         bar.setPercent(part);
         int phase = part > 0.66f ? 1 : part > 0.33f ? 2 : 3;
         if (phase != phase()) {
             dataTracker.set(PHASE, phase);
-            ShadowLogic.say(p, "rebel_phase" + phase);
-            if (phase > 1) Lore.say(p, phase == 2 ? Lore.Line.REBEL_2 : Lore.Line.REBEL_3);
+            ShadowLogic.say(lord, "rebel_phase" + phase);
+            plan.clear();
+            winded = false;
+            mind.breaks();
+            if (phase == 2 && all.size() > 1) wish = Trick.FACES;
+            if (phase > 1) Lore.say(lord, phase == 2 ? Lore.Line.REBEL_2 : Lore.Line.REBEL_3);
             ShadowLogic.fx(p, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1, 0), 5, 1, 16));
             timer = 30;
             mirror = 0;
@@ -176,7 +200,7 @@ public class RebelShadow extends HostileEntity {
             if (--leaping == 12) setVelocity(p.getPos().subtract(getPos()).multiply(0.12, 0, 0.12).add(0, -1.6, 0));
             if (isOnGround() && leaping < 12) {
                 leaping = 0;
-                strike(p, 5.5, 11, 1.2);
+                strike(5.5, 11, 1.2);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_RING, getPos(), 5.5f, 1, 15));
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_SPIKES, getPos(), 4, 1, 22));
             }
@@ -201,16 +225,98 @@ public class RebelShadow extends HostileEntity {
             getNavigation().stop();
             turnTo(p);
             if (--windup == 2 && pending == Trick.SPEARS) pose(Skill.THROW); // рука кидає саме тоді, коли вилітають списи
-            if (windup == 0) perform(w, p, pending);
+            if (windup == 0) {
+                mind.next();
+                mind.learns();
+                perform(w, p, pending);
+            }
             return;
         }
+        if (!plan.isEmpty()) {
+            begin(plan.poll(), p, 0.7f);
+            return;
+        }
+        if (winded) { // вихлюпалась уся: стоїть і збирає себе докупи
+            winded = false;
+            mind.tires(Wits.BREATH);
+            busy = 30;
+            timer = Math.max(timer, 34);
+            ShadowLogic.sound(this, ModSounds.SPLAT, 0.6f);
+            return;
+        }
+        ShadowData d = ShadowData.get(p);
+        long now = w.getTime();
+        if (wish == null && age > 60 && Wits.level(this) > 0 && timer > 4 && d.lastSkill != null && d.lastSkillAt > heard && now - d.lastSkillAt < 30) { // побачила твою навичку: один раз повторить її за тобою
+            heard = d.lastSkillAt;
+            Trick same = echo(d.lastSkill);
+            if (same != null && same.phase <= phase + 1 && random.nextFloat() < (Wits.level(this) > 1 ? 0.7f : 0.4f)) {
+                if (++echoed % 3 == 1) ShadowLogic.say(p, "rebel_echo");
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_DOME, this, 1.1f, 1, 12));
+                timer = Wits.rest(this, 50);
+                begin(same, p, 0.8f);
+                return;
+            }
+        }
         if (--timer > 0 || age < 30) return;
-        timer = 66 - phase * 13;
-        pending = pick(w, phase, distanceTo(p));
-        before = pending;
-        windup = pending.warn;
-        pose(pending.pose);
+        timer = Wits.rest(this, 66 - phase * 13);
+        boolean asked = wish != null;
+        begin(pick(w, phase, distanceTo(p)), p, 1);
+        if (!asked) combo(pending);
         ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
+    }
+
+    private void begin(Trick t, ServerPlayerEntity p, float haste) {
+        pending = before = t;
+        windup = Math.max(6, Math.round(t.warn * haste));
+        mind.eyes(p);
+        pose(t.pose);
+    }
+
+    /** На яку з її навичок схожа твоя остання. */
+    private static Trick echo(Skill s) {
+        return switch (s) {
+            case STEP -> Trick.STEP;
+            case DASH -> Trick.DASH;
+            case THROW, HARDEN -> Trick.SPEARS;
+            case LUNGE, WHIRL, UPPERCUT -> Trick.SERIES;
+            case BLADE_WAVE -> Trick.WAVES;
+            case GUARD -> Trick.CLONES;
+            case MIRE -> Trick.DIVE;
+            case MIRROR -> Trick.MIRROR;
+            case METEOR, SKY_CLEAVE -> Trick.SKY;
+            case SOUL_PULL, REAP -> Trick.HARVEST;
+            case RAIN -> Trick.RAIN;
+            default -> null;
+        };
+    }
+
+    private void combo(Trick first) {
+        if (random.nextFloat() > Wits.eager(this, 0.08f * phase())) return;
+        List<Trick[]> can = new ArrayList<>();
+        for (Trick[] c : COMBOS) {
+            boolean knows = c[0] == first && c.length <= phase() + 1;
+            for (Trick t : c) knows &= t.phase <= phase();
+            if (knows) can.add(c);
+        }
+        if (!can.isEmpty()) plays(can.get(random.nextInt(can.size())));
+    }
+
+    private void plays(Trick[] c) {
+        plan.clear();
+        mind.opens(c.length);
+        for (int i = 1; i < c.length; i++) plan.add(c[i]);
+        winded = true;
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i) {
+        plays(COMBOS[i % COMBOS.length]);
+        plan.addFirst(COMBOS[i % COMBOS.length][0]);
+        windup = busy = 0;
+    }
+
+    public boolean gasps() {
+        return mind.spent();
     }
 
     private Trick pick(ServerWorld w, int phase, double far) {
@@ -269,7 +375,7 @@ public class RebelShadow extends HostileEntity {
                 ShadowTasks.run(t -> {
                     if (!isAlive()) return false;
                     if (squaredDistanceTo(p) < 6) {
-                        strike(p, 2.8, 8, 0.8);
+                        strike(2.8, 8, 0.8);
                         return false;
                     }
                     return t < 12;
@@ -304,7 +410,7 @@ public class RebelShadow extends HostileEntity {
                         Vec3d to = p.getPos().subtract(getPos()).multiply(1, 0, 1);
                         if (to.length() > 1.5) setVelocity(to.normalize().multiply(0.5).add(0, 0.05, 0));
                         boolean last = t > 21;
-                        strike(p, 3.4, last ? 9 : 5, last ? 1 : 0.1);
+                        strike(3.4, last ? 9 : 5, last ? 1 : 0.1);
                         if (last) ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(Vec3d.fromPolar(0, getYaw()).multiply(1.6)), 2.8f, 1, 12));
                     }
                     return t < 26;
@@ -319,7 +425,7 @@ public class RebelShadow extends HostileEntity {
                     turnTo(p);
                     pose(t / 7 % 2 == 0 ? Skill.BLADE_WAVE : Skill.WHIRL);
                     Vec3d from = getPos();
-                    Vec3d to = Blows.ahead(p, 5).subtract(from);
+                    Vec3d to = mind.aim(p, 6).subtract(from);
                     Blows.crescent(this, from, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 1.35f, 18, 1, e -> {
                         if (e.damage(getDamageSources().mobAttack(this), 7)) e.takeKnockback(0.4, from.x - e.getX(), from.z - e.getZ());
                     });
@@ -344,12 +450,13 @@ public class RebelShadow extends HostileEntity {
                 ShadowLogic.sound(this, ModSounds.HOOK, 0.6f);
                 ShadowTasks.run(t -> {
                     if (!isAlive() || p.getWorld() != w) return false;
-                    Vec3d way = getPos().subtract(p.getPos()).multiply(1, 0, 1);
                     if (t < 18) {
-                        if (way.length() < 15 && way.length() > 1.6 && w.getTime() > ShadowData.get(p).dodgeUntil && !p.isCreative()) {
+                        for (ServerPlayerEntity q : Wits.party(this, 15)) {
+                            Vec3d way = getPos().subtract(q.getPos()).multiply(1, 0, 1);
+                            if (way.length() <= 1.6 || w.getTime() <= ShadowData.get(q).dodgeUntil) continue;
                             way = way.normalize().multiply(0.1 + 0.006 * t);
-                            p.addVelocity(way.x, 0, way.z);
-                            p.velocityModified = true;
+                            q.addVelocity(way.x, 0, way.z);
+                            q.velocityModified = true;
                         }
                         return true;
                     }
@@ -357,7 +464,7 @@ public class RebelShadow extends HostileEntity {
                     if (t == 23 || t == 31) {
                         ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 1, 9));
                         ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
-                        strike(p, 4.7, 10, 0.9);
+                        strike(4.7, 10, 0.9);
                     }
                     return t < 32;
                 });
@@ -366,12 +473,27 @@ public class RebelShadow extends HostileEntity {
                 busy = 12;
                 List<Vec3d> spots = new ArrayList<>();
                 spots.add(Skills.ground(w, p.getPos()));
-                spots.add(Skills.ground(w, Blows.ahead(p, 16)));
+                spots.add(Skills.ground(w, mind.aim(p, 16)));
                 for (int i = 0; i < 7; i++) {
                     double a = i * Math.PI * 2 / 7 + random.nextDouble() * 0.5, far = 2.4 + random.nextDouble() * 2.6;
                     spots.add(Skills.ground(w, p.getPos().add(Math.cos(a) * far, 0, Math.sin(a) * far)));
                 }
                 Blows.rain(this, spots, 22, 7, 1, ShadowWeaponItem.forged(ShadowWeapon.JAVELIN, 1, 0));
+            }
+            case FACES -> { // кожному його власне обличчя: з юрби виходить по копії на кожного
+                busy = 18;
+                List<ServerPlayerEntity> all = Wits.party(this, 32);
+                for (ServerPlayerEntity q : all) {
+                    ServerPlayerEntity as = all.get((all.indexOf(q) + 1) % all.size());
+                    RebelShadow s = rise(q, Skills.ground(w, q.getPos().add(getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize().multiply(3))), true);
+                    s.dataTracker.set(FACE, Optional.of(as.getUuid())); // на тебе йде обличчя друга
+                    s.base(EntityAttributes.GENERIC_MAX_HEALTH, 34);
+                    s.base(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5);
+                    s.base(EntityAttributes.GENERIC_SCALE, 1);
+                    s.setHealth(34);
+                    if (all.size() > 1) ShadowLogic.say(q, "rebel_faces");
+                }
+                ShadowLogic.sound(this, ModSounds.FLOW_OUT, 0.5f);
             }
             default -> { // стрибок у небо
                 setVelocity(0, 1.25, 0);
@@ -445,18 +567,20 @@ public class RebelShadow extends HostileEntity {
                     pose(Skill.WHIRL);
                 }
                 if (t < 8) return true;
-                strike(p, 3.2, 9, 1);
+                strike(3.2, 9, 1);
                 return false;
             });
             return false;
         }
-        return super.damage(source, amount);
+        return super.damage(source, mind.hurts(amount));
     }
 
-    private void strike(ServerPlayerEntity p, double radius, float damage, double knock) {
-        if (squaredDistanceTo(p) > radius * radius) return;
-        p.damage(getDamageSources().mobAttack(this), damage);
-        p.takeKnockback(knock, getX() - p.getX(), getZ() - p.getZ());
+    /** Дістає кожного, хто поруч, а не лише господаря. */
+    private void strike(double radius, float damage, double knock) {
+        for (ServerPlayerEntity p : Wits.party(this, radius)) {
+            p.damage(getDamageSources().mobAttack(this), damage);
+            p.takeKnockback(knock, getX() - p.getX(), getZ() - p.getZ());
+        }
     }
 
     @Override

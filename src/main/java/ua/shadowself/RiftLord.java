@@ -171,7 +171,7 @@ public class RiftLord extends HostileEntity {
             dataTracker.set(WINDUP, left);
             if (trick == Trick.THRICE && left == 9) ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(0, 1.6, 0), 9, 4, 10));
             if (left == 0) {
-                mind.next();
+                if (trick != Trick.BACK) mind.next();
                 perform(w, p);
             }
             return;
@@ -461,7 +461,7 @@ public class RiftLord extends HostileEntity {
             mind.tires(Wits.BREATH + 30);
             busy = Math.max(busy, 50);
             ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 4, 4, 16));
-            ShadowLogic.sound(this, ModSounds.SHATTER, 0.7f);
+            ShadowLogic.sound(this, ModSounds.BURST, 0.7f);
             for (ServerPlayerEntity q : List.of(p, other)) ShadowLogic.say(q, "lord_bond_broken");
             return false;
         });
