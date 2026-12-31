@@ -27,8 +27,12 @@ final class Gait {
         float climb, reach, swim, stroke, fast, tread;
     }
 
+    /** Грають у «хто з нас не справжній»: тіла стоять смирно, щоб тіням було чим себе видати. */
+    static boolean quiet;
+
     /** Одна з дрібниць, якими тіло бавиться з нудьги: {яка, мить від 0 до 1} або null. */
     static float[] fidget(float age, float seed) {
+        if (quiet) return null;
         float every = 460, t = age + seed * 97, at = t % every;
         return at < 58 && t > every ? new float[]{(int) (t / every) % 4, at / 58} : null;
     }

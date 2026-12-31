@@ -90,6 +90,7 @@ public final class Tells {
     }
 
     static void tick(MinecraftClient mc) {
+        Gait.quiet = plays();
         if (soon > 0) soon--;
         SLIPS.values().removeIf(s -> ++s.age >= s.ticks);
     }

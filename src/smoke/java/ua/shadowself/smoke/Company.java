@@ -581,7 +581,7 @@ public class Company extends Gloom {
 
     void duoFilms() {
         doors();
-        only = List.of("fh-hall", "fh-keeper", "fh-fake"); // TMP
+        only = List.of("fh-keeper", "fh-fake"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.6)).check(p -> true);
         both("fh-carousel", 150, Skill.BIND, Skill.SLAM, 4, 0, 4.3, new double[]{9.5, 4.2, -5, 0, 1.2, 1, 9.5, 3.4, 5, 0, 1.2, 1, 62});
         aside = 4;
@@ -636,13 +636,13 @@ public class Company extends Gloom {
             HomeShade s = shade(p);
             LOG.info("SMOKE home shade: {}", s);
             middle = s != null ? s.getPos() : new Vec3d(FX, GROUND, FZ + 5);
-            go(p, middle.x - 3, middle.y, middle.z - 4, 20, 6);
-            p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 900, 0, false, false));
+            go(p, middle.x - 2.4, middle.y, middle.z - 10, -12, 4);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 900, 0, false, false));
         }, () -> {
-            if (now() < 3) dolly = new double[]{middle.x + 4.4, middle.y + 1.8, middle.z - 4.6, middle.x, middle.y + 0.8, middle.z, middle.x + 3, middle.y + 1.5, middle.z - 2.8, middle.x, middle.y + 0.9, middle.z};
-        }).at(70, () -> remote(p -> {
-            var z = mob(p, EntityType.ZOMBIE, middle.x + 1, middle.z + 11);
+            hold(now() > 6 && now() < 34 ? "w" : "");
+            if (now() < 3) dolly = new double[]{middle.x - 5.6, middle.y + 2, middle.z - 1.2, middle.x, middle.y + 0.8, middle.z, middle.x - 5, middle.y + 1.8, middle.z - 0.4, middle.x, middle.y + 0.9, middle.z + 0.6};
+        }).at(120, () -> remote(p -> {
+            var z = mob(p, EntityType.ZOMBIE, middle.x + 0.6, middle.z + 7.5);
             z.setAiDisabled(false);
         }));
     }
