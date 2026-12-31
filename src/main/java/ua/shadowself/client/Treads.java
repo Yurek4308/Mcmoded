@@ -71,7 +71,6 @@ public final class Treads {
 
     static void render(WorldRenderContext ctx) {
         drawn = fingers = 0;
-        Kindred.veiled = 0;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || ctx.matrixStack() == null || ctx.consumers() == null) return;
         Vec3d cam = ctx.camera().getPos();
