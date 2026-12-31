@@ -430,6 +430,7 @@ public class Hollow extends HostileEntity {
         rest = Math.min(rest, 3);
         plan.clear();
         winded = false;
+        lamp = null;
         lampIn = Math.max(lampIn, 200);
         if (t == Trick.SNUFF) lampIn = 0;
     }
@@ -574,6 +575,7 @@ public class Hollow extends HostileEntity {
 
     /** Замовити зв'язку: для перевірки. */
     public void combo(int i) {
+        lamp = null;
         lampIn = Math.max(lampIn, 400);
         Trick[] c = COMBOS[i % COMBOS.length];
         begin(c[0]);

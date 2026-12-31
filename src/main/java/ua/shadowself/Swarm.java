@@ -56,7 +56,7 @@ public class Swarm extends HostileEntity {
     private boolean hit, told, wished;
     private final Wits.Mind mind = new Wits.Mind(this);
     /** Скільки ще разів розвернеться й кинеться; скільки висить перед розворотом. */
-    private int turns, pause;
+    private int turns, pause, flies = 24;
     private ServerPlayerEntity quarry;
     private Vec3d mark = Vec3d.ZERO;
 
@@ -259,6 +259,7 @@ public class Swarm extends HostileEntity {
         }
         quarry = p;
         dataTracker.set(PREY, p.getId());
+        flies = (int) MathHelper.clamp(distanceTo(p) / 0.6 + 7, 24, 46);
         course = Blows.ahead(p, 6).add(0, 0.7, 0).subtract(getPos()).normalize().multiply(0.56 + 0.04 * Wits.level(this));
         hit = false;
         mind.next();
@@ -312,7 +313,7 @@ public class Swarm extends HostileEntity {
             e.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 45, 0, false, false), this);
             if (e instanceof ServerPlayerEntity p) ShadowLogic.say(p, "swarm_eyes");
         }
-        if (t < 24 && !horizontalCollision) return;
+        if (t < flies && !horizontalCollision) return;
         form(CLOUD);
         if (turns-- > 0) {
             pause = 13 - 2 * Wits.level(this);

@@ -114,7 +114,7 @@ public class Sightless extends HostileEntity {
     private Entity spared;
     private int spareTill, rest = 20, quiet, stuck, deaf, lured, hold, open, feel, clickIn = 140, roam = 60, idle, ringAt = -1;
     private Vec3d heard, home, ring, near;
-    private ServerPlayerEntity held;
+    private ServerPlayerEntity held, marked;
     private boolean struggle, felt;
     private final Map<String, Integer> tricked = new HashMap<>();
     /** Хто скільки пробув поруч непоміченим і коли востаннє ворухнувся. */
@@ -879,6 +879,7 @@ public class Sightless extends HostileEntity {
         p.stopRiding();
         if (!p.startRiding(this, true)) return false;
         held = p;
+        marked = null;
         hold = 0;
         struggle = false;
         stage(HOLDS);
@@ -898,9 +899,16 @@ public class Sightless extends HostileEntity {
         }
         hold++;
         if (Wits.level(this) > 0 && hold > 10 && hold < GRACE + STILL) { // хтось із своїх поворухнувся поруч: оце тобі відповідь
-            for (ServerPlayerEntity o : Wits.party(this, 13)) {
-                if (o == p || o.squaredDistanceTo(this) < 6 || !moved(o) || o.isSneaking() || turn(o.getPos(), 14) > 16 || !clear(o.getPos())) continue;
-                fling(w, p, o);
+            if (marked == null) for (ServerPlayerEntity o : Wits.party(this, 14)) {
+                if (o == p || o.squaredDistanceTo(this) < 6 || !moved(o) || o.isSneaking() || !clear(o.getPos())) continue;
+                marked = o;
+                hold = Math.min(hold, GRACE + STILL - 20);
+                playSound(SoundEvents.ENTITY_WARDEN_LISTENING_ANGRY, 1.6f, 0.7f);
+                break;
+            }
+            if (marked != null && (!marked.isAlive() || marked.getWorld() != w || marked.squaredDistanceTo(this) > 20 * 20)) marked = null;
+            if (marked != null && turn(marked.getPos(), 13) < 8) {
+                fling(w, p, marked);
                 return;
             }
         }

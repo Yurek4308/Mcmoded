@@ -1813,7 +1813,7 @@ public class Stalker extends HostileEntity {
         if (flight > 0) fly(w);
         else if (crouch > 0) {
             if (--crouch == 0) launch(0.13);
-        } else if (!way.isEmpty() && age % 3 != 0) races(h, w); // з ношею повільніше
+        } else if (!way.isEmpty() && age % 2 == 0) races(h, w); // з ношею вдвічі повільніше: наздогнати його можна
         Vec3d at = getPos().add(Vec3d.fromPolar(0, getYaw()).multiply(1.05)), go = at.subtract(p.getPos());
         p.setVelocity(go.x * 0.55, MathHelper.clamp(go.y * 0.4, -0.4, 0.4), go.z * 0.55);
         p.velocityModified = true;

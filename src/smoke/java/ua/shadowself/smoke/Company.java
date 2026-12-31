@@ -281,7 +281,7 @@ public class Company extends Cunning {
             s.wake();
         });
         fight("he holds me", 90, p -> ((ua.shadowself.Sightless) foe).wish(ua.shadowself.Sightless.Trick.GRAB, p.getPos())).until(p -> p.getVehicle() == foe).check(p -> p.getVehicle() == foe).photo();
-        fight("a friend takes a step", 90, p -> tell("hold a")).until(p -> said.contains("blind_flung_at")).check(p -> {
+        fight("a friend takes a step", 90, p -> tell("hold a")).at(9, () -> tell("hold")).until(p -> said.contains("blind_flung_at")).check(p -> {
             LOG.info("SMOKE flung: hurt {} and {}, said {}, {} apart", lost, his, said, p.distanceTo(other(p)));
             return said.contains("blind_flung") && p.getVehicle() == null && lost > 0;
         }).photo();
