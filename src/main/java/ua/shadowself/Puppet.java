@@ -154,7 +154,9 @@ public final class Puppet {
             near = far;
             best = e;
         }
-        if (best == null && m instanceof RangedAttackMob r) { // стрілець дістає далі
+        // Скелет без лука, як і той, кому відтяли руку, вистрілити не може: гра від такого падає
+        boolean empty = m instanceof net.minecraft.entity.mob.AbstractSkeletonEntity && m.getStackInHand(net.minecraft.entity.projectile.ProjectileUtil.getHandPossiblyHolding(m, net.minecraft.item.Items.BOW)).isEmpty();
+        if (best == null && !empty && m instanceof RangedAttackMob r) { // стрілець дістає далі
             Vec3d eye = m.getEyePos(), way = p.getRotationVector();
             for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, m.getBoundingBox().expand(20), e -> e != m && e != p && e.isAlive() && !(e instanceof ShadowEntity) && m.canSee(e))) {
                 Vec3d to = e.getEyePos().subtract(eye);

@@ -426,6 +426,19 @@ public class Marvel extends Gala {
             view(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
         }).photo();
         step("cut").ticks(24).client(this::own).server(p -> use(p, Skill.PUPPET)).check(p -> Puppet.of(p) == null).clientCheck(() -> Cords.count(mc.player.getId()) == 0);
+        scene("an archer without a bow", 30, 2600, p -> {
+            one = mob(p, EntityType.WITHER_SKELETON, FX, FZ + 4);
+            for (var s : net.minecraft.entity.EquipmentSlot.values()) one.equipStack(s, ItemStack.EMPTY);
+            two = husk(p, FX, FZ + 12);
+            one.setAiDisabled(false);
+        });
+        step("strings on him").ticks(30).each(p -> aim = one.getPos(), () -> face(1, "", 0)).at(4, () -> remote(p -> use(p, Skill.PUPPET))).check(p -> Puppet.of(p) == one);
+        step("he cannot shoot").ticks(16).client(this::hold).at(4, () -> {
+            mc.player.setYaw(0);
+            mc.player.setPitch(0);
+            mc.player.swingHand(Hand.MAIN_HAND);
+        }).check(p -> one.isAlive() && p.getServer().isRunning());
+        step("cut him loose").ticks(24).client(this::own).server(p -> use(p, Skill.PUPPET)).check(p -> Puppet.of(p) == null);
     }
 
     private void weather() {
