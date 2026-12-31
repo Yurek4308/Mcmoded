@@ -357,6 +357,7 @@ public enum Path {
             default -> null;
         };
         if (deed != null) Saga.write(p, deed, p.getName(), null);
+        if (!s.grows()) Commune.warm(p, "step", s == RIFT || s == REBEL || s == FIRST ? 6 : 2, s.title());
         if (!s.grows() && s != REBEL) ShadowLogic.addXp(p, d, s.worth(d.level));
     }
 

@@ -447,6 +447,38 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/stalker_dead"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/duet"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/duet_all"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hall"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/banner"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/commune_full"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/expose"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/outwit"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/keeper"
     }
   ]
 }

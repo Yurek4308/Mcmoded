@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/pocket",
+  "display": {
+    "icon": {
+      "id": "shadowself:hearth_ember"
+    },
+    "title": {
+      "translate": "path.shadowself.commune"
+    },
+    "description": {
+      "translate": "path.shadowself.commune.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

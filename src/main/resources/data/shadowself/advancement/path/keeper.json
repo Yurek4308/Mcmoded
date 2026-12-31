@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/words",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 145
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.keeper"
+    },
+    "description": {
+      "translate": "path.shadowself.keeper.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

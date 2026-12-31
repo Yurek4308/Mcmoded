@@ -75,6 +75,12 @@ public final class Plea {
         return true;
     }
 
+    /** Для перевірки: ніби про відмови забуто, а хто мовчить, той мовчить давно. */
+    public static void forget() {
+        REFUSED.clear();
+        ALL.replaceAll((id, o) -> new Open(o.kind, o.from, 0, o.then));
+    }
+
     static void tick(MinecraftServer server) {
         if (ALL.isEmpty()) return;
         List<UUID> late = new ArrayList<>();

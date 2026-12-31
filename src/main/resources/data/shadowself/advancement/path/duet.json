@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/pocket",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 137
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.duet"
+    },
+    "description": {
+      "translate": "path.shadowself.duet.tip",
+      "with": [
+        {
+          "keybind": "key.shadowself.skill1",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

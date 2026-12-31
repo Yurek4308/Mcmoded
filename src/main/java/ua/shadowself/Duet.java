@@ -557,6 +557,11 @@ public final class Duet {
 
     public static final int SUN = 62;
 
+    /** Для перевірки: ніби навичка щойно вдалася. */
+    public static void press(ServerPlayerEntity p, Skill s) {
+        cast(p, s, p.getWorld().getTime());
+    }
+
     /** Для перевірки: ніби обоє відпочили й нічого не тиснули. */
     public static void fresh() {
         RESTS.clear();

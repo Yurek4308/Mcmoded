@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "EDE",
+    " C "
+  ],
+  "key": {
+    "E": {
+      "item": "shadowself:shadow_essence"
+    },
+    "D": {
+      "item": "shadowself:dark_matter"
+    },
+    "C": {
+      "tag": "minecraft:coals"
+    }
+  },
+  "result": {
+    "id": "shadowself:hearth_ember",
+    "count": 1
+  }
+}

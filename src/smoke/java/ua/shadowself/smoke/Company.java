@@ -1,18 +1,66 @@
 package ua.shadowself.smoke;
 
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.option.Perspective;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.mob.HuskEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.shadowself.Abyss;
+import ua.shadowself.Beast;
+import ua.shadowself.Bonfire;
+import ua.shadowself.Changeling;
+import ua.shadowself.Commune;
+import ua.shadowself.Duet;
+import ua.shadowself.HallLand;
+import ua.shadowself.HomeShade;
+import ua.shadowself.Impostor;
+import ua.shadowself.Keeper;
+import ua.shadowself.LairLand;
+import ua.shadowself.ModItems;
+import ua.shadowself.Nerve;
+import ua.shadowself.Net;
+import ua.shadowself.Path;
+import ua.shadowself.Plea;
+import ua.shadowself.ShadowData;
+import ua.shadowself.Skill;
+import ua.shadowself.Stalker;
+import ua.shadowself.Swing;
+import ua.shadowself.Words;
+import ua.shadowself.client.Bestiary;
+import ua.shadowself.client.Quality;
+import ua.shadowself.client.ShadowScreen;
+import ua.shadowself.client.Tells;
+import ua.shadowself.client.Together;
 
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** Перевірки на двох: другий гравець - справжня окрема гра, {@link Second}. */
 public class Company extends Gloom {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
+    static final int ENTER = GLFW.GLFW_KEY_ENTER, BACK = GLFW.GLFW_KEY_BACKSPACE;
+    private final List<HuskEntity> crowd = new ArrayList<>();
+    private volatile float felt;
+    private volatile UUID guest;
+    private volatile Vec3d from = Vec3d.ZERO;
 
     /** Сказати другій грі, що робити. */
     static void tell(String... lines) {
@@ -48,15 +96,415 @@ public class Company extends Gloom {
         });
     }
 
+    private static void strong(ServerPlayerEntity p, int level) {
+        ShadowData d = data(p);
+        d.level = level;
+        d.tamed = level > 25;
+        d.weapon = -1;
+        d.flags = 0;
+        d.energy = d.maxEnergy();
+        java.util.Arrays.fill(d.readyAt, 0);
+        d.riftDay = p.getServer().getOverworld().getTimeOfDay() / 24000;
+        p.setHealth(p.getMaxHealth());
+        p.clearStatusEffects();
+        p.extinguish();
+        if (p.hasVehicle()) p.stopRiding();
+    }
+
+    private static void wipe(ServerPlayerEntity p, double r) {
+        for (var e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(r), e -> e instanceof MobEntity || e instanceof net.minecraft.entity.ItemEntity)) e.discard();
+    }
+
+    /** Обоє на полі: перший дивиться на другого, між ними far блоків. */
+    private Step pair(String name, double far, java.util.function.Consumer<ServerPlayerEntity> more) {
+        return step(name).ticks(24).server(p -> {
+            ServerPlayerEntity o = other(p);
+            p.getServer().getTickManager().setTickRate(20);
+            wipe(p, 70);
+            crowd.clear();
+            strong(p, 50);
+            strong(o, 50);
+            go(p, FX, GROUND, FZ, 0, 4);
+            o.teleport(p.getServerWorld(), FX, GROUND, FZ + far, 180, 4);
+            p.getServerWorld().setTimeOfDay(6000);
+            Duet.fresh();
+            more.accept(p);
+            tell("stare", "look 180 4");
+        }).client(() -> {
+            own();
+            hold();
+            aim = null;
+        });
+    }
+
+    private void crowd(ServerPlayerEntity p, double z, int n, double r) {
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n;
+            crowd.add(husk(p, FX + Math.cos(a) * r, z + Math.sin(a) * r));
+        }
+    }
+
+    private float hurt() {
+        float all = 0;
+        for (HuskEntity h : crowd) all += h.getMaxHealth() - h.getHealth();
+        return all;
+    }
+
     void duo() {
         doors();
         step("face to face").ticks(60).server(p -> {
             go(p, FX, GROUND, FZ, 0, 0);
             go(other(p), FX, GROUND, FZ + 4, 180, 0);
+            guest = other(p).getUuid();
             tell("look 180 0", "view 0");
         }).check(p -> p.distanceTo(other(p)) < 6 && other(p).isAlive()).photo();
-        step("he sees me too").ticks(20).server(p -> tell("shot face")).check(p -> true);
+        strikes();
+        commune();
+        fakes();
+        keeper();
+        rest();
         step("he goes").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    // ---- Спільний удар ----
+
+    private void strikes() {
+        pair("alone it is only a skill", 40, p -> {
+        }).check(p -> true);
+        step("too far to join").ticks(20).server(p -> {
+            Duet.press(p, Skill.SLAM);
+            Duet.press(other(p), Skill.SLAM);
+        }).check(p -> Duet.lastKind == null);
+        pair("the offer", 7, p -> {
+        });
+        step("he calls and I see it").ticks(8).server(p -> Duet.press(other(p), Skill.BIND)).clientCheck(Together::offered).photo();
+        step("too late to answer").ticks(40).check(p -> {
+            Duet.press(p, Skill.SLAM);
+            return Duet.lastKind == null;
+        });
+        pair("real keys, real wires", 6, p -> crowd(p, FZ + 3, 4, 2));
+        step("fear and fear").ticks(30).server(p -> {
+            tell("skill " + Skill.FEAR.ordinal());
+            use(p, Skill.FEAR);
+        }).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> Together.shown() == Duet.Kind.GIANT).photo();
+        strike(Duet.Kind.GIANT, Skill.FEAR, Skill.WHIRL, 5, 3, 32, 80);
+        strike(Duet.Kind.CAROUSEL, Skill.BIND, Skill.SLAM, 4, 0, 20, 90);
+        strike(Duet.Kind.FLAMES, Skill.BURST, Skill.WHIRL, 5, 2.5, 14, 30);
+        strike(Duet.Kind.CROSS, Skill.DASH, Skill.WHIRL, 9, 4.5, 9, 30);
+        strike(Duet.Kind.HAMMER, Skill.SLAM, Skill.STOMP, 9, 4.5, 14, 30);
+        strike(Duet.Kind.STORM, Skill.GUST, Skill.WHIRL, 5, 6, 40, 90);
+        strike(Duet.Kind.STRING, Skill.BIND, Skill.FEAR, 9, 4.5, 30, 80);
+        strike(Duet.Kind.SUN, Skill.BURST, Skill.METEOR, 8, 4, 40, 50);
+        step("all eight").ticks(4).check(p -> did(p, Path.DUET_ALL) && did(other(p), Path.DUET_ALL));
+        pair("after a quarrel", 4, p -> {
+            other(p).damage(p.getDamageSources().playerAttack(p), 1);
+        });
+        step("they do not strike together").ticks(10).server(p -> {
+            Duet.press(p, Skill.SLAM);
+            Duet.press(other(p), Skill.SLAM);
+        }).check(p -> {
+            LOG.info("SMOKE after a quarrel: {}", Duet.lastKind);
+            return Duet.lastKind == null;
+        });
+    }
+
+    /** Один удар: обоє натиснули, посеред удару знімок, а в кінці юрбі має бути зле. */
+    private void strike(Duet.Kind kind, Skill a, Skill b, double far, double crowdAt, int half, int more) {
+        String n = kind.id();
+        pair("ready " + n, far, p -> crowd(p, FZ + crowdAt, 5, kind == Duet.Kind.CAROUSEL ? 4.3 : 1.7));
+        step("strike " + n).ticks(half).server(p -> {
+            from = other(p).getPos();
+            Duet.press(p, a);
+            Duet.press(other(p), b);
+        }).client(() -> {
+            mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            mc.player.setPitch(16);
+        }).check(p -> {
+            LOG.info("SMOKE duet {}: got {}, perfect {}, hurt {}, vehicle {}", n, Duet.lastKind, Duet.lastPerfect, hurt(), other(p).getVehicle());
+            return Duet.lastKind == kind && Duet.lastPerfect && (kind != Duet.Kind.CAROUSEL || other(p).getVehicle() instanceof Swing);
+        }).photo();
+        step("after " + n).ticks(more).each(p -> {
+            if (kind == Duet.Kind.FLAMES && beatsOf(p) == 4 && !crowd.isEmpty()) p.attack(crowd.get(0));
+        }, () -> {
+        }).check(p -> {
+            LOG.info("SMOKE duet {}: hurt {}, second went {}, alive {}, vehicle {}", n, hurt(), from.distanceTo(other(p).getPos()), other(p).isAlive(), other(p).getVehicle());
+            boolean moved = kind != Duet.Kind.CROSS && kind != Duet.Kind.CAROUSEL || from.distanceTo(other(p).getPos()) > 3;
+            return hurt() > 30 && moved && other(p).isAlive() && p.isAlive() && !other(p).hasVehicle();
+        }).photo();
+    }
+
+    // ---- Спільне Лігво ----
+
+    private static void offer(ServerPlayerEntity p) {
+        ItemStack s = new ItemStack(Commune.EMBER);
+        s.useOnEntity(p, other(p), Hand.MAIN_HAND);
+    }
+
+    private void commune() {
+        pair("two and an ember", 3, p -> {
+            p.getInventory().clear();
+            p.getInventory().setStack(0, new ItemStack(Commune.EMBER));
+        });
+        step("he is asked").ticks(20).server(Company::offer).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN && Commune.of(p) == null && Commune.of(other(p)) == null);
+        step("what he sees").ticks(14).server(p -> tell("shot asked")).check(p -> true);
+        step("he says no").ticks(30).server(p -> tell("press " + BACK)).check(p -> Plea.pending(other(p)) == null && Commune.of(p) == null && Commune.of(other(p)) == null);
+        step("no means no for a while").ticks(10).server(Company::offer).check(p -> Plea.pending(other(p)) == null);
+        step("silence is no too").ticks(10).server(p -> {
+            Plea.forget();
+            offer(p);
+        }).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN);
+        step("he never answered").ticks(10).server(p -> Plea.forget()).check(p -> Plea.pending(other(p)) == null && Commune.of(p) == null);
+        step("asked once more").ticks(16).server(p -> {
+            Plea.forget();
+            offer(p);
+        }).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN);
+        step("he says yes").ticks(40).server(p -> tell("press " + ENTER)).until(p -> Commune.of(p) != null).check(p -> Commune.same(p, other(p)) && Commune.of(p).members.size() == 2 && did(p, Path.COMMUNE) && did(other(p), Path.COMMUNE)).photo();
+        step("down to the common fire").ticks(160).server(p -> {
+            strong(p, 50);
+            strong(other(p), 50);
+            Abyss.descend(p);
+            Abyss.descend(other(p));
+        }).until(p -> Abyss.within(p) && Abyss.within(other(p)) && p.isOnGround()).check(p -> Abyss.within(p) && Abyss.within(other(p)));
+        step("both at the fire").ticks(120).server(p -> {
+            Commune.enter(p);
+            Commune.enter(other(p));
+        }).until(p -> Commune.home(p) && Commune.home(other(p))).check(p -> Commune.home(p) && Commune.home(other(p)) && did(p, Path.HALL));
+        seen("the young fire", 9.5, 2.6, 11.5, 0, 1.5, 0).check(p -> fire(p) != null && fire(p).stage() == 1);
+        step("warm words").ticks(20).server(p -> Commune.of(p).name = "").check(p -> Commune.name(p, "Дві тіні") && Commune.of(other(p)).name.equals("Дві тіні"));
+        step("a banner").ticks(20).server(p -> {
+            ItemStack s = new ItemStack(Items.PURPLE_BANNER);
+            var all = p.getServerWorld().getRegistryManager().get(net.minecraft.registry.RegistryKeys.BANNER_PATTERN);
+            var layers = new net.minecraft.component.type.BannerPatternsComponent.Builder().add(all.getEntry(net.minecraft.block.entity.BannerPatterns.GRADIENT_UP).orElseThrow(), net.minecraft.util.DyeColor.BLACK)
+                    .add(all.getEntry(net.minecraft.block.entity.BannerPatterns.RHOMBUS).orElseThrow(), net.minecraft.util.DyeColor.YELLOW).add(all.getEntry(net.minecraft.block.entity.BannerPatterns.SKULL).orElseThrow(), net.minecraft.util.DyeColor.BLACK);
+            s.set(net.minecraft.component.DataComponentTypes.BANNER_PATTERNS, layers.build());
+            p.setStackInHand(Hand.MAIN_HAND, s);
+            p.interact(fire(p), Hand.MAIN_HAND);
+        }).check(p -> !Commune.of(p).banner.isEmpty() && p.getMainHandStack().isEmpty() && did(p, Path.BANNER));
+        seen("the banner", 5, 4.4, 4, 0, 8.6, -9).check(p -> true);
+        for (int i = 2; i <= HallLand.STAGES; i++) {
+            int stage = i;
+            step("it grows to " + i).ticks(400).server(p -> Commune.heat(p, Commune.HEAT[stage - 1])).until(p -> Commune.of(p).stage == stage && beatsOf(p) > 30).check(p -> Commune.of(p).stage == stage);
+            seen("the fire at " + i, 15 + 3 * i, 7 + 2 * i, 18 + 3 * i, 0, 2, -3).check(p -> fire(p) != null && fire(p).stage() == stage);
+        }
+        step("they are done").ticks(4).check(p -> did(p, Path.COMMUNE_FULL) && did(other(p), Path.COMMUNE_FULL));
+        step("it shares").ticks(140).check(p -> p.getInventory().count(ModItems.ESSENCE) + other(p).getInventory().count(ModItems.ESSENCE) > 0 || !p.getServerWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new Box(p.getBlockPos()).expand(60), e -> true).isEmpty());
+        step("a seat by the fire").ticks(20).server(p -> {
+            double[] s = HallLand.seat(2);
+            int[] o = LairLand.origin(Commune.of(p).plot);
+            BlockPos at = BlockPos.ofFloored(o[0] + 0.5 + s[0], HallLand.TOP + 1, o[1] + 0.5 + s[1]);
+            go(p, at.getX() + 0.5, HallLand.TOP + 2, at.getZ() + 0.5, 0, 0);
+            p.getInventory().clear();
+            p.interactionManager.interactBlock(p, p.getWorld(), ItemStack.EMPTY, Hand.MAIN_HAND, new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(at), net.minecraft.util.math.Direction.UP, at, false));
+        }).check(p -> p.hasVehicle());
+        step("off the seat").ticks(6).server(p -> p.stopRiding()).check(p -> !p.hasVehicle());
+        step("death waits outside").ticks(20).server(p -> {
+            strong(p, 50);
+            other(p).requestTeleport(p.getX() + 2, p.getY(), p.getZ());
+        });
+        step("friends hold him").ticks(10).server(p -> p.damage(p.getDamageSources().generic(), 1000)).check(p -> {
+            LOG.info("SMOKE saved: {} health, alive {}", p.getHealth(), p.isAlive());
+            return p.isAlive() && p.getHealth() > 5;
+        }).photo();
+        step("he leaves the game").ticks(60).server(p -> tell("leave 60")).until(p -> other(p) == null).check(p -> other(p) == null);
+        step("his shadow sits here").ticks(30).check(p -> {
+            LOG.info("SMOKE seated: {}", Commune.seated(Commune.of(p)));
+            return Commune.seated(Commune.of(p)) == 1 && Keeper.of(p.getServer(), guest) == null;
+        });
+        seen("the seat is not empty", 1.5, 1.7, -1.5, 5.9, 1.2, 3.4).check(p -> true);
+        step("he is back").ticks(20 * 60).until(p -> other(p) != null && other(p).age > 40).check(p -> other(p) != null && Commune.same(p, other(p)));
+        step("both up").ticks(40).server(p -> {
+            strong(p, 50);
+            strong(other(p), 50);
+            ServerWorld w = p.getServer().getOverworld();
+            p.teleport(w, FX, GROUND, FZ, 0, 0);
+            other(p).teleport(w, FX, GROUND, FZ + 90, 180, 0);
+        }).check(p -> p.getWorld() == other(p).getWorld() && p.distanceTo(other(p)) > 80);
+        step("come to me").ticks(20).server(p -> {
+            Plea.forget();
+            Commune.call(p);
+        }).check(p -> Plea.pending(other(p)) == Plea.Kind.CALL && p.distanceTo(other(p)) > 80);
+        step("he agrees to come").ticks(80).server(p -> tell("press " + ENTER)).until(p -> p.distanceTo(other(p)) < 5).check(p -> p.distanceTo(other(p)) < 5);
+        step("he may leave any time").ticks(20).server(p -> tell("command commune leave yes")).check(p -> Commune.of(other(p)) == null && Commune.of(p) != null && Commune.of(p).members.size() == 1);
+        step("a stranger on the island").ticks(30).server(p -> {
+            int[] o = LairLand.origin(Commune.of(p).plot);
+            ServerWorld w = p.getServer().getWorld(Abyss.WORLD);
+            other(p).teleport(w, o[0] + 5.5, HallLand.TOP + 1, o[1] + 0.5, 0, 0);
+        }).check(p -> true);
+        step("cannot break it").ticks(10).server(p -> {
+            ServerPlayerEntity o = other(p);
+            BlockPos b = o.getBlockPos().down();
+            o.interactionManager.tryBreakBlock(b);
+            felt = o.getWorld().getBlockState(b).isAir() ? 1 : 0;
+        }).check(p -> felt == 0);
+        step("back to the field").ticks(30).server(p -> other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 4, 180, 0)).check(p -> other(p).getWorld() == p.getWorld());
+    }
+
+    private static Bonfire fire(ServerPlayerEntity p) {
+        List<Bonfire> all = p.getServerWorld().getEntitiesByClass(Bonfire.class, p.getBoundingBox().expand(90), e -> true);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** Знімок острова: звідки й куди дивитись, від вогню. */
+    private Step seen(String name, double x, double y, double z, double tx, double ty, double tz) {
+        return step(name).ticks(34).server(p -> {
+            int[] o = LairLand.origin(Commune.of(p).plot);
+            Vec3d a = new Vec3d(o[0] + 0.5 + x, HallLand.TOP + y, o[1] + 0.5 + z), b = new Vec3d(o[0] + 0.5 + tx, HallLand.TOP + 1 + ty, o[1] + 0.5 + tz), d = b.subtract(a);
+            p.getAbilities().allowFlying = true;
+            p.getAbilities().flying = true;
+            p.sendAbilitiesUpdate();
+            p.teleport(p.getServerWorld(), a.x, a.y, a.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y - 1.62 + 1, d.horizontalLength())));
+        }).photo();
+    }
+
+    // ---- Хто з нас не справжній ----
+
+    private void fakes() {
+        pair("which of us", 4, p -> {
+            p.getAbilities().flying = false;
+            p.sendAbilitiesUpdate();
+            Plea.forget();
+            p.getServerWorld().setTimeOfDay(3200);
+        });
+        step("asked to play").ticks(16).server(p -> Words.hear(p, "Хто з нас не справжній?")).check(p -> Plea.pending(other(p)) == Plea.Kind.GAME && Impostor.game() == null);
+        step("he agrees to play").ticks(30).server(p -> tell("press " + ENTER)).until(p -> Impostor.game() != null).check(p -> Impostor.game() != null && Impostor.game().need() == 1);
+        step("nobody is fake").ticks(20).server(p -> Impostor.begin(List.of(p, other(p)), null, Impostor.LASTS)).clientCheck(() -> Tells.plays() && !Tells.mine());
+        step("a wrong word costs").ticks(16).server(p -> {
+            felt = data(p).energy;
+            Impostor.point(p, other(p));
+        }).check(p -> data(p).energy < felt * 0.6 && Impostor.game() != null);
+        String[] what = {"wave", "flip", "stuck", "swell", "reach", "eyes"};
+        step("he is the fake one").ticks(30).server(p -> Impostor.begin(List.of(p, other(p)), other(p), Impostor.LASTS)).client(() -> {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            mc.player.setPitch(24);
+        }).clientCheck(() -> Tells.plays() && !Tells.mine()).photo();
+        for (int i = 0; i < Impostor.TELLS; i++) {
+            int k = i;
+            step("his shadow slips: " + what[i]).ticks(26).server(p -> {
+                if (k == Impostor.STUCK) tell("hold a");
+                Impostor.show(List.of(p, other(p)), other(p), k);
+            }).clientCheck(() -> Tells.slips() == 1).photo();
+            step("quiet after " + what[i]).ticks(46).server(p -> tell("hold")).clientCheck(() -> Tells.slips() == 0);
+        }
+        step("he is warned").ticks(30).server(p -> {
+            other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 4, 180, 24);
+            Impostor.hurry(p.getServer(), 60, 0);
+            tell("look 180 24");
+        });
+        step("what he sees then").ticks(20).server(p -> tell("shot fake")).check(p -> true);
+        step("it slips by itself").ticks(40).check(p -> Impostor.game() != null && Impostor.game().tells > 0);
+        step("I name him").ticks(60).server(p -> {
+            strong(p, 50);
+            p.getInventory().clear();
+            Impostor.point(p, other(p));
+        }).check(p -> Impostor.game() == null && did(p, Path.EXPOSE) && !p.getServerWorld().getEntitiesByClass(Changeling.class, p.getBoundingBox().expand(30), Changeling::isAlive).isEmpty()).clientCheck(() -> !Tells.plays()).photo();
+        step("and it is stronger for two").ticks(4).check(p -> {
+            Changeling c = p.getServerWorld().getEntitiesByClass(Changeling.class, p.getBoundingBox().expand(30), Changeling::isAlive).get(0);
+            LOG.info("SMOKE for two: {} of health", c.getMaxHealth());
+            return c.getMaxHealth() > (28 + 53 * 1.7) * 1.5;
+        });
+        step("he fools me").ticks(60).server(p -> {
+            wipe(p, 60);
+            Impostor.begin(List.of(p, other(p)), other(p), Impostor.LASTS);
+            Impostor.hurry(p.getServer(), 9000, 20);
+        }).until(p -> Impostor.game() == null).check(p -> Impostor.game() == null && did(other(p), Path.OUTWIT) && !did(p, Path.OUTWIT));
+    }
+
+    // ---- Тінь лишається вдома ----
+
+    private void keeper() {
+        pair("before he goes", 4, p -> other(p).setSpawnPoint(null, null, 0, false, false));
+        step("he leaves a word").ticks(30).server(p -> tell("chat тінь, передай: буду ввечері, не чекайте")).check(p -> true);
+        step("he goes away").ticks(60).server(p -> tell("leave 1400")).until(p -> other(p) == null).check(p -> other(p) == null);
+        step("his shadow stays").ticks(80).until(p -> shade(p) != null && beatsOf(p) > 50).check(p -> {
+            Keeper.Watch w = Keeper.of(p.getServer(), guest);
+            LOG.info("SMOKE keeper: {} word «{}» log {}", w, w == null ? "" : w.word, w == null ? "" : w.log);
+            return shade(p) != null && w.word.equals("буду ввечері, не чекайте") && w.log.containsKey("came:" + p.getGameProfile().getName()) && shade(p).waves() > 0 && shade(p).sits();
+        }).photo();
+        step("a gift and an answer").ticks(20).server(p -> {
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.CAKE));
+            p.setSneaking(true);
+            shade(p).interact(p, Hand.MAIN_HAND);
+            p.setSneaking(false);
+            Words.hear(p, "Передай: я заходив!");
+        }).check(p -> Keeper.of(p.getServer(), guest).gifts.size() == 1 && Keeper.of(p.getServer(), guest).answers.size() == 1 && p.getMainHandStack().isEmpty());
+        step("a zombie comes").ticks(260).server(p -> {
+            p.changeGameMode(GameMode.CREATIVE);
+            p.getServerWorld().setTimeOfDay(18000);
+            var z = mob(p, EntityType.ZOMBIE, FX + 5, FZ + 8);
+            z.setAiDisabled(false);
+        }).until(p -> Keeper.of(p.getServer(), guest).drove > 0).check(p -> Keeper.of(p.getServer(), guest).drove == 1).photo();
+        step("it sits down again").ticks(160).until(p -> shade(p) != null && shade(p).sits() && beatsOf(p) > 30).check(p -> shade(p).sits() && shade(p).getPos().distanceTo(Keeper.of(p.getServer(), guest).pos) < 1.3).photo();
+        step("he comes home").ticks(20 * 100).until(p -> other(p) != null && other(p).age > 110).check(p -> {
+            ServerPlayerEntity o = other(p);
+            LOG.info("SMOKE home: watch {}, cake {}, step {}", Keeper.of(p.getServer(), guest), o == null ? -1 : o.getInventory().count(Items.CAKE), o != null && did(o, Path.KEEPER));
+            return o != null && Keeper.of(p.getServer(), guest) == null && o.getInventory().count(Items.CAKE) == 1 && did(o, Path.KEEPER) && shade(p) == null;
+        });
+        step("what he reads").ticks(16).server(p -> tell("shot home")).check(p -> true);
+    }
+
+    private static HomeShade shade(ServerPlayerEntity p) {
+        List<HomeShade> all = p.getServerWorld().getEntitiesByClass(HomeShade.class, p.getBoundingBox().expand(60), LivingEntity::isAlive);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    // ---- Решта 4.0.0 ----
+
+    private long frames, spent, began, points;
+
+    private void rest() {
+        pair("do not scare him", 6, p -> {
+            p.changeGameMode(GameMode.SURVIVAL);
+            Stalker.begin(other(p));
+        });
+        step("he asked for quiet").ticks(10).server(p -> Nerve.set(other(p), 0)).check(p -> {
+            LOG.info("SMOKE nerve {}, hunt {}", Nerve.of(other(p)), Stalker.info(other(p)));
+            return Nerve.of(other(p)) == 0 && Nerve.of(p) == 100 && Stalker.info(other(p)).equals("none");
+        });
+        step("the bestiary").ticks(30).server(p -> Beast.all(p, true)).client(() -> {
+            Bestiary.choose(0);
+            mc.setScreen(new ShadowScreen());
+            mc.currentScreen.keyPressed(GLFW.GLFW_KEY_9, 0, 0);
+        }).clientCheck(() -> mc.currentScreen instanceof ShadowScreen && Bestiary.open() == Beast.values().length).photo();
+        for (int i = 1; i < Beast.values().length; i++) {
+            int k = i;
+            step("beast " + Beast.values()[i].id()).ticks(8).client(() -> Bestiary.choose(k)).clientCheck(() -> Bestiary.broken() == 0).photo();
+        }
+        step("nobody known yet").ticks(14).server(p -> Beast.all(p, false)).client(() -> Bestiary.choose(7)).clientCheck(() -> Bestiary.open() == 0).photo();
+        step("the options").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0)).photo();
+        step("options for real").ticks(14).client(() -> {
+            mc.setScreen(new ShadowScreen());
+            mc.currentScreen.mouseScrolled(10, 10, 0, 0);
+        }).photo();
+        step("close it").ticks(10).client(() -> mc.setScreen(null));
+        for (int q : new int[]{100, 70, 40}) {
+            pair("an army at " + q, 6, p -> {
+                for (int i = 0; i < 8; i++) use(p, Skill.GUARD);
+                act(p, Net.ARMOR);
+            });
+            step("frames at " + q).ticks(60).client(() -> {
+                mc.setScreen(null);
+                meter();
+                ua.shadowself.client.Options.mine(9, q);
+                frames = spent = 0;
+                points = Quality.drawn;
+            }).clientCheck(() -> {
+                LOG.info("SMOKE quality {}: {} ms of world a frame, {} liquid points a frame, {} frames", q, spent / Math.max(1, frames) / 1e6, (Quality.drawn - points) / Math.max(1, frames), frames);
+                return frames > 10;
+            }).photo();
+        }
+        step("quality is back").ticks(4).client(() -> ua.shadowself.client.Options.mine(9, 100)).server(p -> act(p, Net.RECALL));
+    }
+
+    private boolean metered;
+
+    private void meter() {
+        if (metered) return;
+        metered = true;
+        WorldRenderEvents.START.register(c -> began = System.nanoTime());
+        WorldRenderEvents.END.register(c -> {
+            spent += System.nanoTime() - began;
+            frames++;
+        });
     }
 
     void duoFilms() {

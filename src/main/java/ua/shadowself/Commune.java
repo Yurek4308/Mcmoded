@@ -712,7 +712,7 @@ public final class Commune {
         Group g = of(p);
         if (g == null) return none(p);
         int s = g.earned();
-        p.sendMessage(Text.literal("— ").append(g.title()).append(" —").withColor(0xFFD98A), false);
+        p.sendMessage(Text.literal("· ").append(g.title()).append(" ·").withColor(0xFFD98A), false);
         p.sendMessage((s >= HallLand.STAGES ? Text.translatable("commune.shadowself.info.full", g.heat) : Text.translatable("commune.shadowself.info.heat", s, g.heat, HEAT[s])).withColor(0xFFC890), false);
         for (int i = 1; i <= s; i++) p.sendMessage(Text.literal(" • ").append(Text.translatable("commune.shadowself.perk." + i)).withColor(0xCDBBEE), false);
         for (Member m : g.members) {

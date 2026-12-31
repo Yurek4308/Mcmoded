@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/hall",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 142
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.commune_full"
+    },
+    "description": {
+      "translate": "path.shadowself.commune_full.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

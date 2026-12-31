@@ -657,6 +657,54 @@
         "custom_model_data": 136
       },
       "model": "shadowself:item/path/stalker_dead"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 137
+      },
+      "model": "shadowself:item/path/duet"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 138
+      },
+      "model": "shadowself:item/path/duet_all"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 140
+      },
+      "model": "shadowself:item/path/hall"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 141
+      },
+      "model": "shadowself:item/path/banner"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 142
+      },
+      "model": "shadowself:item/path/commune_full"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 143
+      },
+      "model": "shadowself:item/path/expose"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 144
+      },
+      "model": "shadowself:item/path/outwit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 145
+      },
+      "model": "shadowself:item/path/keeper"
     }
   ]
 }

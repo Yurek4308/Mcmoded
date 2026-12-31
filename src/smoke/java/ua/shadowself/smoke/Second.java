@@ -34,6 +34,7 @@ final class Second {
     private int read, waits, asked;
     private long size = -1;
     private String stare;
+    private int shots;
 
     void start() {
         ua.shadowself.client.Apart.off = true;
@@ -97,7 +98,7 @@ final class Second {
             case "chat" -> mc.player.networkHandler.sendChatMessage(rest);
             case "command" -> mc.player.networkHandler.sendChatCommand(rest);
             case "view" -> mc.options.setPerspective(Perspective.values()[Integer.parseInt(a[0])]);
-            case "shot" -> ScreenshotRecorder.saveScreenshot(mc.runDirectory, "guest-" + rest + ".png", mc.getFramebuffer(), t -> {
+            case "shot" -> ScreenshotRecorder.saveScreenshot(mc.runDirectory, (900 + shots++) + "-guest-" + rest + ".png", mc.getFramebuffer(), t -> {
             });
             case "leave" -> {
                 waits = -Integer.parseInt(a[0]);

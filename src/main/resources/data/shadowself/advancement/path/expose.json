@@ -1,0 +1,37 @@
+{
+  "parent": "shadowself:path/duet",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 143
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.expose"
+    },
+    "description": {
+      "translate": "path.shadowself.expose.tip",
+      "with": [
+        {
+          "keybind": "key.sneak",
+          "color": "gold"
+        },
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}
