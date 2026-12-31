@@ -480,6 +480,17 @@ public class RiftShade extends HostileEntity {
         winded = true;
     }
 
+    /** Скільки зв'язок знає цей рід: для перевірки. */
+    public static int rows(Kind k) {
+        int n = 0;
+        for (Trick[] c : COMBOS) if (c[0].kind == k) n++;
+        return n;
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
     /** Замовити зв'язку за номером: для перевірки. */
     public void combo(int i) {
         List<Trick[]> mine = new ArrayList<>();

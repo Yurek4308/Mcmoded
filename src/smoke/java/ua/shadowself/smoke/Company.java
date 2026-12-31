@@ -56,7 +56,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Перевірки на двох: другий гравець - справжня окрема гра, {@link Second}. */
-public class Company extends Gloom {
+public class Company extends Cunning {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     static final int ENTER = GLFW.GLFW_KEY_ENTER, BACK = GLFW.GLFW_KEY_BACKSPACE;
     private final List<HuskEntity> crowd = new ArrayList<>();
@@ -170,6 +170,202 @@ public class Company extends Gloom {
         fakes();
         keeper();
         rest();
+        step("he goes").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    // ---- Вороги проти двох ----
+
+    private volatile float his, hisLast;
+
+    /** Обоє міцні, і рахуємо біль кожного. */
+    private void brace(ServerPlayerEntity p) {
+        sturdy(p);
+        ServerPlayerEntity o = other(p);
+        o.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(200);
+        o.setHealth(200);
+        his = 0;
+        hisLast = 200;
+    }
+
+    private void ache(ServerPlayerEntity p) {
+        bleed(p);
+        ServerPlayerEntity o = other(p);
+        if (o.getHealth() < hisLast) his += hisLast - o.getHealth();
+        if (o.getHealth() < 60) o.setHealth(200);
+        hisLast = o.getHealth();
+        said.add(ua.shadowself.ShadowLogic.said);
+    }
+
+    private final java.util.Set<String> said = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private Step fight(String name, int ticks, java.util.function.Consumer<ServerPlayerEntity> begin) {
+        return step(name).ticks(ticks).server(p -> {
+            brace(p);
+            said.clear();
+            begin.accept(p);
+        }).each(this::ache, this::eyes);
+    }
+
+    private <T extends LivingEntity> T strong(T e) {
+        e.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(600);
+        e.setHealth(600);
+        foe = e;
+        return e;
+    }
+
+    private void bandLord() {
+        pair("the lord and two", 6, p -> p.getServerWorld().setTimeOfDay(18000));
+        step("he comes for one").ticks(80).server(ua.shadowself.Rifts::summon).check(p -> data(p).lord != null && data(p).dueling());
+        fight("one chain for two", 90, p -> {
+            foe = data(p).lord;
+            foe.refreshPositionAndAngles(FX + 9, GROUND, FZ + 3, 90, 0);
+            data(p).lord.wish("BOND");
+        }).until(p -> said.contains("lord_bond")).check(p -> said.contains("lord_bond")).photo();
+        fight("walk apart", 80, p -> other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 13, 180, 0)).check(p -> {
+            LOG.info("SMOKE bond: hurt {} and {}, now {} apart, ties {}", lost, his, p.distanceTo(other(p)), ua.shadowself.client.Beads.ties());
+            return lost > 0 && his > 0 && p.distanceTo(other(p)) < 12;
+        }).clientCheck(() -> ua.shadowself.client.Beads.ties() == 1).photo();
+        fight("stand together", 100, p -> other(p).teleport(p.getServerWorld(), p.getX() + 1, GROUND, p.getZ() + 0.6, 180, 0)).until(p -> said.contains("lord_bond_broken")).check(p -> said.contains("lord_bond_broken") && ((ua.shadowself.RiftLord) foe).gasps()).photo();
+        fight("he strikes both", 150, p -> {
+            go(p, FX - 1, GROUND, FZ, 0, 0);
+            other(p).teleport(p.getServerWorld(), FX + 1, GROUND, FZ, 0, 0);
+            foe.refreshPositionAndAngles(FX, GROUND, FZ + 6, 180, 0);
+            foe.setHealth(foe.getMaxHealth());
+            data(p).lord.wish("SWEEP");
+        }).until(p -> lost > 0 && his > 0).check(p -> {
+            LOG.info("SMOKE both: {} and {}", lost, his);
+            return lost > 0 && his > 0;
+        }).photo();
+        step("he goes on without me").ticks(60).server(p -> {
+            p.changeGameMode(GameMode.SPECTATOR);
+        }).check(p -> data(p).lord != null && data(p).lord.isAlive() && data(p).lord.getTarget() == other(p) || data(p).lord != null && !data(p).lord.isRemoved());
+        step("the lord is gone").ticks(10).server(p -> {
+            p.changeGameMode(GameMode.SURVIVAL);
+            wipe(p, 90);
+        });
+    }
+
+    void band() {
+        doors();
+        bandLord();
+        pair("the rebel and two", 5, p -> {
+        });
+        fight("a friend's face", 120, p -> {
+            ua.shadowself.RebelShadow r = ua.shadowself.RebelShadow.rise(p, new Vec3d(FX + 5, GROUND, FZ + 2), false);
+            foe = r;
+            r.wish("FACES");
+        }).until(p -> said.contains("rebel_faces")).check(p -> {
+            List<ua.shadowself.RebelShadow> all = p.getServerWorld().getEntitiesByClass(ua.shadowself.RebelShadow.class, p.getBoundingBox().expand(40), ua.shadowself.RebelShadow::isClone);
+            LOG.info("SMOKE faces: {}", all.stream().map(ua.shadowself.RebelShadow::face).toList());
+            return all.size() == 2 && all.stream().map(ua.shadowself.RebelShadow::face).distinct().count() == 2;
+        });
+        step("they come").ticks(30).each(this::ache, () -> {
+        }).check(p -> true).photo();
+        pair("the armor and two", 8, p -> p.getServerWorld().setTimeOfDay(18000));
+        fight("one fights the armor, one the shadow", 260, p -> {
+            for (int[] b : new int[][]{{-3, 2}, {3, 6}}) p.getServerWorld().setBlockState(new BlockPos((int) FX + b[0], GROUND, (int) FZ + b[1]), Blocks.LANTERN.getDefaultState());
+            ua.shadowself.Hollow h = strong(ua.shadowself.Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 3), 180, 1, 40));
+            h.rouse(p);
+        }).each(p -> {
+            ache(p);
+            ua.shadowself.Hollow h = (ua.shadowself.Hollow) foe;
+            if (beatsOf(p) == 40) h.wish(ua.shadowself.Hollow.Trick.SHADE);
+            flag |= h.loose() && h.feet().distanceTo(other(p).getPos()) < 1.5;
+        }, this::eyes).until(p -> flag && his > 0 && lost > 0).check(p -> {
+            LOG.info("SMOKE split: shadow reached him {}, hurt {} and {}, said {}", flag, lost, his, said);
+            return flag && his > 0 && said.contains("hollow_split");
+        }).photo();
+        pair("the blind one and two", 7, p -> {
+            ua.shadowself.Sightless.mute = true;
+            ua.shadowself.Sightless s = strong(ua.shadowself.Sightless.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2.6), 180, 40));
+            s.wake();
+        });
+        fight("he holds me", 90, p -> ((ua.shadowself.Sightless) foe).wish(ua.shadowself.Sightless.Trick.GRAB, p.getPos())).until(p -> p.getVehicle() == foe).check(p -> p.getVehicle() == foe).photo();
+        fight("a friend takes a step", 90, p -> tell("hold a")).until(p -> said.contains("blind_flung_at")).check(p -> {
+            LOG.info("SMOKE flung: hurt {} and {}, said {}, {} apart", lost, his, said, p.distanceTo(other(p)));
+            return said.contains("blind_flung") && p.getVehicle() == null && lost > 0;
+        }).photo();
+        pair("the light and two", 9, p -> {
+            tell("hold");
+            strong(ua.shadowself.FalseLight.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 1), 180, 40));
+        });
+        fight("two lights", 120, p -> {
+        }).until(p -> said.contains("lure_twins")).check(p -> {
+            int n = p.getServerWorld().getEntitiesByClass(ua.shadowself.FalseLight.class, p.getBoundingBox().expand(40), LivingEntity::isAlive).size();
+            LOG.info("SMOKE lights: {}", n);
+            return n == 2;
+        }).photo();
+        step("one goes out with the other").ticks(12).server(p -> foe.discard()).check(p -> p.getServerWorld().getEntitiesByClass(ua.shadowself.FalseLight.class, p.getBoundingBox().expand(40), LivingEntity::isAlive).isEmpty());
+        pair("the changeling and two", 6, p -> foe = Changeling.create(p.getServerWorld(), new Vec3d(FX + 3, GROUND, FZ + 3), 180, 0, 40));
+        step("he breaks").ticks(40).server(p -> ((Changeling) foe).reveal());
+        fight("too many cows", 60, p -> foe.setHealth(foe.getMaxHealth() * 0.4f)).check(p -> ((Changeling) foe).husks().size() == 4 && ((Changeling) foe).stage() == Changeling.HIDES).photo();
+        pair("moths and two", 9, p -> {
+            p.getServerWorld().setTimeOfDay(18000);
+            foe = ua.shadowself.Swarm.create(p.getServerWorld(), new Vec3d(FX + 5, GROUND + 3, FZ + 4), 40);
+        });
+        fight("each in turn", 260, p -> ((ua.shadowself.Swarm) foe).rush(4)).until(p -> lost > 0 && his > 0).check(p -> {
+            LOG.info("SMOKE moths: hurt {} and {}", lost, his);
+            return lost > 0 && his > 0;
+        });
+        pair("the warden and two", 6, p -> {
+        });
+        fight("one into the other", 200, p -> {
+            ua.shadowself.RiftShade s = strong(ua.shadowself.RiftShade.create(p.getServerWorld(), ua.shadowself.RiftShade.Kind.GUARDIAN, 40, new Vec3d(FX + 1, GROUND, FZ - 6)));
+            p.getServerWorld().spawnEntity(s);
+            s.wish("GRASP");
+        }).until(p -> said.contains("blind_flung_at")).check(p -> {
+            LOG.info("SMOKE warden: hurt {} and {}, said {}", lost, his, said);
+            return said.contains("blind_flung");
+        }).photo();
+        pair("the follower and two", 7, p -> {
+            p.getServerWorld().setTimeOfDay(18000);
+            Nerve.set(p, 100);
+            Stalker.forget(p);
+            Stalker.begin(p);
+        });
+        fight("he takes one", 300, p -> {
+            it = Stalker.loose(p, BlockPos.ofFloored(FX, GROUND, FZ - 9), 6);
+            foe = it;
+        }).until(p -> said.contains("stalker_takes") || said.contains("stalker_taken")).check(p -> said.contains("stalker_takes") || said.contains("stalker_taken"));
+        step("he drags me").ticks(34).server(p -> from = p.getPos()).each(this::ache, () -> {
+        }).check(p -> {
+            LOG.info("SMOKE dragged: {} blocks, {} from him", p.getPos().distanceTo(from), p.distanceTo(it));
+            return p.distanceTo(it) < 3 && p.getPos().distanceTo(from) > 1.5;
+        }).photo();
+        step("a friend hits him").ticks(12).server(p -> it.damage(p.getDamageSources().playerAttack(other(p)), 4)).each(this::ache, () -> {
+        }).check(p -> said.contains("stalker_saves") || said.contains("stalker_saved"));
+        step("he goes").ticks(60).server(p -> {
+            Stalker.forget(p);
+            wipe(p, 90);
+            tell("quit");
+        }).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    void bandFilms() {
+        doors();
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.8)).check(p -> true);
+        film("fw-bond", 260, new double[]{7.6, 3.4, -4.4, 0, 1, 3, 6.6, 2.8, -3.4, 0, 1.2, 3, 62}, 18000, p -> {
+            brace(p);
+            ServerPlayerEntity o = other(p);
+            go(p, FX, GROUND, FZ, 0, 0);
+            o.teleport(p.getServerWorld(), FX - 1, GROUND, FZ + 5, 180, 0);
+            tell("look 180 0");
+            ua.shadowself.Rifts.summon(p);
+        }, () -> hold(now() > 205 && now() < 232 ? "w" : now() > 120 && now() < 150 ? "s" : "")).at(74, () -> remote(p -> {
+            if (data(p).lord == null) return;
+            data(p).lord.refreshPositionAndAngles(FX + 6, GROUND, FZ + 5, 110, 0);
+            data(p).lord.wish("BOND");
+        })).at(206, () -> tell("hold w")).at(232, () -> tell("hold"));
+        film("fw-split", 240, new double[]{6.2, 3, 0, 0, 0.8, 4, 5.4, 2.6, 0.8, 0, 0.8, 5, 62}, 18000, p -> {
+            brace(p);
+            wipe(p, 60);
+            go(p, FX, GROUND, FZ, 0, 0);
+            other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 9, 180, 0);
+            for (int[] b : new int[][]{{-3, 3}, {-3, 8}}) p.getServerWorld().setBlockState(new BlockPos((int) FX + b[0], GROUND, (int) FZ + b[1]), Blocks.LANTERN.getDefaultState());
+            ua.shadowself.Hollow h = strong(ua.shadowself.Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 3), 180, 1, 40));
+            h.rouse(p);
+        }, () -> {
+        }).at(40, () -> remote(p -> ((ua.shadowself.Hollow) foe).wish(ua.shadowself.Hollow.Trick.SHADE)));
         step("he goes").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
     }
 

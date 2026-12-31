@@ -904,6 +904,22 @@ public class SmokeRun extends Company implements ClientModInitializer {
                 else duoFilms();
                 return;
             }
+            case "wits" -> {
+                site();
+                if (reel.isEmpty()) cunning();
+                else {
+                    meadow();
+                    cunningFilms();
+                }
+                return;
+            }
+            case "band" -> {
+                site();
+                meadow();
+                if (reel.isEmpty()) band();
+                else bandFilms();
+                return;
+            }
             case "gloom" -> {
                 site();
                 if (reel.isEmpty()) gloom();

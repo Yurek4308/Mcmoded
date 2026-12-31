@@ -847,7 +847,7 @@ public class Gloom extends Rivals {
     private static final int DUSK = 12760;
 
     /** Невидиме світло, щоб на плівці було видно темну залу. */
-    private static void glim(ServerPlayerEntity p, int level) {
+    static void glim(ServerPlayerEntity p, int level) {
         ServerWorld w = p.getServerWorld();
         for (BlockPos b : BlockPos.iterate((int) FX - 10, GROUND + 2, (int) FZ - 5, (int) FX + 10, GROUND + 6, (int) FZ + 15))
             if ((b.getX() & 3) == 0 && (b.getZ() & 3) == 0 && (b.getY() - GROUND) % 4 == 2 && w.getBlockState(b).isAir()) w.setBlockState(b, Blocks.LIGHT.getDefaultState().with(net.minecraft.block.LightBlock.LEVEL_15, level), 2);

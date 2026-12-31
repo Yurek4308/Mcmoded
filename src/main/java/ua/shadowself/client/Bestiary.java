@@ -272,12 +272,19 @@ public final class Bestiary {
         // Пише так дрібно, як треба, щоб усе вмістилось
         float size = 9.8f, left = TOP - 4 + tall - 8 - y;
         while (size > 7 && lines(b, w, size) * (size + 1.6f) + 12 > left) size -= 0.4f;
-        for (String s : new String[]{"what", "fear", "win"}) y = part(ctx, s, b, x, y, w, size) + 3;
+        for (String s : KINDS) if (told(b, s)) y = part(ctx, s, b, x, y, w, size) + 3;
+    }
+
+    private static final String[] KINDS = {"what", "fear", "win", "band"};
+
+    /** Як б'ється проти гурту, знають лише про ворогів. */
+    private static boolean told(Beast b, String s) {
+        return !s.equals("band") || I18n.hasTranslation("beast.shadowself." + b.id() + ".band");
     }
 
     private static int lines(Beast b, int w, float size) {
         int n = 0;
-        for (String s : new String[]{"what", "fear", "win"}) n += Type.BODY.wrap(I18n.translate("beast.shadowself." + b.id() + "." + s), size, w - 34, 0, 0, 0).size();
+        for (String s : KINDS) if (told(b, s)) n += Type.BODY.wrap(I18n.translate("beast.shadowself." + b.id() + "." + s), size, w - 34, 0, 0, 0).size();
         return n;
     }
 
@@ -285,6 +292,7 @@ public final class Bestiary {
         int hue = switch (s) {
             case "fear" -> 0xFFFFD98A;
             case "win" -> 0xFF9BE8B0;
+            case "band" -> 0xFFFFA9C0;
             default -> 0xFFCDBBE8;
         };
         Shapes.ring(ctx, x + 13, y + size * 0.3f, 0, 2.6f, hue);
