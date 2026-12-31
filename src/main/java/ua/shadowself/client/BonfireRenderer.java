@@ -190,7 +190,17 @@ public class BonfireRenderer extends EntityRenderer<Bonfire> {
         m.translate(x, y, z);
         m.multiply(dispatcher.getRotation());
         m.scale(0.022f, -0.022f, 0.022f);
-        font.draw(who, -font.getWidth(who) / 2f, 0, 0xFFD9C8FF, false, m.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.POLYGON_OFFSET, 0x500A0418, light);
+        label(font, who, 0xFFD9C8FF, m, buffers, light);
         m.pop();
+    }
+
+    /** Напис із темним тлом. Тло йде першим і трохи далі: разом із літерами воно зблизька їх ховає. */
+    static void label(TextRenderer font, String who, int color, MatrixStack m, VertexConsumerProvider buffers, int light) {
+        float x = -font.getWidth(who) / 2f;
+        m.push();
+        m.translate(0, 0, -0.6f);
+        font.draw(who, x, 0, 0x04000000, false, m.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.NORMAL, 0x500A0418, light);
+        m.pop();
+        font.draw(who, x, 0, color, false, m.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, light);
     }
 }

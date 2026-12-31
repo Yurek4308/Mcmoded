@@ -283,6 +283,7 @@ public final class Umbra implements VertexConsumerProvider {
         EntityRenderer<LivingEntity> r = (EntityRenderer<LivingEntity>) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(body);
         MatrixStack m = new MatrixStack();
         m.scale(big, big, big);
+        m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(Tells.turn(body, way, delta)));
         try {
             r.render(body, MathHelper.lerpAngleDegrees(delta, body.prevYaw, body.getYaw()), delta, m, ONE, 0xF000F0);
         } catch (RuntimeException ex) {

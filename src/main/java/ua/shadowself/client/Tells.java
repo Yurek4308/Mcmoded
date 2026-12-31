@@ -125,11 +125,18 @@ public final class Tells {
         Slip s = SLIPS.get(casting);
         if (s == null) return;
         float w = s.on(d), t = s.age + d;
-        if (s.what == Impostor.WAVE) Moves.arm(p, Moves.LEFT_ARM, w, -2.8f, 0, -0.35f + 0.55f * MathHelper.sin(t * 0.6f), 0.3f);
-        else if (s.what == Impostor.REACH) {
-            Moves.torso(p, p.clone(), w, 0.12f, 0, 0);
-            for (int i = 0; i < 2; i++) Moves.arm(p, i == 0 ? Moves.RIGHT_ARM : Moves.LEFT_ARM, w, -1.9f, (i == 0 ? 0.5f : -0.5f), (i == 0 ? 1.15f : -1.15f) + 0.12f * MathHelper.sin(t * 0.8f + i), 0.05f);
-        }
+        if (s.what == Impostor.WAVE) Moves.arm(p, Moves.LEFT_ARM, w, -0.1f, 0, -2.45f + 0.5f * MathHelper.sin(t * 0.6f), 0.2f);
+        else if (s.what == Impostor.REACH) for (int i = 0; i < 2; i++)
+            Moves.arm(p, i == 0 ? Moves.RIGHT_ARM : Moves.LEFT_ARM, w, -0.1f, 0, (i == 0 ? 1 : -1) * (1.85f + 0.16f * MathHelper.sin(t * 0.23f + i * 2.2f)), 0.1f);
+    }
+
+    /** Щоб помах було видно, хай звідки світить: така тінь лягає грудьми до сонця, хоч тіло стоїть боком. */
+    static float turn(LivingEntity body, float[] way, float d) {
+        Slip s = casting == 0 ? null : SLIPS.get(casting);
+        if (s == null || s.what != Impostor.WAVE && s.what != Impostor.REACH) return 0;
+        float off = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-way[0], way[1])) - MathHelper.lerpAngleDegrees(d, body.prevBodyYaw, body.bodyYaw));
+        if (Math.abs(off) > 90) off -= Math.signum(off) * 180;
+        return -off * s.on(d);
     }
 
     /** Очі, що розплющились у чужій тіні. */

@@ -51,7 +51,7 @@ final class HomeShadeRenderer extends EntityRenderer<HomeShade> {
         m.translate(0, y, 0);
         m.multiply(dispatcher.getRotation());
         m.scale(0.022f, -0.022f, 0.022f);
-        font.draw(who, -font.getWidth(who) / 2f, 0, 0xFFBFDCFF, false, m.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.POLYGON_OFFSET, 0x500A0418, light);
+        label(font, who, 0xFFBFDCFF, m, buffers, light);
         m.pop();
     }
 }

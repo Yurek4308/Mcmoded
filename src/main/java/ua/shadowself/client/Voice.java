@@ -107,10 +107,16 @@ public final class Voice {
         return rows;
     }
 
+    /** Поки за спиною хтось мчить на чотирьох, тінь зі своїми думками чекає. */
+    private static boolean hush(MinecraftClient client, Say next) {
+        return next.line != null && next.line != Lore.Line.LOW && next.who() == Lore.Who.ME && client.player != null
+                && !client.player.getWorld().getEntitiesByClass(ua.shadowself.Stalker.class, client.player.getBoundingBox().expand(28, 14, 28), s -> s.isAlive() && s.rages()).isEmpty();
+    }
+
     static void tick(MinecraftClient client) {
         if (PalsyScreen.stage() > 0) return; // поки тіло спить, на екрані лише дві клавіші
         if (now != null && ++age > now.lasts()) now = null;
-        if (now == null && !QUEUE.isEmpty()) {
+        if (now == null && !QUEUE.isEmpty() && !hush(client, QUEUE.peek())) {
             now = QUEUE.poll();
             age = -4;
             float low = switch (now.who()) {
