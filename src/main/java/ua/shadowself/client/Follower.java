@@ -90,7 +90,7 @@ final class Follower extends Brush {
     final float[][] grip = new float[4][], gripUp = new float[4][];
     final float[] held = new float[4];
     /** Відстань до опори, випростаність, сидіння, витягнута шия, нахил убік, політ, швидкість, вигин у повороті. */
-    float high = 0.6f, stand = 1, sit, reach, lean, air, speed, bend;
+    float high = 0.6f, dive, stand = 1, sit, reach, lean, air, speed, bend;
     /** Скільки кроків ступлено дробом, наскільки йде, і де в кроці кожна кінцівка (-1 - стоїть). */
     float phase, go;
     final float[] step = {-1, -1, -1, -1};
@@ -286,7 +286,7 @@ final class Follower extends Brush {
             float k = Prowl.open(stone, sh, tips, stoneAt, stoneSize);
             if (k < 1) free = add(free, new float[]{sh[0] - tips[0], sh[1] - tips[1], sh[2] - tips[2]}, 1.03f - k);
         }
-        if (air > 0.05f) free = blend3(free, sum(sh, fwd, 1.25f, up, 0.25f, left, s * 0.25f), air);
+        if (air > 0.05f) free = blend3(free, sum(sh, fwd, 1.22f + 0.2f * dive, up, 0.1f + 0.5f * dive, left, s * (0.25f - 0.1f * dive)), air); // злітаючи, тягнеться вгору, падаючи, шукає землю
         float hold = clamp(held[i] * 1.2f) * (1 - air), flat = hold;
         float[] n = gripUp[i] == null ? up : gripUp[i], t = grip[i] == null ? free : blend3(free, add(grip[i], n, 1.3f * P), smooth(hold));
         float[] fingers = Prowl.unit(blend3(Prowl.unit(sum(new float[3], up, -1, fwd, 0.42f * late, left, 0)), ahead(n, left, s), smooth(hold)));
@@ -373,7 +373,7 @@ final class Follower extends Brush {
         float[] hip = at(waist, s * 2.4f * P, -1.5f * P, 0), n = gripUp[i + 2] == null ? up : gripUp[i + 2];
         float[] t = grip[i + 2] == null ? sum(floor, left, s * 2.4f * P, up, 0, fwd, 0) : grip[i + 2];
         t = add(t, n, 1.2f * P);
-        if (air > 0.05f) t = blend3(t, sum(hip, fwd, -1.0f, up, -0.15f, left, s * 0.14f), air);
+        if (air > 0.05f) t = blend3(t, sum(hip, fwd, -0.95f - 0.5f * dive, up, -0.35f + 0.05f * dive, left, s * (0.2f - 0.08f * dive)), air); // відштовхнувся й випростав, а тоді підібрав
         float[] way = Prowl.unit(sum(new float[3], fwd, stand + 0.75f * sit - 0.12f * crawl, up, 1.25f * crawl * (1 - 0.75f * low[1] * (1 - 0.6f * thin[1])) + 0.9f * sit + 0.08f, left, s * ((0.75f + 0.6f * low[1] * (1 - thin[1])) * crawl + 0.35f * sit + 0.1f * stand)));
         // Не дістає до землі: висить над тим місцем, куди ступить, а не тягнеться до нього крізь ребро блока
         float[] far = {t[0] - hip[0], t[1] - hip[1], t[2] - hip[2]};

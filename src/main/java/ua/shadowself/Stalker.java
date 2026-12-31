@@ -1320,7 +1320,7 @@ public class Stalker extends HostileEntity {
             }
             if (leapUp == Direction.UP && normal() == Direction.UP && back.lengthSquared() > 0.01) { // відходить назад, а долоні ще тримаються
                 Vec3d to = getPos().add(back.normalize().multiply(0.05));
-                if (Climb.open(w, BlockPos.ofFloored(to.x, to.y + 0.5, to.z))) setPosition(to);
+                if (Climb.open(w, BlockPos.ofFloored(to.x, to.y + 0.5, to.z))) setPosition(to.x, to.y - 0.022, to.z);
             }
             if (crouch == 0) {
                 leapFrom = getPos();

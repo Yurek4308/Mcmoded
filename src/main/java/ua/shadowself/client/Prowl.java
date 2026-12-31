@@ -46,7 +46,11 @@ final class Prowl {
     /** Плечі, як їх намальовано востаннє, і вільні кисті: щоб рука, звисаючи, не пройшла крізь блок. */
     private final double[][] shoulder = new double[4][], hanging = new double[2][];
     private float size = 0.8f;
-    private boolean ready;
+    private boolean ready, flew;
+    /** У польоті: 1 - злітає, -1 - падає. */
+    float dive, lastDive;
+    /** Скільки тіків тому приземлився. */
+    private int landed;
 
     private static double[] v(double x, double y, double z) {
         return new double[]{x, y, z};
@@ -120,11 +124,16 @@ final class Prowl {
         float went = (float) Math.sqrt(dot(v, v));
         speed += (went - speed) * 0.35f;
         float[] top = unit(n);
-        if (posture == CRAWL && went > 0.02f) { // тіло лежить уздовж схилу, яким іде
+        if (landed > 0) landed--;
+        if (posture == CRAWL && went > 0.02f && landed == 0) { // тіло лежить уздовж схилу, яким іде
             float slope = dot(v, top) / went, low = 0.85f * Math.min(1, went * 14);
             if (Math.abs(slope) < 0.93f) top = unit(new float[]{top[0] - v[0] / went * slope * low, top[1] - v[1] / went * slope * low, top[2] - v[2] / went * slope * low});
         }
-        up = toward(up, top, posture == LEAP ? 0.12f : 0.34f);
+        lastDive = dive;
+        float rise = posture == LEAP && went > 0.02f ? dot(v, top) / went : 0;
+        dive += (Math.max(-1, Math.min(1, rise * 1.7f)) - dive) * 0.4f;
+        if (posture == LEAP && went > 0.02f) top = unit(new float[]{top[0] - v[0] / went * rise * 0.8f, top[1] - v[1] / went * rise * 0.8f, top[2] - v[2] / went * rise * 0.8f}); // тіло йде дугою, а не дошкою
+        up = toward(up, top, posture == LEAP ? 0.26f : 0.34f);
         float[] want = went > 0.025f && posture != PEEK && posture != LEAN ? flat(v, up) : flat(look, up);
         if (dot(want, want) > 1e-4f) fwd = toward(fwd, unit(want), went > 0.025f ? 0.3f : 0.12f);
         fwd = unit(flat(fwd, up));
@@ -323,6 +332,22 @@ final class Prowl {
         lastGo = go;
         go += ((moves ? 1 : 0) - go) * (moves ? 0.22f : 0.16f);
         if (moves) phase += went / whole;
+        if (posture == LEAP) flew = true;
+        else if (flew) { // приземлився: руки й ноги одразу шукають землю, а не висять там, де були в польоті
+            flew = false;
+            landed = 7;
+            for (int i = 0; i < 4; i++) {
+                double[] at = hold(g, i, 0, posture);
+                if (at == null) continue;
+                Limb l = limbs[i];
+                copy(at, l.at);
+                copy(at, l.last);
+                l.n = l.next = l.was = at.length > 3 ? new float[]{(float) at[3], (float) at[4], (float) at[5]} : up;
+                l.t = l.held = l.lastHeld = 1;
+                l.own = false;
+                l.tapped = true;
+            }
+        }
         float early = 0.11f * (1 - stand) * (1 - Math.min(1, went * 4));
         for (int i = 0; i < 4; i++) {
             Limb l = limbs[i];
@@ -570,6 +595,7 @@ final class Prowl {
         f.reach = mix(lastReach, reach, delta);
         f.lean = mix(lastLean, lean, delta);
         f.air = mix(lastAir, air, delta);
+        f.dive = mix(lastDive, dive, delta);
         f.speed = mix(lastSpeed, speed, delta);
         f.bend = mix(lastBend, bend, delta);
         f.phase = mix(lastPhase, phase, delta);

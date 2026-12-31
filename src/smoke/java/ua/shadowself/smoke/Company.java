@@ -191,11 +191,11 @@ public class Company extends Gloom {
         pair("real keys, real wires", 6, p -> crowd(p, FZ + 3, 4, 2));
         step("fear and fear").ticks(110).server(p -> {
             since = 0;
-            tell("skill " + Skill.FEAR.ordinal());
+            tell("skill " + Skill.GUARD.ordinal());
         }).each(p -> {
             if (Duet.lastKind != null) since++;
             if (beatsOf(p) % 20 == 0) LOG.info("SMOKE fear: his last {} at {}, energy {}, offered {}, kind {}", data(other(p)).lastSkill, data(other(p)).lastSkillAt, data(other(p)).energy, Together.offered(), Duet.lastKind);
-            if (Together.offered() && Duet.lastKind == null) use(p, Skill.FEAR); // побачив його заклик і відповів
+            if (Together.offered() && Duet.lastKind == null) use(p, Skill.GUARD); // побачив його заклик і відповів
         }, () -> {
         }).until(p -> since > 24).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> Together.shown() == Duet.Kind.GIANT).photo();
         strike(Duet.Kind.GIANT, Skill.FEAR, Skill.WHIRL, 5, 3, 32, 80);
@@ -499,11 +499,12 @@ public class Company extends Gloom {
             mc.currentScreen.mouseScrolled(10, 10, 0, 0);
         }).photo();
         step("close it").ticks(10).client(() -> mc.setScreen(null));
+        pair("an army", 6, p -> {
+            for (int i = 0; i < 8; i++) use(p, Skill.GUARD);
+            act(p, Net.ARMOR);
+        });
+        step("it stands").ticks(80);
         for (int q : new int[]{100, 70, 40}) {
-            pair("an army at " + q, 6, p -> {
-                for (int i = 0; i < 8; i++) use(p, Skill.GUARD);
-                act(p, Net.ARMOR);
-            });
             step("frames at " + q).ticks(60).client(() -> {
                 mc.setScreen(null);
                 meter();
