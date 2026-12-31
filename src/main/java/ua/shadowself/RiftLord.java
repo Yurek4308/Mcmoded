@@ -46,7 +46,7 @@ public class RiftLord extends HostileEntity {
     private static final float MOST = 48;
 
     private enum Trick {
-        SWEEP(15, 18), BACK(9, 16), SLAM(20, 26), ROUND(18, 30), HOOK(16, 34), HOLES(16, 34), CALL(18, 40), ABYSS(26, 60), STOMP(18, 30), STAR(22, 32), HANDS(16, 30), PRISON(24, 44), ROCKS(20, 36);
+        SWEEP(15, 18), BACK(9, 16), SLAM(20, 26), ROUND(18, 30), HOOK(16, 34), HOLES(16, 34), CALL(18, 40), ABYSS(26, 60), STOMP(18, 30), STAR(22, 32), HANDS(16, 30), PRISON(24, 44), ROCKS(20, 36), THRICE(20, 34), BOND(24, 40);
 
         final int warn, rest;
 
@@ -59,7 +59,11 @@ public class RiftLord extends HostileEntity {
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.lord"), BossBar.Color.BLUE, BossBar.Style.NOTCHED_12);
     private UUID owner;
     private Trick trick, wish;
-    private int rest = 30, step, turning, busy, stuck;
+    private int rest = 30, step, turning, busy, stuck, bonded;
+    private ServerPlayerEntity prey;
+    private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
+    private boolean winded;
+    private final Wits.Mind mind = new Wits.Mind(this);
     private Vec3d home = Vec3d.ZERO;
 
     public RiftLord(EntityType<? extends RiftLord> type, World world) {
@@ -131,10 +135,14 @@ public class RiftLord extends HostileEntity {
         super.mobTick();
         if (!(getWorld() instanceof ServerWorld w)) return;
         ServerPlayerEntity p = foe(w);
-        if (p == null || !p.isAlive() || p.isSpectator() || squaredDistanceTo(p) > 90 * 90) {
+        List<ServerPlayerEntity> all = all();
+        if (all.isEmpty() && (p == null || !p.isAlive() || p.isSpectator() || squaredDistanceTo(p) > 90 * 90)) { // доки хтось із гурту стоїть, бій триває
             leave(w);
             return;
         }
+        mind.tick();
+        if (!all.isEmpty() && (prey == null || !all.contains(prey) || windup() == 0 && busy == 0 && plan.isEmpty() && age % 70 == 0)) prey = all.size() == 1 ? all.get(0) : Wits.pick(this, 64, q -> q == prey ? 2 : 0); // не вчепиться в когось одного
+        if (prey != null && all.contains(prey)) p = prey;
         setTarget(p.isCreative() ? null : p);
         setAttacking(true);
         bar.setPercent(getHealth() / getMaxHealth());
@@ -161,7 +169,11 @@ public class RiftLord extends HostileEntity {
             face(p, 12);
             int left = windup() - 1;
             dataTracker.set(WINDUP, left);
-            if (left == 0) perform(w, p);
+            if (trick == Trick.THRICE && left == 9) ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(0, 1.6, 0), 9, 4, 10));
+            if (left == 0) {
+                mind.next();
+                perform(w, p);
+            }
             return;
         }
         // Тримається на відстані ланцюга: ближче сам не лізе, далеко не відпускає
@@ -175,8 +187,26 @@ public class RiftLord extends HostileEntity {
             step(w, p);
             return;
         }
+        if (!plan.isEmpty()) { // зв'язка
+            rest = 0;
+            trick = plan.poll();
+            dataTracker.set(WINDUP, Math.max(9, Math.round(trick.warn * (Wits.level(this) > 1 ? 0.6f : 0.75f))));
+            ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.6f);
+            return;
+        }
+        if (winded) { // остання крапля впала: спирається на ланцюг і дихає
+            winded = false;
+            mind.tires(Wits.BREATH + 10);
+            busy = 34;
+            rest = 10;
+            ShadowLogic.sound(this, SoundEvents.ENTITY_RAVAGER_STUNNED, 0.6f);
+            return;
+        }
         if (--rest > 0) return;
+        boolean asked = wish != null;
         trick = pick(p, far);
+        if (!asked) combo(trick);
+        if (!asked && all.size() > 1 && Wits.level(this) > 0 && bonded <= 0 && step % 4 == 3) trick = Trick.BOND;
         dataTracker.set(WINDUP, trick.warn);
         ShadowLogic.sound(this, trick == Trick.ABYSS ? ModSounds.CHARGE : ModSounds.FLOW_IN, 0.5f);
         if (trick == Trick.HOLES) holes(w, p);
@@ -194,6 +224,38 @@ public class RiftLord extends HostileEntity {
         return names;
     }
 
+    private static final Trick[][] COMBOS = {{Trick.SWEEP, Trick.SLAM}, {Trick.HOOK, Trick.ROUND}, {Trick.STOMP, Trick.STAR}, {Trick.SLAM, Trick.STOMP, Trick.ROUND}, {Trick.ROCKS, Trick.HOOK, Trick.STAR}, {Trick.HANDS, Trick.THRICE},
+            {Trick.THRICE, Trick.SLAM}, {Trick.ROUND, Trick.THRICE, Trick.STOMP}};
+
+    /** Усі, хто з ним б'ється: удари дістають кожного, а не лише того, хто його покликав. */
+    private List<ServerPlayerEntity> all() {
+        return Wits.party(this, 64);
+    }
+
+    private void combo(Trick first) {
+        if (random.nextFloat() > Wits.eager(this, 0.12f * phase())) return;
+        List<Trick[]> can = new ArrayList<>();
+        for (Trick[] c : COMBOS) if (c[0] == first && c.length <= phase() + 1) can.add(c);
+        if (!can.isEmpty()) plays(can.get(random.nextInt(can.size())));
+    }
+
+    private void plays(Trick[] c) {
+        plan.clear();
+        mind.opens(c.length);
+        for (int i = 1; i < c.length; i++) plan.add(c[i]);
+        winded = true;
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i) {
+        plays(COMBOS[i % COMBOS.length]);
+        plan.addFirst(COMBOS[i % COMBOS.length][0]);
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
     private Trick pick(ServerPlayerEntity p, double far) {
         if (wish != null) {
             Trick t = wish;
@@ -207,8 +269,8 @@ public class RiftLord extends HostileEntity {
         if (turn % 7 == 4 && shades() < 3) return Trick.CALL;
         List<Trick> can = new ArrayList<>();
         if (far > 9) can.addAll(List.of(Trick.SLAM, Trick.HOOK, Trick.HOOK, Trick.STOMP, Trick.ROCKS));
-        else if (far < 3.4) can.addAll(List.of(Trick.SWEEP, Trick.ROUND, Trick.ROUND, Trick.STAR));
-        else can.addAll(List.of(Trick.SWEEP, Trick.SWEEP, Trick.SLAM, Trick.ROUND, Trick.STAR, Trick.STOMP));
+        else if (far < 3.4) can.addAll(List.of(Trick.SWEEP, Trick.ROUND, Trick.THRICE, Trick.STAR));
+        else can.addAll(List.of(Trick.THRICE, Trick.SWEEP, Trick.SWEEP, Trick.SLAM, Trick.ROUND, Trick.STAR, Trick.STOMP));
         if (phase >= 2) can.addAll(List.of(Trick.HANDS, Trick.HANDS, Trick.HOOK));
         can.removeIf(t -> t == trick);
         return can.get(random.nextInt(can.size()));
@@ -249,7 +311,7 @@ public class RiftLord extends HostileEntity {
         return Math.abs(p.getY() - getY()) < 4 && far < reach && (far < 1.6 || to.normalize().dotProduct(front()) > cos);
     }
 
-    private void hurt(ServerPlayerEntity p, float damage, double knock) {
+    private void hurt(LivingEntity p, float damage, double knock) {
         if (!p.damage(getDamageSources().mobAttack(this), damage)) return;
         p.takeKnockback(knock, getX() - p.getX(), getZ() - p.getZ());
         p.velocityModified = true;
@@ -263,7 +325,7 @@ public class RiftLord extends HostileEntity {
 
     private void perform(ServerWorld w, ServerPlayerEntity p) {
         float more = phase() == 3 ? 1.25f : phase() == 2 ? 1.1f : 1;
-        rest = Math.max(8, trick.rest - phase() * 5);
+        rest = Wits.rest(this, Math.max(8, trick.rest - phase() * 5));
         busy = 12;
         switch (trick) {
             case SWEEP, BACK -> {
@@ -271,7 +333,7 @@ public class RiftLord extends HostileEntity {
                 ShadowLogic.act(this, back ? Act.CHAIN_BACK : Act.CHAIN_SWEEP);
                 ShadowLogic.sound(this, ModSounds.SWING, 0.5f);
                 later(4, () -> {
-                    if (reaches(p, 9.5, 0.05) && !ducks(p)) hurt(p, 12 * more, 0.9);
+                    for (ServerPlayerEntity q : all()) if (reaches(q, 9.5, 0.05) && !ducks(q)) hurt(q, 12 * more, 0.9);
                 });
                 if (!back) { // за першим махом одразу другий, у зворотний бік
                     trick = Trick.BACK;
@@ -283,26 +345,30 @@ public class RiftLord extends HostileEntity {
                 ShadowLogic.sound(this, ModSounds.WHOOSH, 0.5f);
                 Vec3d dir = front();
                 later(5, () -> {
-                    if (reaches(p, 11.5, 0.965)) hurt(p, 19 * more, 0.6);
+                    List<ServerPlayerEntity> under = new ArrayList<>();
+                    for (ServerPlayerEntity q : all()) if (reaches(q, 11.5, 0.965)) {
+                        under.add(q);
+                        hurt(q, 19 * more, 0.6);
+                    }
                     Vec3d tip = Skills.ground(w, getPos().add(dir.multiply(9.5)));
                     ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, tip, 2.6f, 4, 24));
                     ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, tip, 5, 4, 14));
                     ShadowLogic.sound(this, ModSounds.SLAM, 0.6f);
                     // Від удару землею йде хвиля: її перестрибують
-                    if (p.isOnGround() && p.getPos().distanceTo(tip) < 5.2) hurt(p, 9 * more, 0.7);
+                    for (ServerPlayerEntity q : all()) if (!under.contains(q) && q.isOnGround() && q.getPos().distanceTo(tip) < 5.2) hurt(q, 9 * more, 0.7);
                 });
             }
             case ROUND -> {
                 ShadowLogic.act(this, Act.CHAIN_ROUND);
                 busy = 18;
-                int[] hit = {0};
+                java.util.Map<UUID, Integer> hit = new java.util.HashMap<>();
                 ShadowTasks.run(t -> {
                     if (!isAlive()) return false;
                     if (t < 4) return true;
                     if (t % 4 == 0) ShadowLogic.sound(this, ModSounds.SWING, 0.55f);
-                    if (hit[0] < 2 && (t - 4) % 4 == 0 && reaches(p, 9, -1) && !ducks(p)) {
-                        hit[0]++;
-                        hurt(p, 11 * more, 1);
+                    if ((t - 4) % 4 == 0) for (ServerPlayerEntity q : all()) if (hit.getOrDefault(q.getUuid(), 0) < 2 && reaches(q, 9, -1) && !ducks(q)) {
+                        hit.merge(q.getUuid(), 1, Integer::sum);
+                        hurt(q, 11 * more, 1);
                     }
                     return t < 12;
                 });
@@ -329,7 +395,76 @@ public class RiftLord extends HostileEntity {
             case HANDS -> hands(w, p, more);
             case PRISON -> prison(w, p, more);
             case ROCKS -> rocks(w, p, more);
+            case THRICE -> thrice(w, more);
+            case BOND -> bond(w, p);
         }
+    }
+
+    /** Тричі довкола себе: угорі, понизу, угорі. Від першого й третього пригинаються, другий перестрибують. */
+    private void thrice(ServerWorld w, float more) {
+        busy = 40;
+        ShadowTasks.run(t -> {
+            if (!isAlive()) return false;
+            int i = t / 12, k = t % 12;
+            boolean low = i == 1;
+            if (k == 0) {
+                if (low) ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(0, 0.1, 0), 9.4f, 4, 13)); // понизу біжить світла смуга
+                else if (i > 0) ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(0, 1.6, 0), 9, 4, 10));
+                ShadowLogic.sound(this, ModSounds.SWING, low ? 0.4f : 0.7f);
+            }
+            if (k == 3) ShadowLogic.act(this, i % 2 == 0 ? Act.CHAIN_ROUND : Act.CHAIN_SWEEP);
+            if (k == 9) for (ServerPlayerEntity q : all()) if (reaches(q, 9.2, -1) && (low ? q.isOnGround() || q.getY() < getY() + 0.35 : !ducks(q))) hurt(q, 10 * more, 0.5);
+            return t < 34;
+        });
+    }
+
+    /** Скувати двох одним ланцюгом. Розійдуться - він стягне їх і вдарить; постоять поруч - розв'яжеться, і Володар похитнеться. */
+    private void bond(ServerWorld w, ServerPlayerEntity p) {
+        ServerPlayerEntity o = null;
+        for (ServerPlayerEntity q : all()) if (q != p && (o == null || q.squaredDistanceTo(p) < o.squaredDistanceTo(p))) o = q;
+        if (o == null) return;
+        ServerPlayerEntity other = o;
+        ShadowLogic.act(this, Act.CHAIN_CAST);
+        ShadowLogic.sound(this, ModSounds.HOOK, 0.5f);
+        busy = 26;
+        bonded = 200;
+        Wits.bond(w, p, other, 0x5FE0C8, 200);
+        for (ServerPlayerEntity q : List.of(p, other)) ShadowLogic.say(q, "lord_bond");
+        int[] near = {0};
+        ShadowTasks.run(t -> {
+            bonded = 200 - t;
+            boolean over = !isAlive() || !p.isAlive() || !other.isAlive() || p.getWorld() != w || other.getWorld() != w || p.isDisconnected() || other.isDisconnected();
+            if (over || t >= 200) {
+                Wits.bond(w, p, other, 0, 0);
+                bonded = 0;
+                return false;
+            }
+            Vec3d to = other.getPos().subtract(p.getPos());
+            double far = to.length();
+            if (far > 5.5) {
+                Vec3d pull = to.normalize().multiply(Math.min(0.32, 0.07 * (far - 5)));
+                p.addVelocity(pull.x, 0, pull.z);
+                other.addVelocity(-pull.x, 0, -pull.z);
+                p.velocityModified = other.velocityModified = true;
+                if (t % 20 == 10) for (ServerPlayerEntity q : List.of(p, other)) {
+                    hurt(q, 4, 0);
+                    ShadowLogic.sound(q, ModSounds.HOOK, 1.3f);
+                }
+            }
+            near[0] = far < 2.3 ? near[0] + 1 : Math.max(0, near[0] - 2);
+            if (near[0] < 28) return true;
+            Wits.bond(w, p, other, 0, 0); // стали поруч: ланцюг обвис і розв'язався
+            bonded = 0;
+            plan.clear();
+            winded = false;
+            dataTracker.set(WINDUP, 0);
+            mind.tires(Wits.BREATH + 30);
+            busy = Math.max(busy, 50);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 2, 0), 4, 4, 16));
+            ShadowLogic.sound(this, ModSounds.SHATTER, 0.7f);
+            for (ServerPlayerEntity q : List.of(p, other)) ShadowLogic.say(q, "lord_bond_broken");
+            return false;
+        });
     }
 
     /** Зринає вгору й падає туди, де ти стоятимеш; від удару двома кільцями йде хвиля. */
@@ -357,9 +492,9 @@ public class RiftLord extends HostileEntity {
             setVelocity(Vec3d.ZERO);
             refreshPositionAndAngles(land.x, land.y, land.z, getYaw(), 0);
             ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, land, 3.2f, 4, 24));
-            if (p.getWorld() == w && p.squaredDistanceTo(land) < 3.6 * 3.6) hurt(p, 17 * more, 1.1);
-            Blows.quake(this, land, 12, 22, 4, e -> hurt(p, 10 * more, 0.8));
-            if (phase() >= 2) later(12, () -> Blows.quake(this, land, 12, 22, 4, e -> hurt(p, 10 * more, 0.8)));
+            for (ServerPlayerEntity q : all()) if (q.squaredDistanceTo(land) < 3.6 * 3.6) hurt(q, 17 * more, 1.1);
+            Blows.quake(this, land, 12, 22, 4, e -> hurt(e, 10 * more, 0.8));
+            if (phase() >= 2) later(12, () -> Blows.quake(this, land, 12, 22, 4, e -> hurt(e, 10 * more, 0.8)));
             return false;
         });
     }
@@ -381,9 +516,9 @@ public class RiftLord extends HostileEntity {
                     ShadowLogic.sound(this, ModSounds.SLAM, 0.6f);
                 }
                 for (int i = 0; i < rays; i++) Blows.furrow(this, from, turn + shift + i * 360f / rays, 8, 1.7, 1.05f, 4, done, e -> {
-                    hurt(p, 11 * more, 0.1);
-                    p.addVelocity(0, 0.45, 0);
-                    p.velocityModified = true;
+                    hurt(e, 11 * more, 0.1);
+                    e.addVelocity(0, 0.45, 0);
+                    e.velocityModified = true;
                 });
             });
         }
@@ -400,9 +535,9 @@ public class RiftLord extends HostileEntity {
             ShadowLogic.act(this, i % 2 == 0 ? Act.PUNCH : Act.MORPH_GAUNTLETS);
             Vec3d at = Skills.ground(w, i % 2 == 0 ? p.getPos() : Blows.ahead(p, 12));
             Blows.burst(this, at, 2.5f, 15, 4, e -> {
-                hurt(p, 12 * more, 0.2);
-                p.addVelocity(0, 0.55, 0);
-                p.velocityModified = true;
+                hurt(e, 12 * more, 0.2);
+                e.addVelocity(0, 0.55, 0);
+                e.velocityModified = true;
             });
             return i + 1 < count;
         });
@@ -415,7 +550,7 @@ public class RiftLord extends HostileEntity {
         Vec3d c = Skills.ground(w, p.getPos());
         double gap = random.nextDouble() * Math.PI * 2;
         busy = 40;
-        int[] hit = {0};
+        java.util.Map<UUID, Integer> hit = new java.util.HashMap<>();
         ShadowTasks.run(t -> {
             if (!isAlive() || p.getWorld() != w) return false;
             if (t % 9 != 0) return true;
@@ -427,14 +562,14 @@ public class RiftLord extends HostileEntity {
                 if (Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees((float) Math.toDegrees(a - gap))) < 32) continue;
                 Vec3d at = Skills.ground(w, c.add(Math.cos(a) * r, 0, Math.sin(a) * r));
                 ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 0.95f, 4, 26));
-                if (hit[0] < 3 && p.getPos().subtract(at).horizontalLength() < 1.35 && Math.abs(p.getY() - at.y) < 1.4) {
-                    hit[0]++;
-                    hurt(p, 9 * more, 0.1);
+                for (ServerPlayerEntity q : all()) if (hit.getOrDefault(q.getUuid(), 0) < 3 && q.getPos().subtract(at).horizontalLength() < 1.35 && Math.abs(q.getY() - at.y) < 1.4) {
+                    hit.merge(q.getUuid(), 1, Integer::sum);
+                    hurt(q, 9 * more, 0.1);
                 }
             }
             w.playSound(null, c.x, c.y, c.z, ModSounds.SPIKES, net.minecraft.sound.SoundCategory.HOSTILE, 1.2f, 0.7f + 0.1f * ring);
             if (ring < 3) return true;
-            Blows.burst(this, c, 2.7f, 16, 4, e -> hurt(p, 15 * more, 0.3)); // хто лишився всередині
+            Blows.burst(this, c, 2.7f, 16, 4, e -> hurt(e, 15 * more, 0.3)); // хто лишився всередині
             return false;
         });
     }
@@ -446,7 +581,7 @@ public class RiftLord extends HostileEntity {
             if (!isAlive() || p.getWorld() != w) return false;
             if (t % 9 != 0) return true;
             ShadowLogic.act(this, Act.THROW);
-            Blows.lump(this, Skills.ground(w, t == 9 ? Blows.ahead(p, 22) : Blows.ahead(p, 6)), 2.4f, 4, e -> hurt(p, 12 * more, 0.8));
+            Blows.lump(this, Skills.ground(w, t == 9 ? Blows.ahead(p, 22) : Blows.ahead(p, 6)), 2.4f, 4, e -> hurt(e, 12 * more, 0.8));
             return t < 18;
         });
     }
@@ -496,14 +631,14 @@ public class RiftLord extends HostileEntity {
             ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 2.1f, 4, wait + 14));
         }
         later(wait, () -> {
-            boolean hit = false;
+            java.util.Set<UUID> hit = new HashSet<>();
             for (Vec3d at : spots) {
                 ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, at, 1.9f, 4, 20));
-                if (!hit && Math.abs(p.getY() - at.y) < 2.2 && p.getPos().subtract(at).horizontalLength() < 2.2) {
-                    hit = true;
-                    hurt(p, 13, 0.2);
-                    p.addVelocity(0, 0.5, 0);
-                    p.velocityModified = true;
+                for (ServerPlayerEntity q : all()) if (!hit.contains(q.getUuid()) && Math.abs(q.getY() - at.y) < 2.2 && q.getPos().subtract(at).horizontalLength() < 2.2) {
+                    hit.add(q.getUuid());
+                    hurt(q, 13, 0.2);
+                    q.addVelocity(0, 0.5, 0);
+                    q.velocityModified = true;
                 }
             }
             ShadowLogic.sound(p, ModSounds.SPIKES, 0.7f);
@@ -520,18 +655,19 @@ public class RiftLord extends HostileEntity {
         ShadowTasks.run(t -> {
             if (!isAlive() || p.getWorld() != w) return false;
             dataTracker.set(WINDUP, Math.max(1, lasts - t));
-            double far = distanceTo(p);
             if (t < lasts) {
-                if (far < 24 && far > 2 && w.getTime() > ShadowData.get(p).dodgeUntil && !p.isCreative()) {
-                    Vec3d way = getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize().multiply(0.075 + 0.05 * t / lasts);
-                    p.addVelocity(way.x, 0, way.z);
-                    p.velocityModified = true;
+                for (ServerPlayerEntity q : all()) {
+                    double far = distanceTo(q);
+                    if (far >= 24 || far <= 2 || w.getTime() <= ShadowData.get(q).dodgeUntil) continue;
+                    Vec3d way = getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize().multiply(0.075 + 0.05 * t / lasts);
+                    q.addVelocity(way.x, 0, way.z);
+                    q.velocityModified = true;
                 }
                 if (t % 14 == 0) ShadowLogic.sound(this, ModSounds.HEARTBEAT, 0.7f);
                 return true;
             }
             dataTracker.set(WINDUP, 0);
-            if (far < 8.5) hurt(p, 26, 1.8);
+            for (ServerPlayerEntity q : all()) if (distanceTo(q) < 8.5) hurt(q, 26, 1.8);
             ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1.8, 0), 8.5f, 4, 18));
             ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 9, 4, 16));
             ShadowLogic.sound(this, ModSounds.BURST, 0.4f);
@@ -557,6 +693,9 @@ public class RiftLord extends HostileEntity {
     private void turn(ServerWorld w, ServerPlayerEntity p, int phase) {
         dataTracker.set(PHASE, phase);
         dataTracker.set(WINDUP, 0);
+        plan.clear();
+        winded = false;
+        mind.breaks();
         turning = TURN;
         rest = 12;
         step = phase == 3 ? 2 : 1; // нова фаза починається зі свого нового прийому
@@ -615,7 +754,7 @@ public class RiftLord extends HostileEntity {
         if (turning > 0 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (source.isIn(DamageTypeTags.IS_FALL) || source.isIn(DamageTypeTags.IS_FIRE) || source.isIn(DamageTypeTags.IS_DROWNING)) return false;
         if (!source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) amount = Math.min(MOST, amount);
-        return super.damage(source, amount);
+        return super.damage(source, mind.hurts(amount));
     }
 
     @Override

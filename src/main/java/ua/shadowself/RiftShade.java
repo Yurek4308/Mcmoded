@@ -802,7 +802,7 @@ public class RiftShade extends HostileEntity {
                 hurt(t, 5.4, -0.3, swing == 0 ? 1 : 0.6f, 0.8);
                 ShadowLogic.fx(this, Net.Fx.on(Net.FX_SLASH, this, (float) Math.toRadians(getYaw()), 2, 9));
                 ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
-                if (turn % 3 != 0 && random.nextInt(5) < 2 && far < 6) { // одразу другий мах
+                if (plan.isEmpty() && turn % 3 != 0 && random.nextInt(5) < 2 && far < 6) { // одразу другий мах
                     turn++;
                     swing++;
                     dataTracker.set(WINDUP, 11);
