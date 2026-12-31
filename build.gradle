@@ -34,6 +34,15 @@ loom {
             if (project.hasProperty('motion')) property 'smoke.motion', 'true'
             if (project.hasProperty('seed')) property 'smoke.seed', project.property('seed')
         }
+        // Другий гравець для перевірок на двох
+        guest {
+            client()
+            name 'Guest'
+            source sourceSets.smoke
+            runDir 'build/guest'
+            property 'smoke.guest', 'true'
+            programArgs '--username', 'Olena'
+        }
     }
 }
 

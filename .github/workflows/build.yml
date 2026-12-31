@@ -95,7 +95,9 @@ jobs:
             rm -f build/other/*-sources.jar && mv build/other/living-seasons-*.jar build/other/living-seasons.jar; EXTRA="$EXTRA -PwithSeasons"
           fi
           [ $PART = auto ] && PART=part=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1)
+          [ $PART = part=duo ] && (bash src/smoke/second.sh >/dev/null 2>&1 &)
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -P$PART $EXTRA 2>&1 | tee smoke.log || true
+          cp build/guest/screenshots/guest-*.png build/smoke/screenshots/ 2>/dev/null || true; tail -60 guest.log 2>/dev/null | cut -c1-240 || true
           mkdir -p pictures && cp -r build/smoke/screenshots pictures/alone
       # Коміт зі словом [reel] знімає лише плавні плівки
       - name: Only the reel
@@ -113,6 +115,7 @@ jobs:
           # Безодню видно лише здалеку
           git log -1 --pretty=%B | grep -qE '\[part (abyss|past|bottom|living|news|feast|beasts|kin|marvel|gloom)\]' && sed -i 's/renderDistance:5/renderDistance:10/' build/smoke/options.txt
           [ "$CLIPS" = auto ] && NAME=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1) && CLIPS="$NAME -Ppart=$NAME"
+          echo "$CLIPS" | grep -q duo && (bash src/smoke/second.sh >/dev/null 2>&1 &)
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -Preel=$CLIPS $EXTRA 2>&1 | tee smoke.log || true
           ! grep -q 'Game crashed' smoke.log
           which ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null
