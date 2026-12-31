@@ -821,7 +821,7 @@ public class Kith extends Cunning {
 
     void kithFilms() {
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fk-feud", 300, new double[]{6.6, 2.5, -0.6, -0.2, 1.1, 3.4, 5.4, 1.9, 0.6, -0.2, 1.1, 2.6, 58}, DUSK, p -> {
+        film("fk-feud", 300, new double[]{5.6, 2.4, -0.8, -0.2, 1.1, 2.2, 4.6, 1.8, -0.6, -0.2, 1.1, 1.2, 60}, DUSK, p -> {
             glim(p, 7);
             firm(p);
             comes(p, Feud.ARMOR, 4, Feud.BLADE, "minecraft:diamond_axe", List.of(Skill.SLAM.name()), 8.5);
@@ -831,7 +831,7 @@ public class Kith extends Cunning {
             remote(this::keep);
         }).at(24, () -> remote(p -> him.wish("LUNGE"))).at(86, () -> remote(p -> him.wish("GUARD"))).at(112, () -> remote(p -> parry(p))).at(124, () -> remote(p -> parry(p))).at(136, () -> remote(p -> parry(p)))
                 .at(176, () -> remote(p -> him.wish("SLAM"))).at(236, () -> remote(p -> him.wish("SINK")));
-        film("fk-run", 190, new double[]{7.6, 3.4, 4, 0, 0.9, 5, 6.8, 3.2, 12, 0, 0.8, 14, 62}, DUSK, p -> {
+        film("fk-run", 190, new double[]{6.4, 3, 1, 0, 0.9, 3, 6.4, 3, 25, 0, 0.8, 26, 62}, DUSK, p -> {
             glim(p, 7);
             firm(p);
             comes(p, Feud.STONE, 2, Feud.BLADE, "minecraft:iron_sword", List.of(), 3);
@@ -841,12 +841,13 @@ public class Kith extends Cunning {
             remote(this::keep);
             hold(now() > 40 && now() < 150 ? "wr" : "");
             if (now() == 18) click(0);
+            if (him != null && !him.isRemoved()) track = him;
         }).at(20, () -> remote(p -> {
             him.timeUntilRegen = 0;
             him.setHealth(him.getMaxHealth() * 0.4f);
             him.damage(p.getDamageSources().playerAttack(p), him.getMaxHealth() * 0.2f);
         }));
-        film("fk-track", 340, new double[]{7.4, 4.6, 1, 0, 0.2, 4.4, 6.6, 3.8, 5.6, 0, 0.5, 7.6, 60}, 13400, p -> {
+        film("fk-track", 340, new double[]{5.8, 3.4, 0.4, 0, 0.2, 3.4, 4.8, 2.6, 5.6, 0, 0.5, 7.4, 60}, 13400, p -> {
             soil(p, Blocks.SAND);
             glim(p, 8);
             firm(p);
@@ -894,7 +895,11 @@ public class Kith extends Cunning {
         }, () -> {
             gaze(one, 1, 0.2f);
             remote(this::keep);
-        }).at(30, () -> remote(p -> one.setHealth(90)));
+        }).at(30, () -> remote(p -> {
+            one.refreshPositionAndAngles(FX - 0.6, GROUND, FZ + 5.4, 180, 0);
+            two.refreshPositionAndAngles(FX + 2.6, GROUND, FZ + 4.4, 180, 0);
+            one.setHealth(90);
+        }));
         step("wits as they were").ticks(2).server(p -> wits(p, 100));
     }
 

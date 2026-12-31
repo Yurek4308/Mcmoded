@@ -321,6 +321,12 @@ public class RiftShade extends HostileEntity {
             return;
         }
         if (rest > 0) rest--;
+        if (!plan.isEmpty() && fainting(k)) { // поранений: не до зв'язки
+            plan.clear();
+            mind.breaks();
+            winded = false;
+            run = 0;
+        }
         if (!plan.isEmpty()) { // зв'язка: дихати ніколи
             flows(t, far);
             return;
@@ -416,6 +422,11 @@ public class RiftShade extends HostileEntity {
         return Wits.level(this) > 0 && level >= 6;
     }
 
+    /** Уже пора рятуватися, і цього бою він ще не тікав. */
+    private boolean fainting(Kind k) {
+        return !hid && wise() && k != Kind.GUARDIAN && will == null && getHealth() < getMaxHealth() * 0.32f;
+    }
+
     /** Чи ховається зараз: для перевірки й для громила, що стане перед ним. */
     public boolean hiding() {
         return hides > 0;
@@ -425,7 +436,7 @@ public class RiftShade extends HostileEntity {
     private boolean ponders(ServerWorld w, LivingEntity t, Kind k, double far) {
         int blind = mind.blind(t);
         if (hides > 0) {
-            if (--hides == 0 || far < 3.2 || nook == null) {
+            if (--hides == 0 || far < 3.2 && hides < 82 || nook == null) {
                 // Не наздогнали: зникає зовсім, а потім вертається вже з іменем
                 if (hides == 0 && far > 9 && nook != null && !canSee(t) && t instanceof ServerPlayerEntity p && random.nextInt(3) == 0 && Feud.fled(this, p)) {
                     vanish();
@@ -449,7 +460,7 @@ public class RiftShade extends HostileEntity {
             }
             return true;
         }
-        if (!hid && k != Kind.GUARDIAN && will == null && getHealth() < getMaxHealth() * 0.32f && far > 2.6 && isOnGround()) {
+        if (fainting(k) && isOnGround()) {
             hid = true;
             boolean alone = w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(20), e -> e != this && e.isAlive()).isEmpty();
             nook = alone ? null : Sense.cover(this, t, 5, 13); // сам на сам ховатися нема за ким
