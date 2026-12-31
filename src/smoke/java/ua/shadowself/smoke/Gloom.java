@@ -459,6 +459,7 @@ public class Gloom extends Rivals {
         for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z + 7, x + 4, GROUND, z + 7)) w.setBlockState(b, Blocks.DARK_OAK_FENCE.getDefaultState().with(net.minecraft.block.FenceBlock.EAST, true).with(net.minecraft.block.FenceBlock.WEST, true), 2);
         for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z + 12, x + 4, GROUND + 4, z + 13)) if (!(b.getX() == x && b.getY() == GROUND + 1)) w.setBlockState(b, Blocks.DEEPSLATE_BRICKS.getDefaultState(), 2);
         for (BlockPos b : BlockPos.iterate(x - 5, GROUND + 5, z + 10, x + 5, GROUND + 5, z + 14)) w.setBlockState(b, Blocks.DEEPSLATE_BRICKS.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 5, GROUND, z - 17, x + 5, GROUND + 4, z - 17)) w.setBlockState(b, open ? Blocks.BARRIER.getDefaultState() : Blocks.DEEPSLATE_BRICKS.getDefaultState(), 2); // щоб не обійшов збоку
         for (int[] l : new int[][]{{4, -13}, {4, -2}, {4, 5}, {4, 10}, {4, 17}}) w.setBlockState(new BlockPos(x + l[0], GROUND, z + l[1]), Blocks.SOUL_LANTERN.getDefaultState(), 2);
     }
 
@@ -891,11 +892,10 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
+        only = List.of("fg-course", "fg-hole", "fg-rage", "fg-leap", "fg-cow"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-course", 150, new double[]{-8.5, 3, -9, 0, 1, -8, -8.5, 3, 11, 0, 1, 12, 62}, 18000, p -> {
             course(p, true);
-            for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND, (int) FZ - 16, (int) FX - 5, GROUND + 5, (int) FZ + 14)) p.getServerWorld().setBlockState(b, Blocks.BARRIER.getDefaultState(), 2); // щоб не обійшов збоку
-            for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND, (int) FZ - 17, (int) FX + 5, GROUND + 5, (int) FZ - 17)) p.getServerWorld().setBlockState(b, Blocks.BARRIER.getDefaultState(), 2);
             glim(p, 14);
             haunt(p, FX, FZ + 18, 180);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));
