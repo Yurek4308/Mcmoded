@@ -189,7 +189,7 @@ public final class Echoes {
         Voice v = Voice.values()[v0];
         // Голос лунає там, куди дивишся; навприсядки - просто з тебе
         Vec3d at = p.getPos();
-        if (!p.isSneaking()) {
+        if (!p.isSneaking() || Sightless.near(p)) { // крадешся повз Сліпого, то голос усе одно лунає там, а не в тебе
             at = p.raycast(8 + d.level * 0.45, 1, false).getPos().subtract(p.getRotationVector().multiply(0.6));
             LivingEntity seen = ShadowLogic.lookTarget(p, p, 8 + d.level * 0.45);
             if (seen != null && seen.squaredDistanceTo(p) < at.squaredDistanceTo(p.getPos())) at = seen.getPos().add(seen.getPos().subtract(p.getPos()).normalize().multiply(-1.6));

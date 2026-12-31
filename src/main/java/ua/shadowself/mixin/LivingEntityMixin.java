@@ -38,6 +38,17 @@ public abstract class LivingEntityMixin {
         if ((Object) this instanceof PlayerEntity p && p.age > 0 && (Net.flags(p) & ShadowData.PUDDLE) != 0) cir.setReturnValue(false);
     }
 
+    /** Істоти з тіні розтікаються димом і краплями, а не ванільними квадратними хмарками. */
+    @Inject(method = "addDeathParticles", at = @At("HEAD"), cancellable = true)
+    private void shadowself$melts(CallbackInfo ci) {
+        LivingEntity e = (LivingEntity) (Object) this;
+        if (!net.minecraft.registry.Registries.ENTITY_TYPE.getId(e.getType()).getNamespace().equals(ua.shadowself.ShadowSelf.ID)) return;
+        ci.cancel();
+        float w = e.getWidth(), h = e.getHeight();
+        for (int i = 0; i < 18; i++) e.getWorld().addParticle(i % 3 == 0 ? ua.shadowself.ModParticles.DROP : ua.shadowself.ModParticles.WISP, e.getX() + (e.getRandom().nextFloat() - 0.5) * w, e.getY() + e.getRandom().nextFloat() * h * 0.8, e.getZ() + (e.getRandom().nextFloat() - 0.5) * w,
+                (e.getRandom().nextFloat() - 0.5) * 0.06, 0.02, (e.getRandom().nextFloat() - 0.5) * 0.06);
+    }
+
     /** Без ніг тіло повзе по землі, тож і займає менше місця. */
     @Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)
     private void shadowself$low(EntityPose pose, CallbackInfoReturnable<EntityDimensions> cir) {

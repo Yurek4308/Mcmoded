@@ -17,6 +17,8 @@ public class ModParticles {
     public static final SimpleParticleType RISE = register("rise");
     /** Що летить у повітрі крижаного, квітучого й попелястого країв. */
     public static final SimpleParticleType FLAKE = register("flake"), PETAL = register("petal"), CINDER = register("cinder");
+    /** Жарина: злітає від полумʼя й гасне. */
+    public static final SimpleParticleType EMBER = register("ember");
 
     private static SimpleParticleType register(String name) {
         return Registry.register(Registries.PARTICLE_TYPE, ShadowSelf.id(name), FabricParticleTypes.simple());

@@ -12,7 +12,7 @@ import net.minecraft.util.math.Vec3d;
 /** Дим, іскри й краплі тіні. */
 public class ShadowParticle extends SpriteBillboardParticle {
     public enum Kind {
-        WISP, SPARK, DROP, RISE,
+        WISP, SPARK, DROP, RISE, EMBER,
         /** Сніжинка, пелюстка й попелинка: кружляють, поки не торкнуться землі. */
         FLAKE, PETAL, CINDER;
 
@@ -46,6 +46,13 @@ public class ShadowParticle extends SpriteBillboardParticle {
                 setVelocity(vx * 1.5, vy + 0.03, vz * 1.5);
                 velocityMultiplier = 0.88f;
                 gravityStrength = -0.02f;
+            }
+            case EMBER -> {
+                size = 0.03f + random.nextFloat() * 0.045f;
+                maxAge = 18 + random.nextInt(26);
+                setVelocity(vx * 0.6, Math.abs(vy) + 0.03 + random.nextDouble() * 0.03, vz * 0.6);
+                velocityMultiplier = 0.94f;
+                gravityStrength = -0.03f;
             }
             case RISE -> {
                 size = 0.035f + random.nextFloat() * 0.05f;
@@ -101,6 +108,11 @@ public class ShadowParticle extends SpriteBillboardParticle {
                 velocityZ += 0.0016 * MathHelper.cos(phase * 1.7f + age * 0.043f);
             } else if (age < maxAge - 24) age = maxAge - 24;
             alpha = Math.min(1, t * 12) * Math.min(1, (maxAge - age) / 24f) * 0.92f;
+        } else if (kind == Kind.EMBER) { // тремтить, мов від протягу, і гасне
+            velocityX += 0.0035 * MathHelper.sin(phase + age * 0.5f);
+            velocityZ += 0.0035 * MathHelper.cos(phase * 1.3f + age * 0.45f);
+            alpha = Math.min(1, (1 - t) * 2.2f) * (0.8f + 0.2f * MathHelper.sin(phase + age * 1.3f));
+            scale = size * (1 - 0.5f * t);
         } else if (kind == Kind.SPARK) {
             alpha = 1 - t;
             scale = size * (1 - 0.6f * t);
@@ -123,7 +135,7 @@ public class ShadowParticle extends SpriteBillboardParticle {
 
     @Override
     public int getBrightness(float tint) {
-        return kind == Kind.SPARK || kind == Kind.RISE || kind == Kind.FLAKE || kind == Kind.PETAL ? Liquid.BRIGHT : super.getBrightness(tint);
+        return kind == Kind.SPARK || kind == Kind.EMBER || kind == Kind.RISE || kind == Kind.FLAKE || kind == Kind.PETAL ? Liquid.BRIGHT : super.getBrightness(tint);
     }
 
     @Override

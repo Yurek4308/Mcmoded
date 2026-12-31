@@ -275,6 +275,12 @@ public class Sightless extends HostileEntity {
         for (Sightless s : new ArrayList<>(ALL)) if (s.getWorld() == w && s.isAlive() && s != by) s.hear(at, loud, by);
     }
 
+    /** Чи є він десь тут, живий і не сплячий. */
+    static boolean near(PlayerEntity p) {
+        for (Sightless s : ALL) if (s.getWorld() == p.getWorld() && s.isAlive() && s.stage() != SITS && s.squaredDistanceTo(p) < 34 * 34) return true;
+        return false;
+    }
+
     private void hear(Vec3d at, float loud, Entity by) {
         if (by != null && by == spared && age < spareTill && loud < 26) return; // щойно сам поставив його на землю
         if (by instanceof PlayerEntity p && p.isCreative() && loud < BOOM) return;

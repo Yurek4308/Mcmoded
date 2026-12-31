@@ -100,7 +100,7 @@ public class Gloom extends Rivals {
             blind.wake();
             hp = p.getHealth();
         });
-        step("on tiptoe").ticks(150).client(() -> {
+        step("on tiptoe").ticks(112).client(() -> {
             mc.player.setYaw(0);
             hold("wc");
         }).each(p -> {
@@ -133,11 +133,11 @@ public class Gloom extends Rivals {
             blind = Sightless.create(p.getServerWorld(), new Vec3d(FX - 4, GROUND, FZ + 5), 90, 25);
             blind.wake();
         });
-        step("he goes to the voice").ticks(110).server(p -> say(p, Echoes.Voice.COW, 40)).check(p -> {
+        step("he goes to the voice").ticks(110).client(() -> hold("c")).server(p -> say(p, Echoes.Voice.COW, 40)).check(p -> {
             LOG.info("SMOKE lured: stage {}, heard {}, at {}", blind.stage(), blind.heard(), blind.getPos());
             return did(p, Path.BLIND_FOOL) && blind.heard() != null && blind.squaredDistanceTo(blind.heard()) < 5 * 5 && blind.stage() == Sightless.FEELS;
         }).photo();
-        step("a warden's voice").ticks(60).server(p -> say(p, Echoes.Voice.WARDEN, 40)).check(p -> blind.stage() == Sightless.DEAF).photo();
+        step("a warden's voice").ticks(60).client(this::hold).server(p -> say(p, Echoes.Voice.WARDEN, 40)).check(p -> blind.stage() == Sightless.DEAF).photo();
         step("deaf and soft").ticks(4).server(p -> {
             blind.timeUntilRegen = 0;
             hp = blind.getHealth();
@@ -719,6 +719,7 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
+        only = List.of("fg-voice", "fg-swarm");
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);

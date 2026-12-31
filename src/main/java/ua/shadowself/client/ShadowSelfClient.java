@@ -148,6 +148,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.WISP, sprites -> factory(sprites, ShadowParticle.Kind.WISP));
         particles.register(ModParticles.SPARK, sprites -> factory(sprites, ShadowParticle.Kind.SPARK));
+        particles.register(ModParticles.EMBER, sprites -> factory(sprites, ShadowParticle.Kind.EMBER));
         particles.register(ModParticles.RISE, sprites -> factory(sprites, ShadowParticle.Kind.RISE));
         particles.register(ModParticles.DROP, sprites -> factory(sprites, ShadowParticle.Kind.DROP));
         particles.register(ModParticles.FLAKE, sprites -> factory(sprites, ShadowParticle.Kind.FLAKE));
