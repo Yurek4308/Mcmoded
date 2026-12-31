@@ -105,7 +105,7 @@ public class Stalker extends HostileEntity {
         /** Злість: на одиниці падає на чотири й женеться. */
         float wrath;
         /** Скільки ще гнатиметься, скільки ще падає на руки, скільки разів укусив, скільки спроб не знайшов дороги. */
-        int rage, drop, bites, lost, slams, hidden, spoke;
+        int rage, drop, bites, lost, slams, hidden, spoke, door;
         /** Кого жене замість тебе; чи вже в зубах; чи вже хтось був цієї ночі. */
         LivingEntity quarry;
         boolean carries, fed, last;
@@ -1321,6 +1321,7 @@ public class Stalker extends HostileEntity {
             return;
         }
         if (tired > 0) tired--;
+        if (h.door > 0) h.door--;
         if (windup() > 0) {
             int left = windup() - 1;
             dataTracker.set(WINDUP, left);
@@ -1376,7 +1377,15 @@ public class Stalker extends HostileEntity {
             return;
         }
         if (way.isEmpty() && age % (h.lost > 3 ? 10 : 4) == 0 || !way.isEmpty() && h.lost < 2 && age % 7 == 0 || age % 25 == 0) {
+            List<Vec3d> kept = way;
+            List<Direction> keptGrips = grips;
+            double keptAlong = along;
             boolean there = seeks(w, t);
+            if (!there && h.door > 0 && !kept.isEmpty()) { // уже йде до дверей: не збивати його з дороги
+                way = kept;
+                grips = keptGrips;
+                along = keptAlong;
+            }
             if (h.quarry == null) {
                 h.lost = there ? Math.max(0, h.lost - 1) : h.lost + (way.isEmpty() ? 1 : 2);
                 if (there) h.slams = 0;
@@ -1386,7 +1395,7 @@ public class Stalker extends HostileEntity {
                 }
             } else if (!there) h.hidden -= 10;
         }
-        if (way.isEmpty() && h.lost > 1 && h.slams == 0 && age % 26 == 0) { // не дістати: никає берегом чи попід стіною
+        if (way.isEmpty() && h.lost > 1 && h.slams == 0 && age % 26 == 0 && !(h.quarry == null && toDoor(h, w, t))) { // не дістати: никає берегом чи попід стіною
             for (int i = 0; i < 5 && way.isEmpty(); i++) {
                 BlockPos b = BlockPos.ofFloored(getX() + (random.nextFloat() - 0.5f) * 11, getY() + 2, getZ() + (random.nextFloat() - 0.5f) * 11);
                 for (int j = 0; j < 5 && !(Climb.open(w, b) && Climb.solid(w, b.down())); j++) b = b.down();
@@ -1398,6 +1407,28 @@ public class Stalker extends HostileEntity {
             return;
         }
         races(h, w);
+    }
+
+    /** Замкнувся в хаті: він обходить її не навмання, а знаходить двері й стає перед ними. */
+    private boolean toDoor(Hunt h, ServerWorld w, LivingEntity t) {
+        BlockPos c = t.getBlockPos(), best = null;
+        for (BlockPos b : BlockPos.iterate(c.add(-7, -3, -7), c.add(7, 3, 7))) {
+            BlockState s = w.getBlockState(b);
+            if (!(s.getBlock() instanceof DoorBlock) || s.isOf(net.minecraft.block.Blocks.IRON_DOOR) || s.get(DoorBlock.OPEN) || s.get(DoorBlock.HALF) != net.minecraft.block.enums.DoubleBlockHalf.LOWER) continue;
+            if (best == null || b.getSquaredDistance(getPos()) < best.getSquaredDistance(getPos())) best = b.toImmutable();
+        }
+        if (best == null) return false;
+        if (best.isWithinDistance(getPos(), 1.9)) { // уже перед ними: далі грюкає
+            h.lost = 8;
+            return true;
+        }
+        Direction d = w.getBlockState(best).get(DoorBlock.FACING);
+        for (BlockPos b : new BlockPos[]{best.offset(d), best.offset(d.getOpposite())}) if (Climb.open(w, b) && seeks(w, b, 700) && whole) {
+            h.door = 70;
+            return true;
+        }
+        way = List.of();
+        return false;
     }
 
     /** Куди стрибати, щоб упасти просто на нього: трохи наперед, але не в стіну. */
@@ -1564,6 +1595,7 @@ public class Stalker extends HostileEntity {
             rough |= Math.abs(b.y - a.y) > 0.6 || hold != Direction.UP;
             double far = a.distanceTo(b);
             if (hold != Direction.UP && grips.get(i) == Direction.UP) continue; // із землі на землю, а на стіну вилазить
+            if (whole && j < end && b.distanceTo(way.get(end)) < 1.6 || whole && j == end) continue; // не на саму голову
             if (hold == null || !rough || far < 2.2 || far > 8.5 || b.y - a.y > 3.2 || tight(w, b)) continue;
             // Найнижча дуга, якою встигне долетіти, не розігнавшись понад міру; зачепить щось, то вище
             double least = Math.max(0.35, FALL * far * far / (8 * 0.75 * 0.75));
