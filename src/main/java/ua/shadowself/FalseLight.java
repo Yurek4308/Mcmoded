@@ -344,10 +344,24 @@ public class FalseLight extends HostileEntity {
 
     // ---- Приманка ----
 
+    /** Хто задивився на вогник і до котрого тіку. */
+    private static final java.util.Map<MobEntity, Long> CHARMED = new java.util.WeakHashMap<>();
+
+    /** Доки дивиться на вогник, гравця для нього нема. */
+    public static boolean charms(MobEntity m) {
+        if (CHARMED.isEmpty()) return false;
+        Long till = CHARMED.get(m);
+        if (till == null) return false;
+        if (till > m.getWorld().getTime() && till < m.getWorld().getTime() + 100) return true;
+        CHARMED.remove(m);
+        return false;
+    }
+
     private void bait(ServerWorld w) {
         if (t % 40 == 5) playSound(SoundEvents.BLOCK_LANTERN_STEP, 0.8f, 1);
         if (t % 8 == 0) for (MobEntity m : w.getEntitiesByClass(MobEntity.class, getBoundingBox().expand(17, 7, 17), m -> Dread.plain(m) && !Grudge.back(m) && !Pals.ours(m))) {
             if (m.getTarget() instanceof PlayerEntity p && m.squaredDistanceTo(p) < 5) continue; // хто вже впритул, той не відведе очей
+            CHARMED.put(m, w.getTime() + 14);
             m.setTarget(null);
             if (m.squaredDistanceTo(this) > 5) Echoes.walk(m, getPos(), 0.75);
             else m.getNavigation().stop();
