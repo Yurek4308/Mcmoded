@@ -421,6 +421,7 @@ public class Cunning extends Gloom {
             bleed(p);
             RiftLord l = lord(p);
             if (l != null) spins = Math.max(spins, l.beat);
+            for (RiftShade s : p.getServerWorld().getEntitiesByClass(RiftShade.class, p.getBoundingBox().expand(40), e -> true)) s.discard(); // покликані тіні тут зайві
         }, () -> {
             int t = foe instanceof RiftLord l ? l.beat : -1;
             hold(t >= 0 && t < 12 || t > 24 ? "c" : t > 14 && t < 19 ? "j" : "");
