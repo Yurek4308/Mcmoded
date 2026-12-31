@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/brood",
+  "display": {
+    "icon": {
+      "id": "shadowself:brood_feather"
+    },
+    "title": {
+      "translate": "path.shadowself.brood_call"
+    },
+    "description": {
+      "translate": "path.shadowself.brood_call.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

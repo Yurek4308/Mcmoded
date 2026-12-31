@@ -297,6 +297,9 @@ public class ShadeHound extends PathAwareEntity implements Calm {
         visit = 8;
     }
 
+    private int bombed;
+    private Vec3d away;
+
     /** Чужі йдуть звідти. */
     void alarm(Vec3d from) {
         scent = null;
@@ -361,6 +364,22 @@ public class ShadeHound extends PathAwareEntity implements Calm {
         }
         if (state() == LUNGE) {
             fly(w, p);
+            return;
+        }
+        if (age % 2 == 0 || bombed > 0) { // чує, що зараз вибухне: гавкає й відбігає
+            net.minecraft.entity.mob.CreeperEntity bomb = null;
+            for (net.minecraft.entity.mob.CreeperEntity c : w.getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, getBoundingBox().expand(7, 4, 7), c -> c.isAlive() && c.getFuseSpeed() > 0)) bomb = c;
+            if (bomb != null) {
+                if (bombed == 0) voice(ModSounds.BARK, 1.5f);
+                bombed = 24;
+                away = bomb.getPos();
+            }
+        }
+        if (bombed > 0 && away != null) {
+            bombed--;
+            Vec3d off = getPos().subtract(away).multiply(1, 0, 1);
+            state(STAND);
+            go(away.add((off.lengthSquared() < 0.01 ? Vec3d.fromPolar(0, getYaw()) : off.normalize()).multiply(9)), 1.9);
             return;
         }
         LivingEntity foe = foe(w, p, d);

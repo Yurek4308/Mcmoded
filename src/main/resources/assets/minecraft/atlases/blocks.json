@@ -479,6 +479,50 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/keeper"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/feud"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/feud_last"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/tracker"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/tracker_lost"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/tracker_fool"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/brood"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/brood_calm"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/siege"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/siege_clean"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/veiled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/veiled_show"
     }
   ]
 }

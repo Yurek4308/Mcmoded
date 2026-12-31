@@ -249,6 +249,7 @@ public class FirstLight extends HostileEntity {
             else combo(trick);
         }
         mind.eyes(p);
+        mind.tries(trick);
         dataTracker.set(TRICK, trick.ordinal());
         dataTracker.set(WINDUP, trick.warn);
         ShadowLogic.sound(this, trick == Trick.FLASH ? ModSounds.CHARGE : ModSounds.SOUL, trick == Trick.FLASH ? 0.5f : 1.4f);
@@ -336,7 +337,7 @@ public class FirstLight extends HostileEntity {
         List<Trick> can = new ArrayList<>(List.of(Trick.RAIN, Trick.LANCE, Trick.FAN));
         if (phase >= 2) can.add(Trick.SPARKS);
         can.remove(trick);
-        return can.get(random.nextInt(can.size()));
+        return Sense.taste(mind, can, random);
     }
 
     // ---- Рух: вона не ходить, а пливе ----

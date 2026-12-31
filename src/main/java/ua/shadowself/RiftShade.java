@@ -133,6 +133,7 @@ public class RiftShade extends HostileEntity {
     public RiftShade(EntityType<? extends RiftShade> type, World world) {
         super(type, world);
         setPersistent();
+        Sense.wary(this);
     }
 
     public static DefaultAttributeContainer.Builder createAttributes() {
@@ -334,6 +335,7 @@ public class RiftShade extends HostileEntity {
             return;
         }
         if (evade(t, far)) return;
+        if (wise() && ponders(w, t, k, far)) return;
         if (rest > 4 && Wits.level(this) > 0 && Wits.eats(t) && !crowded(w) && canSee(t)) { // їси просто в бою - він уже летить
             Trick punish = switch (k) {
                 case STALKER -> Trick.POUNCE;
@@ -363,7 +365,7 @@ public class RiftShade extends HostileEntity {
                 if (age % 6 == 0) getNavigation().startMovingTo(back.x, back.y, back.z, 0.95);
             } else if (far > 17 || !sees) {
                 if (age % 8 == 0) getNavigation().startMovingTo(t, 1.05);
-            } else if (rest > 0) circle(t, far, 0.8);
+            } else if (rest > 0 || wise() && Sense.blocked(this, t, RiftShade.class)) circle(t, far, 0.8); // у спину своєму не стріляє
             else {
                 getNavigation().stop();
                 Trick next = pick(k, far);
@@ -377,8 +379,9 @@ public class RiftShade extends HostileEntity {
             stepIn = 110 + random.nextInt(60);
             return;
         }
-        if (rest <= 0 && Math.abs(t.getY() - getY()) < 2.6 && canSee(t)) {
+        if (rest <= 0 && (Math.abs(t.getY() - getY()) < 2.6 || wise() && k == Kind.BRUTE && mind.perched(t)) && canSee(t)) {
             Trick next = pick(k, far - t.getWidth() * 0.5);
+            if (next != null && Math.abs(t.getY() - getY()) >= 2.6) next = Trick.ROCK; // до того, хто заліз на стовп, долетить брила
             if (next != null) {
                 if (k != Kind.GUARDIAN && crowded(w)) { // водночас б'ють не більше двох: інші чекають своєї черги
                     rest = 6;
@@ -402,6 +405,96 @@ public class RiftShade extends HostileEntity {
         } else getNavigation().stop();
     }
 
+    // ---- Розсуд ----
+
+    /** Скільки ще ховається поранений; чи вже ховався; куди. */
+    private int hides, seeks;
+    private boolean hid;
+    private Vec3d nook;
+
+    private boolean wise() {
+        return Wits.level(this) > 0 && level >= 6;
+    }
+
+    /** Чи ховається зараз: для перевірки й для громила, що стане перед ним. */
+    public boolean hiding() {
+        return hides > 0;
+    }
+
+    /** Що робити поміж ударами: сховатися пораненому, прикрити свого, не стояти під стрілою, шукати того, хто зник. true - рішення вже прийнято. */
+    private boolean ponders(ServerWorld w, LivingEntity t, Kind k, double far) {
+        int blind = mind.blind(t);
+        if (hides > 0) {
+            if (--hides == 0 || far < 3.2 || nook == null) {
+                hides = 0;
+                nook = null;
+                rest = 0;
+                return false;
+            }
+            guard(false);
+            if (nook.squaredDistanceTo(getPos()) > 1.4) {
+                if (age % 6 == 0) getNavigation().startMovingTo(nook.x, nook.y, nook.z, 1.45);
+            } else {
+                getNavigation().stop();
+                if (age % 12 == 0 && getHealth() < getMaxHealth() * 0.55f) { // зализує рани: не дай йому часу
+                    heal(getMaxHealth() * 0.03f);
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 0.8f, 2, 16));
+                }
+                if (age % 20 == 0 && canSee(t)) nook = Sense.cover(this, t, 4, 12);
+            }
+            return true;
+        }
+        if (!hid && k != Kind.GUARDIAN && will == null && getHealth() < getMaxHealth() * 0.32f && far > 2.6 && isOnGround()) {
+            hid = true;
+            boolean alone = w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(20), e -> e != this && e.isAlive()).isEmpty();
+            nook = alone ? null : Sense.cover(this, t, 5, 13); // сам на сам ховатися нема за ким
+            if (nook != null) {
+                hides = 110;
+                getNavigation().startMovingTo(nook.x, nook.y, nook.z, 1.45);
+                ShadowLogic.sound(this, ModSounds.FLOW_IN, 1.4f);
+                return true;
+            }
+        }
+        if (k == Kind.BRUTE && far > 3.4) for (RiftShade s : w.getEntitiesByClass(RiftShade.class, getBoundingBox().expand(14), e -> e != this && e.isAlive() && e.hiding())) { // заступає пораненого собою
+            Vec3d at = Sense.screen(s, t, 3);
+            guard((Limbs.mask(this) & Limbs.ARMS) == 0);
+            if (age % 6 == 0 && at.squaredDistanceTo(getPos()) > 1.5) getNavigation().startMovingTo(at.x, at.y, at.z, 1.15);
+            return at.squaredDistanceTo(getPos()) > 1.5 || rest > 0;
+        }
+        if (Sense.aimed(this, t)) {
+            if (k == Kind.STALKER && far > 5) stepIn = Math.min(stepIn, 8); // розтечеться, перш ніж стріла злетить
+            if (k == Kind.BRUTE && far > 4) guard((Limbs.mask(this) & Limbs.ARMS) == 0);
+            if (k == Kind.ARCHER && slip <= 0 && far > 6) {
+                slip = 40;
+                slide(t, 0.5);
+                return true;
+            }
+        }
+        if (k == Kind.STALKER && mind.perched(t) && far < 16 && --seeks <= 0) { // стовп не рятує: виринає просто поруч
+            seeks = 70;
+            for (int i = 0; i < 8; i++) if (sink(w, t.getPos().add(Vec3d.fromPolar(0, i * 45).multiply(1.1)), t.getY(), 15)) {
+                stepIn = 120;
+                return true;
+            }
+            nook = Sense.cover(this, t, 4, 12);
+            if (nook != null) {
+                hides = 60;
+                return true;
+            }
+        }
+        if (blind > 26 && blind < 170 && mind.seen() != null && far > 4) { // зник з очей: розходяться й шукають там, де бачили востаннє
+            guard(false);
+            if (age % 10 == 0) {
+                double turn = getId() * 2.4 + blind * 0.02, r = Math.min(6, 0.8 + (blind - 26) * 0.07);
+                Vec3d at = mind.seen().add(Math.cos(turn) * r, 0, Math.sin(turn) * r);
+                getNavigation().startMovingTo(at.x, at.y, at.z, 1.1);
+            }
+            getLookControl().lookAt(getX() + Math.cos(age * 0.12 + getId()) * 6, getEyeY(), getZ() + Math.sin(age * 0.12 + getId()) * 6, 20, 20);
+            return true;
+        }
+        return false;
+    }
+
     private void go(Vec3d v) {
         setVelocity(v.x, getVelocity().y, v.z);
     }
@@ -419,7 +512,7 @@ public class RiftShade extends HostileEntity {
         boolean right = random.nextBoolean();
         for (int i = 0; i < 2; i++, right = !right) {
             Vec3d go = side.multiply(right ? 1 : -1);
-            if (!Fauna.clear(getWorld(), getX(), getY(), getZ(), Fauna.bearing(go.x, go.z), 2.4, false)) continue;
+            if (!Fauna.clear(getWorld(), getX(), getY(), getZ(), Fauna.bearing(go.x, go.z), 2.4, false) || !Sense.safe(this, go, 3)) continue;
             setVelocity(go.x * speed * 1.7, 0.22, go.z * speed * 1.7);
             ShadowLogic.act(this, right ? Act.DASH_RIGHT : Act.DASH_LEFT);
             ShadowLogic.sound(this, ModSounds.WHOOSH, 1.5f);
@@ -462,7 +555,11 @@ public class RiftShade extends HostileEntity {
         }
         List<Trick> can = new ArrayList<>();
         for (Trick t : Trick.values()) if ((t != Trick.TOSS || ally() != null) && t.kind == k && level >= t.level && far >= t.near && far <= t.far) for (int i = 0; i < (t == trick ? 1 : t.often + 1); i++) can.add(t);
-        return can.isEmpty() ? null : can.get(random.nextInt(can.size()));
+        if (getTarget() != null && Wits.level(this) > 0 && Wits.hides(getTarget())) { // сховався за щит: валять щит або заходять зі спини
+            if (can.contains(Trick.CLAP)) can.addAll(List.of(Trick.CLAP, Trick.CLAP, Trick.CLAP, Trick.CLAP));
+            if (can.contains(Trick.VAULT)) can.addAll(List.of(Trick.VAULT, Trick.VAULT, Trick.VAULT, Trick.VAULT));
+        }
+        return can.isEmpty() ? null : Sense.taste(mind, can, random);
     }
 
     /** Чи не почати з цього цілу зв'язку. Довкола засвітяться краплі: скільки ударів, стільки й крапель. */
@@ -550,6 +647,7 @@ public class RiftShade extends HostileEntity {
     private void begin(Trick t) {
         if (t == null) return;
         if (getTarget() != null) mind.eyes(getTarget());
+        mind.tries(t);
         trick = t;
         guard(false);
         pried = 0;
@@ -968,7 +1066,7 @@ public class RiftShade extends HostileEntity {
                     ShadowLogic.fx(t, Net.Fx.on(Net.FX_SLASH, t, (float) Math.toRadians(getYaw()), 2, 8));
                     ShadowLogic.sound(this, ModSounds.CUT, 1.3f);
                 }
-                if (horizontalCollision) doing = 0;
+                if (horizontalCollision || wise() && !Sense.safe(getWorld(), getPos().add(course.multiply(1.8)))) doing = 0;
                 if (doing == 0) setVelocity(getVelocity().multiply(0.2, 1, 0.2));
             }
             case FLURRY -> {
@@ -1046,7 +1144,10 @@ public class RiftShade extends HostileEntity {
                     ShadowLogic.sound(this, ModSounds.SLAM, 1);
                     doing = Math.min(doing, 6);
                 }
-                if (horizontalCollision && doing < 21) { // влетів у стіну: стоїть приголомшений
+                if (wise() && !Sense.safe(getWorld(), getPos().add(course.multiply(2)))) { // перед прірвою гальмує
+                    doing = 0;
+                    setVelocity(getVelocity().multiply(0.1, 1, 0.1));
+                } else if (horizontalCollision && doing < 21) { // влетів у стіну: стоїть приголомшений
                     doing = 0;
                     dazed = 46;
                     ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 3, 2, 12));
@@ -1110,6 +1211,7 @@ public class RiftShade extends HostileEntity {
             }
         }
         if (doing > 0 && trick == Trick.GRAB) pried++;
+        if (hides > 0 && source.getAttacker() instanceof ServerPlayerEntity) hides = 1; // знайшли: далі ховатися марно
         return super.damage(source, mind.hurts(amount));
     }
 

@@ -308,6 +308,7 @@ public class RebelShadow extends HostileEntity {
         pending = before = t;
         windup = Math.max(6, Math.round(t.warn * haste));
         mind.eyes(p);
+        if (pending != null) mind.tries(pending);
         pose(t.pose);
     }
 
@@ -372,7 +373,7 @@ public class RebelShadow extends HostileEntity {
             can.add(t);
             if (t.phase == phase) can.add(t); // нове показує охочіше
         }
-        return can.isEmpty() ? Trick.STEP : can.get(random.nextInt(can.size()));
+        return can.isEmpty() ? Trick.STEP : Sense.taste(mind, can, random);
     }
 
     /** Замовити прийом за назвою: для перевірки в грі. */

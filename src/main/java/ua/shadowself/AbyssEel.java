@@ -303,7 +303,7 @@ public class AbyssEel extends HostileEntity {
         if (level >= 10 || getHealth() < getMaxHealth() * 0.75f) can.addAll(List.of(RING, SPIT));
         if (level >= 16 || getHealth() < getMaxHealth() * 0.5f) can.addAll(List.of(PLUNGE, PLUNGE));
         can.removeIf(k -> k == last);
-        int first = can.get(random.nextInt(can.size()));
+        int first = Sense.taste(mind, can, random);
         if (random.nextFloat() < Wits.eager(this, 0)) {
             List<int[]> all = new ArrayList<>();
             for (int[] c : COMBOS) {
@@ -320,6 +320,7 @@ public class AbyssEel extends HostileEntity {
         last = s;
         state(s);
         if (prey != null) mind.eyes(prey);
+        mind.tries(s);
         if (s == SWEEP) call(1.25f);
         if (s == PLUNGE) call(0.75f);
         if (s == RING) turn = random.nextBoolean() ? 1 : -1;

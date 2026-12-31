@@ -705,6 +705,72 @@
         "custom_model_data": 145
       },
       "model": "shadowself:item/path/keeper"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 146
+      },
+      "model": "shadowself:item/path/feud"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 147
+      },
+      "model": "shadowself:item/path/feud_last"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 148
+      },
+      "model": "shadowself:item/path/tracker"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 149
+      },
+      "model": "shadowself:item/path/tracker_lost"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 150
+      },
+      "model": "shadowself:item/path/tracker_fool"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 151
+      },
+      "model": "shadowself:item/path/brood"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 152
+      },
+      "model": "shadowself:item/path/brood_calm"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 154
+      },
+      "model": "shadowself:item/path/siege"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 155
+      },
+      "model": "shadowself:item/path/siege_clean"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 156
+      },
+      "model": "shadowself:item/path/veiled"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 157
+      },
+      "model": "shadowself:item/path/veiled_show"
     }
   ]
 }

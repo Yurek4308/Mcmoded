@@ -269,6 +269,7 @@ public class RiftLord extends HostileEntity {
         trick = pick(p, far);
         if (!asked) combo(trick);
         if (!asked && all.size() > 1 && Wits.level(this) > 0 && bonded <= 0 && step % 4 == 3) trick = Trick.BOND;
+        mind.tries(trick);
         dataTracker.set(WINDUP, trick.warn);
         ShadowLogic.sound(this, trick == Trick.ABYSS ? ModSounds.CHARGE : ModSounds.FLOW_IN, 0.5f);
         if (trick == Trick.HOLES) holes(w, p);
@@ -337,7 +338,8 @@ public class RiftLord extends HostileEntity {
         else can.addAll(List.of(Trick.THRICE, Trick.SWEEP, Trick.SWEEP, Trick.SLAM, Trick.ROUND, Trick.STAR, Trick.STOMP));
         if (phase >= 2) can.addAll(List.of(Trick.HANDS, Trick.HANDS, Trick.HOOK));
         can.removeIf(t -> t == trick);
-        return can.get(random.nextInt(can.size()));
+        if (Wits.level(this) > 0 && Wits.hides(p)) can.addAll(List.of(Trick.STOMP, Trick.HANDS)); // від цього щит не рятує
+        return Sense.taste(mind, can, random);
     }
 
     private int shades() {

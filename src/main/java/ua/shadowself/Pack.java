@@ -116,6 +116,7 @@ public final class Pack {
                 s.march(floor(p.getServerWorld(), base.add(spot), base.y, s), yaw[0], pace);
             }
         }
+        minds(p, team, pace);
         feats(p, d, team);
         // Поодинокі удари між спільними
         for (ShadowEntity s : team) {
@@ -152,6 +153,48 @@ public final class Pack {
         }
     }
 
+    /** Наскільки цей зараз небезпечний: стрілець, той, хто впритул, і той, кого вже майже добито. */
+    private static double threat(ServerPlayerEntity p, LivingEntity e) {
+        double v = 10 - 0.5 * Math.min(12, e.distanceTo(p)) + 4 * (1 - e.getHealth() / e.getMaxHealth());
+        if (e.getMainHandStack().getItem() instanceof net.minecraft.item.RangedWeaponItem || e instanceof net.minecraft.entity.ai.RangedAttackMob) v += 4;
+        if (e instanceof net.minecraft.entity.mob.CreeperEntity) v -= 3; // до цього тіні впритул не лізуть
+        return Math.max(0.1, v);
+    }
+
+    /** Власний розум кожної: відступити від вибуху, стати між пораненим господарем і тим, хто на нього йде. */
+    private void minds(ServerPlayerEntity p, List<ShadowEntity> team, double pace) {
+        net.minecraft.entity.mob.CreeperEntity bomb = null;
+        for (net.minecraft.entity.mob.CreeperEntity c : p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, p.getBoundingBox().expand(12, 5, 12), c -> c.isAlive() && c.getFuseSpeed() > 0)) bomb = c;
+        if (bomb != null) {
+            for (ShadowEntity s : team) {
+                Vec3d off = s.getPos().subtract(bomb.getPos()).multiply(1, 0, 1);
+                if (off.length() > 5.5) continue;
+                Vec3d at = bomb.getPos().add((off.lengthSquared() < 0.01 ? new Vec3d(1, 0, 0) : off.normalize()).multiply(6.5));
+                s.march(floor(p.getServerWorld(), at, p.getY(), s), s.getYaw(), pace * 2.2);
+            }
+            if (bomb.squaredDistanceTo(p) < 25 && p.age - warned > 200) {
+                warned = p.age;
+                ShadowLogic.speak(p, "pack_bomb", ShadowSelf.VIOLET);
+            }
+            return;
+        }
+        if (p.getHealth() > p.getMaxHealth() * 0.35f || team.size() < 2) return;
+        LivingEntity by = p.getAttacker() != null && p.getAttacker().isAlive() && p.getAttacker().squaredDistanceTo(p) < 100 ? p.getAttacker() : prey;
+        if (by == null) return;
+        for (int i = 0; i < Math.min(2, team.size() - 1); i++) { // двоє затуляють, решта б'ється далі
+            ShadowEntity s = team.get(team.size() - 1 - i);
+            if (s.dashing()) continue;
+            Vec3d in = by.getPos().subtract(p.getPos()).multiply(1, 0, 1), side = new Vec3d(-in.z, 0, in.x).normalize().multiply(i == 0 ? 0.55 : -0.55);
+            Vec3d at = Sense.screen(p, by, 1.5).add(side);
+            s.march(floor(p.getServerWorld(), at, p.getY(), s), (float) Math.toDegrees(Math.atan2(-in.x, in.z)), pace * 2);
+        }
+        shields++;
+    }
+
+    private int warned = -999;
+    /** Скільки тіків тіні затуляли собою господаря: для перевірки. */
+    public int shields;
+
     /** Кого зараз оточувати. */
     private void choose(ServerPlayerEntity p, ShadowData d, Formation form) {
         boolean lost = prey == null || !prey.isAlive() || prey.isRemoved() || prey.getWorld() != p.getWorld() || prey.squaredDistanceTo(p) > LEASH * LEASH;
@@ -179,10 +222,14 @@ public final class Pack {
             want = e;
             break;
         }
-        if (want == null && p.age % 10 == 0) for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 12)) {
-            if (e instanceof MobEntity m && m.getTarget() == p) {
-                want = e;
-                break;
+        if (want == null && p.age % 10 == 0) {
+            double most = 0;
+            for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 12)) if (e instanceof MobEntity m && m.getTarget() == p) { // найперше тих, від кого найбільше біди
+                double v = threat(p, e);
+                if (v > most) {
+                    most = v;
+                    want = e;
+                }
             }
         } else if (want == null && !lost && prey.squaredDistanceTo(p) < 16 * 16) want = prey;
         if (form == Formation.CRESCENT && want == null) for (LivingEntity e : ShadowLogic.enemies(p, p.getPos(), 6.5)) {

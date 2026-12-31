@@ -265,6 +265,7 @@ public class AbyssHound extends HostileEntity {
             }
             case STALK -> stalk(w, t);
             case RING -> circle(w, t);
+            case LURK -> lurk(w, t);
             case HUNT -> chase(w);
         }
     }
@@ -306,6 +307,30 @@ public class AbyssHound extends HostileEntity {
             stay();
             turnTo(t.getPos(), 6);
         } else run(w, at, 0.105, 8);
+    }
+
+    /** Лежить у засідці, доки здобич сидить угорі. */
+    private void lurk(ServerWorld w, LivingEntity t) {
+        if (t == null) return;
+        Vec3d at = pack.lurk(this);
+        if (at.subtract(getPos()).horizontalLength() < 1.2) {
+            stay();
+            state(STALK);
+            turnTo(t.getPos(), 4);
+        } else {
+            state(RUN);
+            if (run(w, at, 0.3, 10) < 0) stay();
+        }
+        gaze(t);
+    }
+
+    /** У неї цілять: відскакує вбік, поки тятива ще натягнута. */
+    void dodge(LivingEntity from) {
+        if (random.nextInt(3) != 0 || !isOnGround()) return;
+        Vec3d in = from.getPos().subtract(getPos()).multiply(1, 0, 1).normalize(), side = new Vec3d(-in.z, 0, in.x).multiply(random.nextBoolean() ? 1 : -1);
+        if (!Sense.safe(this, side, 3)) return;
+        setVelocity(side.x * 0.5, 0.26, side.z * 0.5);
+        velocityModified = true;
     }
 
     private void circle(ServerWorld w, LivingEntity t) {

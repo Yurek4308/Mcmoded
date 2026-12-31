@@ -79,6 +79,7 @@ public final class Bestiary {
             Entity made = k.type().create(mc.world);
             if (made != null) made.setId(-700000 - k.ordinal());
             if (made instanceof ua.shadowself.Hollow h) h.dress(1);
+            if (made instanceof ua.shadowself.Avenger a) a.dress(0, 3, 0, 2, new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_SWORD));
             return made;
         });
         if (e == null) return null;

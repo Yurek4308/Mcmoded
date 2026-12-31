@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/feud",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 147
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.feud_last"
+    },
+    "description": {
+      "translate": "path.shadowself.feud_last.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -132,6 +132,7 @@ public class HutSnail extends PathAwareEntity implements Calm {
         if (hides() || opens()) getNavigation().stop();
         if (dataTracker.get(DOOR) == 26 && guest != null) give(w);
         if (age % 40 == 0) heal(1);
+        if (age % 10 == 0 && !opens() && !w.getEntitiesByClass(MobEntity.class, getBoundingBox().expand(5, 3, 5), m -> m instanceof net.minecraft.entity.mob.Monster && !(m instanceof Calm) && m.isAlive()).isEmpty()) dataTracker.set(HIDES, Math.max(40, dataTracker.get(HIDES))); // чужі поруч: двері на замок
         PlayerEntity near = w.getClosestPlayer(this, 56);
         gone = near == null ? gone + 1 : 0;
         if (gone > 20 * 90 || age > 20 * 60 * 20 && (near == null || near.squaredDistanceTo(this) > 32 * 32)) {

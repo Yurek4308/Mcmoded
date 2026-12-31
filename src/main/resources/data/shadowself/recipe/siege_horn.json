@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B E",
+    "BD ",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone"
+    },
+    "E": {
+      "item": "shadowself:shadow_essence"
+    },
+    "D": {
+      "item": "shadowself:dark_matter"
+    }
+  },
+  "result": {
+    "id": "shadowself:siege_horn",
+    "count": 1
+  }
+}

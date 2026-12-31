@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/tracker",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 149
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.tracker_lost"
+    },
+    "description": {
+      "translate": "path.shadowself.tracker_lost.tip",
+      "with": [
+        {
+          "keybind": "key.back",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

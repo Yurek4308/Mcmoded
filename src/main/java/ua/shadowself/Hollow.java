@@ -543,13 +543,24 @@ public class Hollow extends HostileEntity {
             if (!asked) combo(t);
             return;
         }
+        if (light && rest > 5 && far < 6.5 && Wits.level(this) > 0 && stray == null) { // береже серце: стає так, щоб власна тінь лягала від тебе, а не до тебе
+            float[] way = Slant.of(w, getPos(), 1);
+            if (way != null) {
+                Vec3d lies = new Vec3d(way[0], 0, way[1]);
+                if (lies.lengthSquared() > 0.05 && lies.normalize().dotProduct(near.getPos().subtract(getPos()).multiply(1, 0, 1).normalize()) > -0.3) {
+                    Vec3d to = near.getPos().add(lies.normalize().multiply(3.3));
+                    if (age % 5 == 0) getNavigation().startMovingTo(to.x, near.getY(), to.z, 1.15);
+                    return;
+                }
+            }
+        }
         if (far > 2.2 && age % 5 == 0) getNavigation().startMovingTo(near, light ? 1 : 1.35);
         else if (far <= 2.2) getNavigation().stop();
     }
 
     private Trick pick(double far) {
         if (lit() && stray == null && far > Trick.SHADE.near && far < Trick.SHADE.far && getWorld().getTime() - loosed > (Wits.level(this) > 1 ? 180 : 300) && Wits.level(this) > 0 && random.nextInt(22) == 0) return Trick.SHADE;
-        if (far < Trick.SLASH.far) return random.nextInt(3) == 0 ? Trick.SMASH : random.nextInt(4) == 0 ? Trick.THRUST : Trick.SLASH;
+        if (far < Trick.SLASH.far) return Sense.taste(mind, getTarget() != null && Wits.level(this) > 0 && Wits.hides(getTarget()) ? List.of(Trick.SMASH, Trick.SMASH, Trick.SLASH) : List.of(Trick.SMASH, Trick.SMASH, Trick.THRUST, Trick.SLASH, Trick.SLASH, Trick.SLASH), random);
         if (far < Trick.THRUST.far && random.nextInt(9) == 0) return Trick.THRUST;
         return far > Trick.CHARGE.near && far < Trick.CHARGE.far && random.nextInt(14) == 0 && isOnGround() ? Trick.CHARGE : null;
     }
@@ -634,6 +645,7 @@ public class Hollow extends HostileEntity {
 
     private void begin(Trick t) {
         mind.eyes(getTarget() == null ? this : getTarget());
+        mind.tries(t);
         feint = t == Trick.SMASH && random.nextFloat() < 0.28f * Wits.level(this) ? 7 + random.nextInt(8) : 0;
         trick = t;
         touched = false;

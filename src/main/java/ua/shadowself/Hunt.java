@@ -17,7 +17,7 @@ import java.util.List;
  * беруть у коло й кусають зі спини, а той, хто попереду, лише лякає. Без ватажка зграя сиплеться.
  */
 final class Hunt {
-    enum Mode {ROAM, HOWL, STALK, RING, HUNT, BREAK}
+    enum Mode {ROAM, HOWL, STALK, RING, HUNT, BREAK, LURK}
 
     final List<AbyssHound> all = new ArrayList<>();
     Mode mode = Mode.ROAM;
@@ -126,12 +126,36 @@ final class Hunt {
             }
             case RING -> {
                 if (time % 60 == 5) split(a);
+                if (Wits.level(a) > 0) {
+                    if (time % 5 == 0) for (AbyssHound h : all) if (h.ready() && Sense.aimed(h, prey)) h.dodge(prey);
+                    high = a.mind.perched(prey) ? high + 1 : Math.max(0, high - 3);
+                    if (high > 90) { // виліз, куди не дострибнути: відходять, лягають у траву й чекають, поки злізеш
+                        high = 0;
+                        turn(Mode.LURK);
+                        ShadowLogic.sound(a, ModSounds.WHINE, 0.9f);
+                        return;
+                    }
+                }
                 turn += way * 0.036;
                 if (--swap < 0) { // усі разом міняють бік: збиває з ліку
                     way = -way;
                     swap = 70 + r.nextInt(90);
                 }
                 if (--next < 0) send(r);
+            }
+            case LURK -> {
+                double near = 99;
+                for (AbyssHound h : all) near = Math.min(near, h.distanceTo(prey));
+                boolean down = time > 30 && prey.isOnGround() && !a.mind.perched(prey);
+                if (down || near < 5 || time > 700) {
+                    turn(Mode.RING);
+                    next = down ? 3 : 24;
+                    if (down) {
+                        a.howl();
+                        relay = Wits.level(a);
+                        a.mind.opens(relay);
+                    }
+                }
             }
             case HUNT -> {
                 if (herd == null || herd.all.isEmpty() || time > 360) {
@@ -167,7 +191,7 @@ final class Hunt {
 
     void provoke(LivingEntity e) {
         if (prey == null) prey = e;
-        if (mode == Mode.ROAM || mode == Mode.HOWL || mode == Mode.HUNT || mode == Mode.STALK) ring();
+        if (mode == Mode.ROAM || mode == Mode.HOWL || mode == Mode.HUNT || mode == Mode.STALK || mode == Mode.LURK) ring();
     }
 
     private void seek(ServerWorld w, AbyssHound a) {
@@ -240,6 +264,15 @@ final class Hunt {
         int i = Math.max(0, all.indexOf(h));
         double a = turn + i * MathHelper.TAU / Math.max(1, all.size()) + 0.22 * Math.sin(h.age * 0.05 + i), r = wide + 0.7 * Math.sin(h.age * 0.071 + i * 2);
         return prey(h).getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+
+    private int high;
+
+    /** Засідка: кожна лягає подалі, так, щоб перекрити дорогу. */
+    Vec3d lurk(AbyssHound h) {
+        int i = Math.max(0, all.indexOf(h));
+        double a = turn + i * MathHelper.TAU / Math.max(1, all.size());
+        return prey.getPos().add(Math.cos(a) * 11, 0, Math.sin(a) * 11);
     }
 
     /** Під час скрадання - півколом, щораз ближче. */
