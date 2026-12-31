@@ -345,11 +345,16 @@ public class Company extends Cunning {
         }).until(p -> other(p) == null).check(p -> other(p) == null);
     }
 
+    private void rooted(ServerPlayerEntity p) {
+        brace(p);
+        for (ServerPlayerEntity q : List.of(p, other(p))) q.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+    }
+
     void bandFilms() {
         doors();
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.8)).check(p -> true);
-        film("fw-bond", 260, new double[]{7.6, 3.4, -4.4, 0, 1, 3, 6.6, 2.8, -3.4, 0, 1.2, 3, 62}, 18000, p -> {
-            brace(p);
+        film("fw-bond", 270, new double[]{9.4, 4.2, 0.6, -1, 0.8, 3, 8.2, 3.6, 1.2, -1, 0.9, 3, 62}, 18000, p -> {
+            rooted(p);
             ServerPlayerEntity o = other(p);
             go(p, FX, GROUND, FZ, 0, 0);
             o.teleport(p.getServerWorld(), FX - 1, GROUND, FZ + 5, 180, 0);
@@ -357,11 +362,11 @@ public class Company extends Cunning {
             ua.shadowself.Rifts.summon(p);
         }, () -> hold(now() > 205 && now() < 232 ? "w" : now() > 120 && now() < 150 ? "s" : "")).at(74, () -> remote(p -> {
             if (data(p).lord == null) return;
-            data(p).lord.refreshPositionAndAngles(FX + 6, GROUND, FZ + 5, 110, 0);
+            data(p).lord.refreshPositionAndAngles(FX - 7.5, GROUND, FZ + 3, -90, 0);
             data(p).lord.wish("BOND");
         })).at(206, () -> tell("hold w")).at(232, () -> tell("hold"));
-        film("fw-split", 240, new double[]{6.2, 3, 0, 0, 0.8, 4, 5.4, 2.6, 0.8, 0, 0.8, 5, 62}, 18000, p -> {
-            brace(p);
+        film("fw-split", 220, new double[]{8.4, 4.4, 1.2, 0, 0.3, 4.2, 7.4, 3.8, 1.8, 0, 0.3, 4.4, 66}, 18000, p -> {
+            rooted(p);
             wipe(p, 60);
             go(p, FX, GROUND, FZ, 0, 0);
             other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 9, 180, 0);
@@ -369,7 +374,7 @@ public class Company extends Cunning {
             ua.shadowself.Hollow h = strong(ua.shadowself.Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 3), 180, 1, 40));
             h.rouse(p);
         }, () -> {
-        }).at(40, () -> remote(p -> ((ua.shadowself.Hollow) foe).wish(ua.shadowself.Hollow.Trick.SHADE)));
+        }).at(12, () -> remote(p -> ((ua.shadowself.Hollow) foe).wish(ua.shadowself.Hollow.Trick.SHADE)));
         step("he goes").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
     }
 

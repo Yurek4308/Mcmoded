@@ -63,6 +63,8 @@ public class RiftLord extends HostileEntity {
     private ServerPlayerEntity prey;
     private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
     private boolean winded;
+    /** Котрий тік потрійного змаху триває; -1 - жодного. Для перевірки. */
+    public volatile int beat = -1;
     private final Wits.Mind mind = new Wits.Mind(this);
     private Vec3d home = Vec3d.ZERO;
 
@@ -403,8 +405,10 @@ public class RiftLord extends HostileEntity {
     /** Тричі довкола себе: угорі, понизу, угорі. Від першого й третього пригинаються, другий перестрибують. */
     private void thrice(ServerWorld w, float more) {
         busy = 40;
+        beat = 0;
         ShadowTasks.run(t -> {
             if (!isAlive()) return false;
+            beat = t < 34 ? t : -1;
             int i = t / 12, k = t % 12;
             boolean low = i == 1;
             if (k == 0) {

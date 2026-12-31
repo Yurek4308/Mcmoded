@@ -500,21 +500,16 @@ public class Cunning extends Gloom {
             mc.player.setYaw(t < 60 ? 90 : -90);
             hold(t > 14 && t < 34 || t > 60 && t < 100 ? "wr" : "");
         }).at(36, () -> remote(p -> ((Sightless) foe).wish(Sightless.Trick.PELT, foe.getPos().add(0, 0, -2))));
-        film("fw-lord", 170, new double[]{9, 3, -3, 0, 1.6, 2.2, 8, 2.4, -2, 0, 1.4, 2, 64}, 18000, p -> {
+        film("fw-lord", 190, new double[]{9, 3, -3, 0, 1.6, 2.2, 8, 2.4, -2, 0, 1.4, 2, 64}, 18000, p -> {
             rooted(p);
             Rifts.summon(p);
         }, () -> {
-            for (Entity e : mc.world.getEntities()) if (e instanceof RiftLord l && now() > 82) {
-                if (l.windup() > 0 && spins < 2) spins = 1;
-                else if (spins > 0) spins++;
-            }
-            int t = spins;
-            hold(t > 0 && t < 13 || t > 26 && t < 40 ? "c" : t > 17 && t < 22 ? "j" : "");
+            int t = now() > 82 && foe instanceof RiftLord l ? l.beat : -1;
+            hold(t >= 0 && t < 12 || t > 24 ? "c" : t > 14 && t < 19 ? "j" : "");
         }).at(80, () -> remote(p -> {
             RiftLord l = lord(p);
             if (l == null) return;
             foe = l;
-            spins = 0;
             l.refreshPositionAndAngles(FX, GROUND, FZ + 5, 180, 0);
             l.wish("THRICE");
         }));
