@@ -464,6 +464,15 @@ public class Tracker extends HostileEntity {
         start(t, part);
     }
 
+    /** Для перевірки: цей прийом просто сюди. */
+    public void wish(int t, Vec3d at) {
+        chain = dug = air = 0;
+        winded = false;
+        stage(TRAILS);
+        aim = at;
+        start(t, 1);
+    }
+
     private void start(int t, float part) {
         mind.tries(t);
         dataTracker.set(TRICK, t);

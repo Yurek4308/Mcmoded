@@ -177,6 +177,14 @@ public final class Wits {
     }
 
     /** Голова одного ворога: скільки ударів у зв'язці лишилось, чи видихся, куди подінеться здобич. */
+    /** Наскільки ця істота в цьому бою любить свій найкращий прийом: для перевірки. */
+    public static float fond(LivingEntity e) {
+        Mind m = MINDS.get(e);
+        float most = 0;
+        if (m != null) for (Object t : m.score.keySet()) most = Math.max(most, m.taste(t));
+        return most;
+    }
+
     public static final class Mind {
         private final LivingEntity me;
         private int left, spent;

@@ -344,6 +344,13 @@ public final class Feud {
         WARNED.clear();
     }
 
+    /** Старший на одну зустріч. */
+    public static Foe older(ServerPlayerEntity p) {
+        Foe f = of(p);
+        keep(p, new Foe(f.from, f.name, Math.min(TOP, f.rank + 1), f.cut, f.weapon, f.learned, f.due, f.won, f.where, f.taken));
+        return of(p);
+    }
+
     public static void settle(ServerPlayerEntity p) {
         for (Fight f : FIGHTS.values()) if (f.p == p) f.last -= 900;
         fights();

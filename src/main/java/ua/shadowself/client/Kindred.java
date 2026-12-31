@@ -16,11 +16,11 @@ import ua.shadowself.Tracker;
 import ua.shadowself.Veiled;
 
 /** Слідопит, Квочка з виводком, Незримий і стяги облоги. */
-final class Kindred {
+public final class Kindred {
     private static final Brush.Cast BOXES = new Brush.Cast();
     private static final Brush.Drops DROPS = new Brush.Drops();
     /** Кого намальовано в останньому кадрі: для перевірки. */
-    static int veiled, flags;
+    public static int veiled, flags;
 
     private Kindred() {
     }

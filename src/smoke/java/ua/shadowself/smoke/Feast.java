@@ -139,6 +139,8 @@ public class Feast extends Novel {
         step(name).ticks(16).server(p -> spy(p, amid(high), back, up)).client(() -> mc.options.hudHidden = true).check(p -> true).photo();
     }
 
+    private volatile BlockPos pillar;
+
     void feast() {
         beings();
         predators();
@@ -261,6 +263,22 @@ public class Feast extends Novel {
             LOG.info("SMOKE pack later: {} alive, least {}", alive, least);
             return alive == flock.size() && saw("h6");
         }).photo();
+        step("up on a pillar").ticks(420).server(p -> {
+            tough(p);
+            seen.clear();
+            pillar = p.getBlockPos();
+            for (BlockPos b : BlockPos.iterate(pillar, pillar.up(4))) p.getServerWorld().setBlockState(b, net.minecraft.block.Blocks.DEEPSLATE_BRICKS.getDefaultState());
+            go(p, pillar.getX() + 0.5, pillar.getY() + 5, pillar.getZ() + 0.5, 0, 30);
+        }).each(this::heed, () -> follow(AbyssHound.class, 0.5)).until(p -> seen.contains("LURK")).check(p -> {
+            LOG.info("SMOKE pillar: {}", seen);
+            return saw("LURK");
+        });
+        step("they lie in wait").ticks(90).each(this::heed, () -> follow(AbyssHound.class, 0.5)).check(p -> true).photo();
+        step("down again").ticks(120).server(p -> {
+            seen.clear();
+            for (BlockPos b : BlockPos.iterate(pillar, pillar.up(4))) p.getServerWorld().setBlockState(b, net.minecraft.block.Blocks.AIR.getDefaultState());
+            go(p, pillar.getX() + 0.5, pillar.getY(), pillar.getZ() + 0.5, 0, 0);
+        }).each(this::heed, () -> follow(AbyssHound.class, 0.5)).until(p -> seen.contains("RING")).check(p -> saw("RING"));
         step("without the eldest").ticks(60).server(p -> {
             seen.clear();
             flock.get(0).damage(p.getDamageSources().playerAttack(p), 9999);

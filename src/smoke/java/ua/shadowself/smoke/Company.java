@@ -56,7 +56,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Перевірки на двох: другий гравець - справжня окрема гра, {@link Second}. */
-public class Company extends Cunning {
+public class Company extends Kith {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     static final int ENTER = GLFW.GLFW_KEY_ENTER, BACK = GLFW.GLFW_KEY_BACKSPACE;
     private final List<HuskEntity> crowd = new ArrayList<>();
@@ -353,6 +353,163 @@ public class Company extends Cunning {
             wipe(p, 90);
             tell("quit");
         }).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    // ---- Один бачить, інший б'є; облога на двох ----
+
+    private ua.shadowself.Veiled veil() {
+        return (ua.shadowself.Veiled) foe;
+    }
+
+    /** Хай бачить саме цей. */
+    private void seer(ServerPlayerEntity p, ServerPlayerEntity who) {
+        for (int i = 0; i < 40 && !who.getUuid().equals(veil().seer()); i++) veil().swap(p.getServerWorld(), List.of(p, other(p)));
+    }
+
+    void pairs() {
+        doors();
+        veiled();
+        besieged();
+        step("he goes").ticks(60).server(p -> {
+            ua.shadowself.Siege.stop();
+            wipe(p, 90);
+            tell("quit");
+        }).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    private void veiled() {
+        pair("someone is here", 7, p -> {
+            p.getServerWorld().setTimeOfDay(18000);
+            glim(p, 9);
+        });
+        step("one of us sees him").ticks(30).server(p -> {
+            brace(p);
+            foe = ua.shadowself.Veiled.create(p.getServerWorld(), new Vec3d(FX + 3.4, GROUND, FZ + 3.4), 40);
+            veil().still(4000);
+        }).check(p -> {
+            LOG.info("SMOKE veiled: {}", veil().plot());
+            return veil().seer() != null;
+        });
+        step("it is me").ticks(24).server(p -> {
+            seer(p, p);
+            tell("stare", "look -120 6");
+        }).each(p -> veil().still(4000), () -> eye(foe, 1)).check(p -> p.getUuid().equals(veil().seer())).clientCheck(() -> {
+            LOG.info("SMOKE veiled on my screen: {}", ua.shadowself.client.Kindred.veiled);
+            return ua.shadowself.client.Kindred.veiled > 0;
+        }).photo().at(20, () -> tell("shot unseen"));
+        step("my sword goes through").ticks(6).server(p -> {
+            foe.timeUntilRegen = 0;
+            wound = foe.getHealth();
+            foe.damage(p.getDamageSources().playerAttack(p), 20);
+        }).check(p -> foe.getHealth() == wound && ua.shadowself.ShadowLogic.said.equals("veiled_through"));
+        step("his does not").ticks(6).server(p -> {
+            foe.timeUntilRegen = 0;
+            foe.damage(p.getDamageSources().playerAttack(other(p)), 20);
+        }).check(p -> foe.getHealth() < wound);
+        step("my shadow points at him").ticks(200).server(p -> data(p).path &= ~(1L << ua.shadowself.Path.VEILED_SHOW.ordinal())).each(p -> {
+            ache(p);
+            veil().still(400);
+            flag |= veil().held() > 0.3f;
+        }, () -> eye(foe, 0.05)).until(p -> veil().caught() > 0).check(p -> {
+            LOG.info("SMOKE pinned: {} said {}", veil().plot(), said);
+            return veil().caught() > 0 && did(p, ua.shadowself.Path.VEILED_SHOW);
+        }).clientCheck(() -> {
+            LOG.info("SMOKE fingers: {}", ua.shadowself.client.Treads.fingers);
+            return ua.shadowself.client.Treads.fingers > 0;
+        }).photo();
+        step("now everyone sees him").ticks(20).server(p -> {
+            foe.timeUntilRegen = 0;
+            wound = foe.getHealth();
+            foe.damage(p.getDamageSources().playerAttack(p), 10);
+        }).at(4, () -> tell("shot caught")).check(p -> foe.getHealth() < wound).photo();
+        for (int t : new int[]{ua.shadowself.Veiled.SWEEP, ua.shadowself.Veiled.CHOP, ua.shadowself.Veiled.THRUST}) {
+            pair("his blade " + t, 5, p -> {
+                p.getServerWorld().setTimeOfDay(18000);
+                foe = ua.shadowself.Veiled.create(p.getServerWorld(), new Vec3d(FX + 2.2, GROUND, FZ + 2.5), 40);
+                veil().still(4000);
+            });
+            step("blow " + t).ticks(120).server(p -> {
+                brace(p);
+                veil().wish(t);
+            }).each(this::ache, () -> eye(foe, 1)).until(p -> lost > 0 || his > 0).check(p -> {
+                LOG.info("SMOKE veiled {}: hurt {} and {}", t, lost, his);
+                return lost > 0 || his > 0;
+            }).photo();
+        }
+        step("then the other one sees").ticks(20).server(p -> {
+            seer(p, p);
+            veil().still(4000);
+            foe.setHealth(foe.getMaxHealth() * 0.6f);
+        }).check(p -> {
+            LOG.info("SMOKE swapped: {}", veil().plot());
+            return veil().phase() == 1 && other(p).getUuid().equals(veil().seer());
+        });
+        step("two halves").ticks(30).server(p -> {
+            for (int i = 0; i < 20 && foe.isAlive(); i++) {
+                foe.timeUntilRegen = 0;
+                foe.damage(p.getDamageSources().playerAttack(p), 400);
+            }
+        }).check(p -> did(p, ua.shadowself.Path.VEILED) && did(other(p), ua.shadowself.Path.VEILED) && holds(p, ua.shadowself.Veiled.HALF) && holds(other(p), ua.shadowself.Veiled.HALF)).photo();
+        step("where is my friend").ticks(40).server(p -> {
+            for (int i = 0; i < p.getInventory().size(); i++) if (p.getInventory().getStack(i).isOf(ua.shadowself.Veiled.HALF)) {
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, p.getInventory().getStack(i).copy());
+                break;
+            }
+            other(p).teleport(p.getServerWorld(), FX - 9, GROUND, FZ + 9, 180, 0);
+        }).client(() -> {
+            mc.player.setYaw(30);
+            mc.player.setPitch(40);
+        }).clientCheck(() -> {
+            LOG.info("SMOKE half: {}", ua.shadowself.client.Treads.fingers);
+            return ua.shadowself.client.Treads.fingers > 0;
+        }).photo();
+    }
+
+    private void besieged() {
+        pair("a village for two", 5, p -> {
+            p.getServerWorld().setTimeOfDay(13500);
+            for (ServerPlayerEntity q : List.of(p, other(p))) data(q).path &= ~(1L << ua.shadowself.Path.SIEGE_CLEAN.ordinal() | 1L << ua.shadowself.Path.SIEGE.ordinal());
+            folk(p);
+        });
+        step("two sides").ticks(20).server(p -> {
+            brace(p);
+            use(p, ua.shadowself.Siege.HORN);
+        }).check(p -> ua.shadowself.Siege.now() != null && ua.shadowself.Siege.now().sides().size() == 2).photo();
+        step("each takes his own").ticks(70).server(p -> {
+            Vec3d a = ua.shadowself.Siege.now().sides().get(0).at(), b = ua.shadowself.Siege.now().sides().get(1).at();
+            p.teleport(p.getServerWorld(), a.x + 1.5, a.y, a.z, 90, 0);
+            other(p).teleport(p.getServerWorld(), b.x + 1.5, b.y, b.z, 90, 0);
+        }).check(p -> {
+            LOG.info("SMOKE two sides: {}", ua.shadowself.Siege.now().plot());
+            return p.getUuid().equals(ua.shadowself.Siege.now().sides().get(0).owner()) && other(p).getUuid().equals(ua.shadowself.Siege.now().sides().get(1).owner());
+        }).photo();
+        step("nobody waits").ticks(500).each(this::ache, () -> {
+        }).until(p -> ua.shadowself.Siege.now().stage() == ua.shadowself.Siege.WAVE && lost > 0 && his > 0).check(p -> {
+            LOG.info("SMOKE first wave for two: {} hurt {} and {}", ua.shadowself.Siege.now().plot(), lost, his);
+            return ua.shadowself.Siege.now().wave() == 1 && lost + his > 0;
+        }).photo();
+        step("three waves").ticks(1200).each(p -> {
+            ache(p);
+            ua.shadowself.Siege s = ua.shadowself.Siege.now();
+            if (beatsOf(p) % 20 == 0 && s != null && s.stage() != ua.shadowself.Siege.LORD) {
+                s.skip();
+                s.clean();
+            }
+        }, () -> {
+        }).until(p -> ua.shadowself.Siege.now() != null && ua.shadowself.Siege.now().stage() == ua.shadowself.Siege.LORD).check(p -> ua.shadowself.Siege.now().stage() == ua.shadowself.Siege.LORD);
+        step("the lord yields to two").ticks(60).server(p -> {
+            foe = ua.shadowself.Siege.now().lord();
+            for (int i = 0; i < 60 && !foe.isRemoved(); i++) {
+                foe.timeUntilRegen = 0;
+                foe.damage(p.getDamageSources().playerAttack(i % 2 == 0 ? p : other(p)), 60);
+            }
+        }).check(p -> {
+            LOG.info("SMOKE two won: {} {} said {}", ua.shadowself.Siege.now(), did(p, ua.shadowself.Path.SIEGE), ua.shadowself.ShadowLogic.said);
+            return ua.shadowself.Siege.now() == null && did(p, ua.shadowself.Path.SIEGE) && did(other(p), ua.shadowself.Path.SIEGE);
+        }).photo();
+    }
+
+    void pairFilms() {
     }
 
     private void rooted(ServerPlayerEntity p) {

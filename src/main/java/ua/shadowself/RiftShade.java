@@ -426,6 +426,11 @@ public class RiftShade extends HostileEntity {
         int blind = mind.blind(t);
         if (hides > 0) {
             if (--hides == 0 || far < 3.2 || nook == null) {
+                // Не наздогнали: зникає зовсім, а потім вертається вже з іменем
+                if (hides == 0 && far > 9 && nook != null && !canSee(t) && t instanceof ServerPlayerEntity p && random.nextInt(3) == 0 && Feud.fled(this, p)) {
+                    vanish();
+                    return true;
+                }
                 hides = 0;
                 nook = null;
                 rest = 0;

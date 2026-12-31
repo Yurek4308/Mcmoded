@@ -82,6 +82,7 @@ public final class Tracks {
     /** Чи лишиться тут слід. */
     static boolean takes(ServerWorld w, Vec3d at) {
         BlockPos b = BlockPos.ofFloored(at.x, at.y + 0.02, at.z);
+        if (!w.getFluidState(b).isEmpty()) return false; // вода все змиває
         BlockState in = w.getBlockState(b), s = in.isOf(Blocks.SNOW) ? in : w.getBlockState(BlockPos.ofFloored(at.x, at.y - 0.08, at.z));
         return s.isIn(BlockTags.SNOW) || s.isIn(BlockTags.SAND) || s.isOf(Blocks.SNOW) || s.isOf(Blocks.GRAVEL) || s.isOf(Blocks.MUD) || s.isOf(Blocks.SOUL_SAND) || s.isOf(Blocks.SOUL_SOIL) || s.isOf(Blocks.CLAY) || s.isOf(Blocks.FARMLAND) || s.isOf(Blocks.POWDER_SNOW)
                 || s.getBlock() instanceof ConcretePowderBlock;
