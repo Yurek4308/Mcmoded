@@ -70,7 +70,7 @@ public class Sightless extends HostileEntity {
 
     /** warn - скільки видно замах, rest - перепочинок потім. */
     public enum Trick {
-        SLAM(20, 34, 1), SWEEP(15, 26, 0.75f), GRAB(13, 18, 0), ROCK(28, 60, 0.9f), CLICK(18, 14, 0);
+        SLAM(20, 34, 1), SWEEP(15, 26, 0.75f), GRAB(13, 18, 0), ROCK(28, 60, 0.9f), CLICK(18, 14, 0), PELT(26, 46, 0.7f);
 
         public final int warn;
         final int rest;
@@ -83,6 +83,8 @@ public class Sightless extends HostileEntity {
         }
     }
 
+    /** Зв'язки: почув раз - б'є кілька разів, і щоразу туди, звідки чути тепер. */
+    private static final Trick[][] COMBOS = {{Trick.SLAM, Trick.SLAM, Trick.SWEEP}, {Trick.SWEEP, Trick.SLAM}, {Trick.SLAM, Trick.PELT}, {Trick.SWEEP, Trick.GRAB}, {Trick.PELT, Trick.SLAM, Trick.SWEEP}};
     /** Скільки блоків іде хвиля від цокання і за скільки тіків. */
     public static final float RING = 15;
     public static final int RING_TICKS = 18;
@@ -119,6 +121,12 @@ public class Sightless extends HostileEntity {
     private final Map<UUID, Integer> past = new HashMap<>();
     private final Map<UUID, double[]> trail = new HashMap<>();
     private final Set<UUID> told = new HashSet<>();
+    private final Wits.Mind mind = new Wits.Mind(this);
+    private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
+    private boolean winded;
+    private long pelted = -9999;
+    /** Кроки, які він чув останніми. */
+    private final java.util.Deque<Object[]> steps = new java.util.ArrayDeque<>();
 
     public Sightless(EntityType<? extends Sightless> type, World world) {
         super(type, world);
@@ -308,6 +316,10 @@ public class Sightless extends HostileEntity {
         heard = at.add((random.nextDouble() - 0.5) * miss, 0, (random.nextDouble() - 0.5) * miss);
         near = null;
         side(at);
+        if (by instanceof PlayerEntity && (steps.isEmpty() || ((Vec3d) steps.getLast()[0]).squaredDistanceTo(at) > 1.2)) {
+            steps.add(new Object[]{at, age});
+            if (steps.size() > 6) steps.poll();
+        }
         if (by instanceof ServerPlayerEntity p) past.put(p.getUuid(), Math.min(0, past.getOrDefault(p.getUuid(), 0)));
         if (windup() == 0 && stage() != HOLDS && stage() != SITS && alert() > 0.6f) hunt(by);
     }
@@ -332,6 +344,9 @@ public class Sightless extends HostileEntity {
 
     private void deafen(Vec3d at, Entity by) {
         if (stage() == HOLDS) drop(false);
+        plan.clear();
+        winded = false;
+        mind.breaks();
         side(at);
         stage(DEAF);
         deaf = 130;
@@ -360,6 +375,9 @@ public class Sightless extends HostileEntity {
             }
             if (s.stage() == HOLDS) s.drop(false);
             s.dataTracker.set(WINDUP, 0);
+            s.plan.clear();
+            s.winded = false;
+            s.mind.breaks();
             s.alert(1);
             s.heard = at;
             s.near = null;
@@ -426,6 +444,7 @@ public class Sightless extends HostileEntity {
         if (lured > 0) lured--;
         if (open > 0) open--;
         if (rest > 0) rest--;
+        mind.tick();
         quiet++;
         if (quiet > 26 && stage() != DEAF && stage() != HOLDS) alert(alert() - (lured > 0 ? 0 : 0.0065f));
         if (age % 74 == 0 && stage() != DEAF && stage() != HOLDS) playSound(SoundEvents.ENTITY_RAVAGER_AMBIENT, stage() == SITS ? 0.9f : 1.3f, 0.45f + random.nextFloat() * 0.08f);
@@ -447,6 +466,21 @@ public class Sightless extends HostileEntity {
         if (windup() > 0) {
             windup(w);
             return;
+        }
+        if (!plan.isEmpty()) {
+            getNavigation().stop();
+            if (heard != null && quiet < 24) turn(heard, 22); // чує тебе й посеред зв'язки: стій тихо, і наступний удар піде повз
+            if (rest > 0) return;
+            begin(plan.poll());
+            dataTracker.set(WINDUP, Math.max(10, Math.round(trick.warn * 0.72f)));
+            return;
+        }
+        if (winded) {
+            winded = false;
+            mind.tires(Wits.BREATH + 14);
+            rest = Math.max(rest, 46);
+            open = Math.max(open, 46);
+            playSound(SoundEvents.ENTITY_RAVAGER_STUNNED, 1.1f, 0.5f);
         }
         touch(w);
         switch (stage()) {
@@ -507,11 +541,20 @@ public class Sightless extends HostileEntity {
             getNavigation().stop();
             if (turn(heard, 16) > 22 || rest > 0) return;
             Trick t = wish != null ? wish : lured > 0 ? null : quiet > 34 || flat < 1.5 && random.nextInt(4) == 0 ? Trick.GRAB : random.nextInt(3) == 0 ? Trick.SWEEP : Trick.SLAM;
+            boolean asked = wish != null;
             wish = null;
+            if (t == Trick.SLAM && !asked && Wits.level(this) > 0 && steps.size() > 2 && w.getTime() - pelted > 340 && random.nextInt(3) == 0) t = Trick.PELT;
             if (t == null) { // на чужий голос іде не бити, а шукати
                 stage(FEELS);
                 feel = Math.max(90, lured);
-            } else begin(t);
+            } else {
+                begin(t);
+                if (!asked) combo(t);
+            }
+            return;
+        }
+        if (Wits.level(this) > 0 && flat > 5 && flat < 16 && rest <= 0 && lured == 0 && steps.size() > 2 && quiet < 10 && w.getTime() - pelted > 260 && random.nextInt(30) == 0) { // тікаєш гучно: твої ж кроки й обваляться
+            begin(Trick.PELT);
             return;
         }
         if (age % 7 == 0 || getNavigation().isIdle()) {
@@ -605,6 +648,69 @@ public class Sightless extends HostileEntity {
         return Math.max(0, Math.abs(off) - speed);
     }
 
+    private void combo(Trick first) {
+        if (random.nextFloat() > Wits.eager(this, 0)) return;
+        List<Trick[]> can = new ArrayList<>();
+        for (Trick[] c : COMBOS) if (c[0] == first) can.add(c);
+        if (!can.isEmpty()) plays(can.get(random.nextInt(can.size())));
+    }
+
+    private void plays(Trick[] c) {
+        plan.clear();
+        mind.opens(c.length);
+        for (int i = 1; i < c.length; i++) plan.add(c[i]);
+        winded = true;
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i, Vec3d at) {
+        heard = at;
+        alert(1);
+        stage(HUNTS);
+        Trick[] c = COMBOS[i % COMBOS.length];
+        begin(c[0]);
+        plays(c);
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
+    /** Стеля сиплеться на кожен крок, який він чув, і на той, що мав би бути наступним. */
+    private void pelt(ServerWorld w) {
+        pelted = w.getTime();
+        List<Vec3d> spots = new ArrayList<>();
+        Vec3d a = null, b = null;
+        for (Object[] s : steps) {
+            if (age - (int) s[1] > 130) continue;
+            a = b;
+            b = (Vec3d) s[0];
+            spots.add(b);
+        }
+        if (a != null) spots.add(b.add(b.subtract(a).multiply(1, 0, 1)));
+        if (spots.isEmpty() && heard != null) spots.add(heard);
+        steps.clear();
+        Vec3d at = front(2.1);
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, at.add(0, 0.05, 0), 5.5f, 0, 16));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_SHAKE, at, 0.7f, 0, 16));
+        playSound(SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 0.8f, 0.5f);
+        float power = power();
+        for (int i = 0; i < spots.size(); i++) {
+            Vec3d on = Skills.ground(w, spots.get(i));
+            int when = 8 + i * 5;
+            ShadowTasks.run(t -> {
+                if (isRemoved()) return false;
+                if (t == Math.max(0, when - 8)) ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, on, 1.5f, 0, 26));
+                if (t < when) {
+                    if (t % 4 == 0) w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.FALLING_DUST, net.minecraft.block.Blocks.DEEPSLATE.getDefaultState()), on.x, on.y + 3.2, on.z, 4, 0.5, 0.2, 0.5, 0);
+                    return true;
+                }
+                Boulder.fall(this, on, power);
+                return false;
+            });
+        }
+    }
+
     private void begin(Trick t) {
         trick = t;
         dataTracker.set(TRICK, t.ordinal());
@@ -630,7 +736,9 @@ public class Sightless extends HostileEntity {
     }
 
     private void act(ServerWorld w) {
-        rest = trick.rest;
+        rest = Wits.rest(this, trick.rest);
+        mind.next();
+        if (!plan.isEmpty()) rest = trick == Trick.SLAM ? 12 : 6;
         boolean hit = false;
         switch (trick) {
             case SLAM -> {
@@ -661,6 +769,7 @@ public class Sightless extends HostileEntity {
                 if (t != null && !(t instanceof PlayerEntity)) hit = strike(t, power() + 4, t.getPos().subtract(getPos()), 0.8);
                 playSound(SoundEvents.BLOCK_GRAVEL_BREAK, 1.2f, 0.6f);
             }
+            case PELT -> pelt(w);
             case ROCK -> {
                 if (heard != null) Boulder.hurl(this, handAt(true), heard, power());
                 playSound(SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.6f, 0.5f);
@@ -788,6 +897,13 @@ public class Sightless extends HostileEntity {
             return;
         }
         hold++;
+        if (Wits.level(this) > 0 && hold > 10 && hold < GRACE + STILL) { // хтось із своїх поворухнувся поруч: оце тобі відповідь
+            for (ServerPlayerEntity o : Wits.party(this, 13)) {
+                if (o == p || o.squaredDistanceTo(this) < 6 || !moved(o) || o.isSneaking() || turn(o.getPos(), 14) > 16 || !clear(o.getPos())) continue;
+                fling(w, p, o);
+                return;
+            }
+        }
         if (hold == 4) ShadowLogic.say(p, "blind_freeze"); // гра щойно підказувала, як злізти
         alert(0.55f + 0.3f * MathHelper.sin(hold * 0.35f));
         if (hold % 12 == 0) playSound(SoundEvents.ENTITY_WARDEN_LISTENING, 1.2f, 0.7f);
@@ -817,6 +933,37 @@ public class Sightless extends HostileEntity {
             ua.shadowself.Path.done(p, ua.shadowself.Path.BLIND);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 60, 3, false, false));
         }
+    }
+
+    /** Кидає того, кого тримав, у того, кого почув. */
+    private void fling(ServerWorld w, ServerPlayerEntity p, ServerPlayerEntity at) {
+        drop(false);
+        trick = Trick.ROCK;
+        Vec3d to = at.getPos().subtract(p.getPos());
+        double flat = to.horizontalLength(), k = MathHelper.clamp(flat * 0.17, 0.7, 1.9);
+        Vec3d v = to.multiply(1, 0, 1).normalize().multiply(k);
+        p.setVelocity(v.x, 0.38, v.z);
+        p.velocityModified = true;
+        playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1.6f, 0.7f);
+        ShadowLogic.say(p, "blind_flung");
+        ShadowLogic.fx(this, Net.Fx.on(Net.FX_TRAIL, p, 1.5f, 0, 16));
+        rest = 40;
+        float power = power();
+        ShadowTasks.run(t -> {
+            if (!p.isAlive() || !at.isAlive() || p.getWorld() != w || at.getWorld() != w) return false;
+            if (p.squaredDistanceTo(at) < 2.6 * 2.6 && t > 1) {
+                for (ServerPlayerEntity q : List.of(p, at)) {
+                    q.damage(getDamageSources().mobAttack(this), power * 0.8f);
+                    ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, q.getPos().add(0, 0.05, 0), 1.8f, 0, 10));
+                }
+                Vec3d off = at.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
+                at.addVelocity(off.x * 0.6, 0.32, off.z * 0.6);
+                at.velocityModified = true;
+                ShadowLogic.say(at, "blind_flung_at");
+                return false;
+            }
+            return t < 22;
+        });
     }
 
     private void drop(boolean gently) {
@@ -871,7 +1018,7 @@ public class Sightless extends HostileEntity {
         ServerPlayerEntity p = source.getAttacker() instanceof ServerPlayerEntity s ? s : null;
         boolean unaware = p != null && (stage() == SITS || stage() == LISTENS && alert() < 0.3f && windup() == 0 || lured > 0 && stage() == FEELS);
         float k = unaware ? 2.6f : stage() == DEAF ? 1.7f : open > 0 ? 1.15f : 0.55f;
-        boolean done = super.damage(source, amount * k);
+        boolean done = super.damage(source, mind.hurts(amount * k));
         if (!done) return false;
         ServerWorld w = (ServerWorld) getWorld();
         Vec3d at = getPos().add(0, 1.7, 0);

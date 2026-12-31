@@ -86,7 +86,7 @@ public final class Slant {
     public static float along(LivingEntity e, Vec3d at, double spare) {
         float[] way = of(e.getWorld(), e.getPos(), 1);
         if (way == null) return -1;
-        Vec3d foot = foot(e.getWorld(), e.getPos(), way);
+        Vec3d foot = foot(e.getWorld(), e instanceof Hollow h ? h.feet() : e.getPos(), way);
         if (foot == null || Math.abs(foot.y - at.y) > 2.2) return -1;
         double tall = e.getHeight(), len = length(way), half = e.getWidth() * 0.5 + spare, dx = at.x - foot.x, dz = at.z - foot.z;
         double t = (dx * way[0] + dz * way[1]) / Math.max(1e-4, len), off = Math.abs(dx * way[1] - dz * way[0]) / Math.max(1e-4, len);

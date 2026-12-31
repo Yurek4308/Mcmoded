@@ -224,6 +224,7 @@ public final class Umbra implements VertexConsumerProvider {
                 big = 1.3f;
             }
             Vec3d lies = Tells.place(e.getId(), e.getLerpedPos(delta));
+            if (e instanceof Hollow h) lies = lies.add(h.away(delta));
             way = Tells.way(e.getId(), way, delta);
             Tells.casting = e.getId();
             try {

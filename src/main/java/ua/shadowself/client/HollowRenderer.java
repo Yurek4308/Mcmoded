@@ -67,12 +67,12 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
         private static float[] act(Hollow e, float delta) {
             Hollow.Trick t = e.trick();
             if (e.windup() > 0) return new float[]{ease((t.warn - e.windup() + delta) / (t.warn * 0.7f)), 0, 1};
-            float s = e.since + delta, hold = t == Hollow.Trick.CHARGE ? 16 : t == Hollow.Trick.SMASH ? 17 : 5;
+            float s = e.since + delta, hold = t == Hollow.Trick.CHARGE ? 16 : t == Hollow.Trick.SMASH ? 17 : t == Hollow.Trick.SHADE ? 8 : t == Hollow.Trick.THRUST ? 7 : 5;
             return new float[]{1, t == Hollow.Trick.CHARGE ? 0 : ease(s / 3.4f), 1 - ease((s - hold) / 10)};
         }
 
         static float lean(Hollow e, float delta) {
-            if (e.trick() == Hollow.Trick.SLASH || e.trick() == Hollow.Trick.SNUFF || e.windup() == 0 && e.since > 60) return 0;
+            if (e.trick() == Hollow.Trick.SLASH || e.trick() == Hollow.Trick.SNUFF || e.trick() == Hollow.Trick.THRUST || e.windup() == 0 && e.since > 60) return 0;
             float[] a = act(e, delta);
             return a[2] * (e.trick() == Hollow.Trick.CHARGE ? a[0] : a[1] * 1.2f - a[0] * (1 - a[1]) * 0.6f);
         }
@@ -103,6 +103,16 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
             }
             float[] a = act(e, delta);
             switch (e.trick()) {
+                case THRUST -> { // лікоть назад, вістря вперед
+                    set(rightArm, a, -0.35f, 0.55f, 0.15f, -1.62f, -0.12f, 0);
+                    set(leftArm, a, -1.2f, -0.35f, 0, 0.5f, 0, -0.35f);
+                    body.yaw = a[2] * MathHelper.lerp(a[1], 0.5f * a[0], -0.35f);
+                }
+                case SHADE -> { // встромлює меч собі під ноги, просто у власну тінь
+                    set(rightArm, a, -2.7f, -0.35f, 0, -0.62f, -0.5f, 0);
+                    set(leftArm, a, -2.65f, 0.4f, 0, -0.62f, 0.55f, 0);
+                    head.pitch = MathHelper.lerp(a[0] * a[2], head.pitch, 0.7f);
+                }
                 case SLASH -> {
                     set(rightArm, a, -1.75f, 0.95f, 0.35f, -1.15f, -1.05f, 0.1f);
                     set(leftArm, a, -0.5f, 0.2f, -0.2f, 0.45f, 0, -0.35f);
@@ -120,7 +130,19 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
                 }
                 case SNUFF -> set(rightArm, a, -2.5f, 0.1f, 0, -0.9f, -0.1f, 0);
             }
+            flow(e, age);
             hat.copyTransform(head);
+        }
+
+        /** Удар перетікає в удар: руки не перескакують, а доганяють. */
+        private void flow(Hollow e, float age) {
+            float dt = age - e.posed, k = e.posed < 0 || dt < 0 || dt > 4 ? 1 : 1 - (float) Math.exp(-dt * 1.35f);
+            e.posed = age;
+            float[] now = {rightArm.pitch, rightArm.yaw, rightArm.roll, leftArm.pitch, leftArm.yaw, leftArm.roll, body.yaw};
+            for (int i = 0; i < 7; i++) e.arms[i] += (now[i] - e.arms[i]) * k;
+            rightArm.setAngles(e.arms[0], e.arms[1], e.arms[2]);
+            leftArm.setAngles(e.arms[3], e.arms[4], e.arms[5]);
+            body.yaw = e.arms[6];
         }
 
         private static void set(ModelPart p, float[] a, float pitch, float yaw, float roll, float toPitch, float toYaw, float toRoll) {

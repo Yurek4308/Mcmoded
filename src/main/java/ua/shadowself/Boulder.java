@@ -37,6 +37,19 @@ public class Boulder extends ThrownEntity {
         return b;
     }
 
+    /** Відвалюється від стелі й падає просто сюди. */
+    static Boulder fall(LivingEntity by, Vec3d at, float power) {
+        Boulder b = new Boulder(ModEntities.BOULDER, by.getWorld());
+        double up = 1.6;
+        while (up < 9 && by.getWorld().getBlockState(net.minecraft.util.math.BlockPos.ofFloored(at.x, at.y + up + 0.9, at.z)).isAir()) up += 0.5;
+        b.setOwner(by);
+        b.power = power;
+        b.setPosition(at.x, at.y + up, at.z);
+        b.setVelocity(0, -0.25, 0);
+        by.getWorld().spawnEntity(b);
+        return b;
+    }
+
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
     }

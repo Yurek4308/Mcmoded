@@ -59,7 +59,8 @@ public class Hollow extends HostileEntity {
 
     /** warn - скільки видно замах, rest - перепочинок потім, near і far - з якої відстані. */
     public enum Trick {
-        SLASH(15, 30, 0, 3.0, 1), SMASH(23, 44, 0, 3.7, 1.4f), CHARGE(18, 40, 4.6, 12, 1.2f), SNUFF(11, 16, 0, 2.6, 0);
+        SLASH(15, 30, 0, 3.0, 1), SMASH(23, 44, 0, 3.7, 1.4f), CHARGE(18, 40, 4.6, 12, 1.2f), SNUFF(11, 16, 0, 2.6, 0),
+        THRUST(11, 28, 0, 4.4, 1.1f), SHADE(16, 24, 3, 14, 0.9f);
 
         public final int warn;
         final int rest;
@@ -79,6 +80,11 @@ public class Hollow extends HostileEntity {
             TRICK = DataTracker.registerData(Hollow.class, TrackedDataHandlerRegistry.INTEGER);
     /** Чи є в них тінь на підлозі. */
     private static final TrackedData<Boolean> LIT = DataTracker.registerData(Hollow.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Куди від ніг відбігла власна тінь; нуль - лежить, де має. */
+    private static final TrackedData<org.joml.Vector3f> AWAY = DataTracker.registerData(Hollow.class, TrackedDataHandlerRegistry.VECTOR3F);
+    /** Зв'язки: меч важкий, але вести його далі легше, ніж спинити. */
+    private static final Trick[][] COMBOS = {{Trick.SLASH, Trick.THRUST}, {Trick.SLASH, Trick.SLASH, Trick.SMASH}, {Trick.THRUST, Trick.SLASH, Trick.SMASH}, {Trick.CHARGE, Trick.SLASH}, {Trick.SMASH, Trick.THRUST, Trick.SHADE},
+            {Trick.THRUST, Trick.SHADE}};
     /** У якому порядку відвалюється, коли болить тіні. */
     private static final EquipmentSlot[] FALLS = {EquipmentSlot.FEET, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.CHEST};
     private static final Item[][] SETS = {
@@ -100,6 +106,18 @@ public class Hollow extends HostileEntity {
     private BlockPos lamp;
     private boolean bare, touched;
     private final Set<Integer> arrows = new HashSet<>();
+    private final Wits.Mind mind = new Wits.Mind(this);
+    private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
+    private boolean winded;
+    /** Тінь на волі: де вона, скільки ще бігає, скільки вже вкусила. */
+    private Vec3d stray;
+    private ServerPlayerEntity hunted;
+    private int strayFor, pounce, bites, feint;
+    private long loosed = -9999;
+    private Vec3d off = Vec3d.ZERO, lastOff = Vec3d.ZERO;
+    /** Для екрана: де були руки, щоб удар перетікав в удар. */
+    public final float[] arms = new float[7];
+    public float posed = -1;
 
     public Hollow(EntityType<? extends Hollow> type, World world) {
         super(type, world);
@@ -162,6 +180,7 @@ public class Hollow extends HostileEntity {
         b.add(WINDUP, 0);
         b.add(TRICK, 0);
         b.add(LIT, false);
+        b.add(AWAY, new org.joml.Vector3f());
     }
 
     @Override
@@ -189,9 +208,26 @@ public class Hollow extends HostileEntity {
     public void tick() {
         super.tick();
         if (!getWorld().isClient) return;
-        since = windup() > 0 ? 0 : since + 1;
+        since = windup() > 0 ? 0 : trick() == Trick.SHADE && loose() ? Math.min(since + 1, 6) : since + 1;
+        lastOff = off;
+        org.joml.Vector3f a = dataTracker.get(AWAY);
+        off = off.lerp(new Vec3d(a.x, a.y, a.z), 0.45);
         lastInside = inside;
         inside = MathHelper.clamp(inside + (lit() ? -0.09f : 0.09f), 0, 1);
+    }
+
+    public boolean loose() {
+        return dataTracker.get(AWAY).lengthSquared() > 0.01f;
+    }
+
+    /** Де на екрані лежить тінь відносно ніг. */
+    public Vec3d away(float delta) {
+        return lastOff.lerp(off, delta);
+    }
+
+    /** Звідки росте тінь: зазвичай з-під ніг. */
+    public Vec3d feet() {
+        return getWorld().isClient ? getPos().add(off) : stray != null ? stray : getPos();
     }
 
     // ---- Де трапляються ----
@@ -274,7 +310,7 @@ public class Hollow extends HostileEntity {
         bare = true;
         timeUntilRegen = 0;
         try {
-            damage(p.getDamageSources().playerAttack(p), amount * (heart ? 1.6f : 1));
+            damage(p.getDamageSources().playerAttack(p), mind.hurts(amount * (heart ? 1.6f : 1)));
         } finally {
             bare = false;
         }
@@ -285,6 +321,15 @@ public class Hollow extends HostileEntity {
         }
         ShadowLogic.sound(this, heart ? ModSounds.BURST : ModSounds.SPLAT, heart ? 1.2f : 0.9f);
         if (heart) rest = Math.max(rest, 18);
+        if (heart && stray != null && strayFor > 0) { // спіймав її на бігу просто в серце
+            strayFor = 0;
+            pounce = 0;
+            plan.clear();
+            winded = false;
+            mind.tires(Wits.BREATH + 14);
+            rest = Math.max(rest, 60);
+            ShadowLogic.say(p, "hollow_caught");
+        }
         shed();
         Path.done(p, Path.HOLLOW);
     }
@@ -292,7 +337,7 @@ public class Hollow extends HostileEntity {
     /** Де на підлозі б'ється серце; null - світла нема. */
     public Vec3d heartAt() {
         float[] way = Slant.of(getWorld(), getPos(), 1);
-        Vec3d f = way == null ? null : Slant.foot(getWorld(), getPos(), way);
+        Vec3d f = way == null ? null : Slant.foot(getWorld(), feet(), way);
         return f == null ? null : f.add(way[0] * getHeight() * 0.66, 0.02, way[1] * getHeight() * 0.66);
     }
 
@@ -383,6 +428,8 @@ public class Hollow extends HostileEntity {
     public void wish(Trick t) {
         wish = t;
         rest = Math.min(rest, 3);
+        plan.clear();
+        winded = false;
         lampIn = Math.max(lampIn, 200);
         if (t == Trick.SNUFF) lampIn = 0;
     }
@@ -398,6 +445,13 @@ public class Hollow extends HostileEntity {
             ShadowLogic.sound(this, light ? ModSounds.FLOW_OUT : ModSounds.FLOW_IN, 0.7f);
         }
         PlayerEntity near = w.getClosestPlayer(getX(), getY(), getZ(), 32, e -> e instanceof PlayerEntity p && !p.isCreative() && !p.isSpectator() && p.isAlive());
+        List<ServerPlayerEntity> all = stage() == FIGHTS ? Wits.party(this, 32) : List.of();
+        mind.tick();
+        boolean many = all.size() > 1 && Wits.level(this) > 0;
+        if (many && windup() == 0 && doing == 0) { // лати - одному, тінь - іншому
+            ServerPlayerEntity to = Wits.pick(this, 32, q -> (stray != null && q == hunted ? 3 : 0) + (q == getTarget() ? -1 : 0) + chased(q));
+            if (to != null) near = to;
+        } else if (many && getTarget() instanceof ServerPlayerEntity q && all.contains(q)) near = q;
         if (stage() == STANDS) {
             getNavigation().stop();
             if (near != null && near.squaredDistanceTo(this) < 13 * 13) getLookControl().lookAt(near, 1.6f, 1.6f); // голова повільно йде за тобою
@@ -410,6 +464,10 @@ public class Hollow extends HostileEntity {
             if (near != null) getLookControl().lookAt(near, 20, 20);
             if (wake % 7 == 3) playSound(SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), 1, 0.7f + 0.02f * wake);
             if (--wake <= 0) dataTracker.set(STAGE, FIGHTS);
+            return;
+        }
+        if (stray != null && strays(w, light) && !many) { // без тіні лати лише стоять
+            getNavigation().stop();
             return;
         }
         if (!light && age % 20 == 0) heal(1); // удома, всередині, болить менше
@@ -437,18 +495,50 @@ public class Hollow extends HostileEntity {
             int left = windup() - 1;
             if (trick == Trick.SNUFF && lamp != null) getLookControl().lookAt(lamp.getX() + 0.5, lamp.getY() + 0.5, lamp.getZ() + 0.5, 40, 40);
             else if (left > 5) face(near);
+            if (trick == Trick.SMASH && left == 9 && feint > 0) { // меч завис: хто відскочив зарано, той і впіймався
+                feint--;
+                face(near);
+                return;
+            }
             dataTracker.set(WINDUP, left);
             if (left == 4 && trick != Trick.CHARGE) swingHand(Hand.MAIN_HAND);
-            if (left == 0) act(w, near);
+            if (left == 0) {
+                mind.next();
+                mind.learns();
+                act(w, near);
+                if (!plan.isEmpty()) rest = 4;
+            }
             return;
         }
         if (rest > 0) rest--;
+        if (rest == 0 && !plan.isEmpty()) {
+            Trick next = plan.poll();
+            if (next == Trick.SHADE && (!light || stray != null)) next = Trick.SLASH;
+            if (far < 7) {
+                begin(next);
+                dataTracker.set(WINDUP, Math.max(8, Math.round(next.warn * 0.72f)));
+                return;
+            }
+            plan.clear(); // відбіг: далі нема кого
+        }
+        if (winded && rest == 0) {
+            winded = false;
+            mind.tires(Wits.BREATH);
+            rest = 40;
+            playSound(SoundEvents.ITEM_ARMOR_EQUIP_CHAIN.value(), 1, 0.5f);
+        }
         if (lamps(w, near)) return;
         getLookControl().lookAt(near, 30, 30);
         Trick t = rest > 0 ? null : wish != null ? wish : pick(far);
+        if (t == null && rest < 12 && Wits.level(this) > 0 && Wits.eats(near) && far > 3 && far < 10 && isOnGround()) { // їси просто в бою
+            t = Trick.CHARGE;
+            Wits.notes(near, "eat");
+        }
         if (t != null && (wish != null || canSee(near) && Math.abs(near.getY() - getY()) < 2)) {
+            boolean asked = wish != null;
             wish = null;
             begin(t);
+            if (!asked) combo(t);
             return;
         }
         if (far > 2.2 && age % 5 == 0) getNavigation().startMovingTo(near, light ? 1 : 1.35);
@@ -456,11 +546,87 @@ public class Hollow extends HostileEntity {
     }
 
     private Trick pick(double far) {
-        if (far < Trick.SLASH.far) return random.nextInt(3) == 0 ? Trick.SMASH : Trick.SLASH;
+        if (lit() && stray == null && far > Trick.SHADE.near && far < Trick.SHADE.far && getWorld().getTime() - loosed > (Wits.level(this) > 1 ? 180 : 300) && Wits.level(this) > 0 && random.nextInt(22) == 0) return Trick.SHADE;
+        if (far < Trick.SLASH.far) return random.nextInt(3) == 0 ? Trick.SMASH : random.nextInt(4) == 0 ? Trick.THRUST : Trick.SLASH;
+        if (far < Trick.THRUST.far && random.nextInt(9) == 0) return Trick.THRUST;
         return far > Trick.CHARGE.near && far < Trick.CHARGE.far && random.nextInt(14) == 0 && isOnGround() ? Trick.CHARGE : null;
     }
 
+    private int chased(ServerPlayerEntity q) {
+        int n = 0;
+        for (Hollow h : ALL) if (h != this && h.isAlive() && h.getWorld() == getWorld() && h.getTarget() == q) n++;
+        return n;
+    }
+
+    private void combo(Trick first) {
+        if (random.nextFloat() > Wits.eager(this, 0)) return;
+        List<Trick[]> can = new java.util.ArrayList<>();
+        for (Trick[] c : COMBOS) if (c[0] == first) can.add(c);
+        if (!can.isEmpty()) plays(can.get(random.nextInt(can.size())));
+    }
+
+    private void plays(Trick[] c) {
+        plan.clear();
+        mind.opens(c.length);
+        for (int i = 1; i < c.length; i++) plan.add(c[i]);
+        winded = true;
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i) {
+        lampIn = Math.max(lampIn, 400);
+        Trick[] c = COMBOS[i % COMBOS.length];
+        begin(c[0]);
+        plays(c);
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
+    /** Тінь зірвалася з-під ніг: біжить підлогою, підкрадається й б'є знизу. Поки вона там, по ній і бий. true - лати стоять. */
+    private boolean strays(ServerWorld w, boolean light) {
+        boolean home = --strayFor <= 0 || !light || hunted == null || !hunted.isAlive() || hunted.getWorld() != w || hunted.isSpectator() || hunted.isCreative();
+        Vec3d to = (home ? getPos() : hunted.getPos()).subtract(stray).multiply(1, 0, 1);
+        double far = to.length(), fast = home ? 0.62 : 0.235 + 0.03 * Wits.level(this);
+        if (pounce > 0) {
+            pounce--;
+        } else if (home && far < 0.7) {
+            stray = null;
+            hunted = null;
+            dataTracker.set(AWAY, new org.joml.Vector3f());
+            ShadowLogic.sound(this, ModSounds.FLOW_IN, 0.8f);
+            rest = Math.max(rest, 14);
+            return false;
+        } else {
+            if (!home && far < 0.8) {
+                Vec3d at = stray;
+                pounce = 24;
+                Blows.burst(this, at, 1.35f, 13, 0, e -> {
+                    if (!e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * Trick.SHADE.power)) return;
+                    e.addVelocity(0, 0.4, 0);
+                    e.velocityModified = true;
+                });
+                ShadowLogic.sound(this, ModSounds.HEARTBEAT, 0.9f);
+                if (++bites > Wits.level(this)) strayFor = Math.min(strayFor, 26);
+            } else {
+                Vec3d on = stray.add(to.normalize().multiply(Math.min(fast, far)));
+                double y = Slant.top(w, new BlockPos.Mutable(), MathHelper.floor(on.x), MathHelper.floor(stray.y + 0.01), MathHelper.floor(on.z), 2, 4);
+                if (!Double.isNaN(y)) stray = new Vec3d(on.x, y, on.z);
+                else if (home) stray = new Vec3d(on.x, getY(), on.z);
+                else strayFor -= 8; // стіна: тінь по ній не лізе
+                if (age % 5 == 0) w.spawnParticles(ModParticles.DROP, stray.x, stray.y + 0.08, stray.z, 3, 0.2, 0.02, 0.2, 0.06);
+                if (age % 9 == 0) ShadowLogic.sound(this, ModSounds.SPLAT, 1.4f);
+            }
+        }
+        Vec3d d = stray.subtract(getPos());
+        dataTracker.set(AWAY, d.toVector3f());
+        return true;
+    }
+
     private void begin(Trick t) {
+        mind.eyes(getTarget() == null ? this : getTarget());
+        feint = t == Trick.SMASH && random.nextFloat() < 0.28f * Wits.level(this) ? 7 + random.nextInt(8) : 0;
         trick = t;
         touched = false;
         dataTracker.set(TRICK, t.ordinal());
@@ -477,7 +643,7 @@ public class Hollow extends HostileEntity {
     }
 
     private void act(ServerWorld w, LivingEntity t) {
-        rest = trick.rest;
+        rest = Wits.rest(this, trick.rest);
         switch (trick) {
             case SLASH -> {
                 playSound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.75f);
@@ -492,11 +658,38 @@ public class Hollow extends HostileEntity {
             }
             case CHARGE -> {
                 doing = 16;
-                Vec3d to = t.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
+                Vec3d to = mind.aim(t, 7).subtract(getPos()).multiply(1, 0, 1).normalize();
                 course = to.multiply(0.52);
                 playSound(SoundEvents.ENTITY_RAVAGER_STEP, 1, 0.9f);
             }
             case SNUFF -> snuff(w);
+            case THRUST -> { // довгий випад: дістає далі, ніж здається, зате вузько
+                Vec3d to = mind.aim(t, 3).subtract(getPos()).multiply(1, 0, 1);
+                float yaw = (float) Math.toDegrees(MathHelper.atan2(-to.x, to.z));
+                if (Math.abs(MathHelper.wrapDegrees(yaw - bodyYaw)) < 50) {
+                    setYaw(yaw);
+                    setBodyYaw(yaw);
+                }
+                Vec3d by = Vec3d.fromPolar(0, bodyYaw).multiply(0.5);
+                setVelocity(by.x, getVelocity().y, by.z);
+                velocityModified = true;
+                playSound(SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 1, 0.7f);
+                hurt(w, 4.1, 0.93, trick.power);
+            }
+            case SHADE -> {
+                if (!lit() || !(t instanceof ServerPlayerEntity p)) return;
+                List<ServerPlayerEntity> all = Wits.party(this, 24);
+                hunted = p;
+                if (all.size() > 1) for (ServerPlayerEntity q : all) if (q != p) hunted = q; // найдальшому від лат
+                stray = getPos();
+                strayFor = 110 + 30 * Wits.level(this);
+                bites = pounce = 0;
+                loosed = w.getTime();
+                playSound(SoundEvents.BLOCK_ANVIL_LAND, 0.5f, 0.6f);
+                ShadowLogic.sound(this, ModSounds.FLOW_OUT, 0.6f);
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos().add(0, 0.05, 0), 1.8f, 0, 10));
+                ShadowLogic.say(hunted, all.size() > 1 ? "hollow_split" : "hollow_loose");
+            }
         }
     }
 
