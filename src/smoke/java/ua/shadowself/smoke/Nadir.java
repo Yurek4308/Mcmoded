@@ -99,7 +99,7 @@ public class Nadir extends Past {
                 return gasped;
             }).photo();
         }
-        step("a verdict").ticks(130).server(p -> {
+        step("a verdict").ticks(236).server(p -> {
             she().wound(0.9f);
             p.setHealth(p.getMaxHealth());
             she().wish("VERDICT");
@@ -141,6 +141,9 @@ public class Nadir extends Past {
         step("second phase").ticks(80).server(p -> {
             p.setHealth(p.getMaxHealth());
             she().wound(0.6f);
+        }).each(p -> {
+            if (p.getHealth() < 24) p.setHealth(p.getMaxHealth());
+        }, () -> {
         }).check(p -> she().phase() == 2);
         step("beams").ticks(120).server(p -> {
             put(p, 0.5, 13.5);
@@ -166,6 +169,9 @@ public class Nadir extends Past {
         step("third phase").ticks(90).server(p -> {
             p.setHealth(p.getMaxHealth());
             she().wound(0.3f);
+        }).each(p -> {
+            if (p.getHealth() < 24) p.setHealth(p.getMaxHealth());
+        }, () -> {
         }).check(p -> she().phase() == 3 && !Depths.stands(0) && !Depths.stands(5));
         step("behind her own shadow").ticks(190).server(p -> {
             put(p, 6, 10);

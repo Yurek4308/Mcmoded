@@ -141,6 +141,8 @@ public class FirstLight extends HostileEntity {
 
     /** Замовити прийом: для перевірки в грі. */
     public void wish(String name) {
+        plan.clear();
+        winded = false;
         wish = Trick.valueOf(name);
         rest = Math.min(rest, 2);
     }
