@@ -267,16 +267,16 @@ public class Feast extends Novel {
             tough(p);
             seen.clear();
             pillar = p.getBlockPos();
-            for (BlockPos b : BlockPos.iterate(pillar, pillar.up(4))) p.getServerWorld().setBlockState(b, net.minecraft.block.Blocks.DEEPSLATE_BRICKS.getDefaultState());
-            go(p, pillar.getX() + 0.5, pillar.getY() + 5, pillar.getZ() + 0.5, 0, 30);
+            for (BlockPos b : BlockPos.iterate(pillar.add(-1, 0, -1), pillar.add(1, 5, 1))) p.getServerWorld().setBlockState(b, net.minecraft.block.Blocks.DEEPSLATE_BRICKS.getDefaultState());
+            go(p, pillar.getX() + 0.5, pillar.getY() + 6, pillar.getZ() + 0.5, 0, 30);
         }).each(this::heed, () -> follow(AbyssHound.class, 0.5)).until(p -> seen.contains("LURK")).check(p -> {
-            LOG.info("SMOKE pillar: {}", seen);
+            LOG.info("SMOKE pillar: {}, I am {} above the ground, the eldest {}", seen, p.getY() - pillar.getY(), ((AbyssHound) flock.get(0)).mood());
             return saw("LURK");
         });
         step("they lie in wait").ticks(90).each(this::heed, () -> follow(AbyssHound.class, 0.5)).check(p -> true).photo();
         step("down again").ticks(120).server(p -> {
             seen.clear();
-            for (BlockPos b : BlockPos.iterate(pillar, pillar.up(4))) p.getServerWorld().setBlockState(b, net.minecraft.block.Blocks.AIR.getDefaultState());
+            for (BlockPos b : BlockPos.iterate(pillar.add(-1, 0, -1), pillar.add(1, 5, 1))) p.getServerWorld().setBlockState(b, net.minecraft.block.Blocks.AIR.getDefaultState());
             go(p, pillar.getX() + 0.5, pillar.getY(), pillar.getZ() + 0.5, 0, 0);
         }).each(this::heed, () -> follow(AbyssHound.class, 0.5)).until(p -> seen.contains("RING")).check(p -> saw("RING"));
         step("without the eldest").ticks(60).server(p -> {
