@@ -195,6 +195,7 @@ public class RiftEntity extends Entity {
         if (random.nextFloat() < 0.5f) drop(w, ModItems.PAGE, 1);
         d.energy = d.maxEnergy();
         ShadowLogic.addXp(p, d, 40 + level * 4);
+        Commune.warm(p, "rift", 8, Text.empty());
         p.sendMessage(Text.translatable("msg.shadowself.rift_won", cores).withColor(ShadowSelf.TEAL), false);
         ShadowLogic.sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f);
         ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1.4, 0), 6, 2, 16));
