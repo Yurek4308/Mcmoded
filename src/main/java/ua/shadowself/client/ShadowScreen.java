@@ -594,6 +594,7 @@ public class ShadowScreen extends Screen {
         int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
             case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7, GLFW.GLFW_KEY_8, GLFW.GLFW_KEY_9 -> tab(key - GLFW.GLFW_KEY_1);
+            case GLFW.GLFW_KEY_0 -> tab(TABS.length - 1);
             case GLFW.GLFW_KEY_TAB -> tab(tab + 1);
             case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> selected = n == 0 ? -1 : Math.floorMod(selected + 1, n);
             case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> selected = n == 0 ? -1 : Math.floorMod(Math.max(selected, 0) - 1, n);

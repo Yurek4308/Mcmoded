@@ -586,6 +586,25 @@ public class Gloom extends Rivals {
         step("and drags it away").ticks(24).photo().check(p -> prey.distanceTo(it) < 2 && prey.isAlive());
         step("it was not me").ticks(160).each(this::watch, () -> {
         }).until(p -> !prey.isAlive()).check(p -> !prey.isAlive() && p.getHealth() >= 19);
+        scene("four walls and a door", 20, 18000, p -> {
+            flatten(p);
+            Stalker.forget(p);
+            ServerWorld w = p.getServerWorld();
+            for (BlockPos b : BlockPos.iterate(at(-2, 0, -2), at(2, 3, 2))) if (Math.abs(b.getX() - (int) FX) == 2 || Math.abs(b.getZ() - (int) FZ) == 2 || b.getY() == GROUND + 3) w.setBlockState(b, Blocks.SPRUCE_PLANKS.getDefaultState(), 2);
+            w.setBlockState(at(0, 0, 2), Blocks.SPRUCE_DOOR.getDefaultState().with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.LOWER), 2);
+            w.setBlockState(at(0, 1, 2), Blocks.SPRUCE_DOOR.getDefaultState().with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.UPPER), 2);
+            go(p, FX, GROUND, FZ, 0, 4);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
+            Stalker.begin(p);
+        });
+        step("the door will not hold").ticks(330).server(p -> {
+            hp = p.getHealth();
+            it = Stalker.loose(p, at(2, 0, 12), 2);
+        }).each(this::watch, () -> mc.player.setYaw(0)).until(p -> p.getServerWorld().getBlockState(at(0, 0, 2)).get(net.minecraft.block.DoorBlock.OPEN)).check(p -> {
+            LOG.info("SMOKE door: {}, planning {} us at most, {} us on average of {}", Stalker.chase(p), Stalker.dearest / 1000, Stalker.spent / Math.max(1, Stalker.plans) / 1000, Stalker.plans);
+            return p.getServerWorld().getBlockState(at(0, 0, 2)).get(net.minecraft.block.DoorBlock.OPEN) && p.getHealth() >= hp;
+        }).photo();
+        step("he is inside").ticks(80).until(p -> p.getHealth() < hp).check(p -> p.getHealth() < hp).photo();
         step("the ground is whole").ticks(6).server(p -> {
             Stalker.forget(p);
             flatten(p);

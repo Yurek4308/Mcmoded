@@ -1422,6 +1422,9 @@ public class Stalker extends HostileEntity {
 
     // ---- Дорога в люті ----
 
+    /** Скільки коштує шукати дорогу: для перевірки. */
+    public static long spent, dearest, plans;
+
     /** Прокласти дорогу до нього просто з місця. Чи вона справді туди доводить. */
     private boolean seeks(ServerWorld w, LivingEntity t) {
         BlockPos to = BlockPos.ofFloored(t.getX(), t.getY() + 0.4, t.getZ());
@@ -1436,7 +1439,11 @@ public class Stalker extends HostileEntity {
             from = BlockPos.ofFloored(here.x, here.y + 0.5, here.z);
             next = null;
         }
+        long began = System.nanoTime();
         List<BlockPos> path = Climb.path(w, from, to, limit, b -> 0, null, true);
+        dearest = Math.max(dearest, System.nanoTime() - began);
+        spent += System.nanoTime() - began;
+        plans++;
         if (path == null || path.size() < 2 && next == null) {
             way = List.of();
             return false;

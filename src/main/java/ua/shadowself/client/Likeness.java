@@ -24,6 +24,8 @@ final class Likeness extends OtherClientPlayerEntity {
     private static final Map<String, Likeness> ALL = new HashMap<>();
 
     /** Наскільки: сидить; махає; насторожився; занесені й опущені кулаки, правий і лівий (-1 - угорі, 1 - унизу). */
+    /** Сидить просто на землі: коліна вгору. */
+    boolean ground;
     float sit, wave, alert, right, left, breath = 1;
     private int used;
 
@@ -108,8 +110,8 @@ final class Likeness extends OtherClientPlayerEntity {
             Moves.torso(p, p.clone(), sit, 0.2f + 0.02f * MathHelper.sin(t * 0.06f), 0, 0);
             for (int i = 0; i < 2; i++) {
                 int leg = i == 0 ? Moves.RIGHT_LEG : Moves.LEFT_LEG, knee = i == 0 ? Moves.KNEE_RIGHT : Moves.KNEE_LEFT;
-                Moves.angle(p, leg, sit, -1.5f, 0.16f * (i == 0 ? 1 : -1), 0.08f * (i == 0 ? 1 : -1));
-                p[knee] += (1.35f - p[knee]) * sit;
+                Moves.angle(p, leg, sit, s.ground ? -2.05f : -1.5f, 0.16f * (i == 0 ? 1 : -1), 0.08f * (i == 0 ? 1 : -1));
+                p[knee] += ((s.ground ? 1.95f : 1.35f) - p[knee]) * sit;
                 Moves.arm(p, i == 0 ? Moves.RIGHT_ARM : Moves.LEFT_ARM, sit, -0.72f, i == 0 ? -0.18f : 0.18f, 0, 0.75f);
             }
             for (int i = Moves.HEAD; i <= Moves.LEFT_LEG; i += 6) p[i + 1] += 9.8f * sit;

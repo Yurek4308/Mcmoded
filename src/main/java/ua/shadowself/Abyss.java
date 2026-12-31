@@ -145,7 +145,7 @@ public final class Abyss {
             Lost.tick(w);
         });
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> !(e instanceof ServerPlayerEntity p) || !within(p)
-                || source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) || spare(p)); // команду /kill Безодня не скасовує
+                || source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) || !Commune.shield(p, source) && spare(p)); // команду /kill Безодня не скасовує
     }
 
     public static Data get(ServerPlayerEntity p) {

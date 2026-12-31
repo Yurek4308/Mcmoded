@@ -40,11 +40,9 @@ final class HomeShadeRenderer extends EntityRenderer<HomeShade> {
         l.limbAnimator.updateLimbs(e.limbAnimator.getSpeed(delta), 1);
         Vec3d cam = dispatcher.camera.getPos();
         Liquid.draw(m, buffers, light, time, 0.6f, 1, q -> q.puddle(0, 0.03f, 0, (0.75f + 0.25f * l.sit) * rise, 0.95f));
-        m.push();
-        m.translate(0, -0.62 * Moves.ease(l.sit), 0);
+        l.ground = true;
         l.draw(m, buffers, cam, light, time, delta, rise, 0.5f, 0x54457C, l.alert > 0.4f ? 0xFF8E9A : 0xBFE4FF);
-        m.pop();
-        if (rise > 0.9f && dispatcher.getSquaredDistanceToCamera(e) < 100) name(e.who().getString("name"), 2.05 - 0.75 * l.sit, m, buffers, light);
+        if (rise > 0.9f && dispatcher.getSquaredDistanceToCamera(e) < 100) name(e.who().getString("name"), 2.36 - 0.68 * l.sit, m, buffers, light);
     }
 
     private void name(String who, double y, MatrixStack m, VertexConsumerProvider buffers, int light) {

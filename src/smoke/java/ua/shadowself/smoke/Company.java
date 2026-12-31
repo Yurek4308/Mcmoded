@@ -62,6 +62,7 @@ public class Company extends Gloom {
     private final List<HuskEntity> crowd = new ArrayList<>();
     private volatile float felt;
     private volatile int since;
+    private volatile boolean told;
     private volatile UUID guest;
     private volatile Vec3d from = Vec3d.ZERO;
 
@@ -191,13 +192,13 @@ public class Company extends Gloom {
         pair("real keys, real wires", 6, p -> crowd(p, FZ + 3, 4, 2));
         step("fear and fear").ticks(110).server(p -> {
             since = 0;
+            told = false;
             tell("skill " + Skill.GUARD.ordinal());
         }).each(p -> {
             if (Duet.lastKind != null) since++;
             if (beatsOf(p) % 20 == 0) LOG.info("SMOKE fear: his last {} at {}, energy {}, offered {}, kind {}", data(other(p)).lastSkill, data(other(p)).lastSkillAt, data(other(p)).energy, Together.offered(), Duet.lastKind);
             if (Together.offered() && Duet.lastKind == null) use(p, Skill.GUARD); // побачив його заклик і відповів
-        }, () -> {
-        }).until(p -> since > 24).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> Together.shown() == Duet.Kind.GIANT).photo();
+        }, () -> told |= Together.shown() == Duet.Kind.GIANT).until(p -> since > 24).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> told).photo();
         strike(Duet.Kind.GIANT, Skill.FEAR, Skill.WHIRL, 5, 3, 32, 80);
         strike(Duet.Kind.CAROUSEL, Skill.BIND, Skill.SLAM, 4, 0, 20, 90);
         strike(Duet.Kind.FLAMES, Skill.BURST, Skill.WHIRL, 5, 2.5, 14, 30);
@@ -268,6 +269,7 @@ public class Company extends Gloom {
             Commune.enter(p);
             Commune.enter(other(p));
         }).until(p -> Commune.home(p) && Commune.home(other(p))).check(p -> Commune.home(p) && Commune.home(other(p)) && did(p, Path.HALL));
+        step("the land is drawn").ticks(900).until(p -> mc.currentScreen == null && beatsOf(p) > 60).check(p -> mc.currentScreen == null);
         seen("the young fire", 9.5, 2.6, 11.5, 0, 1.5, 0).check(p -> fire(p) != null && fire(p).stage() == 1);
         step("warm words").ticks(20).server(p -> Commune.of(p).name = "").check(p -> Commune.name(p, "Дві тіні") && Commune.of(other(p)).name.equals("Дві тіні"));
         step("a banner").ticks(20).server(p -> {
@@ -321,7 +323,7 @@ public class Company extends Gloom {
         });
         step("friends hold him").ticks(10).server(p -> p.damage(p.getDamageSources().generic(), 1000)).check(p -> {
             LOG.info("SMOKE saved: {} health, alive {}", p.getHealth(), p.isAlive());
-            return p.isAlive() && p.getHealth() > 5;
+            return p.isAlive() && p.getHealth() > 5 && Commune.home(p);
         }).photo();
         step("he leaves the game").ticks(60).server(p -> tell("leave 60")).until(p -> other(p) == null).check(p -> other(p) == null);
         step("his shadow sits here").ticks(30).check(p -> {
@@ -405,7 +407,8 @@ public class Company extends Gloom {
             step("his shadow slips: " + what[i]).ticks(26).server(p -> {
                 if (k == Impostor.STUCK) tell("hold a");
                 Impostor.show(List.of(p, other(p)), other(p), k);
-            }).clientCheck(() -> Tells.slips() == 1).photo();
+            }).each(p -> {
+            }, this::feet).clientCheck(() -> Tells.slips() == 1).photo();
             step("quiet after " + what[i]).ticks(46).server(p -> tell("hold")).clientCheck(() -> Tells.slips() == 0);
         }
         step("he is warned").ticks(30).server(p -> {
@@ -465,6 +468,11 @@ public class Company extends Gloom {
         step("what he reads").ticks(16).server(p -> tell("shot home")).check(p -> true);
     }
 
+    /** Дивитися іншому під ноги: там його тінь. */
+    private void feet() {
+        for (var o : mc.world.getPlayers()) if (o != mc.player) look(o.getX(), o.getY() + 0.3, o.getZ());
+    }
+
     private static HomeShade shade(ServerPlayerEntity p) {
         List<HomeShade> all = p.getServerWorld().getEntitiesByClass(HomeShade.class, p.getBoundingBox().expand(60), LivingEntity::isAlive);
         return all.isEmpty() ? null : all.get(0);
@@ -493,11 +501,15 @@ public class Company extends Gloom {
             step("beast " + Beast.values()[i].id()).ticks(8).client(() -> Bestiary.choose(k)).clientCheck(() -> Bestiary.broken() == 0).photo();
         }
         step("nobody known yet").ticks(14).server(p -> Beast.all(p, false)).client(() -> Bestiary.choose(7)).clientCheck(() -> Bestiary.open() == 0).photo();
-        step("the options").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0)).photo();
+        step("the options").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_0, 0, 0)).photo();
         step("options for real").ticks(14).client(() -> {
-            mc.setScreen(new ShadowScreen());
-            mc.currentScreen.mouseScrolled(10, 10, 0, 0);
+            ua.shadowself.client.Options.mine(9, 40);
+            ua.shadowself.client.Options.mine(10, 50);
         }).photo();
+        step("options as they were").ticks(4).client(() -> {
+            ua.shadowself.client.Options.mine(9, 100);
+            ua.shadowself.client.Options.mine(10, 100);
+        });
         step("close it").ticks(10).client(() -> mc.setScreen(null));
         pair("an army", 6, p -> {
             for (int i = 0; i < 8; i++) use(p, Skill.GUARD);

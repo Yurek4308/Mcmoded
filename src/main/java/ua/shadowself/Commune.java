@@ -323,7 +323,7 @@ public final class Commune {
     }
 
     /** П'яте покоління: раз на день свої поруч не дають упасти. */
-    private static boolean shield(ServerPlayerEntity p, DamageSource source) {
+    static boolean shield(ServerPlayerEntity p, DamageSource source) {
         Group g = of(p);
         if (g == null || g.stage < 5 || source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         ServerPlayerEntity by = near(p, 24);

@@ -178,10 +178,10 @@ public class BonfireRenderer extends EntityRenderer<Bonfire> {
         l.wave += ((near && time % 260 < 46 ? 1 : 0) - l.wave) * 0.12f;
         l.stand(at, yaw, head, pitch);
         m.push();
-        m.translate(s[0], at.y - e.getY() - 0.62, s[1]);
+        m.translate(s[0], at.y - e.getY(), s[1]);
         l.draw(m, buffers, cam, light(w, at.x, at.y + 0.6, at.z), time, delta, 1, 0.55f, 0x5A4A84, 0xFFE2A8);
         m.pop();
-        if (near) name(who.getString("name"), s[0], at.y - e.getY() + 1.15, s[1], m, buffers, light(w, at.x, at.y + 1, at.z));
+        if (near) name(who.getString("name"), s[0], at.y - e.getY() + 1.62, s[1], m, buffers, light(w, at.x, at.y + 1, at.z));
     }
 
     private void name(String who, double x, double y, double z, MatrixStack m, VertexConsumerProvider buffers, int light) {

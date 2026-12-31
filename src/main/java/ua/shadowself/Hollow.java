@@ -132,6 +132,12 @@ public class Hollow extends HostileEntity {
         Pieces.ALL.clear();
     }
 
+    /** Убрати в лати. */
+    public void dress(int set) {
+        for (int i = 0; i < 4; i++) equipStack(FALLS[i], new ItemStack(SETS[set][i]));
+        equipStack(EquipmentSlot.MAINHAND, new ItemStack(SETS[set][4]));
+    }
+
     public static Hollow create(ServerWorld w, Vec3d at, float yaw, int set, int level) {
         Hollow h = new Hollow(ModEntities.HOLLOW, w);
         h.set = MathHelper.clamp(set, 0, SETS.length - 1);
@@ -139,8 +145,7 @@ public class Hollow extends HostileEntity {
         h.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(2 + level * 0.09);
         h.setHealth(h.getMaxHealth());
         Rules.harden(h, w);
-        for (int i = 0; i < 4; i++) h.equipStack(FALLS[i], new ItemStack(SETS[h.set][i]));
-        h.equipStack(EquipmentSlot.MAINHAND, new ItemStack(SETS[h.set][4]));
+        h.dress(h.set);
         for (EquipmentSlot s : EquipmentSlot.values()) h.setEquipmentDropChance(s, 0);
         h.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
         h.setBodyYaw(yaw);

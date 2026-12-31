@@ -3,7 +3,11 @@ package ua.shadowself.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
@@ -68,11 +72,13 @@ public final class Bestiary {
         if (mc.world == null || mc.player == null || BROKEN.contains(b)) return null;
         if (world != mc.world) {
             BODIES.clear();
+            SIZES.clear();
             world = mc.world;
         }
         Entity e = BODIES.computeIfAbsent(b, k -> {
             Entity made = k.type().create(mc.world);
             if (made != null) made.setId(-700000 - k.ordinal());
+            if (made instanceof ua.shadowself.Hollow h) h.dress(1);
             return made;
         });
         if (e == null) return null;
@@ -86,28 +92,92 @@ public final class Bestiary {
         e.prevYaw = 0;
         e.setPitch(0);
         e.prevPitch = 0;
+        if (e instanceof ua.shadowself.AbyssEel eel) { // лежить кільцями
+            eel.trail.clear();
+            for (int i = 1; i < 80; i++) {
+                float a = i * 0.2f, r = 1.5f - i * 0.004f;
+                eel.trail.add(new net.minecraft.util.math.Vec3d(x + r * MathHelper.sin(a), y + i * 0.028, z + r * (MathHelper.cos(a) - 1)));
+            }
+            e.setYaw(90);
+            e.prevYaw = 90;
+        }
         if (e instanceof LivingEntity l) l.bodyYaw = l.prevBodyYaw = l.headYaw = l.prevHeadYaw = 0;
         return e;
     }
 
-    /** Скільки місця займає: у скількох блоках умістити його в рамку. */
-    private static float big(Beast b) {
-        return switch (b) {
-            case BLIND -> 3.7f;
-            case STALKER -> 2.9f;
-            case LORD -> 2.7f;
-            case FIRST -> 2.8f;
-            case EEL -> 4.6f;
-            case WHALE -> 34;
-            case SWARM, HOUND, PAL -> 1.9f;
-            case DEER, CRANE, JELLY -> 2.3f;
-            case LURE -> 2.6f;
-            case CAT, FOX, SNAIL -> 1.25f;
-            default -> 2.15f;
-        };
+    /** Скільки місця займає постать насправді: висота, середина й розмах. Міряється один раз по тому, що вона малює. */
+    private static final Map<Beast, float[]> SIZES = new HashMap<>();
+
+    private static final class Tape implements VertexConsumerProvider, VertexConsumer {
+        final FloatArrayList up = new FloatArrayList(), out = new FloatArrayList();
+
+        @Override
+        public VertexConsumer getBuffer(RenderLayer layer) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer vertex(float x, float y, float z) {
+            if (up.size() < 60000 && Math.abs(x) + Math.abs(y) + Math.abs(z) < 90) {
+                up.add(y);
+                out.add(MathHelper.sqrt(x * x + z * z));
+            }
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer texture(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlay(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer light(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
     }
 
-    private static void draw(DrawContext ctx, Beast b, float cx, float cy, float room, float turn, boolean open) {
+    private static float[] size(Beast b, Entity e) {
+        return SIZES.computeIfAbsent(b, k -> {
+            Tape tape = new Tape();
+            var all = MinecraftClient.getInstance().getEntityRenderDispatcher();
+            all.setRenderShadows(false);
+            try {
+                all.render(e, 0, 0, 0, 0, 1, new MatrixStack(), tape, 0xF000F0);
+            } catch (RuntimeException ex) {
+                BROKEN.add(b);
+            }
+            all.setRenderShadows(true);
+            int n = tape.up.size();
+            if (n < 8) return new float[]{2, 1, 0.5f};
+            float[] y = tape.up.toFloatArray(), r = tape.out.toFloatArray();
+            java.util.Arrays.sort(y);
+            java.util.Arrays.sort(r);
+            float low = y[n / 80], top = y[n - 1 - n / 80];
+            return new float[]{Math.max(0.3f, top - low), (top + low) / 2, r[n - 1 - n / 40]};
+        });
+    }
+
+    /** Для перевірки: у кого скільки намальовано місця. */
+    public static float[] size(int i) {
+        return SIZES.getOrDefault(ALL[i], new float[3]);
+    }
+
+    private static void draw(DrawContext ctx, Beast b, float cx, float cy, float room, float wide, float turn, boolean open) {
         Entity e = body(b);
         if (e == null) {
             Type.HEAD.centered(ctx, "?", cx, cy + 5, 16, 0xFF6A5088);
@@ -115,7 +185,8 @@ public final class Bestiary {
         }
         ctx.draw();
         if (!open) ctx.setShaderColor(0.05f, 0.03f, 0.09f, 1);
-        float size = room / big(b);
+        float[] own = size(b, e);
+        float size = Math.min(room / own[0], wide / (2 * own[2])) * 0.94f;
         MatrixStack m = ctx.getMatrices();
         m.push();
         m.translate(cx, cy, 120);
@@ -123,7 +194,7 @@ public final class Bestiary {
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180));
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-9));
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn));
-        m.translate(0, b == Beast.WHALE ? 0 : -big(b) * 0.46f, 0);
+        m.translate(0, -own[1], 0);
         var all = MinecraftClient.getInstance().getEntityRenderDispatcher();
         DiffuseLighting.method_34742();
         all.setRenderShadows(false);
@@ -160,7 +231,7 @@ public final class Bestiary {
                 ctx.fill(x, y + CELL - 4, x + CELL - 3, y + CELL - 3, 0xFFB98CFF);
             }
             ctx.enableScissor(x + 1, y + 1, x + CELL - 4, y + CELL - 4);
-            draw(ctx, b, x + CELL / 2f - 1.5f, y + CELL / 2f - 1, 28, i == over || on ? time * 2.2f : 28, open);
+            draw(ctx, b, x + CELL / 2f - 1.5f, y + CELL / 2f - 1.5f, 34, 36, i == over || on ? time * 2.2f : 28, open);
             ctx.disableScissor();
         }
         ctx.draw();
@@ -174,7 +245,7 @@ public final class Bestiary {
         int tall = Math.min(height - TOP - 10, 226), pic = Math.min(86, tall / 3 + 8);
         Shapes.pane(ctx, x, TOP - 4, w, tall, time + 30);
         ctx.enableScissor(x + 3, TOP, x + w - 3, TOP + pic + 6);
-        draw(ctx, b, x + w / 2f, TOP + pic / 2f + 2, pic - 8, time * 1.6f, open);
+        draw(ctx, b, x + w / 2f, TOP + pic / 2f + 2, pic - 4, w - 24, time * 1.6f, open);
         ctx.disableScissor();
         ctx.draw();
         String name = open ? b.type().getName().getString() : "???";
