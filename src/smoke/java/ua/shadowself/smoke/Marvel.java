@@ -718,6 +718,9 @@ public class Marvel extends Gala {
         return s.client(() -> {
             shotAt = mc.player.age;
             dolly = null;
+            track = null;
+            tracked = null;
+            trackUp = 1;
             Skies.clear();
             if (way == null) return;
             double[] at = new double[way.length > 11 ? 12 : 6];

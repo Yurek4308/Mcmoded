@@ -47,6 +47,10 @@ public class Motion {
     /** Камера на рейках: звідки, куди дивиться, і куди приїде за скільки тіків. */
     public static volatile double[] dolly;
     public static volatile int dollyFrom, dollyTicks = 1;
+    /** За ким веде камера: ціль плавно переїжджає на нього. */
+    public static volatile net.minecraft.entity.Entity track;
+    public static volatile double trackUp = 1;
+    public static double[] tracked;
 
     static final int GROUND = -60;
 

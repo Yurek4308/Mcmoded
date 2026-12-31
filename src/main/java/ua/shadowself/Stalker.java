@@ -271,7 +271,7 @@ public class Stalker extends HostileEntity {
         if (k.last + (k.beaten > 0 ? 7 : 4) > day || p.getRandom().nextInt(12) != 0) return;
         boolean sky = w.isSkyVisible(p.getBlockPos().up());
         if (w.getRegistryKey() != World.OVERWORLD || (sky ? !w.isNight() : w.getLightLevel(p.getBlockPos()) > 8 && !w.isNight())) return;
-        for (ServerPlayerEntity o : w.getPlayers()) if (o != p && o.squaredDistanceTo(p) < 40 * 40) return; // приходить лише до того, хто сам
+        for (ServerPlayerEntity o : w.getPlayers()) if (o != p && HUNTS.containsKey(o.getUuid()) && o.squaredDistanceTo(p) < 90 * 90) return; // один на всіх: кого обрати, він вирішить дорогою
         begin(p);
     }
 
@@ -1427,6 +1427,12 @@ public class Stalker extends HostileEntity {
         if (h == null) return -1;
         if (set >= 0) h.obsession = set;
         return h.obsession;
+    }
+
+    /** До цього вже звик: хай придивиться до інших. */
+    public static void bore(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h != null) h.watched = 2400;
     }
 
     public static int phase(ServerPlayerEntity p) {
