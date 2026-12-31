@@ -295,12 +295,13 @@ final class CozyHomeTests {
 		helper.assertTrue(snowmen >= 1 && snowmen <= VillageChores.MOST_SNOWMEN, "villagers should build one or two snowmen by the bell, but built " + snowmen
 				+ "; it is " + Climate.temperature(level, bell.north(4)) + " degrees there");
 		helper.assertTrue(level.getBlockState(one).getValue(SnowmanBlock.FACING).getAxis().isHorizontal(), "a snowman should stand upright");
-		// In the warmth of a fire it melts.
-		level.setBlockAndUpdate(one.east(), Blocks.CAMPFIRE.defaultBlockState());
-		level.setBlockAndUpdate(one.west(), Blocks.CAMPFIRE.defaultBlockState());
-		helper.assertTrue(SnowmanBlock.isTooWarm(level, one), "by a fire it should be too warm for a snowman");
+		// When the warmth comes it melts. (By a fire too, but the light of a fire, by which its warmth is found, comes only in the
+		// next tick of the game, and the whole test runs in one.)
+		helper.assertTrue(!SnowmanBlock.isTooWarm(level, one), "in the depth of winter a snowman should keep");
+		LivingSeasons.changeYear(level.getServer(), SUMMER);
+		helper.assertTrue(SnowmanBlock.isTooWarm(level, one), "in summer it should be too warm for a snowman");
 		level.getBlockState(one).randomTick(level, one, level.getRandom());
-		helper.assertTrue(!level.getBlockState(one).is(HomeThings.SNOWMAN), "a snowman by a fire should melt");
+		helper.assertTrue(!level.getBlockState(one).is(HomeThings.SNOWMAN), "a snowman should melt in the warmth");
 		for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-9, -1, -9), bell.offset(9, 3, 9))) {
 			BlockState state = level.getBlockState(pos);
 			if (state.is(HomeThings.SNOWMAN) || state.is(Blocks.CAMPFIRE) || state.is(Blocks.BELL)) {
