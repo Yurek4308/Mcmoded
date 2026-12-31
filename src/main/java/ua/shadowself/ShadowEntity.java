@@ -172,6 +172,18 @@ public class ShadowEntity extends MobEntity {
         }
     }
 
+    /** Залетіла туди, де світ уже не живе, й застигла: повернути на край живого, і далі вона летить додому сама. */
+    void stray(ServerPlayerEntity p) {
+        if (mode == Mode.LENT || mode == Mode.DECOY || getWorld() != p.getWorld() || p.getServerWorld().shouldTickEntity(getBlockPos())) return;
+        for (int i = 19; i >= 0; i--) {
+            Vec3d at = p.getPos().lerp(getPos(), i / 20.0);
+            if (i > 0 && !p.getServerWorld().shouldTickEntity(BlockPos.ofFloored(at))) continue;
+            refreshPositionAndAngles(at.x, at.y, at.z, getYaw(), getPitch());
+            break;
+        }
+        if (mode == Mode.SCOUT) mode = Mode.RETURN;
+    }
+
     private void serverTick(ServerWorld w) {
         UUID id = ownerId();
         ServerPlayerEntity owner = id == null ? null : w.getServer().getPlayerManager().getPlayer(id);

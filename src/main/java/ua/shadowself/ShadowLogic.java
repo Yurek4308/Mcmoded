@@ -302,6 +302,7 @@ public class ShadowLogic {
     private static void tick(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
         d.shadows.removeIf(Entity::isRemoved);
+        if (p.age % 5 == 0) for (ShadowEntity s : d.shadows) s.stray(p);
         RiftLord.watch(p, d);
         if (d.fighting() && (d.boss.getWorld() != p.getWorld() || d.boss.squaredDistanceTo(p) > 72 * 72)) {
             say(p, "rebel_left");

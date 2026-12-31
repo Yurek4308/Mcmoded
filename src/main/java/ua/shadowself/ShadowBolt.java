@@ -21,6 +21,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -160,6 +161,10 @@ public class ShadowBolt extends ThrownItemEntity {
         }
         super.tick();
         if (getWorld().isClient) return; // слід малює client/Wakes
+        if (getWorld() instanceof ServerWorld w && !w.shouldTickEntity(getBlockPos())) { // за краєм живого світу висіла б там довіку
+            discard();
+            return;
+        }
         if (age > (anchor ? 60 : 200)) {
             discard();
         } else if (homing != null && age > (soul ? 7 : 12)) {

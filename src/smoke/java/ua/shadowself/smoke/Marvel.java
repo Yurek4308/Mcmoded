@@ -265,6 +265,17 @@ public class Marvel extends Gala {
             for (int i = 0; i < 5; i++) for (int k = 0; k <= i; k++) for (BlockPos b : BlockPos.iterate((int) FX + 6 + k, GROUND, 4 + k, (int) FX + 14 - k, GROUND + k, 12 - k)) w.setBlockState(b, Blocks.STONE.getDefaultState(), 2);
             husk(p, FX - 6, FZ + 8);
         });
+        step("a scout beyond the living world").ticks(420).server(p -> {
+            ua.shadowself.ShadowEntity e = ua.shadowself.ShadowEntity.release(p, data(p), ua.shadowself.ShadowEntity.Mode.SCOUT, p.getPos());
+            Vec3d at = p.getPos().add(0, 6, 0);
+            for (int i = 0; i < 40 && p.getServerWorld().shouldTickEntity(BlockPos.ofFloored(at)); i++) at = at.add(8, 0, 0);
+            e.setPosition(at);
+            LOG.info("SMOKE beyond: at {}, me {}, removed {}, shadows {}", at, p.getPos(), e.isRemoved(), data(p).shadows.size());
+            had = data(p).shadows.size();
+        }).until(p -> data(p).shadows.isEmpty() && p.age % 20 == 0).check(p -> {
+            LOG.info("SMOKE came home: {} of {}", data(p).shadows.size(), had);
+            return had > 0 && data(p).shadows.isEmpty();
+        });
         step("crouched").ticks(10).client(() -> hold("c")).check(p -> p.isSneaking());
         step("the map spreads").ticks(50).server(p -> use(p, Skill.SCOUT)).client(() -> hold("")).check(p -> Relief.of(p) != null && did(p, Path.RELIEF)).clientCheck(() -> Terrain.cells > 60).photo();
         step("a look at the map").ticks(20).client(() -> mc.player.setPitch(42)).clientCheck(() -> Terrain.dots > 0).photo();
