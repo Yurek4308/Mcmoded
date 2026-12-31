@@ -41,6 +41,8 @@ import java.util.UUID;
 public class RebelShadow extends HostileEntity {
     private static final TrackedData<Integer> PHASE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> CLONE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Копія, що прикидається другом: чужа шкура, чуже ім'я, а власної тіні під ногами нема. */
+    private static final TrackedData<Boolean> MIMIC = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** Чия це тінь: вона носить його обличчя. */
     private static final TrackedData<Optional<UUID>> FACE = DataTracker.registerData(RebelShadow.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
 
@@ -128,6 +130,7 @@ public class RebelShadow extends HostileEntity {
         super.initDataTracker(b);
         b.add(PHASE, 1);
         b.add(CLONE, false);
+        b.add(MIMIC, false);
         b.add(FACE, Optional.empty());
     }
 
@@ -144,6 +147,30 @@ public class RebelShadow extends HostileEntity {
 
     public UUID face() {
         return dataTracker.get(FACE).orElse(null);
+    }
+
+    public boolean mimic() {
+        return dataTracker.get(MIMIC);
+    }
+
+    private void mask(ServerPlayerEntity as) {
+        dataTracker.set(MIMIC, true);
+        setCustomName(as.getName());
+        setCustomNameVisible(true);
+        equipStack(EquipmentSlot.MAINHAND, as.getMainHandStack().copy());
+        setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
+    }
+
+    /** Маска тримається до першого удару, її чи по ній. */
+    private void unmask() {
+        if (!mimic() || getWorld().isClient) return;
+        dataTracker.set(MIMIC, false);
+        setCustomName(null);
+        setCustomNameVisible(false);
+        equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(ShadowWeapon.DAGGER, 1, 0));
+        setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, getPos().add(0, 1, 0), 2.2f, 1, 12));
+        ShadowLogic.sound(this, ModSounds.SPLAT, 0.6f);
     }
 
     public boolean isClone() {
@@ -491,6 +518,7 @@ public class RebelShadow extends HostileEntity {
                     s.base(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5);
                     s.base(EntityAttributes.GENERIC_SCALE, 1);
                     s.setHealth(34);
+                    if (as != q) s.mask(as);
                     if (all.size() > 1) ShadowLogic.say(q, "rebel_faces");
                 }
                 ShadowLogic.sound(this, ModSounds.FLOW_OUT, 0.5f);
@@ -545,7 +573,9 @@ public class RebelShadow extends HostileEntity {
     /** Поки показує прийом, звичайних ударів не додає. */
     @Override
     public boolean tryAttack(net.minecraft.entity.Entity target) {
-        return sunk <= 0 && mirror <= 0 && busy <= 0 && windup <= 0 && super.tryAttack(target);
+        if (sunk > 0 || mirror > 0 || busy > 0 || windup > 0) return false;
+        unmask();
+        return super.tryAttack(target);
     }
 
     @Override
@@ -572,6 +602,7 @@ public class RebelShadow extends HostileEntity {
             });
             return false;
         }
+        unmask();
         return super.damage(source, mind.hurts(amount));
     }
 

@@ -264,10 +264,14 @@ public class Company extends Cunning {
         }).until(p -> said.contains("rebel_faces")).check(p -> {
             List<ua.shadowself.RebelShadow> all = p.getServerWorld().getEntitiesByClass(ua.shadowself.RebelShadow.class, p.getBoundingBox().expand(40), ua.shadowself.RebelShadow::isClone);
             LOG.info("SMOKE faces: {}", all.stream().map(ua.shadowself.RebelShadow::face).toList());
-            return all.size() == 2 && all.stream().map(ua.shadowself.RebelShadow::face).distinct().count() == 2;
+            return all.size() == 2 && all.stream().allMatch(ua.shadowself.RebelShadow::mimic) && all.stream().map(ua.shadowself.RebelShadow::face).distinct().count() == 2;
         });
-        step("they come").ticks(30).each(this::ache, () -> {
+        step("they come").ticks(16).each(this::ache, () -> {
         }).check(p -> true).photo();
+        step("the mask falls").ticks(12).server(p -> {
+            for (var c : p.getServerWorld().getEntitiesByClass(ua.shadowself.RebelShadow.class, p.getBoundingBox().expand(40), ua.shadowself.RebelShadow::isClone)) c.damage(p.getDamageSources().playerAttack(p), 1);
+        }).each(this::ache, () -> {
+        }).check(p -> p.getServerWorld().getEntitiesByClass(ua.shadowself.RebelShadow.class, p.getBoundingBox().expand(40), ua.shadowself.RebelShadow::mimic).isEmpty()).photo();
         pair("the armor and two", 8, p -> p.getServerWorld().setTimeOfDay(18000));
         fight("one fights the armor, one the shadow", 360, p -> {
             for (int[] b : new int[][]{{-3, 2}, {3, 6}}) p.getServerWorld().setBlockState(new BlockPos((int) FX + b[0], GROUND, (int) FZ + b[1]), Blocks.LANTERN.getDefaultState());
@@ -396,8 +400,8 @@ public class Company extends Cunning {
             go(p, FX, GROUND, FZ, 0, 0);
             other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 6, 180, 0);
             tell("look 180 0");
-            foe = ua.shadowself.RebelShadow.rise(p, new Vec3d(FX - 5, GROUND, FZ + 3), false);
-        }, this::hold).at(8, () -> remote(p -> ((ua.shadowself.RebelShadow) foe).wish("FACES")));
+            foe = ua.shadowself.RebelShadow.rise(p, new Vec3d(FX - 9, GROUND, FZ + 3), false);
+        }, this::hold).at(1, () -> remote(p -> ((ua.shadowself.RebelShadow) foe).wish("FACES")));
         step("he goes").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
     }
 

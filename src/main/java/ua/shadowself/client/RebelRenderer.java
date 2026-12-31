@@ -91,10 +91,20 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
         if (e.isInvisible()) return; // сховалась у калюжу
         model = skin(e).model() == SkinTextures.Model.SLIM ? slim : wide;
         boolean legs = Vitals.of(e).rank(tickDelta) < 2.5f;
+        if (e.mimic()) legs = true;
         model.rightLeg.visible = model.leftLeg.visible = model.rightPants.visible = model.leftPants.visible = legs;
+        if (e.mimic() && e.age > ShadowEntity.RISE) {
+            super.render(e, yaw, tickDelta, matrices, buffers, light);
+            return;
+        }
         if ((e.age + tickDelta) > ShadowEntity.RISE) Vitals.of(e).puddle(e, matrices, buffers, light, RED, tickDelta);
         else Liquid.draw(matrices, buffers, light, e.age + tickDelta, 0.8f, RED, 1, q -> q.puddle(0, 0.03f, 0, 1.4f * Math.min(1, (e.age + tickDelta) / 6), 0.95f));
         super.render(e, yaw, tickDelta, matrices, buffers, light);
+    }
+
+    @Override
+    protected float getShadowRadius(RebelShadow e) {
+        return e.mimic() ? 0 : super.getShadowRadius(e);
     }
 
     @Override
@@ -115,6 +125,10 @@ public class RebelRenderer extends BipedEntityRenderer<RebelShadow, PlayerEntity
                            float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
             PlayerEntityModel<RebelShadow> model = getContextModel();
             int overlay = LivingEntityRenderer.getOverlay(e, 0);
+            if (e.mimic()) { // точнісінько він. Лише тіні під ногами нема
+                model.render(matrices, buffers.getBuffer(RenderLayer.getEntityTranslucent(skin(e).texture())), light, overlay, -1);
+                return;
+            }
             model.render(matrices, buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(skin(e).texture())), light, overlay, DUSK);
             Vitals v = Vitals.of(e);
             v.pose = ShadowPose.snapshot(model);
