@@ -105,7 +105,7 @@ public final class Cue {
             if (o instanceof ua.shadowself.Sightless g && g.stage() != ua.shadowself.Sightless.SITS && g.stage() != ua.shadowself.Sightless.HOLDS && can(Path.BLIND, level)) return new Said(Path.BLIND, "blind", "key.sneak");
             if (o instanceof ua.shadowself.FalseLight f && f.stage() == ua.shadowself.FalseLight.LURES && f.squaredDistanceTo(p) < 11 * 11 && can(Path.LURE, level) && p.canSee(f)) return new Said(Path.LURE, "lure", "key.attack");
             if (o instanceof ua.shadowself.Stalker f && f.state() == ua.shadowself.Stalker.WATCHES && !f.hides() && can(Path.STALKER_DEAD, level) && Guide.isDone(Path.STALKER)) return new Said(Path.STALKER_DEAD, "stalker");
-            if (o instanceof ua.shadowself.Swarm && can(Path.SWARM, level)) return new Said(Path.SWARM, "swarm");
+            if (o instanceof ua.shadowself.Swarm f && f.form() == ua.shadowself.Swarm.CLOUD && f.age > 200 && can(Path.SWARM, level)) return new Said(Path.SWARM, "swarm");
             if (o instanceof ua.shadowself.HutSnail && e == o && can(Path.SNAIL, level)) return new Said(Path.SNAIL, "snail", "key.use");
         }
         if ((s.flags() & ShadowData.SIGHT) == 0 && can(Path.SIGHT, level) && p.getWorld().getLightLevel(BlockPos.ofFloored(p.getEyePos())) < 4 && !p.isSleeping() && !p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION)) return new Said(Path.SIGHT, "sight", "key.sneak", "key.shadowself.voice");

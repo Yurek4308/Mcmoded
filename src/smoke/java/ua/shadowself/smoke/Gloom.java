@@ -595,7 +595,7 @@ public class Gloom extends Rivals {
         step("one body").ticks(34).each(p -> {
         }, () -> look(moths.getX(), moths.getY() + 0.5, moths.getZ())).check(p -> moths.isAlive()).photo();
         step("it makes a face").ticks(240).until(p -> moths.form() == Swarm.FACE).check(p -> moths.form() == Swarm.FACE);
-        step("it looks at me").ticks(24).client(() -> {
+        step("it looks at me").ticks(34).client(() -> {
             mc.player.setYaw(0);
             mc.player.setPitch(-10);
         }).check(p -> true).photo();
@@ -719,7 +719,7 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
-        only = List.of("fg-pal", "fg-snail");
+        only = List.of("fg-swarm");
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);

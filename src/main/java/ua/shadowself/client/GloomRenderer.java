@@ -180,7 +180,7 @@ final class GloomRenderer {
     // ---- Рій ----
 
     static final class OfSwarm extends PreyRenderer.Of<Swarm> {
-        static final int MANY = 110;
+        static final int MANY = 150;
         private static final Map<Integer, Flock> FLOCKS = new HashMap<>();
         /** Обличчя 11 на 13: де крилець немає, там очі й рот. */
         private static final String[] FACE = {
@@ -211,10 +211,21 @@ final class GloomRenderer {
             final Random r = new Random(7);
             int age = -1;
             long seen;
+            /** Площина обличчя й те, наскільки воно вже склалося. */
+            Vec3d side = new Vec3d(1, 0, 0), up = new Vec3d(0, 1, 0), look = new Vec3d(0, 0, 1);
+            float face, lastFace;
         }
 
         OfSwarm(EntityRendererFactory.Context ctx) {
             super(ctx, 0);
+        }
+
+        private static void flat(float k, float x, float y, float z, float[] head, float[] tail, float[] fw, float size) {
+            float[] at = {x, y, z};
+            for (int j = 0; j < 3; j++) {
+                head[j] = MathHelper.lerp(k, head[j], at[j] + fw[j] * size);
+                tail[j] = MathHelper.lerp(k, tail[j], at[j] - fw[j] * size * 0.9f);
+            }
         }
 
         private static void tick(Swarm e, Flock f) {
@@ -224,6 +235,13 @@ final class GloomRenderer {
             Vec3d go = new Vec3d(e.getX() - e.prevX, e.getY() - e.prevY, e.getZ() - e.prevZ);
             int form = e.form();
             float t = e.age;
+            f.lastFace = f.face;
+            f.face += ((form == Swarm.FACE ? 1 : 0) - f.face) * (form == Swarm.FACE ? 0.2f : 0.45f);
+            if (form == Swarm.FACE || f.face < 0.05f) {
+                f.side = side;
+                f.up = up;
+                f.look = look;
+            }
             for (int i = 0; i < MANY; i++) {
                 double[] a = f.at[i];
                 System.arraycopy(a, 0, f.last[i], 0, 3);
@@ -279,7 +297,8 @@ final class GloomRenderer {
                 f.age++;
             }
             Vec3d o = e.getLerpedPos(delta);
-            float left = e.deathTime > 0 ? 1 - gone(e, delta) : 0.35f + 0.65f * e.getHealth() / e.getMaxHealth(), time = e.age + delta;
+            float left = e.deathTime > 0 ? 1 - gone(e, delta) : 0.35f + 0.65f * e.getHealth() / e.getMaxHealth(), time = e.age + delta, face = MathHelper.lerp(delta, f.lastFace, f.face);
+            float[] su = {(float) f.side.x, (float) f.side.y, (float) f.side.z, (float) f.up.x, (float) f.up.y, (float) f.up.z, (float) f.look.x, (float) f.look.y, (float) f.look.z};
             int n = Math.round(MANY * left);
             boolean burns = e.isOnFire() || e.form() == Swarm.LIGHT && e.hurtTime > 0;
             moths = n;
@@ -287,15 +306,32 @@ final class GloomRenderer {
                 for (int i = 0; i < n; i++) {
                     float x = (float) (MathHelper.lerp(delta, f.last[i][0], f.at[i][0]) - o.x), y = (float) (MathHelper.lerp(delta, f.last[i][1], f.at[i][1]) - o.y), z = (float) (MathHelper.lerp(delta, f.last[i][2], f.at[i][2]) - o.z);
                     float vx = f.v[i][0], vz = f.v[i][2], l = MathHelper.sqrt(vx * vx + vz * vz) + 1e-4f, dx = vx / l, dz = vz / l, size = 0.075f + 0.035f * ((i * 0.37f) % 1);
-                    float flap = MathHelper.sin(time * (1.5f + 0.3f * ((i * 0.71f) % 1)) + i * 1.9f), rise = size * 1.1f * flap, wide = size * (1.25f - 0.35f * Math.abs(flap));
+                    size *= 1 + 0.45f * face;
+                    float flap = MathHelper.sin(time * (1.5f + 0.3f * ((i * 0.71f) % 1)) + i * 1.9f) * (1 - 0.55f * face), rise = size * 1.1f * flap, wide = size * (1.25f - 0.35f * Math.abs(flap));
                     int c = burns && i % 3 == 0 ? 0xFFB4481A : i % 5 == 0 ? 0xFF3C2466 : i % 2 == 0 ? 0xFF120A1E : 0xFF1C1230;
                     float[] head = {x + dx * size, y, z + dz * size}, tail = {x - dx * size * 0.9f, y, z - dz * size * 0.9f};
+                    float lean = 0.9f * MathHelper.sin(i * 2.7f), cl = MathHelper.cos(lean), sl = MathHelper.sin(lean);
+                    float[] fw = {su[3] * cl + su[0] * sl, su[4] * cl + su[1] * sl, su[5] * cl + su[2] * sl}, sd = {su[0] * cl - su[3] * sl, su[1] * cl - su[4] * sl, su[2] * cl - su[5] * sl};
+                    if (face > 0.02f) flat(face, x, y, z, head, tail, fw, size);
                     for (int s = -1; s <= 1; s += 2) {
                         float[] a = {x - dz * wide * s + dx * size * 0.55f, y + rise, z + dx * wide * s + dz * size * 0.55f}, b = {x - dz * wide * s * 0.8f - dx * size * 0.8f, y + rise * 0.8f, z + dx * wide * s * 0.8f - dz * size * 0.8f};
+                        if (face > 0.02f) { // розпластались: крила лягають в одну площину, і з них видно лице
+                            for (int j = 0; j < 3; j++) {
+                                float at = j == 0 ? x : j == 1 ? y : z;
+                                a[j] = MathHelper.lerp(face, a[j], at + sd[j] * wide * s + fw[j] * size * 0.55f + su[6 + j] * rise * 0.5f);
+                                b[j] = MathHelper.lerp(face, b[j], at + sd[j] * wide * s * 0.8f - fw[j] * size * 0.8f + su[6 + j] * rise * 0.4f);
+                            }
+                        }
                         q.face(head, a, b, tail, c, burns ? 0.8f : 0.12f);
                         q.face(tail, b, a, head, c, burns ? 0.8f : 0.12f);
                     }
-                    if (i % 9 == 0) q.spot(head, 0.07f, burns ? 0xFFB050 : 0xB98CFF, 0.8f);
+                    if (i % 9 == 0) q.spot(head, 0.07f, burns ? 0xFFB050 : 0xB98CFF, 0.8f * (1 - 0.7f * face));
+                }
+                if (face > 0.3f && e.deathTime == 0) for (int s = -1; s <= 1; s += 2) { // дивиться
+                    float k = (face - 0.3f) / 0.7f, u = 0.40f + 0.02f * MathHelper.sin(time * 0.4f), w = 0.69f * s;
+                    float[] eye = {su[0] * w + su[3] * u + su[6] * 0.06f, 0.8f + su[1] * w + su[4] * u + su[7] * 0.06f, su[2] * w + su[5] * u + su[8] * 0.06f};
+                    q.spot(eye, 0.34f, 0x8A5CFF, 0.35f * k);
+                    q.spot(eye, 0.13f, 0xF4ECFF, k);
                 }
             });
         }

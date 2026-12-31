@@ -46,7 +46,7 @@ import net.minecraft.world.World;
 public class Swarm extends HostileEntity {
     /** Кружляє, складається в обличчя, кидається, летить на світло. */
     public static final int CLOUD = 0, FACE = 1, RUSH = 2, LIGHT = 3;
-    public static final int SHOWS = 30;
+    public static final int SHOWS = 46;
     private static final TrackedData<Integer> FORM = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER), PREY = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER);
     private static AttachmentType<Long> last;
 
