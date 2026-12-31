@@ -64,7 +64,8 @@ public class Tracker extends HostileEntity {
 
     private Tracks.Print on;
     /** Найсвіжіший слід, по якому вже йшов. */
-    private long newest = -100000;
+    private long newest = -100000, before;
+    private int trend;
     private ServerPlayerEntity scent;
     private final Set<Tracks.Print> known = new HashSet<>();
     private final Wits.Mind mind = new Wits.Mind(this);
@@ -337,7 +338,10 @@ public class Tracker extends HostileEntity {
     private void follow(Tracks.Print p) {
         on = p;
         known.add(p);
-        if (p.prey) newest = Math.max(newest, p.when);
+        if (!p.prey) return;
+        trend = MathHelper.clamp(trend + (p.when > before ? 1 : -1), -6, 6); // слід свіжішає: іде правильно
+        before = p.when;
+        newest = trend > 3 ? p.when : -100000;
         stuck = 0;
     }
 
@@ -431,6 +435,7 @@ public class Tracker extends HostileEntity {
             stage(ROAMS);
             scent = null;
             newest = -100000;
+            trend = 0;
             sniffs = 60;
             return;
         }

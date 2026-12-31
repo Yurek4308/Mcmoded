@@ -368,7 +368,7 @@ public class ShadeHound extends PathAwareEntity implements Calm {
         }
         if (age % 2 == 0 || bombed > 0) { // чує, що зараз вибухне: гавкає й відбігає
             net.minecraft.entity.mob.CreeperEntity bomb = null;
-            for (net.minecraft.entity.mob.CreeperEntity c : w.getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, getBoundingBox().expand(7, 4, 7), c -> c.isAlive() && c.getFuseSpeed() > 0)) bomb = c;
+            for (net.minecraft.entity.mob.CreeperEntity c : w.getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, getBoundingBox().expand(7, 4, 7), c -> c.isAlive() && (c.getFuseSpeed() > 0 || c.isIgnited()))) bomb = c;
             if (bomb != null) {
                 if (bombed == 0) voice(ModSounds.BARK, 1.5f);
                 bombed = 24;

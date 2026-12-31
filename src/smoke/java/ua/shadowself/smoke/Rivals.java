@@ -430,6 +430,7 @@ public class Rivals extends Habit {
             return !suit.lit() && suit.heartAt() == null;
         }).photo();
         scene("a torch in its way", 20, 18000, p -> {
+            ua.shadowself.Rules.set(p, ua.shadowself.Rules.Rule.WITS.ordinal(), 0); // щоб тінь не зривалась, коли перевіряється світло
             suits(p, 0, FZ + 7, true);
             suit.rouse(p);
         });
@@ -441,6 +442,7 @@ public class Rivals extends Habit {
         step("a puddle is enough").ticks(40).server(p -> {
             p.getServerWorld().setBlockState(new BlockPos((int) FX - 3, GROUND, 6), Blocks.TORCH.getDefaultState());
             suit.setAiDisabled(false);
+            ua.shadowself.Rules.set(p, ua.shadowself.Rules.Rule.WITS.ordinal(), 100);
             had = suit.getHealth();
         }).check(p -> suit.isAlive());
     }

@@ -170,7 +170,7 @@ public final class Pack {
     private boolean minds(ServerPlayerEntity p, List<ShadowEntity> team, double pace) {
         own.clear();
         net.minecraft.entity.mob.CreeperEntity bomb = null;
-        for (net.minecraft.entity.mob.CreeperEntity c : p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, p.getBoundingBox().expand(12, 5, 12), c -> c.isAlive() && c.getFuseSpeed() > 0)) bomb = c;
+        for (net.minecraft.entity.mob.CreeperEntity c : p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, p.getBoundingBox().expand(12, 5, 12), c -> c.isAlive() && (c.getFuseSpeed() > 0 || c.isIgnited()))) bomb = c;
         if (bomb != null) {
             for (ShadowEntity s : team) {
                 Vec3d off = s.getPos().subtract(bomb.getPos()).multiply(1, 0, 1);

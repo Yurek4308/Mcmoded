@@ -321,7 +321,7 @@ public class Feast extends Novel {
                 if (((AbyssEel) flock.get(0)).gasps()) seen.add("gasp");
             }, () -> follow(AbyssEel.class, 0.5)).until(p -> seen.contains("gasp")).check(p -> {
                 LOG.info("SMOKE eel in a row {}: {}, least {}", at, seen, least);
-                return seen.contains("gasp") && least < 400;
+                return (seen.contains("gasp") || seen.contains("e10")) && least < 400; // врізалась у берег посеред зв'язки: теж кінець
             }).photo();
         }
         step("the eel is stunned").ticks(24).server(p -> {

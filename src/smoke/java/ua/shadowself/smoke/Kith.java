@@ -355,7 +355,7 @@ public class Kith extends Cunning {
         step("he goes the wrong way").ticks(260).server(p -> {
             sturdy(p);
             sniffer(p, 5, 0, false);
-            line(p, -7, 12, 180, 30); // ішов уперед, а носки дивляться назад
+            for (int i = 0; i < 25; i++) Tracks.fake(p, new Vec3d(FX + (i % 2 == 0 ? 0.13 : -0.13), GROUND, FZ - 7 + i * 0.75), 180, 60 + (24 - i) * 4); // ішов уперед, а носки дивляться назад
             was = nose.getPos();
         }).each(this::bleed, () -> eye(nose, 1)).until(p -> nose.getZ() < was.z - 6).check(p -> {
             LOG.info("SMOKE backwards: from {} to {}", was.z, nose.getZ());
@@ -380,6 +380,7 @@ public class Kith extends Cunning {
                 Vec3d to = nose.nose().subtract(p.getEyePos());
                 p.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
                 p.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
+                p.setHeadYaw(p.getYaw());
                 nose.damage(p.getDamageSources().playerAttack(p), 3);
                 flag = nose.stage() == Tracker.STUNNED;
             }
@@ -395,7 +396,7 @@ public class Kith extends Cunning {
             sniffer(p, 20, 180, true);
         });
         step("the tail sweeps").ticks(40).server(p -> use(p, Tracker.TAIL)).client(() -> hold("w")).at(30, this::hold).check(p -> {
-            LOG.info("SMOKE after the tail: {}", Tracks.of(p.getServerWorld()).size());
+            LOG.info("SMOKE after the tail: {} {}, me {} holding {}", Tracks.of(p.getServerWorld()).size(), Tracks.of(p.getServerWorld()).stream().map(x -> x.prey() + " " + x.at()).toList(), p.getPos(), p.getMainHandStack());
             return Tracks.of(p.getServerWorld()).stream().noneMatch(Tracks.Print::prey) && ShadowLogic.said.startsWith("tail_");
         }).clientCheck(() -> Treads.count() < 4).photo();
     }
@@ -707,6 +708,7 @@ public class Kith extends Cunning {
             data(p).shadows.clear();
             for (int i = 0; i < 4; i++) ShadowEntity.release(p, data(p), ShadowEntity.Mode.GUARD, p.getPos());
         });
+        step("they line up").ticks(40);
         step("the guards step back").ticks(26).server(p -> {
             sturdy(p);
             CreeperEntity c = mob(p, EntityType.CREEPER, FX, FZ + 2.4);
