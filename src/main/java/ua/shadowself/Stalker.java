@@ -1585,7 +1585,7 @@ public class Stalker extends HostileEntity {
     private boolean leaps(ServerWorld w, int i, int end) {
         Vec3d a = way.get(i);
         if (grips.get(i) == null || tight(w, a)) return false;
-        double walk = 0, gain = 1.5, high = 0;
+        double walk = 0, gain = -3, high = 0; // стрибати він любить: хай навіть трохи довше, ніж лізти
         boolean rough = false, eager = random.nextInt(3) == 0;
         int best = -1;
         for (int j = i + 1; j <= Math.min(end, i + 18); j++) {
@@ -1599,7 +1599,7 @@ public class Stalker extends HostileEntity {
             if (hold == null || !rough || far < 2.2 || far > 8.5 || b.y - a.y > 3.2 || tight(w, b)) continue;
             // Найнижча дуга, якою встигне долетіти, не розігнавшись понад міру; зачепить щось, то вище
             double least = Math.max(0.35, FALL * far * far / (8 * 0.75 * 0.75));
-            for (double k : new double[]{1, 1.6, 2.5, 3.8}) {
+            for (double k : new double[]{1, 1.6, 2.5, 3.5, 5}) {
                 double up = rise(b.y - a.y, k * least), save = walk - CROUCH - aloft(up) + (eager ? 5 : 0);
                 if (save <= gain) break;
                 if (!arc(w, a, b, up)) continue;
@@ -1631,7 +1631,7 @@ public class Stalker extends HostileEntity {
         for (int i = 1; i < n; i++) {
             double k = i / (double) n;
             Vec3d p = a.lerp(b, k).add(0, 4 * high * k * (1 - k), 0);
-            double wide = k < 0.12 || k > 0.88 ? 0.12 : 0.32, low = k < 0.25 || k > 0.75 ? 0.15 : -0.12; // посередині й підібгані ноги мають пролетіти
+            double wide = k < 0.12 || k > 0.88 ? 0.12 : 0.32, low = k < 0.25 || k > 0.75 ? 0.15 : 0.02; // посередині й підібгані ноги мають пролетіти
             if (!w.isSpaceEmpty(this, new Box(p.x - wide, p.y + low, p.z - wide, p.x + wide, p.y + 0.85, p.z + wide))) return false;
         }
         return true;
