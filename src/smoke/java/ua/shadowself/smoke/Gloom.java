@@ -110,7 +110,7 @@ public class Gloom extends Rivals {
             if (mc.player.getZ() > FZ + 8) mc.player.setYaw(180);
             if (mc.player.getZ() < FZ + 1) mc.player.setYaw(0);
         }).check(p -> {
-            LOG.info("SMOKE past: stage {}, alert {}, {}", blind.stage(), blind.alert(), p.getHealth());
+            LOG.info("SMOKE past: stage {}, alert {}, {}, heard {}", blind.stage(), blind.alert(), p.getHealth(), blind.ear());
             p.setInvulnerable(false);
             return blind.stage() == Sightless.LISTENS && p.getHealth() == hp && did(p, Path.BLIND);
         }).photo();
@@ -669,7 +669,8 @@ public class Gloom extends Rivals {
         }).photo();
         step("and goes back under").ticks(320).each(p -> p.setHealth(20), () -> {
         }).until(p -> bulb.stage() == FalseLight.DIVES).check(p -> bulb.stage() == FalseLight.DIVES);
-        step("somewhere else").ticks(60).until(p -> bulb.stage() == FalseLight.LURES).check(p -> {
+        step("somewhere else").ticks(60).each(p -> p.setHealth(20), () -> {
+        }).until(p -> bulb.stage() == FalseLight.LURES).check(p -> {
             LOG.info("SMOKE moved to {}", bulb.getPos());
             return bulb.stage() == FalseLight.LURES;
         });

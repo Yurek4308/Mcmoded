@@ -274,7 +274,17 @@ public class Sightless extends HostileEntity {
         else if (e == GameEvent.ENTITY_DAMAGE || e == GameEvent.ENTITY_DIE || e == GameEvent.ENTITY_ACTION) loud = 18;
         else if (e == GameEvent.EAT || e == GameEvent.DRINK || e == GameEvent.EQUIP || e == GameEvent.ITEM_INTERACT_FINISH) loud = 9;
         else if (e == GameEvent.PRIME_FUSE) loud = 24;
-        if (loud > 0) noise(w, at, loud, by);
+        if (loud <= 0) return;
+        what = e;
+        noise(w, at, loud, by);
+    }
+
+    private static RegistryEntry<GameEvent> what;
+    private final List<String> ear = new ArrayList<>();
+
+    /** Останнє, що він почув: для перевірки в грі. */
+    public String ear() {
+        return String.join(", ", ear);
     }
 
     /** Пролунало. loud - за скільки блоків це ще чути. */
@@ -311,6 +321,9 @@ public class Sightless extends HostileEntity {
         if (stage() == DEAF || lured > 0 && loud < BOOM) return; // пішов на голос, і дрібне шарудіння його вже не обходить
         float k = (float) (1 - far / reach), more = MathHelper.clamp(0.14f + 0.055f * loud * k, 0.12f, 1);
         alert(alert() + more);
+        ear.add((what == null ? "skill" : what.getIdAsString()) + "/" + (by == null ? "-" : by.getType().getUntranslatedName()) + "@" + age);
+        if (ear.size() > 8) ear.removeFirst();
+        what = null;
         quiet = 0;
         double miss = (1 - k) * 2.2;
         heard = at.add((random.nextDouble() - 0.5) * miss, 0, (random.nextDouble() - 0.5) * miss);
