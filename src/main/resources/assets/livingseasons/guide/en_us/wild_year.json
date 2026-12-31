@@ -1,0 +1,156 @@
+{
+  "id": "wild_year",
+  "order": 49,
+  "title": "The Wild Year",
+  "icon": "minecraft:feather",
+  "pages": [
+    {
+      "id": "day_length",
+      "title": "Short days, long days",
+      "icon": "minecraft:clock",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "In winter the days are short and the nights long: the sun is up for only a third of the day. By midsummer it is the other way round, and the evening light lasts and lasts. A whole day still takes as long as before."
+        }
+      ]
+    },
+    {
+      "id": "cranes",
+      "title": "Birds of passage",
+      "icon": "minecraft:feather",
+      "phases": [
+        "spring",
+        "first_thaw",
+        "golden_autumn",
+        "indian_summer"
+      ],
+      "content": [
+        {
+          "text": "In autumn wedges of **cranes** cross the sky to the south, calling; in spring they come back north. In spring birds build **nests** on top of the trees in the woods and lay up to three eggs in them, which can be taken. By summer the young have flown, and in autumn the empty nests fall apart."
+        }
+      ]
+    },
+    {
+      "id": "herds",
+      "title": "Young in spring",
+      "icon": "minecraft:wheat",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom"
+      ],
+      "content": [
+        {
+          "text": "In spring the herds have their **young** by themselves: lambs, calves, piglets, kids and chicks appear among the grown animals, a few at a time, as long as the herd is not too big. In winter most animals will not breed, however they are fed."
+        },
+        {
+          "tip": "Sheep keep their thick coat from autumn through the winter: shorn then, they give more wool."
+        }
+      ]
+    },
+    {
+      "id": "winter_coats",
+      "title": "Winter coats",
+      "icon": "minecraft:rabbit_hide",
+      "phases": [
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Where it snows, **hares** and **foxes** put on a white coat for the winter, one after another, and go brown again in spring."
+        }
+      ]
+    },
+    {
+      "id": "spawning",
+      "title": "Spawning fish",
+      "icon": "minecraft:salmon",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts"
+      ],
+      "content": [
+        {
+          "text": "In spring **salmon** come into the shallows of rivers in shoals to spawn, and fish bite twice as fast in shallow water. In autumn they go deep: by the shore one waits longer, and in deep water they bite better."
+        }
+      ]
+    },
+    {
+      "id": "mushroom_rain",
+      "title": "Mushroom rain",
+      "icon": "livingseasons:porcini",
+      "phases": [
+        "late_summer",
+        "indian_summer",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "text": "After a **warm rain** at the end of summer and in early autumn, mushrooms come up in a flush: sooner than after other rains, and three times as many. One smells it in the woods."
+        }
+      ]
+    },
+    {
+      "id": "midges",
+      "title": "Midges",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "On summer evenings, by marshes and still water, **midges** dance about one's head and now and then bite. They stay away from the smoke of a campfire or a fireplace, from wind and rain, and out of a closed room."
+        }
+      ]
+    },
+    {
+      "id": "bears",
+      "title": "Brown bears",
+      "icon": "livingseasons:brown_bear_spawn_egg",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "**Brown bears** roam the forests and leave people alone, unless they are hurt or their cubs are near. In winter a bear lies down in its den and sleeps till spring, breathing out little clouds."
+        },
+        {
+          "tip": "Do not come closer than three blocks to a sleeping bear, unless you creep. A bear woken in winter is very angry."
+        }
+      ]
+    }
+  ]
+}

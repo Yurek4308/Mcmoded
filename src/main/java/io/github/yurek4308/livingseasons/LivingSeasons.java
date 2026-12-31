@@ -68,6 +68,7 @@ public final class LivingSeasons implements ModInitializer {
 		Happenings.init();
 		Leisure.init();
 		OutdoorLife.init();
+		WildLife.init();
 		Climate.init();
 		Feats.init();
 		GuideBook.init();

@@ -64,6 +64,8 @@ public final class Looking {
 		} else if (state.is(io.github.yurek4308.livingseasons.HomeThings.FIREPLACE)) {
 			int left = io.github.yurek4308.livingseasons.FireplaceBlock.minutesLeft(state);
 			lines.add(Component.translatable(left == 0 ? "livingseasons.look.fireplace_empty" : "livingseasons.look.fireplace", left).withStyle(ChatFormatting.GOLD));
+		} else if (state.is(io.github.yurek4308.livingseasons.WildLife.NEST)) {
+			lines.add(Component.translatable("livingseasons.look.nest", state.getValue(io.github.yurek4308.livingseasons.NestBlock.EGGS)).withStyle(ChatFormatting.AQUA));
 		} else if (state.is(ColdThings.RINK_ICE)) {
 			lines.add(Component.translatable("livingseasons.look.rink").withStyle(ChatFormatting.AQUA));
 		} else if (state.is(WinterThings.GLAZE)) {
@@ -78,6 +80,9 @@ public final class Looking {
 	/** About an animal or a person: how warm the air is around it. */
 	public static List<Component> aboutEntity(Entity entity) {
 		List<Component> lines = new ArrayList<>();
+		if (entity instanceof io.github.yurek4308.livingseasons.BrownBear bear && bear.isHibernating()) {
+			lines.add(Component.translatable("livingseasons.look.bear_asleep").withStyle(ChatFormatting.RED));
+		}
 		if (SeasonClock.isRunning() && entity instanceof LivingEntity) {
 			lines.add(Component.translatable("livingseasons.look.temperature", degrees(Climate.temperature(entity.level(), BlockPos.containing(entity.getEyePosition()))))
 					.withStyle(ChatFormatting.GRAY));

@@ -448,6 +448,40 @@
       }
     ]
   },
+  "ambient.cranes": {
+    "subtitle": "livingseasons.subtitle.ambient.cranes",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/cranes_0",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "livingseasons:ambient/cranes_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "livingseasons:ambient/cranes_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ambient.midges": {
+    "subtitle": "livingseasons.subtitle.ambient.midges",
+    "sounds": [
+      {
+        "name": "livingseasons:ambient/midges_0",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "livingseasons:ambient/midges_1",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "livingseasons:ambient/midges_2",
+        "attenuation_distance": 8
+      }
+    ]
+  },
   "event.eclipse": {
     "subtitle": "livingseasons.subtitle.event.eclipse",
     "sounds": [

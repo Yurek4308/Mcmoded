@@ -45,6 +45,10 @@ public final class SeasonConfig {
 	public boolean lensFog = true;
 	/** Crops and saplings under the open sky stop growing in the cold. */
 	public boolean winterStopsGrowth = true;
+	/** Short days and long nights in winter, long days in summer. */
+	public boolean dayLength = true;
+	/** Herds have their young in spring, and hardly any in winter. */
+	public boolean seasonalYoung = true;
 	/** Leaves fall in autumn and grow back in spring. */
 	public boolean fallingLeaves = true;
 	/** Seasonal weather with fog, hail, heat waves and blizzards. Switch off to keep vanilla weather. */
@@ -139,6 +143,16 @@ public final class SeasonConfig {
 	public boolean animalsSeekShade = true;
 	/** On winter nights hungry wolves come in packs to the edge of villages. */
 	public boolean winterWolves = true;
+	/** Hares and foxes turn white for the winter. */
+	public boolean winterCoats = true;
+	/** Cranes fly south in autumn and come back in spring, and birds nest in the trees. */
+	public boolean migratingBirds = true;
+	/** In spring fish come into the shallows to spawn and bite better; in autumn they go deep. */
+	public boolean spawningFish = true;
+	/** Midges by marshes on summer evenings, which smoke keeps away. */
+	public boolean mosquitoes = true;
+	/** Brown bears in the forests, which sleep through the winter in their dens. */
+	public boolean bears = true;
 	/** In the heat raw meat and fish in the inventory go off, unless ice keeps them cool. Off by default, for those who like it harder. */
 	public boolean foodSpoils = false;
 	/** Freezing rain now and then, before and after the winter: slippery glaze on everything. */

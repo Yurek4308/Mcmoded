@@ -17,6 +17,8 @@ public final class NatureData extends SavedData {
 	private long sinceRain = 96000L;
 	/** Counts the rains, so that each brings mushrooms up in other spots. */
 	private int rains;
+	/** Whether the last rain was a warm one of early autumn, after which mushrooms come up in a flush. */
+	private boolean warmRain;
 	/** The morning that has been decided last, and how thick its mist is. */
 	private long mistDay = Long.MIN_VALUE;
 	private float mist;
@@ -36,6 +38,7 @@ public final class NatureData extends SavedData {
 			data.sinceRain = tag.getLong("SinceRain");
 			data.rains = tag.getInt("Rains");
 		}
+		data.warmRain = tag.getBoolean("WarmRain");
 		if (tag.contains("MistDay")) {
 			data.mistDay = tag.getLong("MistDay");
 			data.mist = tag.getFloat("Mist");
@@ -54,6 +57,7 @@ public final class NatureData extends SavedData {
 		tag.putIntArray("SapGiven", given);
 		tag.putLong("SinceRain", sinceRain);
 		tag.putInt("Rains", rains);
+		tag.putBoolean("WarmRain", warmRain);
 		tag.putLong("MistDay", mistDay);
 		tag.putFloat("Mist", mist);
 		return tag;
@@ -65,6 +69,17 @@ public final class NatureData extends SavedData {
 
 	public int rains() {
 		return rains;
+	}
+
+	public boolean warmRain() {
+		return warmRain;
+	}
+
+	public void setWarmRain(boolean warm) {
+		if (warmRain != warm) {
+			warmRain = warm;
+			setDirty();
+		}
 	}
 
 	public void setRain(long since, int count) {

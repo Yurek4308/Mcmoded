@@ -3,6 +3,7 @@
   "package": "io.github.yurek4308.livingseasons.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AnimalBreedMixin",
     "BeehiveBlockMixin",
     "BiomeMixin",
     "BlockStateBaseMixin",

@@ -105,16 +105,33 @@ public final class Forage {
 
 	/** Whether the last good rain was long enough ago, but not too long. */
 	static boolean isPickingTime(NatureData data) {
-		return data.sinceRain() >= FIRST && data.sinceRain() < LAST;
+		return data.sinceRain() >= FIRST && data.sinceRain() < LAST || isFlush(data);
 	}
 
 	static boolean isDrought(NatureData data) {
 		return data.sinceRain() > DROUGHT;
 	}
 
+	/** The flush of mushrooms after a warm rain in early autumn: they come up sooner, and many more of them. */
+	private static final long FLUSH_FIRST = 6000L;
+	private static final long FLUSH_LAST = 48000L;
+	private static final float FLUSH = 3.0F;
+
+	/** A warm rain of late summer and early autumn, not a cold one, nor snow or sleet. */
+	public static boolean isWarmRain(Weather weather, float year) {
+		return year >= 1.7F && year < 2.7F && (weather == Weather.DRIZZLE || weather == Weather.RAIN || weather == Weather.DOWNPOUR
+				|| weather == Weather.THUNDERSTORM);
+	}
+
+	/** Whether the mushrooms are coming up in a flush now: in the first two days after a warm autumn rain. */
+	public static boolean isFlush(NatureData data) {
+		return data.warmRain() && data.sinceRain() >= FLUSH_FIRST && data.sinceRain() < FLUSH_LAST;
+	}
+
 	/** Remembers when it rained, also while everybody slept. */
 	static void watchTheRain(NatureData data, long passed) {
 		if (SeasonClock.weather().wet && SeasonClock.wetness() > SOAKED) {
+			data.setWarmRain(isWarmRain(SeasonClock.weather(), SeasonClock.year()));
 			data.setRain(0L, data.sinceRain() > FIRST ? data.rains() + 1 : data.rains());
 		} else {
 			data.setRain(Math.min(data.sinceRain() + passed, 2L * DROUGHT), data.rains());
@@ -129,7 +146,8 @@ public final class Forage {
 
 	/** @param floor the first free block above the ground, below any leaves */
 	public static int tickColumn(ServerLevel level, BlockPos floor, Holder<Biome> biome, RandomSource random) {
-		if (random.nextInt(RARITY) != 0) {
+		boolean flush = isFlush(NatureData.get(level));
+		if (random.nextInt(flush ? RARITY / 3 : RARITY) != 0) {
 			return 0;
 		}
 		BlockState state = level.getBlockState(floor);
@@ -148,7 +166,7 @@ public final class Forage {
 		if (!isPickingTime(data)) {
 			return 0;
 		}
-		Wild wild = choose(biome, floor.getX(), floor.getZ(), data.rains());
+		Wild wild = choose(biome, floor.getX(), floor.getZ(), data.rains(), flush);
 		if (wild == null || !suits(level, floor, wild)) {
 			return 0;
 		}
@@ -159,6 +177,12 @@ public final class Forage {
 	/** Every kind has patches of its own. After each rain, mushrooms come up in other places of them. */
 	@Nullable
 	public static Wild choose(Holder<Biome> biome, int x, int z, int rains) {
+		return choose(biome, x, z, rains, false);
+	}
+
+	/** @param flush whether mushrooms come up in a flush now, three times as thick */
+	@Nullable
+	public static Wild choose(Holder<Biome> biome, int x, int z, int rains, boolean flush) {
 		float year = SeasonClock.year();
 		Wild best = null;
 		float most = PATCH_EDGE;
@@ -171,8 +195,8 @@ public final class Forage {
 				}
 			}
 		}
-		return best != null && Noise.at(x, best.berries ? best.ordinal() : best.ordinal() + 16 * rains, z) < (best.berries ? BERRY_DENSITY : MUSHROOM_DENSITY)
-				? best : null;
+		return best != null && Noise.at(x, best.berries ? best.ordinal() : best.ordinal() + 16 * rains, z)
+				< (best.berries ? BERRY_DENSITY : MUSHROOM_DENSITY * (flush ? FLUSH : 1.0F)) ? best : null;
 	}
 
 	static boolean suits(ServerLevel level, BlockPos pos, Wild wild) {

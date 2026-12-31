@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "eggs=0": {
+      "model": "livingseasons:block/bird_nest_0"
+    },
+    "eggs=1": {
+      "model": "livingseasons:block/bird_nest_1"
+    },
+    "eggs=2": {
+      "model": "livingseasons:block/bird_nest_2"
+    },
+    "eggs=3": {
+      "model": "livingseasons:block/bird_nest_3"
+    }
+  }
+}

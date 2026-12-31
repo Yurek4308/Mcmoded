@@ -99,6 +99,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 		}
 		NatureClient.init();
 		Outdoors.init();
+		WildLifeClient.init();
 		LightMode.init();
 		SnowCover.init();
 		ClientTickEvents.END_CLIENT_TICK.register(ParticleBudget::tick);

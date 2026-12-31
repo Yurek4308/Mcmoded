@@ -192,6 +192,7 @@ public final class SeasonTests implements FabricGameTest {
 		WinterLifeTests.all(helper, level);
 		WarmHomeTests.all(helper, level);
 		CozyHomeTests.all(helper, level);
+		WildYearTests.all(helper, level);
 		level.getServer().getCommands().performPrefixedCommand(
 				level.getServer().createCommandSourceStack().withSuppressedOutput(), "season weather clear");
 		helper.succeed();

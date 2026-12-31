@@ -27,6 +27,8 @@ public final class Setting {
 		number(Page.SEASONS, true, "weatherLength", 0.5, 5, 0.25);
 		toggle(Page.SEASONS, true, "fallingLeaves");
 		toggle(Page.SEASONS, true, "winterStopsGrowth");
+		toggle(Page.SEASONS, true, "dayLength");
+		toggle(Page.SEASONS, true, "seasonalYoung");
 		toggle(Page.SEASONS, true, "skyShows");
 		toggle(Page.SEASONS, true, "mud");
 		toggle(Page.SEASONS, true, "birchSap");
@@ -72,6 +74,11 @@ public final class Setting {
 		toggle(Page.BODY, true, "hardening");
 		toggle(Page.BODY, true, "animalsSeekShade");
 		toggle(Page.BODY, true, "winterWolves");
+		toggle(Page.BODY, true, "winterCoats");
+		toggle(Page.BODY, true, "migratingBirds");
+		toggle(Page.BODY, true, "spawningFish");
+		toggle(Page.BODY, true, "mosquitoes");
+		toggle(Page.BODY, true, "bears");
 		toggle(Page.BODY, true, "foodSpoils");
 		toggle(Page.BODY, true, "splashes");
 		toggle(Page.BODY, true, "hammockNaps");

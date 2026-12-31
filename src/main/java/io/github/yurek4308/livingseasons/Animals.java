@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Animals through the year. Sheep grow a thick coat for the winter, so they give more wool in autumn. Hens lay much less in the dark
+ * Animals through the year. Sheep grow a thick coat for the winter, so they give more wool in autumn and winter. Hens lay much less in the dark
  * months. And on winter nights hungry wolves come down in packs to the edge of the villages, after the sheep and the hens, and go
  * back into the woods at dawn.
  */
@@ -34,13 +34,13 @@ public final class Animals {
 	private Animals() {
 	}
 
-	/** One or two more fleeces from a sheep in its autumn coat. */
+	/** One or two more fleeces from a sheep in its thick coat, which it grows in autumn and keeps through the winter. */
 	public static void sheared(Sheep sheep) {
 		if (!SeasonClock.isRunning() || sheep.level().isClientSide) {
 			return;
 		}
 		float year = SeasonClock.year();
-		if (year < 2.0F || year > 3.1F || !SeasonClock.hasSeasons(sheep.level().getBiome(sheep.blockPosition()).value())) {
+		if (year < 2.0F || year > 3.8F || !SeasonClock.hasSeasons(sheep.level().getBiome(sheep.blockPosition()).value())) {
 			return;
 		}
 		ResourceLocation wool = ResourceLocation.withDefaultNamespace(sheep.getColor().getName() + "_wool");

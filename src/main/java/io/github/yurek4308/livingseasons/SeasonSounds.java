@@ -55,6 +55,10 @@ public final class SeasonSounds {
 	public static final SoundEvent BALL_LIGHTNING = register("entity.ball_lightning.hum");
 	public static final SoundEvent BALL_LIGHTNING_BURST = register("entity.ball_lightning.burst", 32.0F);
 
+	/** 1.13: cranes calling high up, heard far, and the whine of midges. */
+	public static final SoundEvent CRANES = register("ambient.cranes", 192.0F);
+	public static final SoundEvent MIDGES = register("ambient.midges");
+
 	private SeasonSounds() {
 	}
 
