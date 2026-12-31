@@ -129,7 +129,10 @@ public class Cunning extends Gloom {
         for (RiftShade.Kind k : RiftShade.Kind.values()) for (int i = 0; i < RiftShade.rows(k); i++) {
             int at = i;
             scene(k + " in a row " + i, 30, 18000, p -> wits(p, 100));
-            row(k + " strikes " + i, 2, 330, p -> shade(p, k, k == RiftShade.Kind.ARCHER ? 9 : 5).combo(at), () -> ((RiftShade) foe).gasps());
+            row(k + " strikes " + i, 2, 330, p -> shade(p, k, k == RiftShade.Kind.ARCHER ? 9 : 5).combo(at), () -> {
+                if (k == RiftShade.Kind.GUARDIAN && at < 2 && foe.age % 6 == 0) LOG.info("SMOKE plot {}: {}", foe.age, ((RiftShade) foe).plot());
+                return ((RiftShade) foe).gasps();
+            });
         }
         for (int i = 0; i < 10; i++) {
             int at = i;
@@ -187,7 +190,7 @@ public class Cunning extends Gloom {
             if (!p.isUsingItem()) p.setCurrentHand(net.minecraft.util.Hand.MAIN_HAND);
             flag |= ShadowLogic.spoke.equals("wits_eat");
         }, () -> {
-        }).until(p -> flag).check(p -> flag && lost > 0);
+        }).until(p -> flag && lost > 0).check(p -> flag && lost > 0);
     }
 
     private void stareAt(Entity e) {
@@ -408,12 +411,12 @@ public class Cunning extends Gloom {
         }).each(p -> {
             bleed(p);
             RiftLord l = lord(p);
-            if (l != null && l.windup() > 0) spins = 1;
+            if (l != null && l.windup() > 0 && spins < 2) spins = 1;
             else if (spins > 0) spins++;
         }, () -> {
             int t = spins;
             hold(t > 0 && t < 13 || t > 26 ? "c" : t > 17 && t < 22 ? " " : "");
-        }).until(p -> spins > 44).check(p -> {
+        }).until(p -> spins > 38).check(p -> {
             LOG.info("SMOKE duck jump duck: hurt {}", lost);
             return lost < 5;
         }).photo();

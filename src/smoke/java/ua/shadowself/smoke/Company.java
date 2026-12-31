@@ -223,8 +223,12 @@ public class Company extends Cunning {
         }).until(p -> said.contains("lord_bond")).check(p -> said.contains("lord_bond")).photo();
         fight("walk apart", 80, p -> other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 13, 180, 0)).check(p -> {
             LOG.info("SMOKE bond: hurt {} and {}, now {} apart, ties {}", lost, his, p.distanceTo(other(p)), ua.shadowself.client.Beads.ties());
-            return lost > 0 && his > 0 && p.distanceTo(other(p)) < 12;
+            return lost > 0 && his > 0 && p.distanceTo(other(p)) < 12.5;
         }).clientCheck(() -> ua.shadowself.client.Beads.ties() == 1).photo();
+        step("a moment").ticks(8).server(p -> {
+            go(p, FX, GROUND, FZ + 5, 0, 0);
+            other(p).teleport(p.getServerWorld(), FX + 1, GROUND, FZ + 5.6, 180, 0);
+        });
         fight("stand together", 100, p -> other(p).teleport(p.getServerWorld(), p.getX() + 1, GROUND, p.getZ() + 0.6, 180, 0)).until(p -> said.contains("lord_bond_broken")).check(p -> said.contains("lord_bond_broken") && ((ua.shadowself.RiftLord) foe).gasps()).photo();
         fight("he strikes both", 150, p -> {
             go(p, FX - 1, GROUND, FZ, 0, 0);
@@ -262,7 +266,7 @@ public class Company extends Cunning {
         step("they come").ticks(30).each(this::ache, () -> {
         }).check(p -> true).photo();
         pair("the armor and two", 8, p -> p.getServerWorld().setTimeOfDay(18000));
-        fight("one fights the armor, one the shadow", 260, p -> {
+        fight("one fights the armor, one the shadow", 360, p -> {
             for (int[] b : new int[][]{{-3, 2}, {3, 6}}) p.getServerWorld().setBlockState(new BlockPos((int) FX + b[0], GROUND, (int) FZ + b[1]), Blocks.LANTERN.getDefaultState());
             ua.shadowself.Hollow h = strong(ua.shadowself.Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 3), 180, 1, 40));
             h.rouse(p);

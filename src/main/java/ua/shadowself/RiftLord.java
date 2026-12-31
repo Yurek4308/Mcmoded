@@ -430,7 +430,7 @@ public class RiftLord extends HostileEntity {
         bonded = 200;
         Wits.bond(w, p, other, 0x5FE0C8, 200);
         for (ServerPlayerEntity q : List.of(p, other)) ShadowLogic.say(q, "lord_bond");
-        int[] near = {0};
+        int[] near = {0}, strain = {0};
         ShadowTasks.run(t -> {
             bonded = 200 - t;
             boolean over = !isAlive() || !p.isAlive() || !other.isAlive() || p.getWorld() != w || other.getWorld() != w || p.isDisconnected() || other.isDisconnected();
@@ -442,11 +442,11 @@ public class RiftLord extends HostileEntity {
             Vec3d to = other.getPos().subtract(p.getPos());
             double far = to.length();
             if (far > 5.5) {
-                Vec3d pull = to.normalize().multiply(Math.min(0.32, 0.07 * (far - 5)));
+                Vec3d pull = to.normalize().multiply(Math.min(0.2, 0.05 * (far - 5)));
                 p.addVelocity(pull.x, 0, pull.z);
                 other.addVelocity(-pull.x, 0, -pull.z);
                 p.velocityModified = other.velocityModified = true;
-                if (t % 20 == 10) for (ServerPlayerEntity q : List.of(p, other)) {
+                if (strain[0]++ % 20 == 3) for (ServerPlayerEntity q : List.of(p, other)) { // натягнувся - смикнув
                     hurt(q, 4, 0);
                     ShadowLogic.sound(q, ModSounds.HOOK, 1.3f);
                 }

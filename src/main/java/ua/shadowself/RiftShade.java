@@ -487,6 +487,11 @@ public class RiftShade extends HostileEntity {
         return n;
     }
 
+    /** Що зараз коїться в голові: для перевірки. */
+    public String plot() {
+        return trick + " warn " + windup() + " doing " + doing + " rest " + rest + " dazed " + dazed + " plan " + plan + " winded " + winded + " stepping " + stepping + " after " + after;
+    }
+
     public boolean gasps() {
         return mind.spent();
     }

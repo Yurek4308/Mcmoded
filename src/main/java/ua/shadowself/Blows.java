@@ -108,14 +108,19 @@ final class Blows {
     /** Жбурнути одного гравця в іншого. Долетів - боляче обом; хто відскочив убік, того й не зачепить. */
     static void toss(LivingEntity by, ServerPlayerEntity p, ServerPlayerEntity at, float damage) {
         ServerWorld w = (ServerWorld) by.getWorld();
-        Vec3d to = at.getPos().subtract(p.getPos());
+        Vec3d to = ahead(at, 5).subtract(p.getPos());
         double k = net.minecraft.util.math.MathHelper.clamp(to.horizontalLength() * 0.17, 0.7, 1.9);
         Vec3d v = to.multiply(1, 0, 1).normalize().multiply(k);
+        Vec3d from = p.getPos();
         p.setVelocity(v.x, 0.38, v.z);
         p.velocityModified = true;
         ShadowLogic.fx(by, Net.Fx.on(Net.FX_TRAIL, p, 1.5f, 0, 16));
         ShadowTasks.run(t -> {
             if (!p.isAlive() || !at.isAlive() || p.getWorld() != w || at.getWorld() != w) return false;
+            if (t == 3 && p.getPos().distanceTo(from) < 0.8) { // щойно з рук: гра ще ставила його на ноги й поштовх загубила
+                p.setVelocity(v.x, 0.38, v.z);
+                p.velocityModified = true;
+            }
             if (p.squaredDistanceTo(at) < 2.6 * 2.6 && t > 1) {
                 for (ServerPlayerEntity q : List.of(p, at)) {
                     q.damage(by.getDamageSources().mobAttack(by), damage);
@@ -127,7 +132,7 @@ final class Blows {
                 ShadowLogic.say(at, "blind_flung_at");
                 return false;
             }
-            return t < 22;
+            return t < 26;
         });
     }
 
