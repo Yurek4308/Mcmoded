@@ -833,7 +833,23 @@ public class RiftShade extends HostileEntity {
                 ShadowTasks.run(i -> {
                     if (isRemoved() || !isAlive()) return false;
                     if (i < 18) return true;
-                    for (ServerPlayerEntity p : Blows.prey(w, at, 4)) if (p.getPos().subtract(at).horizontalLength() < 2.2 && p.getY() - at.y < 1 && blow(p, 0.35f, at, 0)) seize(p);
+                    for (ServerPlayerEntity p : Blows.prey(w, at, 4)) if (p.getPos().subtract(at).horizontalLength() < 2.2 && p.getY() - at.y < 1 && blow(p, 0.35f, at, 0)) {
+                        seize(p);
+                        if (!Wits.many(this)) continue;
+                        ServerPlayerEntity o = null; // схопив одного - жбурне в іншого
+                        for (ServerPlayerEntity q : Wits.party(this, 18)) if (q != p && (o == null || q.squaredDistanceTo(p) < o.squaredDistanceTo(p))) o = q;
+                        if (o == null) continue;
+                        ServerPlayerEntity other = o;
+                        ShadowTasks.run(j -> {
+                            if (!isAlive() || !p.isAlive() || !other.isAlive()) return false;
+                            if (j < 14) return true;
+                            p.removeStatusEffect(ModEffects.BOUND);
+                            pose(Skill.THROW);
+                            ShadowLogic.say(p, "blind_flung");
+                            Blows.toss(this, p, other, power() * 0.7f);
+                            return false;
+                        });
+                    }
                     return false;
                 });
             }

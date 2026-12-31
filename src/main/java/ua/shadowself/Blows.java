@@ -105,6 +105,32 @@ final class Blows {
         }
     }
 
+    /** Жбурнути одного гравця в іншого. Долетів - боляче обом; хто відскочив убік, того й не зачепить. */
+    static void toss(LivingEntity by, ServerPlayerEntity p, ServerPlayerEntity at, float damage) {
+        ServerWorld w = (ServerWorld) by.getWorld();
+        Vec3d to = at.getPos().subtract(p.getPos());
+        double k = net.minecraft.util.math.MathHelper.clamp(to.horizontalLength() * 0.17, 0.7, 1.9);
+        Vec3d v = to.multiply(1, 0, 1).normalize().multiply(k);
+        p.setVelocity(v.x, 0.38, v.z);
+        p.velocityModified = true;
+        ShadowLogic.fx(by, Net.Fx.on(Net.FX_TRAIL, p, 1.5f, 0, 16));
+        ShadowTasks.run(t -> {
+            if (!p.isAlive() || !at.isAlive() || p.getWorld() != w || at.getWorld() != w) return false;
+            if (p.squaredDistanceTo(at) < 2.6 * 2.6 && t > 1) {
+                for (ServerPlayerEntity q : List.of(p, at)) {
+                    q.damage(by.getDamageSources().mobAttack(by), damage);
+                    ShadowLogic.fx(by, Net.Fx.at(Net.FX_RING, q.getPos().add(0, 0.05, 0), 1.8f, 0, 10));
+                }
+                Vec3d off = at.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
+                at.addVelocity(off.x * 0.6, 0.32, off.z * 0.6);
+                at.velocityModified = true;
+                ShadowLogic.say(at, "blind_flung_at");
+                return false;
+            }
+            return t < 22;
+        });
+    }
+
     /** Брила рідини летить дугою туди, де темніє калюжа. */
     static void lump(LivingEntity by, Vec3d at, float radius, float tint, Consumer<LivingEntity> hit) {
         ServerWorld w = (ServerWorld) by.getWorld();

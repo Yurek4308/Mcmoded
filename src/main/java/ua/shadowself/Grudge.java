@@ -96,6 +96,9 @@ public final class Grudge {
         boolean ran;
         /** Скільки ще стоятиме навколішки; скільки вже йде геть помилуваний, -1 - не йде. */
         int kneels, freed = -1;
+        /** Випад: скільки ще замахується, скільки летить, скільки кидків лишилось і скільки відпочиває. */
+        int wind, air, chain, cool = 60;
+        Wits.Mind mind;
     }
 
     private static final int NAMES = 12, MOST = 3, TOP = 3;
@@ -404,6 +407,61 @@ public final class Grudge {
         return false;
     }
 
+    /** Звичайний зомбі так не вміє: присідає, замахується й кидається через пів кімнати, а досвідчений ще й не раз. */
+    private static void lunges(Out o, ServerWorld w, long now) {
+        MobEntity m = o.m;
+        LivingEntity t = m.getTarget();
+        if (Wits.level(m) == 0 || !(m instanceof net.minecraft.entity.mob.HostileEntity) || m instanceof net.minecraft.entity.mob.CreeperEntity || t == null || !t.isAlive()) return;
+        if (o.mind == null) o.mind = new Wits.Mind(m);
+        o.mind.tick();
+        if (o.wind > 0) {
+            m.getNavigation().stop();
+            m.lookAtEntity(t, 40, 40);
+            m.setBodyYaw(m.getYaw());
+            if (o.wind % 3 == 0) w.spawnParticles(ModParticles.SPARK, m.getX(), m.getY() + m.getHeight() * 0.7, m.getZ(), 4, 0.25, 0.2, 0.25, 0.05);
+            if (--o.wind > 0) return;
+            Vec3d to = o.mind.aim(t, 7).subtract(m.getPos()).multiply(1, 0, 1);
+            double k = Math.min(1.15, to.length() * 0.16);
+            to = to.normalize();
+            m.setVelocity(to.x * k, 0.34, to.z * k);
+            m.velocityModified = true;
+            m.swingHand(net.minecraft.util.Hand.MAIN_HAND, true);
+            o.mind.next();
+            o.air = 15;
+            ShadowLogic.fx(m, Net.Fx.on(Net.FX_TRAIL, m, 1, 0, 12));
+            ShadowLogic.sound(m, ModSounds.WHOOSH, 1);
+            return;
+        }
+        if (o.air > 0) {
+            o.air--;
+            boolean hit = m.squaredDistanceTo(t) < 2.2 * 2.2 && Math.abs(t.getY() - m.getY()) < 1.8;
+            if (hit) {
+                double by = m.getAttributes().hasAttribute(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) ? m.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE) : 4;
+                if (t.damage(m.getDamageSources().mobAttack(m), (float) by * 1.15f)) t.takeKnockback(0.6, m.getX() - t.getX(), m.getZ() - t.getZ());
+                m.setVelocity(m.getVelocity().multiply(0.2, 1, 0.2));
+            }
+            if (!hit && o.air > 0) return;
+            o.air = 0;
+            o.mind.learns();
+            if (--o.chain > 0 && m.squaredDistanceTo(t) < 81) {
+                o.wind = 8;
+                o.mind.eyes(t);
+                return;
+            }
+            o.open = Math.max(o.open, now + Wits.BREATH); // видихся: щит опущено
+            o.mind.tires(Wits.BREATH);
+            o.cool = Wits.rest(m, 80);
+            return;
+        }
+        double far = m.distanceTo(t);
+        if (--o.cool > 0 || far < 2.8 || far > 7.5 || !m.isOnGround() || !m.canSee(t)) return;
+        o.wind = 14;
+        o.chain = m.getRandom().nextFloat() < Wits.eager(m, 0.1f * o.foe.scars) ? 1 + Math.min(2, Math.max(1, o.foe.scars)) : 1;
+        if (o.chain > 1) o.mind.opens(o.chain);
+        o.mind.eyes(t);
+        ShadowLogic.sound(m, ModSounds.CHARGE, 1.3f);
+    }
+
     private static boolean step(Out o) {
         MobEntity m = o.m;
         ServerPlayerEntity p = o.p;
@@ -418,6 +476,7 @@ public final class Grudge {
         if (o.kneels > 0 || o.freed >= 0) return yields(o);
         ServerWorld w = (ServerWorld) m.getWorld();
         long now = w.getTime();
+        lunges(o, w, now);
         if (m.handSwinging && m.handSwingTicks <= 1) o.open = now + 14; // щойно замахнувся: щит опущено
         if (m.getTarget() == null && p.isAlive() && !p.isCreative() && !p.isSpectator() && o.t % 10 == 0 && m.squaredDistanceTo(p) < 44 * 44) m.setTarget(p);
         if (o.dodge > 0) o.dodge--;

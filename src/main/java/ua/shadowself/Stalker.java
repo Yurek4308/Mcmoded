@@ -106,6 +106,8 @@ public class Stalker extends HostileEntity {
         float wrath;
         /** Скільки ще гнатиметься, скільки ще падає на руки, скільки разів укусив, скільки спроб не знайшов дороги. */
         int rage, drop, bites, lost, slams, hidden, spoke, door;
+        /** Скільки ще стрибків поспіль після промаху; скільки вже тягне самого гравця. */
+        int again, snatch;
         /** Кого жене замість тебе; чи вже в зубах; чи вже хтось був цієї ночі. */
         LivingEntity quarry;
         boolean carries, fed, last;
@@ -1232,7 +1234,8 @@ public class Stalker extends HostileEntity {
         charge = 0;
         h.rage = RAGE;
         h.drop = DROP;
-        h.bites = h.lost = h.slams = h.hidden = 0;
+        h.bites = h.lost = h.slams = h.hidden = h.snatch = 0;
+        h.again = Wits.level(this);
         h.pain = 0;
         if (distanceTo(p) < 7) { // ближче не можна: має лишитися час утекти
             blink(h);
@@ -1251,7 +1254,7 @@ public class Stalker extends HostileEntity {
 
     /** Кинути все, що робив у люті. */
     private void calms(Hunt h) {
-        h.rage = h.drop = 0;
+        h.rage = h.drop = h.snatch = 0;
         dataTracker.set(RAGES, false);
         h.quarry = null;
         h.carries = false;
@@ -1314,6 +1317,10 @@ public class Stalker extends HostileEntity {
             drags(h, w);
             return;
         }
+        if (h.snatch > 0) {
+            snatches(h, w);
+            return;
+        }
         if (h.quarry != null && (!t.isAlive() || t.isRemoved() || --h.hidden < 0)) {
             sated(h, false);
             return;
@@ -1337,9 +1344,19 @@ public class Stalker extends HostileEntity {
                 pounce = false;
                 way = List.of();
                 playSound(ModSounds.SLAM, 0.5f, 1.1f);
-                if (distanceTo(t) < 1.9) bites(h, w, t, 1.9);
-                else flinch = 13; // не вцілив: пальці ковзають по каменю
-                tired = 45;
+                if (distanceTo(t) < 1.9) {
+                    bites(h, w, t, 1.9);
+                    tired = 45;
+                } else if (h.quarry == null && h.again > 0) { // повз, але він уже розвертається: другий стрибок коротший
+                    h.again--;
+                    flinch = 3;
+                    tired = 0;
+                    charge = 1;
+                } else {
+                    flinch = Wits.level(this) > 0 ? 22 : 13; // не вцілив: пальці ковзають по каменю
+                    tired = 60;
+                    h.again = Wits.level(this);
+                }
             }
             return;
         }
@@ -1373,7 +1390,8 @@ public class Stalker extends HostileEntity {
             leapHigh = 0.15 * far;
             pounce = true;
             dataTracker.set(POSTURE, COIL);
-            crouch = h.quarry == null ? 9 : 5;
+            crouch = h.quarry == null && charge != 1 ? 9 : 5;
+            charge = 0;
             face(t.getPos());
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.3f, 0.45f);
             return;
@@ -1470,7 +1488,14 @@ public class Stalker extends HostileEntity {
         t.takeKnockback(0.6, -to.x, -to.z);
         playSound(SoundEvents.ENTITY_PHANTOM_BITE, 1.4f, 0.6f);
         flinch = 14;
-        if (++h.bites == 1) {
+        if (++h.bites == 1 && t == h.p && Wits.level(this) > 0 && Wits.party(this, 34).size() > 1) { // свої поруч: тягне геть, поки не відіб'ють
+            voice(h, "mine");
+            h.snatch = 92;
+            flinch = 0;
+            way = List.of();
+            tried = -1;
+            for (ServerPlayerEntity q : Wits.party(this, 40)) ShadowLogic.say(q, q == h.p ? "stalker_taken" : "stalker_takes", h.p.getName());
+        } else if (h.bites == 1) {
             voice(h, "mine");
             h.p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 26, 0, false, false));
         } else {
@@ -1765,6 +1790,41 @@ public class Stalker extends HostileEntity {
         if (age % 9 == 0) w.spawnParticles(ModParticles.WISP, at.x, at.y + 0.3, at.z, 2, 0.2, 0.1, 0.2, 0.01);
     }
 
+    /** Тягне тебе самого від своїх. Вирватись не вийде: хай хтось ударить його. */
+    private void snatches(Hunt h, ServerWorld w) {
+        ServerPlayerEntity p = h.p;
+        if (--h.snatch <= 0 || !p.isAlive() || distanceTo(p) > 5 || ShadowData.get(p).has(ShadowData.PUDDLE)) {
+            h.snatch = 0;
+            flinch = 26;
+            return;
+        }
+        if (way.isEmpty() && flight == 0 && crouch == 0) {
+            Vec3d from = Vec3d.ZERO;
+            for (ServerPlayerEntity q : Wits.party(this, 40)) if (q != p) from = from.add(getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize());
+            Vec3d off = from.lengthSquared() < 0.01 ? Vec3d.fromPolar(0, getYaw()) : from.normalize();
+            for (int i = 0; i < 6 && way.isEmpty(); i++) {
+                Vec3d to = getPos().add(off.rotateY((random.nextFloat() - 0.5f) * 1.6f).multiply(7 + random.nextInt(7)));
+                BlockPos b = BlockPos.ofFloored(to.x, getY() + 3, to.z);
+                if (!w.isChunkLoaded(b)) continue;
+                for (int j = 0; j < 9 && !(Climb.open(w, b) && Climb.solid(w, b.down())); j++) b = b.down();
+                if (Climb.open(w, b) && Climb.solid(w, b.down())) seeks(w, b, 500);
+            }
+        }
+        if (flight > 0) fly(w);
+        else if (crouch > 0) {
+            if (--crouch == 0) launch(0.13);
+        } else if (!way.isEmpty() && age % 3 != 0) races(h, w); // з ношею повільніше
+        Vec3d at = getPos().add(Vec3d.fromPolar(0, getYaw()).multiply(1.05)), go = at.subtract(p.getPos());
+        p.setVelocity(go.x * 0.55, MathHelper.clamp(go.y * 0.4, -0.4, 0.4), go.z * 0.55);
+        p.velocityModified = true;
+        p.fallDistance = 0;
+        if (h.snatch % 24 == 0) {
+            p.timeUntilRegen = 0;
+            p.damage(getDamageSources().mobAttack(this), 1.5f);
+        }
+        if (age % 9 == 0) w.spawnParticles(ModParticles.WISP, at.x, at.y + 0.3, at.z, 2, 0.2, 0.1, 0.2, 0.01);
+    }
+
     private void sated(Hunt h, boolean took) {
         LivingEntity m = h.quarry;
         if (took && m != null && m.isAlive()) {
@@ -1954,6 +2014,15 @@ public class Stalker extends HostileEntity {
             float left = getHealth() - getMaxHealth() * 0.3f, hit = Math.min(amount * 0.6f, left);
             if (left > 0 && !super.damage(source, hit)) return false;
             hunt.pain += amount * 0.6f;
+            if (hunt.snatch > 0 && source.getAttacker() instanceof ServerPlayerEntity q && q != hunt.p) { // відбили
+                hunt.snatch = 0;
+                way = List.of();
+                flinch = 34;
+                playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.3f, 0.6f);
+                ShadowLogic.say(hunt.p, "stalker_saved", q.getName());
+                ShadowLogic.say(q, "stalker_saves", hunt.p.getName());
+                return true;
+            }
             if (flight == 0 && windup() == 0) flinch = 5;
             if (hunt.pain > getMaxHealth() * 0.24f) {
                 ShadowLogic.say(hunt.p, "stalker_fled");
