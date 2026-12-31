@@ -37,6 +37,10 @@ final class FollowerRenderer extends PreyRenderer.Of<Stalker> {
 
     private static final class Body {
         final Prowl prowl = new Prowl();
+        /** Як намальовано востаннє й відносно чого: звідси лікті й коліна знають, де камінь. */
+        Follower drawn;
+        double[] from;
+        Prowl.Ground ground;
         int age = -1;
         float level, lastLevel, roll, lastRoll, smile, lastSmile, gape, lastGape, cover, lastCover, strike, lastStrike;
         Vec3d look = Vec3d.ZERO, lastLook = Vec3d.ZERO;
@@ -74,13 +78,16 @@ final class FollowerRenderer extends PreyRenderer.Of<Stalker> {
         if (posture == Stalker.PEEK) look = new float[]{e.toward().getOffsetX(), e.toward().getOffsetY(), e.toward().getOffsetZ()};
         else if (posture == Stalker.SIT && e.toward().getAxis() != Direction.Axis.Y) look = new float[]{(float) (eye.x - at.x) * 0.1f + e.toward().getOffsetX(), 0, (float) (eye.z - at.z) * 0.1f + e.toward().getOffsetZ()};
         else look = new float[]{(float) (eye.x - at.x), (float) (eye.y - at.y), (float) (eye.z - at.z)};
-        b.prowl.tick((x, y, z, dx, dy, dz) -> {
+        Prowl.Ground ground = (x, y, z, dx, dy, dz) -> {
             BlockHitResult hit = w.raycast(new RaycastContext(new Vec3d(x, y, z), new Vec3d(x + dx, y + dy, z + dz), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, e));
             if (hit.getType() == HitResult.Type.MISS || hit.isInsideBlock()) return null;
             Vec3d p = hit.getPos();
             Direction s = hit.getSide();
             return new double[]{p.x, p.y, p.z, s.getOffsetX(), s.getOffsetY(), s.getOffsetZ()};
-        }, c, up, look, posture, e.out() ? 1 : 0);
+        };
+        b.ground = ground;
+        b.prowl.fit(ground, b.drawn, b.from, SIZE);
+        b.prowl.tick(ground, c, up, look, posture, e.out() ? 1 : 0);
         for (Prowl.Limb l : b.prowl.limbs) if (l.tapped && !e.isSilent()) { // долоня по каменю
             taps++;
             BlockPos on = BlockPos.ofFloored(l.at[0] - l.n[0] * 0.2, l.at[1] - l.n[1] * 0.2, l.at[2] - l.n[2] * 0.2);
@@ -133,9 +140,14 @@ final class FollowerRenderer extends PreyRenderer.Of<Stalker> {
         f.strike = MathHelper.clamp(MathHelper.lerp(delta, b.lastStrike, b.strike), 0, 1);
         f.fury = e.state() == Stalker.CAUGHT ? 0.35f : e.hurtTime > 0 ? 0.8f : 0;
         f.wears = e.wears() && e.prey() instanceof AbstractClientPlayerEntity;
+        f.stone = b.ground;
+        f.stoneAt = new double[]{o.x, o.y, o.z};
+        f.stoneSize = SIZE;
         BOXES.clear();
         DROPS.clear();
         f.draw(BOXES, DROPS);
+        b.drawn = f;
+        b.from = new double[]{o.x, o.y, o.z};
         drawn++;
         m.push();
         m.scale(SIZE * (1 + 0.5f * gone), SIZE * (1 - gone * gone), SIZE * (1 + 0.5f * gone));
