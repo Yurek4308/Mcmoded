@@ -77,6 +77,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("smaller", GLFW.GLFW_KEY_LEFT_BRACKET), Net.SMALLER);
         ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
         momentKey = key("moment", GLFW.GLFW_KEY_K);
+        Pleas.init();
         Masks.bind();
         Choir.bind();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(Apart::settle);
@@ -113,6 +114,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SHADE_CAT, ShadeCatRenderer::new);
         EntityRendererRegistry.register(ModEntities.PIECE, PieceRenderer::new);
         EntityRendererRegistry.register(ModEntities.SEAT, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.SWING, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.PERCH, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BONFIRE, BonfireRenderer::new);
+        EntityRendererRegistry.register(ModEntities.HOME_SHADE, HomeShadeRenderer::new);
         EntityRendererRegistry.register(ModEntities.SPOT, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(ua.shadowself.Toy.ENTITY, ToyRenderer::new);
         ToyRenderer.register();
@@ -176,6 +181,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Canopy::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Gaze::render);
@@ -189,6 +195,9 @@ public class ShadowSelfClient implements ClientModInitializer {
             Paw.render(ctx, counter.getTickDelta(false));
             Vision.overlay(ctx, counter.getTickDelta(false));
             Beam.hud(ctx, counter.getTickDelta(false));
+            Together.hud(ctx, counter.getTickDelta(false));
+            Pleas.hud(ctx, counter.getTickDelta(false));
+            Tells.hud(ctx, counter.getTickDelta(false));
             Terrain.hud(ctx, counter.getTickDelta(false));
             Maw.overlay(ctx, counter.getTickDelta(false));
             Halt.overlay(ctx, counter.getTickDelta(false));
@@ -291,6 +300,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Stop.ID, (m, ctx) -> Halt.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Easel.ID, (m, ctx) -> Easel.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Gallery.ID, (m, ctx) -> Easel.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Duo.ID, (m, ctx) -> Together.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Circle.ID, (m, ctx) -> Tells.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Tell.ID, (m, ctx) -> Tells.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Reply.ID, (m, ctx) -> Voice.reply(m.words().getString(), m.hue()));
         ClientPlayNetworking.registerGlobalReceiver(Net.Chronicle.ID, (m, ctx) -> Chronicle.receive(ctx.client(), m));
@@ -361,6 +374,10 @@ public class ShadowSelfClient implements ClientModInitializer {
             Canopy.clear();
             Maw.clear();
             Cords.clear();
+            Together.clear();
+            Likeness.clear();
+            Pleas.clear();
+            Tells.clear();
             Skies.clear();
             Halt.clear();
             Rise.clear();
@@ -471,6 +488,9 @@ public class ShadowSelfClient implements ClientModInitializer {
         Canopy.tick(client);
         Maw.tick(client);
         Cords.tick(client);
+        Together.tick(client);
+        Pleas.tick(client);
+        Tells.tick(client);
         Skies.tick(client);
         Halt.tick(client);
         Rise.tick(client);

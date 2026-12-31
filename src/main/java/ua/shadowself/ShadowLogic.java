@@ -65,6 +65,9 @@ public class ShadowLogic {
             Sky.tick(server);
             NightTrain.tick();
             Still.tick();
+            Plea.tick(server);
+            Impostor.tick(server);
+            Keeper.tick(server);
             for (ServerPlayerEntity p : List.copyOf(server.getPlayerManager().getPlayerList())) tick(p);
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -80,6 +83,10 @@ public class ShadowLogic {
             Chimes.clear();
             Lost.clear();
             Lair.clear();
+            Commune.clear();
+            Duet.clear();
+            Plea.clear();
+            Impostor.clear();
             Pit.clear();
             Carry.clear();
             Odd.clear();
@@ -137,6 +144,7 @@ public class ShadowLogic {
             Echoes.send(p);
             Mastery.send(p);
             Abyss.send(p);
+            Keeper.join(p);
             if (!d.greeted) {
                 d.greeted = true;
                 p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).withColor(ShadowSelf.VIOLET), false);
@@ -145,6 +153,7 @@ public class ShadowLogic {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ShadowData d = ShadowData.get(handler.player);
             Gulp.leave(handler.player);
+            Keeper.leave(handler.player);
             for (ShadowEntity s : d.shadows) s.discard();
             if (d.boss != null) d.boss.discard();
             if (d.lord != null) {
@@ -506,7 +515,7 @@ public class ShadowLogic {
 
         // Дари Погаслих, чиї спогади вже повернуто
         Abyss.Data a = Abyss.get(p);
-        d.gift = a.has(AbyssLand.VERES) ? 1.3f : 1;
+        d.gift = (a.has(AbyssLand.VERES) ? 1.3f : 1) * Commune.gift(p);
         mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "gift_yar", a.has(AbyssLand.YAR) ? 0.08 : 0, mul);
         mod(p, EntityAttributes.GENERIC_MAX_HEALTH, "gift_tur", a.has(AbyssLand.TUR) ? 6 : 0, add);
         mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "gift_hlod", a.has(AbyssLand.HLOD) && weapon ? 0.1 : 0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -677,6 +686,8 @@ public class ShadowLogic {
             case Net.SIGHT -> Sight.toggle(p, d);
             case Net.POKE -> Sight.poke(p, d);
             case Net.PING -> Relief.ping(p);
+            case Net.YES -> Plea.answer(p, true);
+            case Net.NO -> Plea.answer(p, false);
             default -> {
                 if (a >= Net.JIG) {
                     Music.jig(p, d, a - Net.JIG);

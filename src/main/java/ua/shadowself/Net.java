@@ -21,7 +21,9 @@ public class Net {
     public static final int SCOUT = 0, RECALL = 1, BIND = 2, FORM = 3, ARMOR = 4, WINGS = 5, MEDITATE = 6,
             SHIELD = 7, FLAP = 8, GUARD = 9, WEAPON_LAST = 10, BIGGER = 11, SMALLER = 12, STOP_CONTROL = 13, SWIMMING = 14, POCKET = 15, REBEL = 16, WEAPON_OTHER = 17, WEAPON_NEXT = 18, STEED = 19, WEAPON = 20, AWAKEN = 40, PACK = 50, PACK_FORM = 51, MOVE = 60, STRIKE = 80, SKILL = 100, READ = 500, FAIR_SHOT = 55, DANCE = 56, RHYTHM = 57, MASK = 58, PING = 48, VIAL = 54, WRIGGLE = 59, POKE = 49, SIGHT = 52,
             /** Свій рух у танці: сюди додається номер руху. */
-            JIG = 440;
+            JIG = 440,
+            /** Відповідь на запитання іншого гравця: див. {@link Plea}. */
+            YES = 30, NO = 31;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
@@ -29,7 +31,9 @@ public class Net {
             FX_TRAIL = 11, FX_CLAWS = 13, FX_JAWS = 14, FX_COMBO = 15, FX_HIT = 16,
             FX_PARRY = 17, FX_TETHER = 18, FX_MARK = 19, FX_PUNCH = 20, FX_MORPH = 21, FX_AWAKEN = 22, FX_SHOT = 23, FX_DODGE = 24, FX_FINISH = 25, FX_PACK = 26, FX_CHAIN = 27, FX_BOSS = 28, FX_GAZE = 29, FX_FANG = 30, FX_BLAZE = 31, FX_BITE = 32, FX_AIM = 33, FX_FIREWORK = 34, FX_ESSENCE = 35, FX_PULSE = 36, FX_GULP = 37, FX_FLARE = 38, FX_SHAKE = 39, FX_PLUCK = 40, FX_STRIKE = 41,
             /** Босий відбиток; кліпнути; долоні на очах; замкнений слід. */
-            FX_PRINT = 42, FX_BLINK = 43, FX_HANDS = 44, FX_LOOP = 45;
+            FX_PRINT = 42, FX_BLINK = 43, FX_HANDS = 44, FX_LOOP = 45,
+            /** Спільні удари: див. {@link Duet}. */
+            FX_STRING = 46, FX_SWING = 47, FX_SUN = 48, FX_GIANT = 49, FX_CROSS = 50, FX_FLAMES = 51, FX_STORM = 52, FX_ANVIL = 53;
     /** У Cast числа звідси - це Act, а не навичка. */
     public static final int ACT = 1000;
 
@@ -283,6 +287,77 @@ public class Net {
             b.writeFloat(v.b);
             b.writeVarInt(v.ticks);
         }, b -> new Fx(b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /**
+     * Спільний удар. OFFER: who щойно вдарив навичкою what, і left тіків чекає, чи хтось долучиться.
+     * DONE: у who разом із with вийшов удар what; left = 1, якщо в самісіньку мить.
+     */
+    public record Duo(int kind, int who, int what, int with, int left) implements CustomPayload {
+        public static final int OFFER = 0, DONE = 1;
+        public static final Id<Duo> ID = new Id<>(ShadowSelf.id("duo"));
+        public static final PacketCodec<RegistryByteBuf, Duo> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.kind);
+            b.writeVarInt(v.who);
+            b.writeVarInt(v.what);
+            b.writeVarInt(v.with);
+            b.writeVarInt(v.left);
+        }, b -> new Duo(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Хто в грі «хто з нас не справжній»; порожньо - гру скінчено. fake - це ти. */
+    public record Circle(List<Integer> all, boolean fake) implements CustomPayload {
+        public static final Id<Circle> ID = new Id<>(ShadowSelf.id("circle"));
+        public static final PacketCodec<RegistryByteBuf, Circle> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.all.size());
+            for (int i : v.all) b.writeVarInt(i);
+            b.writeBoolean(v.fake);
+        }, b -> {
+            List<Integer> l = new java.util.ArrayList<>();
+            for (int i = b.readVarInt(); i > 0; i--) l.add(b.readVarInt());
+            return new Circle(l, b.readBoolean());
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Чиясь тінь робить не те, що тіло. wait більше нуля - попередження самому підміненому, що от-от. */
+    public record Tell(int who, int what, int wait, int ticks) implements CustomPayload {
+        public static final Id<Tell> ID = new Id<>(ShadowSelf.id("tell"));
+        public static final PacketCodec<RegistryByteBuf, Tell> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.who);
+            b.writeVarInt(v.what);
+            b.writeVarInt(v.wait);
+            b.writeVarInt(v.ticks);
+        }, b -> new Tell(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Запитання від іншого гравця: kind - про що, words - самі слова; ticks 0 - уже не питає. */
+    public record Ask(int kind, net.minecraft.text.Text words, int ticks) implements CustomPayload {
+        public static final Id<Ask> ID = new Id<>(ShadowSelf.id("ask"));
+        public static final PacketCodec<RegistryByteBuf, Ask> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.kind);
+            net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.encode(b, v.words);
+            b.writeVarInt(v.ticks);
+        }, b -> new Ask(b.readVarInt(), net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.decode(b), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -609,7 +684,7 @@ public class Net {
      */
     public record Quest(int kind, int left, int total, int got, int need, int body, double x, double y, double z) implements CustomPayload {
         public static final int CARRY_BED = 1, CARRY_LIGHT = 2, CARRY_RAY = 3, DRAGON = 4, MAN = 5, TOWER = 6, WOLF = 7, CHILD = 8,
-                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13, NIGHTMARE = 14;
+                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13, NIGHTMARE = 14, WHO = 15, FAKE = 16;
         public static final Quest NONE = new Quest(0, 0, 0, 0, 0, 0, 0, 0, 0);
         public static final Id<Quest> ID = new Id<>(ShadowSelf.id("quest"));
         public static final PacketCodec<RegistryByteBuf, Quest> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -1070,6 +1145,10 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Debt.ID, Debt.CODEC);
         PayloadTypeRegistry.playS2C().register(Palsy.ID, Palsy.CODEC);
         PayloadTypeRegistry.playS2C().register(Seek.ID, Seek.CODEC);
+        PayloadTypeRegistry.playS2C().register(Duo.ID, Duo.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ask.ID, Ask.CODEC);
+        PayloadTypeRegistry.playS2C().register(Circle.ID, Circle.CODEC);
+        PayloadTypeRegistry.playS2C().register(Tell.ID, Tell.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);
         PayloadTypeRegistry.playS2C().register(Belly.ID, Belly.CODEC);

@@ -304,6 +304,10 @@ public final class Disco {
             GuestRenderer.pose(g, p, delta);
             return true;
         }
+        if (e instanceof Likeness l) {
+            Likeness.pose(l, p, delta);
+            return true;
+        }
         float w = into(e, delta);
         if (w <= 0.001f || id.isEmpty() && solo(e) == null && !(e instanceof Partner)) return e instanceof Partner;
         step(e, p, delta, w);

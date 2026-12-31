@@ -169,6 +169,12 @@ public final class Words {
 
     /** Повертає true, якщо решті чату цього бачити не треба: сказано саме до тіні або більше нікому й почути. */
     public static boolean hear(ServerPlayerEntity p, String raw) {
+        if (Keeper.hear(p, raw)) return heard(p, raw, true);
+        String ask = clean(raw);
+        for (String who : new String[]{"хто з нас не справжній", "хто з нас", "who among us", "which of us"}) if (ask.equals(who) || ask.equals("тінь " + who) || ask.equals("shadow " + who)) {
+            Impostor.propose(p);
+            return false;
+        }
         String s = clean(raw);
         boolean called = false;
         for (String name : new String[]{"тінь", "тінько", "shadow"}) if (s.startsWith(name + " ")) {

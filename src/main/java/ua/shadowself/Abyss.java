@@ -289,6 +289,10 @@ public final class Abyss {
             dive(p, () -> back(p, new Vec3d(0.5, AbyssLand.DOCK + 1, 12.5), 180));
             return;
         }
+        if (pool == LAIR && Commune.of(p) != null && !p.isSneaking()) { // свої чекають; навприсядки - у власне
+            Commune.enter(p);
+            return;
+        }
         if (pool == LAIR && small(p)) return;
         if (pool == LAIR) {
             Lair.enter(p);
@@ -375,6 +379,7 @@ public final class Abyss {
         if (p.age == 60 && p.squaredDistanceTo(0, p.getY(), 0) < 60 * 60) renew(p.getServerWorld()); // вийшов зі старої гри просто тут, на пристані
         Fauna.tick(p, a);
         Lair.tick(p, d, a);
+        Commune.within(p, d, a);
         long now = p.getWorld().getTime();
         if (glimpse(p, d, a, now)) return;
         if (p.age % 20 == 0) realm(p, a);
@@ -425,7 +430,7 @@ public final class Abyss {
 
     /** Короткий спуск: Безодня тримає малу тінь чотири хвилини, а тоді сама виносить її нагору. */
     private static boolean glimpse(ServerPlayerEntity p, ShadowData d, Data a, long now) {
-        if (d.level >= LV_ABYSS || p.isCreative() || p.isSpectator()) {
+        if (d.level >= LV_ABYSS || p.isCreative() || p.isSpectator() || Commune.home(p)) {
             a.glimpse = 0;
             return false;
         }

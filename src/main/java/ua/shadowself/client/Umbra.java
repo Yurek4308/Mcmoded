@@ -167,6 +167,7 @@ public final class Umbra implements VertexConsumerProvider {
         }
         for (Net.Thread t : THREADS.values()) for (int id : t.all()) if (mc.world.getEntityById(id) instanceof LivingEntity e && e.isAlive() && !held.contains(id)) want(mc.world, e, 0.8f);
         for (Net.Loan m : LOANS.values()) if (mc.world.getEntityById(m.borrower()) instanceof LivingEntity e) want(mc.world, e, 1);
+        for (int id : Tells.circle()) if (mc.world.getEntityById(id) instanceof LivingEntity e && e.isAlive() && !e.isSpectator()) want(mc.world, e, 0.55f); // у грі «хто з нас» видно тінь кожного
         if (whispers != null && clock - whispered > whispers.ticks()) whispers = null;
         if (whispers != null && mc.world.getEntityById(whispers.one()) instanceof LivingEntity a && mc.world.getEntityById(whispers.two()) instanceof LivingEntity b) {
             Look x = want(mc.world, a, 0.75f), y = want(mc.world, b, 0.75f);
@@ -222,7 +223,15 @@ public final class Umbra implements VertexConsumerProvider {
                 body = own;
                 big = 1.3f;
             }
-            cast(mc.world, body, e.getLerpedPos(delta), way, big, shown, wet, time, delta, buffers, cam);
+            Vec3d lies = Tells.place(e.getId(), e.getLerpedPos(delta));
+            way = Tells.way(e.getId(), way, delta);
+            Tells.casting = e.getId();
+            try {
+                cast(mc.world, body, lies, way, big * Tells.size(e.getId(), delta), shown, wet, time, delta, buffers, cam);
+            } finally {
+                Tells.casting = 0;
+            }
+            Tells.eyes(mc.world, e, lies, way, delta, buffers, cam);
             if (e instanceof Hollow h && h.lit()) soul(mc.world, h, way, shown, time, delta, buffers, cam);
             drawn++;
         }

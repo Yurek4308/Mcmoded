@@ -113,6 +113,22 @@ public class ModEntities {
             EntityType.Builder.<FairSeat>create(FairSeat::new, SpawnGroup.MISC)
                     .dimensions(1.1f, 1.5f).maxTrackingRange(8).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_seat"));
 
+    public static final EntityType<HomeShade> HOME_SHADE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("home_shade"),
+            EntityType.Builder.<HomeShade>create(HomeShade::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 1.8f).maxTrackingRange(8).makeFireImmune().disableSaving().build("home_shade"));
+
+    public static final EntityType<Swing> SWING = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("swing"),
+            EntityType.Builder.<Swing>create(Swing::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.6f).maxTrackingRange(8).trackingTickInterval(4).makeFireImmune().disableSaving().build("swing"));
+
+    public static final EntityType<Perch> PERCH = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("perch"),
+            EntityType.Builder.<Perch>create(Perch::new, SpawnGroup.MISC)
+                    .dimensions(0.3f, 0.1f).maxTrackingRange(6).trackingTickInterval(20).makeFireImmune().disableSaving().build("perch"));
+
+    public static final EntityType<Bonfire> BONFIRE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("bonfire"),
+            EntityType.Builder.<Bonfire>create(Bonfire::new, SpawnGroup.MISC)
+                    .dimensions(3.2f, 2.6f).maxTrackingRange(12).trackingTickInterval(10).makeFireImmune().disableSaving().build("bonfire"));
+
     public static final EntityType<FairSpot> SPOT = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fair_spot"),
             EntityType.Builder.<FairSpot>create(FairSpot::new, SpawnGroup.MISC)
                     .dimensions(0.5f, 0.6f).maxTrackingRange(5).trackingTickInterval(20).makeFireImmune().disableSaving().build("fair_spot"));
@@ -185,6 +201,7 @@ public class ModEntities {
 
     public static void init() {
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
+        FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());
         FabricDefaultAttributeRegistry.register(SWARM, Swarm.createAttributes());
         FabricDefaultAttributeRegistry.register(SNAIL, HutSnail.createAttributes());

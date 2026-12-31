@@ -55,7 +55,8 @@ public final class Lore {
         SPAN(Part.ABYSS), PUPPET(Part.ABYSS), SKY(Part.ABYSS), NIGHTMARE(Part.LIFE), STILL(Part.ABYSS), STAR(Part.LIFE), TRAIN(Part.LIFE), UNDER(Part.LIFE), GOSSIP(Part.LIFE), STRANGER(Part.LIFE),
         MASTER(Part.ABYSS), PALSY(Part.LIFE), DEBT(Part.ABYSS), HIDE(Part.LIFE),
         SIGHT(Part.ABYSS), DREAD(Part.LIFE), GRUDGE(Part.LIFE), HOLLOW(Part.LIFE),
-        MERCY(Part.LIFE), BLIND(Part.LIFE), LURE(Part.LIFE), CHANGELING(Part.LIFE), SWARM(Part.LIFE), SNAIL(Part.LIFE), STALKER(Part.LIFE);
+        MERCY(Part.LIFE), BLIND(Part.LIFE), LURE(Part.LIFE), CHANGELING(Part.LIFE), SWARM(Part.LIFE), SNAIL(Part.LIFE), STALKER(Part.LIFE),
+        DUET(Part.ABYSS), COMMUNE(Part.LIFE), IMPOSTOR(Part.ABYSS), KEEPER(Part.ABYSS);
 
         public final Part part;
         /** Рівень або крок шляху, що відкриває; якщо немає ні того, ні того - відкриває подія чи знайдена сторінка. */
@@ -172,7 +173,8 @@ public final class Lore {
         STAR(3, 20 * 60), TRAIN(3, 20 * 60), SCARE(4, 20 * 90), SOOTHED(3, 20), UNDER(3, 20 * 60), GOSSIP(3, 20 * 60), STRANGER(3, 20 * 60), STILL(3, 20 * 60 * 3),
         MASTER(3, 20 * 60 * 4), PALSY(3, 20 * 60), DEBT(3, 20 * 60), HIDE(3, 20 * 60),
         SIGHT(3, 20 * 60 * 5), DREAD(3, 20 * 60), MERCY(3, 20 * 60), GRUDGE(3, 20 * 60), GRUDGE_DEAD(3, 20 * 60), HOLLOW(3, 20 * 60),
-        BLIND(3, 20 * 60), KNEELS(2, 20 * 20), PARDON(3, 20 * 20), PAL(3, 20 * 20), PAL_EVEN, PAL_FALLEN(2, 20 * 20), LURE(3, 20 * 60), CHANGELING(3, 20 * 60), SWARM(3, 20 * 60), SNAIL(3, 20 * 60), STEPS(3, 20 * 40), STALKER(4, 20 * 60), STALKER_DEAD;
+        BLIND(3, 20 * 60), KNEELS(2, 20 * 20), PARDON(3, 20 * 20), PAL(3, 20 * 20), PAL_EVEN, PAL_FALLEN(2, 20 * 20), LURE(3, 20 * 60), CHANGELING(3, 20 * 60), SWARM(3, 20 * 60), SNAIL(3, 20 * 60), STEPS(3, 20 * 40), STALKER(4, 20 * 60), STALKER_DEAD,
+        HALL(3, 20 * 60 * 2);
 
         public final Who who;
         final Path step;

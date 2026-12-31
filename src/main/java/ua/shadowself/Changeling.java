@@ -188,6 +188,15 @@ public class Changeling extends HostileEntity {
         Lore.open(p, Lore.Page.CHANGELING);
     }
 
+    /** Підмінок, що ховався в людській тіні: виходить одразу на своїх ногах. */
+    static Changeling risen(ServerWorld w, Vec3d at, float yaw, int level) {
+        Changeling c = create(w, at, yaw, 0, level);
+        c.dataTracker.set(STAGE, FIGHTS);
+        c.playSound(SoundEvents.ENTITY_ZOMBIE_VILLAGER_CURE, 0.8f, 0.5f);
+        ShadowLogic.fx(c, Net.Fx.at(Net.FX_PUDDLE, at, 1.6f, 1, 50));
+        return c;
+    }
+
     /** Шкура тріщить, і корова перекидається догори ногами. На інших ногах. */
     public void reveal() {
         if (stage() != HIDES) return;

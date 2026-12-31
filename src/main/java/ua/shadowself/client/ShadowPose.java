@@ -586,6 +586,7 @@ public class ShadowPose {
         d.second(pose, tick); // друга рука не губить держак
         Disco.pose(e, pose, tickDelta);
         Cords.pose(e, pose, tickDelta);
+        Tells.pose(e, pose, tickDelta);
         Spine.settle(pose);
         s.shown = pose.clone();
         s.shownAt = tick;

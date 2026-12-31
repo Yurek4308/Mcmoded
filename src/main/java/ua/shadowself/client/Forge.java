@@ -211,6 +211,11 @@ abstract class Forge {
         new WrathForge(out, skin(2), s).blaze(wide, tall, power);
     }
 
+    /** Чужий вогонь уздовж леза: from і to - звідки докуди вздовж осі зброї. */
+    static void torch(Out out, State s, float from, float to, boolean across) {
+        new WrathForge(out, skin(2), s).torch(from, to, across);
+    }
+
     /** Відстань між ланками в блоках. */
     static final float LINK = 0.098f;
 

@@ -152,7 +152,16 @@ public enum Path {
     SWARM("gui/swarm", 8, CHANGELING),
     SNAIL("gui/snail", 1, AWAKE, "key.use"),
     STALKER("gui/stalker", 8, HOLLOW),
-    STALKER_DEAD("gui/stalker_dead", 8, STALKER, "key.attack");
+    STALKER_DEAD("gui/stalker_dead", 8, STALKER, "key.attack"),
+    DUET("gui/duet", 2, POCKET, "key.shadowself.skill1"),
+    DUET_ALL("gui/duet_all", 2, DUET),
+    COMMUNE("item/hearth_ember", 1, POCKET, "key.use"),
+    HALL("gui/hall", 1, COMMUNE),
+    BANNER("gui/banner", 1, HALL, "key.use"),
+    COMMUNE_FULL("gui/commune_full", 1, HALL),
+    EXPOSE("gui/expose", 1, DUET, "key.sneak", "key.use"),
+    OUTWIT("gui/outwit", 1, EXPOSE),
+    KEEPER("gui/keeper", 1, WORDS);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -176,9 +185,14 @@ public enum Path {
         return this == PREDATOR || this == SHARDS || this == MAX;
     }
 
+    /** Самому не зробити: потрібен ще хтось. У підказках таких немає. */
+    public boolean together() {
+        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal();
+    }
+
     /** Для тих, хто хоче все: у підказках їх немає. */
     public boolean extra() {
-        return this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || this == DREAD || this == GRUDGE || this == HOLLOW || ordinal() >= BLIND.ordinal() || trophy();
+        return together() || this == ALL_COMBOS || this == ALL_AWAKE || this == ALL_ODD || this == ALL_FISH || this == GALLERY || this == ALL_SONGS || this == ALL_MASKS || this == ALL_VOICES || this == ALL_CRAFTS || this == CHESS_ALL || this == GULP_ALL || this == ALL_FRUIT || this == ALL_STARS || this == TRAIN_FAR || this == ALL_UNDER || this == STRANGER_IN || this == MASTER_TOP || this == HIDE_FAST || this == BREW || this == PALSY || this == DREAD || this == GRUDGE || this == HOLLOW || ordinal() >= BLIND.ordinal() || trophy();
     }
 
     /**
@@ -187,7 +201,7 @@ public enum Path {
      */
     public int worth(int level) {
         float need = ShadowData.xpNeeded(level);
-        return Math.round(this == LORD || this == FIRST ? need * 0.8f : extra() ? Math.max(24, need * 0.5f) : Math.max(8 + this.level, need * 0.16f));
+        return Math.round(this == LORD || this == FIRST ? need * 0.8f : extra() && !together() ? Math.max(24, need * 0.5f) : Math.max(8 + this.level, need * 0.16f));
     }
 
     /** Перемога над босом: лишає його тінь. */

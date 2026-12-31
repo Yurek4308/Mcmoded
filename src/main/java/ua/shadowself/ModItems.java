@@ -83,6 +83,7 @@ public class ModItems {
                     entries.add(Sightless.EAR);
                     entries.add(Stalker.EXTRA);
                     entries.add(FalseLight.ITEM);
+                    entries.add(Commune.EMBER);
                     for (Orchard.Fruit f : Orchard.Fruit.values()) entries.add(f.item);
                     AbyssBlocks.ITEMS.forEach(entries::add);
                 }).build());

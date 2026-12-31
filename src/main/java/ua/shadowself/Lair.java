@@ -51,7 +51,7 @@ public final class Lair {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (hand != net.minecraft.util.Hand.MAIN_HAND || world.getRegistryKey() != Abyss.WORLD || !zone(player.getX(), player.getZ())) return ActionResult.PASS;
             int plot = LairLand.plot(hit.getBlockPos().getX(), hit.getBlockPos().getZ());
-            if (plot < 0 || hit.getBlockPos().getY() < LairLand.TOP || hit.getBlockPos().getY() > LairLand.TOP + 2) return ActionResult.PASS;
+            if (plot < 0 || Commune.at(plot) != null || hit.getBlockPos().getY() < LairLand.TOP || hit.getBlockPos().getY() > LairLand.TOP + 2) return ActionResult.PASS;
             int[] o = LairLand.origin(plot);
             for (int i = 0; i < LairLand.ARMS; i++) {
                 int[] a = LairLand.arm(i);
@@ -65,6 +65,13 @@ public final class Lair {
 
     static void clear() {
         HOMES.clear();
+    }
+
+    /** Наступний вільний острів: рахунок один і для власних, і для спільних. */
+    static int next(ServerWorld w) {
+        int n = w.getAttachedOrElse(plots, 0);
+        w.setAttached(plots, n + 1);
+        return n;
     }
 
     public static boolean zone(double x, double z) {
@@ -87,9 +94,7 @@ public final class Lair {
         if (w == null) return false;
         Abyss.Data a = Abyss.get(p);
         if (a.lair < 0) {
-            Integer next = w.getAttachedOrElse(plots, 0);
-            a.lair = next;
-            w.setAttached(plots, next + 1);
+            a.lair = next(w);
         }
         Memories.leave(p);
         int[] o = LairLand.origin(a.lair);
@@ -115,7 +120,7 @@ public final class Lair {
     }
 
     /** Кладе блок острова, але ніколи не чіпає того, що збудував гравець. */
-    private static void lay(ServerWorld w, int[] o, int[] b) {
+    static void lay(ServerWorld w, int[] o, int[] b) {
         BlockPos at = new BlockPos(o[0] + b[0], b[1], o[1] + b[2]);
         AbyssMat m = AbyssMat.ALL[b[3]];
         BlockState now = w.getBlockState(at), to = AbyssGenerator.state(m);

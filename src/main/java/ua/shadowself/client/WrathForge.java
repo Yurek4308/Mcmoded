@@ -489,6 +489,18 @@ final class WrathForge extends BeastForge {
         }
     }
 
+    /** Полум'я вздовж осі зброї, як у паленого меча. */
+    void torch(float from, float to, boolean across) {
+        hold = -0.3f;
+        int count = s.rich() ? 26 : 13;
+        for (int i = 0; i < count; i++) {
+            float t = (i + 0.5f) / count, a = from + (to - from) * t, w = i * 2.4f;
+            float[] at = across ? new float[]{0.02f, a, 0} : new float[]{a, 0, 0}, dir = across ? new float[]{0.7f, 0.25f * sin(w), 0.5f * cos(w)} : new float[]{0.75f, 0.9f * sin(w), 0.55f * cos(w)};
+            flame(at, dir, 0.3f + 0.12f * sin(t * PI), 0.05f, w, 700 + i, late(a));
+        }
+        embers(i -> across ? new float[]{0.05f, from + (to - from) * rnd(i * 17), 0} : new float[]{from + (to - from) * rnd(i * 17), 0, 0}, 0.4f, 0.5f, 10, 0.5f);
+    }
+
     /** Голова на ланцюзі: паща з вогнем усередині, а довкола неї кружляють ікла. */
     @Override
     void weight() {

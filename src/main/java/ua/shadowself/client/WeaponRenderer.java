@@ -311,6 +311,12 @@ public class WeaponRenderer implements BuiltinItemRendererRegistry.DynamicItemRe
             Metal.draw(matrices, buffers, light, 1, o -> shed(o, k, time, was, now));
         }
         if (grow > 0.01f) Metal.weapon(w, ShadowWeaponItem.stage(stack), state(e, stack, w, delta, grow, matrices), shared, matrices, buffers, light);
+        float burns = e == null || grow < 0.5f ? 0 : Together.burning(e.getId(), delta);
+        if (burns > 0.02f) { // спільний удар: чорний вогонь іде по лезу
+            Rig.Gear g = Rig.gear(w);
+            float from = w == ShadowWeapon.BOW ? -0.5f : w == ShadowWeapon.SCYTHE ? 0.35f : g.hook() ? 0 : g.from(), to = w == ShadowWeapon.BOW ? 0.5f : g.hook() ? 0.75f : g.to();
+            Metal.draw(matrices, buffers, Liquid.BRIGHT, 1, o -> Forge.torch(o, state(e, stack, w, delta, burns, matrices), from, to, w == ShadowWeapon.BOW || w == ShadowWeapon.SCYTHE));
+        }
     }
 
     /** Від осей кузні до осей камери, коли зброю просто тримають перед собою. */

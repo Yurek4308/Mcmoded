@@ -184,6 +184,15 @@ public class SkillBar {
         return under != null && s != null && client.player.isSneaking() && s.level() >= under.level && (s.flags() & ShadowData.FORM) == 0 && !client.player.getAbilities().flying && current != Skill.Set.CONTROL ? under : k;
     }
 
+    /** Навичка на цій кнопці, якщо її можна натиснути просто зараз; інакше null. */
+    static Skill ready(int slot) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Net.Sync s = client.player == null ? null : Net.CLIENT.get(client.player.getId());
+        if (s == null || slot >= current.skills.length) return null;
+        Skill k = shown(current.skills[slot]);
+        return k != null && READY[k.ordinal()] <= clock && open(k, s.level()) ? k : null;
+    }
+
     public static void press(MinecraftClient client, int slot) {
         Skill base = current.skills[slot], skill = shown(base);
         PRESSED[slot] = 1;
