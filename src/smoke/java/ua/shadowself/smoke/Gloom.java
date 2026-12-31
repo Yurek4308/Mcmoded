@@ -719,7 +719,7 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
-        only = List.of("fg-swarm");
+        only = List.of("fg-corner", "fg-mercy", "fg-pal", "fg-snail", "fg-swarm");
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);
