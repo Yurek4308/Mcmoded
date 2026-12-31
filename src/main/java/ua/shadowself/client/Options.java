@@ -107,7 +107,7 @@ public final class Options {
         return width / 2 + (column == 0 ? -wide(width) - 4 : 4);
     }
 
-    private static final int ROWS = 13;
+    private static final int ROWS = 14;
 
     private static float step(int height) {
         return Math.min(25, (height - TOP - 54) / (float) ROWS);

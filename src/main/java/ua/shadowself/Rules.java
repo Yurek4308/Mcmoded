@@ -44,7 +44,9 @@ public final class Rules {
         /** Чи лишається тінь удома, коли гравець вийшов. */
         KEEPER(100, 0, 100),
         /** Наскільки моторошним може бути світ для всіх; кожен ще має своє налаштування. */
-        SCARE(100, 0, 50, 100);
+        SCARE(100, 0, 50, 100),
+        /** Як б'ються вороги: поодинокими ударами, зв'язками чи зовсім без жалю. */
+        WITS(100, 0, 100, 200);
 
         public final int usual;
         public final int[] choices;
@@ -122,9 +124,20 @@ public final class Rules {
     static void company(LivingEntity e, ServerWorld w) {
         if (e.getCommandTags().contains(MET)) return;
         e.addCommandTag(MET);
+        int wits = part(w, Rule.WITS) >= 2 ? 2 : on(w, Rule.WITS) ? 1 : 0;
+        if (wits > 0) tougher(e, wits == 1 ? 1.2f : 1.5f, wits == 1 ? 1.1f : 1.3f);
         int n = 0;
         for (ServerPlayerEntity p : w.getPlayers()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && p.squaredDistanceTo(e) < 56 * 56) n++;
         crowd(e, n);
+    }
+
+    private static void tougher(LivingEntity e, float health, float harm) {
+        var hp = e.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+        var hit = e.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        float part = e.getHealth() / e.getMaxHealth();
+        hp.setBaseValue(hp.getBaseValue() * health);
+        if (hit != null) hit.setBaseValue(hit.getBaseValue() * harm);
+        e.setHealth(e.getMaxHealth() * part);
     }
 
     public static void crowd(LivingEntity e, int n) {

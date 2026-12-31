@@ -181,6 +181,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Canopy::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Beads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
@@ -303,6 +304,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Duo.ID, (m, ctx) -> Together.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Circle.ID, (m, ctx) -> Tells.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Tell.ID, (m, ctx) -> Tells.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Links.ID, (m, ctx) -> Beads.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Bond.ID, (m, ctx) -> Beads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
@@ -380,6 +383,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Likeness.clear();
             Pleas.clear();
             Tells.clear();
+            Beads.clear();
             Near.clear();
             Bestiary.clear();
             Skies.clear();
@@ -497,6 +501,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Together.tick(client);
         Pleas.tick(client);
         Tells.tick(client);
+        Beads.tick(client);
         Skies.tick(client);
         Halt.tick(client);
         Rise.tick(client);

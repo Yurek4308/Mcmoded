@@ -334,6 +334,37 @@ public class Net {
         }
     }
 
+    /** Зв'язка ворога: скільки ударів ще попереду й скільки тіків він потім хапатиме повітря. */
+    public record Links(int who, int left, int spent) implements CustomPayload {
+        public static final Id<Links> ID = new Id<>(ShadowSelf.id("links"));
+        public static final PacketCodec<RegistryByteBuf, Links> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.who);
+            b.writeVarInt(v.left);
+            b.writeVarInt(v.spent);
+        }, b -> new Links(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Ланцюг між двома; ticks 0 - розірвано. */
+    public record Bond(int one, int two, int hue, int ticks) implements CustomPayload {
+        public static final Id<Bond> ID = new Id<>(ShadowSelf.id("bond"));
+        public static final PacketCodec<RegistryByteBuf, Bond> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.one);
+            b.writeVarInt(v.two);
+            b.writeInt(v.hue);
+            b.writeVarInt(v.ticks);
+        }, b -> new Bond(b.readVarInt(), b.readVarInt(), b.readInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Чиясь тінь робить не те, що тіло. soon більше нуля - попередження самому підміненому, що от-от. */
     public record Tell(int who, int what, int soon, int ticks) implements CustomPayload {
         public static final Id<Tell> ID = new Id<>(ShadowSelf.id("tell"));
@@ -1180,6 +1211,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Ask.ID, Ask.CODEC);
         PayloadTypeRegistry.playS2C().register(Circle.ID, Circle.CODEC);
         PayloadTypeRegistry.playS2C().register(Tell.ID, Tell.CODEC);
+        PayloadTypeRegistry.playS2C().register(Links.ID, Links.CODEC);
+        PayloadTypeRegistry.playS2C().register(Bond.ID, Bond.CODEC);
         PayloadTypeRegistry.playS2C().register(Beasts.ID, Beasts.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);

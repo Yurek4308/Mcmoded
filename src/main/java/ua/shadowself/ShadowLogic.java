@@ -87,6 +87,7 @@ public class ShadowLogic {
             Duet.clear();
             Plea.clear();
             Impostor.clear();
+            Wits.clear();
             Pit.clear();
             Carry.clear();
             Odd.clear();
