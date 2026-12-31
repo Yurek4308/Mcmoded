@@ -46,7 +46,7 @@ def words(k):
 
 
 def pages(k):
-    book(k, [chapter('atmosphere', 52, 'minecraft:note_block', ('Atmosphere', 'Атмосфера'), [
+    book(k, [chapter('atmosphere', 53, 'minecraft:note_block', ('Atmosphere', 'Атмосфера'), [
         page('light_pillars', 'minecraft:lantern', ('Light pillars', 'Світлові стовпи'), WINTER,
              text('On a **still night of hard frost**, below eight degrees, flat ice crystals hang in the air and catch the light: above each lamp and fire in the distance stands a tall, faint **column of light** of its colour. A lit village looks like a row of candles. Wind, cloud or snow and they are gone.',
                   '**Тихої ночі сильного морозу**, нижче восьми градусів, у повітрі висять пласкі крижинки й ловлять світло: над кожним далеким ліхтарем і вогнем стоїть високий блідий **стовп світла** його кольору. Освітлене село схоже на ряд свічок. Вітер, хмари чи сніг, і вони зникають.')),

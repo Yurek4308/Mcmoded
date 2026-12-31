@@ -1,6 +1,6 @@
 {
   "id": "homestead",
-  "order": 50,
+  "order": 51,
   "title": "Господарство й здоров'я",
   "icon": "livingseasons:tile_stove",
   "pages": [
@@ -73,8 +73,8 @@
       ]
     },
     {
-      "id": "ice_house",
-      "title": "Льодовня",
+      "id": "ice_cellar",
+      "title": "Заготівля льоду",
       "icon": "livingseasons:ice_saw",
       "phases": [
         "first_frosts",

@@ -253,7 +253,7 @@ def feats(k):
 
 
 def pages(k):
-    book(k, [chapter('adventures', 51, LS + 'naturalist_journal', ('Village and Adventures', 'Село й пригоди'), [
+    book(k, [chapter('adventures', 52, LS + 'naturalist_journal', ('Village and Adventures', 'Село й пригоди'), [
         page('journal', LS + 'naturalist_journal', ('The naturalist\'s journal', 'Щоденник натураліста'), ALL_YEAR,
              recipe(LS + 'naturalist_journal'),
              text('A **naturalist\'s journal** keeps what you have seen of the year: the first snow and the first snowdrop, a rainbow, the northern lights, a tornado, a bear woken in its den... Open it to see what is still missing, and your records. Fill in all of it to have seen a whole year.',

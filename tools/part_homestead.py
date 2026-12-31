@@ -420,7 +420,7 @@ def feats(k):
 
 
 def pages(k):
-    book(k, [chapter('homestead', 50, LS + 'tile_stove', ('House and Health', 'Господарство й здоров\'я'), [
+    book(k, [chapter('homestead', 51, LS + 'tile_stove', ('House and Health', 'Господарство й здоров\'я'), [
         page('colds', 'minecraft:honey_bottle', ('Colds', 'Застуда'), WINTER,
              text('Whoever stays **wet through in the frost** for a couple of minutes catches a **cold**: they sneeze and cough and are a little slower for two days. Honey sees it off, so do a night in a warm bed and a steam bath; hot tea halves it.',
                   'Хто кілька хвилин **мокрий на морозі**, той **застуджується**: чхає, кашляє й два дні трохи повільніший. Застуду проганяє мед, ніч у теплій постелі й лазня, а гарячий чай зменшує її вдвічі.')),
@@ -432,7 +432,7 @@ def pages(k):
              recipe(LS + 'jam', LS + 'pickles', LS + 'drying_rack'),
              text('**Jam**, **pickles**, mushrooms and fish dried on a **drying rack**, and meat or fish smoked in a smoker from cooked do not go off in the heat. A rack dries them in the sun on a dry day, or by a fire.',
                   '**Варення**, **соління**, гриби й риба, висушені на **сушарці**, а також м\'ясо чи риба, закопчені в коптильні з готових, не псуються в спеку. Сушарка сушить на сонці в суху погоду або біля вогню.')),
-        page('ice_house', LS + 'ice_saw', ('An ice house', 'Льодовня'), WINTER + ['high_summer'],
+        page('ice_cellar', LS + 'ice_saw', ('Cutting ice', 'Заготівля льоду'), WINTER + ['high_summer'],
              recipe(LS + 'ice_saw'),
              text('In winter cut **blocks of ice** out of a frozen lake with an **ice saw**: they come away whole. Keep them in a closed cellar: the ice cools the whole room, down to just above freezing, and in the dark it keeps through the summer.',
                   'Узимку вирізай **брили льоду** з замерзлого озера **пилкою для льоду**: вони виходять цілими. Склади їх у закритому льоху, і лід охолодить усю кімнату майже до нуля, а в темряві протримається все літо.')),

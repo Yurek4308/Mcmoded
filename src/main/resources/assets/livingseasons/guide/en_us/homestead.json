@@ -1,6 +1,6 @@
 {
   "id": "homestead",
-  "order": 50,
+  "order": 51,
   "title": "House and Health",
   "icon": "livingseasons:tile_stove",
   "pages": [
@@ -73,8 +73,8 @@
       ]
     },
     {
-      "id": "ice_house",
-      "title": "An ice house",
+      "id": "ice_cellar",
+      "title": "Cutting ice",
       "icon": "livingseasons:ice_saw",
       "phases": [
         "first_frosts",
