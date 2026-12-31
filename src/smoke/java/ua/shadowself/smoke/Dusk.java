@@ -623,7 +623,7 @@ public class Dusk extends Kin {
         isle = null;
         began = -1;
         clicks = 0;
-        for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(90), e -> e instanceof LivingEntity || e instanceof OddShadow || e instanceof ItemEntity)) e.discard();
+        for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(90), e -> e instanceof LivingEntity && !(e instanceof net.minecraft.entity.player.PlayerEntity) || e instanceof OddShadow || e instanceof ItemEntity)) e.discard();
         p.clearStatusEffects();
         p.extinguish();
         if (p.hasVehicle()) p.stopRiding();
