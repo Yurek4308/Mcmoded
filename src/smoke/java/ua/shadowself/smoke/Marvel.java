@@ -130,7 +130,7 @@ public class Marvel extends Gala {
     }
 
     static void clean(ServerPlayerEntity p, double r) {
-        for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(r), e -> e instanceof LivingEntity || e instanceof ItemEntity || e instanceof Wonder || e instanceof ShadowNail || e instanceof ChessTable)) e.discard();
+        for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(r), e -> e instanceof LivingEntity || e instanceof net.minecraft.entity.projectile.PersistentProjectileEntity || e instanceof ItemEntity || e instanceof Wonder || e instanceof ShadowNail || e instanceof ChessTable)) e.discard();
     }
 
     static void bare(ServerPlayerEntity p, int r) {

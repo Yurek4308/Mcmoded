@@ -671,7 +671,7 @@ public class Gloom extends Rivals {
 
     // ---- Плівки ----
 
-    private static final int DUSK = 13050;
+    private static final int DUSK = 12760;
 
     /** Невидиме світло, щоб на плівці було видно темну залу. */
     private static void glim(ServerPlayerEntity p, int level) {
@@ -697,6 +697,13 @@ public class Gloom extends Rivals {
         w.setBlockState(new BlockPos(x + 3, GROUND + 1, z + 3), Blocks.LANTERN.getDefaultState(), 2);
     }
 
+    /** Поволі перевести погляд. */
+    private void stare(net.minecraft.entity.Entity e, double up, float k) {
+        Vec3d to = e.getPos().add(0, up, 0).subtract(mc.player.getEyePos());
+        mc.player.setYaw(MathHelper.lerpAngleDegrees(k, mc.player.getYaw(), (float) Math.toDegrees(MathHelper.atan2(-to.x, to.z))));
+        mc.player.setPitch(MathHelper.lerp(k, mc.player.getPitch(), (float) -Math.toDegrees(MathHelper.atan2(to.y, to.horizontalLength()))));
+    }
+
     /** Камера веде за ним. */
     private Runnable after(java.util.function.Supplier<net.minecraft.entity.Entity> who, double up) {
         return () -> {
@@ -712,58 +719,61 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
-        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.75)).check(p -> true);
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);
-            glim(p, 7);
+            glim(p, 13);
             haunt(p, FX - 6, FZ + 1, 120);
             it = Stalker.post(p, at(3, 0, 9), Direction.UP, Stalker.LEAN, Direction.WEST);
         }, () -> {
         }).at(140, () -> look(FX + 2.2, GROUND + 2.4, FZ + 9.5));
         film("fg-above", 190, null, 18000, p -> {
             crypt(p);
-            glim(p, 5);
+            glim(p, 11);
             haunt(p, FX, FZ + 2, 0);
             it = Stalker.post(p, at(0, 6, 8), Direction.DOWN, Stalker.CRAWL, Direction.NORTH);
         }, () -> {
             int t = now();
             hold(t < 26 ? "w" : "");
-            mc.player.setYaw(t < 40 ? 0 : MathHelper.lerp(0.1f, mc.player.getYaw(), 3));
-            mc.player.setPitch(MathHelper.lerp(0.07f, mc.player.getPitch(), t < 60 ? 6 : it != null && it.isAlive() ? (float) Math.toDegrees(-MathHelper.atan2(it.getY() + 0.4 - mc.player.getEyeY(), Math.max(0.6, it.getPos().subtract(mc.player.getPos()).horizontalLength()))) : -30));
+            if (t < 60 || it == null || !it.isAlive()) return;
+            stare(it, 0.3, 0.07f);
+            if (t < 104) mc.options.getFov().setValue(Math.max(36, 70 - Math.max(0, t - 70)));
+            else mc.options.getFov().setValue(Math.min(70, mc.options.getFov().getValue() + 4));
         });
         film("fg-climb", 260, new double[]{-3, 1.7, 5, 1.5, 1.6, 14, -3.6, 2.2, 7, -1, 4.6, 13, 58}, 18000, p -> {
             crypt(p);
-            glim(p, 7);
+            glim(p, 13);
             haunt(p, FX - 6, FZ - 3, 180);
             it = Stalker.post(p, at(1, 0, 14), Direction.UP, Stalker.WALK, Direction.WEST);
         }, after(() -> it, 1)).at(16, () -> remote(p -> Stalker.send(p, at(-1, 6, 9), Direction.DOWN, Stalker.CRAWL, Direction.NORTH, false)));
-        film("fg-stairs", 250, new double[]{-4.2, 1.5, 3, -9, 1.7, 1, -4, 2.8, 5.6, -9, 3.6, 7, 50}, 18000, p -> {
+        film("fg-stairs", 250, new double[]{-3.4, 1.6, 2.6, -9, 1.7, 0, -3.6, 5.3, 4.4, -9, 4.6, 8, 48}, 18000, p -> {
             crypt(p);
-            glim(p, 8);
+            glim(p, 14);
             haunt(p, FX + 7, FZ - 4, 180);
             it = Stalker.post(p, at(-9, 0, -2), Direction.UP, Stalker.WALK, Direction.WEST);
         }, after(() -> it, 1.3)).at(8, () -> remote(p -> Stalker.send(p, at(-9, 4, 10), Direction.UP, Stalker.SIT, Direction.EAST, false)));
-        film("fg-down", 230, new double[]{-4, 3, 6.4, -9, 4, 9, -4.2, 1.6, 2.2, -9, 1.4, 1, 50}, 18000, p -> {
+        film("fg-down", 230, new double[]{-3.6, 5.3, 4.4, -9, 4.6, 8, -3.4, 1.6, 2.6, -9, 1.4, 0, 48}, 18000, p -> {
             crypt(p);
-            glim(p, 8);
+            glim(p, 14);
             haunt(p, FX + 7, FZ - 4, 180);
             it = Stalker.post(p, at(-9, 4, 10), Direction.UP, Stalker.WALK, Direction.WEST);
         }, after(() -> it, 1.3)).at(8, () -> remote(p -> Stalker.send(p, at(-9, 0, -3), Direction.UP, Stalker.WALK, Direction.EAST, false)));
         film("fg-run", 140, new double[]{4, 1.4, 5.4, 2, 0.6, 1, 2.6, 1.6, 4.4, -2, 3, 10, 64}, 18000, p -> {
             crypt(p);
-            glim(p, 7);
+            glim(p, 13);
             haunt(p, FX + 6, FZ - 4, 180);
             it = Stalker.post(p, at(2, 0, 0), Direction.UP, Stalker.CRAWL, Direction.WEST);
         }, after(() -> it, 0.5)).at(20, () -> remote(p -> Stalker.send(p, at(-7, 6, 9), Direction.DOWN, Stalker.CRAWL, Direction.EAST, true)));
         film("fg-roof", 210, null, DUSK, p -> {
             cabin(p.getServerWorld(), (int) FX - 3, (int) FZ + 7);
-            haunt(p, FX - 1.5, FZ - 6, 0);
+            haunt(p, FX - 1.5, FZ - 7, 0);
             it = Stalker.post(p, at(0, 8, 7), Direction.UP, Stalker.SIT, Direction.NORTH);
         }, () -> {
             int t = now();
-            hold(t < 44 ? "w" : "");
-            mc.player.setPitch(MathHelper.lerp(0.06f, mc.player.getPitch(), t < 70 ? 6 : -33));
-            mc.player.setYaw(MathHelper.lerp(0.06f, mc.player.getYaw(), t < 70 ? 14 : -13));
+            hold(t < 30 ? "w" : "");
+            if (t < 66 || it == null || !it.isAlive()) return;
+            stare(it, 0.7, 0.07f);
+            mc.options.getFov().setValue(Math.max(30, 70 - Math.max(0, t - 96)));
         });
         film("fg-follow", 270, null, DUSK, p -> {
             haunt(p, FX, FZ - 14, 0);
@@ -775,14 +785,14 @@ public class Gloom extends Rivals {
             mc.player.setYaw(MathHelper.lerp(0.3f, mc.player.getYaw(), to));
             mc.player.setPitch(0);
         }).at(60, () -> remote(p -> Stalker.hurry(p, 11))).at(110, () -> remote(p -> Stalker.hurry(p, 9))).at(188, () -> remote(p -> Stalker.hurry(p, 4.6)));
-        film("fg-hands", 150, null, DUSK, p -> {
-            haunt(p, FX, FZ - 10, 0);
+        film("fg-hands", 190, null, DUSK, p -> {
+            haunt(p, FX, FZ - 16, 0);
             Stalker.obsession(p, 1);
         }, () -> {
-            hold(now() < 84 ? "w" : "");
+            hold(now() < 112 ? "w" : "");
             mc.player.setPitch(0);
-        }).at(66, () -> remote(p -> Stalker.hurry(p, 6))).at(82, () -> remote(p -> Stalker.hurry(p, 4)));
-        film("fg-circle", 360, new double[]{7.5, 5.6, 3, 0, 0.4, 1, 6, 4.6, 4, 0, 0.4, 1, 56}, DUSK, p -> {
+        }).at(60, () -> remote(p -> Stalker.hurry(p, 9))).at(108, () -> remote(p -> Stalker.hurry(p, 4.5)));
+        film("fg-circle", 400, new double[]{7.5, 5.6, 3, 0, 0.4, 1, 6, 4.6, 4, 0, 0.4, 1, 56}, DUSK, p -> {
             haunt(p, FX, FZ - 12, 0);
             Stalker.obsession(p, 1);
         }, () -> {
@@ -809,22 +819,32 @@ public class Gloom extends Rivals {
         }).at(56, () -> remote(p -> Stalker.hurry(p, 9))).at(72, () -> remote(p -> Stalker.hurry(p, 7)));
         film("fg-blind", 300, new double[]{6.4, 2.4, 1, 0, 1.2, 6, 5.4, 2, 2, 0, 1.2, 4, 60}, 18000, p -> {
             crypt(p);
-            glim(p, 7);
-            Sightless.mute = true;
-            blind = Sightless.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 180, 30);
-            go(p, FX - 2, GROUND, FZ - 3, 0, 0);
-        }, () -> hold(now() > 40 && now() < 60 ? "w" : ""));
+            glim(p, 13);
+            Sightless.mute = false;
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 3, false, false));
+            blind = Sightless.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 8), 180, 30);
+            go(p, FX - 2, GROUND, FZ - 4, 0, 0);
+        }, () -> {
+            int t = now();
+            hold(t > 40 && t < 60 ? "wr" : t > 118 && t < 200 ? "dc" : "");
+            track = blind;
+            trackUp = 1.3;
+        });
         film("fg-voice", 260, new double[]{7, 3, 3, 0, 1, 6, 6, 2.6, 4, -1, 1, 6, 60}, 18000, p -> {
             crypt(p);
-            glim(p, 7);
+            glim(p, 13);
             Echoes.test(p, 0xFFFF);
             blind = Sightless.create(p.getServerWorld(), new Vec3d(FX + 1, GROUND, FZ + 5), 180, 30);
             blind.wake();
             go(p, FX, GROUND, FZ - 3, 0, 0);
-        }, () -> hold("c")).at(40, () -> remote(p -> say(p, Echoes.Voice.COW, 34)));
+        }, () -> {
+            hold("c");
+            track = blind;
+            trackUp = 1.4;
+        }).at(40, () -> remote(p -> say(p, Echoes.Voice.COW, 34)));
         film("fg-hand", 200, new double[]{4.4, 2, -0.6, 0, 1.6, 1.8, 3.8, 2.2, -0.2, 0, 1.7, 2, 56}, 18000, p -> {
             crypt(p);
-            glim(p, 7);
+            glim(p, 13);
             blind = Sightless.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2.4), 180, 30);
             blind.wake();
         }, () -> hold("")).at(20, () -> remote(p -> blind.wish(Sightless.Trick.GRAB, p.getPos())));
@@ -846,27 +866,31 @@ public class Gloom extends Rivals {
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 3, false, false));
         }, () -> {
         }).at(24, () -> remote(p -> pal = Pals.aid(p, new Pals.Pal("minecraft:zombie", 3, 3, 5, 0, 0))));
-        film("fg-lure", 230, new double[]{4.6, 2, 3.4, 0, 0.9, 7, 3.8, 1.7, 4, 0, 0.8, 6.6, 52}, 18000, p -> {
+        film("fg-lure", 230, new double[]{-3.8, 1.9, 2.6, 0, 0.9, 7, -3.4, 1.7, 3, 0, 0.8, 6.6, 54}, 18000, p -> {
             crypt(p);
             for (int[] l : new int[][]{{-9, 0, -4}, {9, 0, 3}, {0, 6, 6}, {-3, 0, 14}, {6, 0, 14}, {-7, 4, 12}}) p.getServerWorld().setBlockState(new BlockPos((int) FX + l[0], GROUND + l[1], (int) FZ + l[2]), Blocks.AIR.getDefaultState(), 2);
-            glim(p, 4);
+            glim(p, 9);
             bulb = FalseLight.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 150, 24);
-            guy = mob(p, EntityType.PIG, FX - 6, FZ + 7.4);
+            guy = mob(p, EntityType.PIG, FX + 2, FZ + 1);
             guy.setAiDisabled(false);
-            guy.setYaw(-90);
+            go(p, FX + 7, GROUND, FZ - 3, 0, 0);
         }, () -> hold("c")).each(p -> {
             if (guy.isAlive() && p.age % 10 == 0 && beatsOf(p) > 24) guy.getNavigation().startMovingTo(FX, GROUND, FZ + 7, 1);
-        }, () -> hold("c"));
-        film("fg-bulb", 190, new double[]{4, 1.8, 3, 0, 0.9, 7, 3.4, 1.6, 4, 0, 0.8, 7, 52}, 18000, p -> {
+        }, () -> {
+            hold("c");
+            track = bulb;
+            trackUp = 0.8;
+        });
+        film("fg-bulb", 190, new double[]{-4, 1.8, 3, 0, 0.9, 7, -3.2, 1.6, 4, 0, 0.8, 7, 50}, 18000, p -> {
             crypt(p);
-            glim(p, 5);
+            glim(p, 11);
             bulb = FalseLight.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 150, 24);
         }, () -> {
         }).at(50, () -> remote(this::arrow));
-        film("fg-bait", 220, new double[]{6, 2.6, 1, 0, 0.8, 5, 5, 2.2, 2, 0, 0.8, 5.4, 56}, DUSK, p -> {
+        film("fg-bait", 220, new double[]{6.4, 2.8, 0, -0.6, 0.9, 4, 5.6, 2.4, 0.6, -0.6, 0.9, 4, 58}, DUSK, p -> {
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(FalseLight.ITEM, 3));
             for (int i = 0; i < 4; i++) {
-                MobEntity m = i % 2 == 0 ? mob(p, EntityType.HUSK, FX - 4.5 + 3 * i, FZ + 10) : mob(p, EntityType.SKELETON, FX - 4.5 + 3 * i, FZ + 10);
+                MobEntity m = i % 2 == 0 ? mob(p, EntityType.HUSK, FX - 4.5 + 3 * i, FZ + 15) : mob(p, EntityType.SKELETON, FX - 4.5 + 3 * i, FZ + 15);
                 m.setAiDisabled(false);
                 m.setTarget(p);
             }
@@ -879,15 +903,15 @@ public class Gloom extends Rivals {
             track = cow;
             trackUp = 0.6;
         }).at(120, () -> remote(p -> cow.damage(p.getDamageSources().playerAttack(p), 4)));
-        film("fg-swarm", 420, null, DUSK, p -> {
-            moths = Swarm.create(p.getServerWorld(), new Vec3d(FX + 4, GROUND + 4, FZ + 9), 24);
+        film("fg-swarm", 340, null, DUSK, p -> {
+            moths = null;
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 3, false, false));
         }, () -> {
             if (moths == null || !moths.isAlive()) return;
             Vec3d to = moths.getPos().add(0, 0.5, 0).subtract(mc.player.getEyePos());
             mc.player.setYaw(MathHelper.lerpAngleDegrees(0.12f, mc.player.getYaw(), (float) Math.toDegrees(MathHelper.atan2(-to.x, to.z))));
             mc.player.setPitch(MathHelper.lerp(0.12f, mc.player.getPitch(), (float) -Math.toDegrees(MathHelper.atan2(to.y, to.horizontalLength()))));
-        }).at(210, () -> remote(p -> p.getServerWorld().setBlockState(new BlockPos((int) FX, GROUND, (int) FZ + 6), Blocks.CAMPFIRE.getDefaultState())));
+        }).at(1, () -> remote(p -> moths = Swarm.create(p.getServerWorld(), new Vec3d(FX + 4, GROUND + 4, FZ + 9), 24))).at(180, () -> remote(p -> p.getServerWorld().setBlockState(new BlockPos((int) FX, GROUND, (int) FZ + 6), Blocks.CAMPFIRE.getDefaultState())));
         film("fg-snail", 330, new double[]{3.6, 1.8, 1.6, 2, 0.8, 5, 2, 1.6, 1.2, -1, 0.9, 5, 50}, 1700, p -> {
             hut = HutSnail.create(p.getServerWorld(), new Vec3d(FX + 3, GROUND, FZ + 5), 90);
             go(p, FX - 1.6, GROUND, FZ + 3.2, 0, 0);
@@ -903,14 +927,6 @@ public class Gloom extends Rivals {
             trackUp = 0.8;
             look(hut.getX(), GROUND + 0.8, hut.getZ());
         }).at(180, () -> click(1));
-        film("fg-slide", 130, new double[]{6, 2, -1, 2, 0.7, 4, 0, 1.6, 0, -4, 0.7, 4, 58}, 1700, p -> {
-            hut = HutSnail.create(p.getServerWorld(), new Vec3d(FX + 7, GROUND, FZ + 4), 90);
-            go(p, FX + 9, GROUND, FZ + 4, 90, 6);
-        }, () -> {
-            track = mc.player;
-            hold(now() > 40 ? "wr" : "");
-            mc.player.setYaw(90);
-        });
         step("eyes as they were").ticks(2).client(() -> mc.options.getGamma().setValue(0.5)).check(p -> true);
     }
 }

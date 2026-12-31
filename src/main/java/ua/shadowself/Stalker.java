@@ -663,8 +663,8 @@ public class Stalker extends HostileEntity {
                 way = List.of();
                 return;
             }
-        } else if ((hurry ? random.nextInt(9) == 0 : random.nextInt(60) == 0) && along - i < speed && end - i > 4) {
-            for (int j = Math.min(end, i + 9); j > i + 3; j--) if (grips.get(j) != null && way.get(j).distanceTo(way.get(i)) > 2.6 && way.get(j).distanceTo(way.get(i)) < 7.5 && gap(w, way.get(i), way.get(j))) {
+        } else if ((hurry ? random.nextInt(9) == 0 : hold == Direction.UP) && along - i < speed && end - i > 4) {
+            for (int j = Math.min(end, i + 9); j > i + 3; j--) if (grips.get(j) != null && way.get(j).distanceTo(way.get(i)) > 2.6 && way.get(j).distanceTo(way.get(i)) < 7.5 && (hurry || grips.get(j) == Direction.UP && round(i, j) > 1.45) && gap(w, way.get(i), way.get(j))) {
                 jump = j;
                 break;
             }
@@ -689,6 +689,13 @@ public class Stalker extends HostileEntity {
         if (dir.horizontalLengthSquared() > 1e-4) face((float) Math.toDegrees(MathHelper.atan2(-dir.x, dir.z)));
         int room = hold == Direction.UP ? Math.min(Climb.room(w, BlockPos.ofFloored(a)), Climb.room(w, BlockPos.ofFloored(b))) : 0;
         dataTracker.set(POSTURE, hurry || hold != Direction.UP || far < 13 || room < 2 ? CRAWL : room > 2 ? WALK : STOOP);
+    }
+
+    /** У скільки разів дорога довша за стрибок. Без потреби не скаче: лише через яму чи провалля. */
+    private double round(int i, int j) {
+        double s = 0;
+        for (int k = i; k < j; k++) s += way.get(k).distanceTo(way.get(k + 1));
+        return s / way.get(i).distanceTo(way.get(j));
     }
 
     private boolean gap(ServerWorld w, Vec3d a, Vec3d b) {
@@ -765,7 +772,7 @@ public class Stalker extends HostileEntity {
             List<Vec3d> loop = new ArrayList<>(h.trail.subList(j, n + 1));
             double long_ = (n - j) * STEP;
             if (area(loop) < 4.5) continue; // просто вернувся власним слідом
-            if (h.at < j - 1) {
+            if (h.at < j - 1 && !h.s.within(loop)) {
                 if (!h.early) ShadowLogic.say(h.p, "stalker_early");
                 h.early = true;
                 return;
@@ -778,6 +785,14 @@ public class Stalker extends HostileEntity {
             h.s.caught(h);
             return;
         }
+    }
+
+    /** Стоїть у колі або просто на ньому. */
+    private boolean within(List<Vec3d> loop) {
+        if (Math.abs(loop.get(0).y - getY()) > 2) return false;
+        if (inside(loop, getX(), getZ())) return true;
+        for (Vec3d v : loop) if (v.squaredDistanceTo(getPos()) < 1.2) return true;
+        return false;
     }
 
     static double area(List<Vec3d> p) {
@@ -955,6 +970,11 @@ public class Stalker extends HostileEntity {
         if (door(h, w)) return;
         double was = h.at;
         if (left > 0.7) h.at = Math.min(top, h.at + speed / STEP);
+        // Де сліди перетнулися, там і зрізає: не ходить за тобою зайві кола
+        if (age % 5 == 0) for (int k = (int) top; k > h.at + 6; k--) if (h.trail.get(k).squaredDistanceTo(getPos()) < 0.5) {
+            h.at = k;
+            break;
+        }
         put(h);
         upright(speed / 1.2);
         if ((int) was / 4 != (int) h.at / 4) {
