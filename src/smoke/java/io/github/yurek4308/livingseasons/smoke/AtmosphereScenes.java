@@ -29,6 +29,7 @@ final class AtmosphereScenes {
 		return List.of(
 				new Extra("69-light-pillars", 160).at(0, 2, -21, 180.0F, -6.0F).start(stage -> {
 					calm(stage, 3.45F, 17000);
+					clearSky(stage);
 					// Lanterns on posts further and further away, like the lights of a village across a field.
 					int[][] lamps = {{-6, -42}, {5, -50}, {-2, -58}, {9, -66}, {-10, -72}, {3, -82}, {-5, -94}, {12, -100}};
 					for (int[] lamp : lamps) {
@@ -43,7 +44,10 @@ final class AtmosphereScenes {
 								io.github.yurek4308.livingseasons.Climate.outdoorTemperature(client.level, client.player.blockPosition()));
 					}
 				}),
-				new Extra("69-winter-stars", 140).at(0, 2, -21, 150.0F, -55.0F).start(stage -> calm(stage, 3.45F, 18000))
+				new Extra("69-winter-stars", 140).at(0, 2, -21, 150.0F, -55.0F).start(stage -> {
+					calm(stage, 3.45F, 18000);
+					clearSky(stage);
+				})
 						.everyTick((client, step) -> {
 							if (step == 130) {
 								LivingSeasons.LOGGER.info("SMOKE winter stars: shown {}", WinterStars.strength());
@@ -75,6 +79,13 @@ final class AtmosphereScenes {
 					ResourceLocation now = SeasonMusic.of(SeasonClock.year()).getEvent().value().getLocation();
 					LivingSeasons.LOGGER.info("SMOKE sounds: {} of 6 new sounds known, music now {}", found, now);
 				}));
+	}
+
+	/** Clear weather now and then comes with a grey sky; asks again until it is a clear one, as these scenes need. */
+	private static void clearSky(Stage stage) {
+		for (int i = 0; i < 12 && SeasonClock.cloudiness() > 0.3F; i++) {
+			stage.command("season weather clear");
+		}
 	}
 
 	private static BlockPos ground(Stage stage, int x, int z) {

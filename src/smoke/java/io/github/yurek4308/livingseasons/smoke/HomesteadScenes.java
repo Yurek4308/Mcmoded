@@ -60,14 +60,14 @@ final class HomesteadScenes {
 								: DryingRackBlock.Hanging.FISH).setValue(DryingRackBlock.COUNT, 4).setValue(DryingRackBlock.DRY, x > 0));
 					}
 				}),
-				new Extra("67-snow-glare", 50).at(0, 2, -24, 180.0F, 6.0F).start(stage -> calm(stage, 3.45F, 6000))
+				new Extra("67-snow-glare", 50).at(0, 2, -24, 180.0F, 6.0F).withGui().start(stage -> calm(stage, 3.45F, 6000))
 						.everyTick((client, step) -> {
 							HomesteadClient.dazzle(0.9F);
 							if (step == 40) {
 								LivingSeasons.LOGGER.info("SMOKE snow glare: dazzling here {}", HomesteadClient.isDazzling(client.level, client.player.blockPosition()));
 							}
 						}),
-				new Extra("67-goggles", 60).at(0, 2, -24, 180.0F, 6.0F).start(stage -> {
+				new Extra("67-goggles", 60).at(0, 2, -24, 180.0F, 6.0F).withGui().start(stage -> {
 					calm(stage, 3.45F, 6000);
 					stage.command("item replace entity @a armor.head with livingseasons:snow_goggles");
 				}).everyTick((client, step) -> {

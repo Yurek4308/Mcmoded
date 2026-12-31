@@ -33,7 +33,8 @@ final class JournalScreen extends Screen {
 		graphics.fill(left + w / 2 - 1, top + 6, left + w / 2 + 1, top + h - 6, 0x40000000);
 		graphics.drawString(font, title, left + 10, top + 8, INK, false);
 		Component count = Component.translatable("livingseasons.journal.count", seen.size(), JournalItem.ENTRIES.size());
-		graphics.drawString(font, count, left + w / 2 - 10 - font.width(count), top + 8, INK, false);
+		// On the right-hand page, so that it never runs into a long title.
+		graphics.drawString(font, count, left + w - 10 - font.width(count), top + 8, INK, false);
 		int perColumn = (JournalItem.ENTRIES.size() + 1) / 2;
 		int line = Math.max(9, (h - 34) / perColumn);
 		for (int i = 0; i < JournalItem.ENTRIES.size(); i++) {
