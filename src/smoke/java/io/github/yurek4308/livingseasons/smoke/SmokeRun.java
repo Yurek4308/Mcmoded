@@ -564,7 +564,9 @@ public final class SmokeRun implements ClientModInitializer {
 			new Scene("33-sandstorm", 260, DESERT, true, level -> command(level, "season weather sandstorm severe 10")),
 			new Scene("14-grass-fire", 130, VALLEY, true, level -> {
 				command(level, "season weather clear");
-				check(Wildfires.strike(level, Snow.ground(level, valley.getX() - 24, valley.getZ() + 20)), "No fire");
+				// Earlier scenes may have left that very spot burnt or muddy, so then somewhere near it.
+				BlockPos spot = Snow.ground(level, valley.getX() - 24, valley.getZ() + 20);
+				check(Wildfires.strike(level, spot) || Wildfires.strikeNear(level, spot, 1, 14), "No fire");
 			}),
 			new Scene("15-burnt", 500, VALLEY, true, level -> { }),
 			new Scene("24-tornado", 200, STORM, true, level -> {
