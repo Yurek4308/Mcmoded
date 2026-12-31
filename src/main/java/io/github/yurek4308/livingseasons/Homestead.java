@@ -289,7 +289,10 @@ public final class Homestead {
 
 	/** An empty hand on snow gathers a snowball, and the hand gets cold. */
 	public static InteractionResult gatherSnow(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-		if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isSpectator() || !player.mayBuild()) {
+		// With an empty hand, or one already holding snowballs: the first one scooped up lands in the hand, and more go on it.
+		ItemStack held = player.getMainHandItem();
+		boolean free = held.isEmpty() || held.is(Items.SNOWBALL) && held.getCount() < held.getMaxStackSize();
+		if (hand != InteractionHand.MAIN_HAND || !free || player.isSpectator() || !player.mayBuild()) {
 			return InteractionResult.PASS;
 		}
 		BlockPos pos = hit.getBlockPos();

@@ -451,5 +451,5 @@ def pages(k):
              recipe(LS + 'snow_goggles'),
              text('On a sunny day out on the snow the light slowly grows **blinding**. **Snow goggles** worn on the head let only a narrow band of it through. In a snowfall snow sticks to their glass: wipe it off with the key for it (B, unless you change it).',
                   'У сонячний день на снігу світло потроху стає **сліпучим**. **Снігові окуляри** на голові пропускають лише вузьку смужку світла. У снігопад на скло налипає сніг: протри його клавішею (B, якщо не змінити).'),
-             tip('With an empty hand you can gather snowballs straight from the snow.', 'Голою рукою можна набрати сніжок просто зі снігу.')),
+             tip('With an empty hand, or one holding snowballs, you can scoop snowballs straight from the snow.', 'Голою рукою або рукою зі сніжками можна набирати сніжки просто зі снігу.')),
     ])])
