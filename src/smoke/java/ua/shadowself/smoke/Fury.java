@@ -139,7 +139,8 @@ public class Fury extends Summit {
 
     private static double from(String trick) {
         return switch (trick) {
-            case "CLAW", "FIST" -> 2.2;
+            case "CLAW", "FIST", "CLAP" -> 2.4;
+            case "DART" -> 5;
             case "FLURRY", "SPIN", "REAP" -> 3;
             case "QUAKE", "VAULT" -> 4.5;
             case "GRAB" -> 2.4;

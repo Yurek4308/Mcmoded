@@ -539,6 +539,7 @@ public class Hollow extends HostileEntity {
             boolean asked = wish != null;
             wish = null;
             begin(t);
+            if (asked) feint = 0;
             if (!asked) combo(t);
             return;
         }

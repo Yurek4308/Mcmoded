@@ -363,11 +363,11 @@ public class Company extends Cunning {
             o.teleport(p.getServerWorld(), FX - 1, GROUND, FZ + 5, 180, 0);
             tell("look 180 0");
             ua.shadowself.Rifts.summon(p);
-        }, () -> hold(now() > 205 && now() < 232 ? "w" : now() > 120 && now() < 150 ? "s" : "")).at(74, () -> remote(p -> {
+        }, () -> hold(now() > 205 && now() < 217 ? "w" : now() > 120 && now() < 150 ? "s" : "")).at(74, () -> remote(p -> {
             if (data(p).lord == null) return;
             data(p).lord.refreshPositionAndAngles(FX - 7.5, GROUND, FZ + 3, -90, 0);
             data(p).lord.wish("BOND");
-        })).at(206, () -> tell("hold w")).at(232, () -> tell("hold"));
+        })).at(206, () -> tell("hold w")).at(216, () -> tell("hold"));
         film("fw-split", 220, new double[]{8.4, 4.4, 1.2, 0, 0.3, 4.2, 7.4, 3.8, 1.8, 0, 0.3, 4.4, 66}, 18000, p -> {
             rooted(p);
             wipe(p, 60);
@@ -378,6 +378,26 @@ public class Company extends Cunning {
             h.rouse(p);
         }, () -> {
         }).at(12, () -> remote(p -> ((ua.shadowself.Hollow) foe).wish(ua.shadowself.Hollow.Trick.SHADE)));
+        film("fw-toss", 190, new double[]{7.6, 3.2, -1.6, 0, 1.2, 4, 6.8, 2.8, -0.6, 0, 1.1, 5, 64}, 18000, p -> {
+            rooted(p);
+            for (ServerPlayerEntity q : List.of(p, other(p))) q.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(0);
+            wipe(p, 60);
+            glim(p, 9);
+            go(p, FX, GROUND, FZ, 0, 0);
+            other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 10, 180, 0);
+            tell("look 180 0");
+            ua.shadowself.Sightless.mute = true;
+            ua.shadowself.Sightless s = strong(ua.shadowself.Sightless.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2.6), 180, 40));
+            s.wake();
+        }, this::hold).at(2, () -> remote(p -> ((ua.shadowself.Sightless) foe).wish(ua.shadowself.Sightless.Trick.GRAB, p.getPos()))).at(70, () -> tell("hold a")).at(76, () -> tell("hold"));
+        film("fw-faces", 200, new double[]{7.2, 3, -1.2, 0, 1, 3, 6.2, 2.4, -0.4, 0, 1, 3, 62}, DUSK, p -> {
+            rooted(p);
+            wipe(p, 60);
+            go(p, FX, GROUND, FZ, 0, 0);
+            other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 6, 180, 0);
+            tell("look 180 0");
+            foe = ua.shadowself.RebelShadow.rise(p, new Vec3d(FX - 5, GROUND, FZ + 3), false);
+        }, this::hold).at(8, () -> remote(p -> ((ua.shadowself.RebelShadow) foe).wish("FACES")));
         step("he goes").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
     }
 
