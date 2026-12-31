@@ -515,6 +515,62 @@ public class Company extends Kith {
     }
 
     void pairFilms() {
+        doors();
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
+        film("fk-veil", 330, new double[]{-7.8, 3.8, -2.2, 0.6, 0.9, 3, -6.6, 3, -1.2, 0.8, 0.9, 3, 60}, 18000, p -> {
+            rooted(p);
+            wipe(p, 60);
+            glim(p, 8);
+            go(p, FX, GROUND, FZ, 0, 0);
+            other(p).teleport(p.getServerWorld(), FX + 3.4, GROUND, FZ + 6.6, 180, 0);
+            other(p).setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_SWORD));
+            tell("stare", "look 120 6");
+            foe = ua.shadowself.Veiled.create(p.getServerWorld(), new Vec3d(FX + 2.6, GROUND, FZ + 3.2), 40);
+            veil().still(90);
+        }, () -> {
+            gaze(foe, now() > 120 ? 0.05 : 1.2, now() > 120 ? 0.4f : 0.16f);
+            remote(p -> {
+                ache(p);
+                if (beatsOf(p) < 24) seer(p, p);
+            });
+        }).at(26, () -> remote(p -> veil().wish(ua.shadowself.Veiled.SWEEP))).at(64, () -> remote(p -> veil().still(400))).at(190, () -> tell("look 165 6", "click 0")).at(204, () -> tell("click 0")).at(218, () -> tell("click 0")).at(232, () -> tell("click 0"));
+        film("fk-siege", 420, new double[]{9, 6, 9, 0, 1, 0, 9, 6, 9, 0, 1, 0, 66}, 13300, p -> {
+            ua.shadowself.Siege.stop();
+            rooted(p);
+            wipe(p, 90);
+            cottage(p.getServerWorld(), new BlockPos((int) FX + 6, GROUND, (int) FZ + 5));
+            cottage(p.getServerWorld(), new BlockPos((int) FX + 1, GROUND, (int) FZ - 2));
+            folk(p);
+            use(p, ua.shadowself.Siege.HORN);
+            for (ServerPlayerEntity q : List.of(p, other(p))) q.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_SWORD));
+            Vec3d at = side().at(), in = new Vec3d(FX, GROUND, FZ).subtract(at).multiply(1, 0, 1).normalize(), aside = new Vec3d(-in.z, 0, in.x);
+            float yaw = (float) Math.toDegrees(Math.atan2(in.x, -in.z));
+            go(p, at.x + in.x + aside.x, at.y, at.z + in.z + aside.z, yaw, 0);
+            other(p).teleport(p.getServerWorld(), at.x + in.x - aside.x * 1.2, at.y, at.z + in.z - aside.z * 1.2, yaw, 0);
+            tell("look " + yaw + " 0");
+        }, () -> {
+            if (ua.shadowself.Siege.now() == null) return;
+            Vec3d at = side().at(), in = new Vec3d(FX, GROUND, FZ).subtract(at).multiply(1, 0, 1).normalize(), aside = new Vec3d(-in.z, 0, in.x);
+            double k = Math.min(1, now() / 420.0);
+            Vec3d eye = at.subtract(in.multiply(8.4 - 2 * k)).add(aside.multiply(6.4 - 3.4 * k)).add(0, 3.6 + 1.2 * k, 0), look = at.add(in.multiply(2)).add(0, 1.5, 0);
+            dolly = new double[]{eye.x, eye.y, eye.z, look.x, look.y, look.z};
+            remote(p -> {
+                ache(p);
+                if (beatsOf(p) % 26 == 3 && beatsOf(p) > 150) for (LivingEntity e : p.getServerWorld().getEntitiesByClass(ua.shadowself.RiftShade.class, p.getBoundingBox().expand(3.4), LivingEntity::isAlive)) {
+                    p.swingHand(net.minecraft.util.Hand.MAIN_HAND, true);
+                    e.damage(p.getDamageSources().playerAttack(p), 14);
+                    break;
+                }
+            });
+        }).at(96, () -> remote(p -> ua.shadowself.Siege.now().skip()));
+        step("he goes").ticks(60).server(p -> {
+            ua.shadowself.Siege.stop();
+            tell("quit");
+        }).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    private ua.shadowself.Siege.Side side() {
+        return ua.shadowself.Siege.now().sides().get(0);
     }
 
     private void rooted(ServerPlayerEntity p) {

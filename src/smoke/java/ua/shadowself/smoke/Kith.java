@@ -768,6 +768,108 @@ public class Kith extends Cunning {
 
     // ---- Плівки ----
 
+    /** Міцний і не відлітає: видно бій, а не порожнє поле. */
+    void firm(ServerPlayerEntity p) {
+        sturdy(p);
+        p.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+    }
+
+    private void keep(ServerPlayerEntity p) {
+        bleed(p);
+        p.removeStatusEffect(StatusEffects.BLINDNESS);
+    }
+
+    /** Повести погляд за кимось плавно. */
+    void gaze(Entity e, double up, float k) {
+        Entity own = e == null ? null : mc.world.getEntityById(e.getId());
+        if (own == null) return;
+        Vec3d to = own.getPos().add(0, up, 0).subtract(mc.player.getEyePos());
+        mc.player.setYaw(net.minecraft.util.math.MathHelper.lerpAngleDegrees(k, mc.player.getYaw(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
+        mc.player.setPitch(net.minecraft.util.math.MathHelper.lerp(k, mc.player.getPitch(), (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength()))));
+    }
+
     void kithFilms() {
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
+        film("fk-feud", 300, new double[]{6.6, 2.5, -0.6, -0.2, 1.1, 3.4, 5.4, 1.9, 0.6, -0.2, 1.1, 2.6, 58}, DUSK, p -> {
+            glim(p, 7);
+            firm(p);
+            comes(p, Feud.ARMOR, 4, Feud.BLADE, "minecraft:diamond_axe", List.of(Skill.SLAM.name()), 8.5);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+        }, () -> {
+            gaze(him, 1.4, 0.3f);
+            remote(this::keep);
+        }).at(24, () -> remote(p -> him.wish("LUNGE"))).at(86, () -> remote(p -> him.wish("GUARD"))).at(112, () -> remote(p -> parry(p))).at(124, () -> remote(p -> parry(p))).at(136, () -> remote(p -> parry(p)))
+                .at(176, () -> remote(p -> him.wish("SLAM"))).at(236, () -> remote(p -> him.wish("SINK")));
+        film("fk-run", 190, new double[]{7.6, 3.4, 4, 0, 0.9, 5, 6.8, 3.2, 12, 0, 0.8, 14, 62}, DUSK, p -> {
+            glim(p, 7);
+            firm(p);
+            comes(p, Feud.STONE, 2, Feud.BLADE, "minecraft:iron_sword", List.of(), 3);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        }, () -> {
+            gaze(him, 1.2, 0.3f);
+            remote(this::keep);
+            hold(now() > 40 && now() < 150 ? "wr" : "");
+            if (now() == 18) click(0);
+        }).at(20, () -> remote(p -> {
+            him.timeUntilRegen = 0;
+            him.setHealth(him.getMaxHealth() * 0.4f);
+            him.damage(p.getDamageSources().playerAttack(p), him.getMaxHealth() * 0.2f);
+        }));
+        film("fk-track", 340, new double[]{7.4, 4.6, 1, 0, 0.2, 4.4, 6.6, 3.8, 5.6, 0, 0.5, 7.6, 60}, 13400, p -> {
+            soil(p, Blocks.SAND);
+            glim(p, 8);
+            firm(p);
+            sniffer(p, -13, 0, true);
+        }, () -> {
+            int t = now();
+            hold(t > 6 && t < 48 ? "w" : "");
+            if (t > 60) gaze(nose, 1, 0.12f);
+            remote(this::keep);
+        }).at(58, () -> remote(p -> {
+            nose.refreshPositionAndAngles(FX, GROUND, FZ - 3.4, 0, 0);
+            nose.setAiDisabled(false);
+        }));
+        film("fk-chick", 330, new double[]{6.4, 2.6, -1, 0, 0.7, 2.6, 6.6, 2.7, 8, 0.4, 1, 10.4, 56}, 2600, p -> {
+            soil(p, Blocks.GRASS_BLOCK);
+            firm(p);
+            Brood.remember(p, 0);
+            hen = Brood.create(p.getServerWorld(), new Vec3d(FX + 1, GROUND, FZ + 13), 180, 3, 30);
+            hen.setAiDisabled(true);
+            lostOne = hen.loses(new Vec3d(FX, GROUND, FZ + 2.6));
+        }, () -> {
+            int t = now();
+            if (t < 44) gaze(lostOne, 0.3, 0.2f);
+            else gaze(hen, 1, 0.12f);
+            hold(t > 74 && t < 124 ? "w" : "");
+        }).at(42, () -> mc.interactionManager.interactEntity(mc.player, mc.world.getEntityById(lostOne.getId()), Hand.MAIN_HAND)).at(60, () -> remote(p -> hen.setAiDisabled(false)));
+        film("fk-hen", 300, new double[]{7.2, 3, 0.4, 0, 1, 3.6, 6.2, 2.4, -0.4, 0, 1.1, 2.6, 60}, 2600, p -> {
+            firm(p);
+            Brood.remember(p, 0);
+            hen = Brood.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 6.4), 90, 4, 30);
+            foe = hen;
+        }, () -> {
+            gaze(hen, 1, 0.3f);
+            remote(this::keep);
+        }).at(30, () -> remote(p -> hen.chicks().get(0).interact(p, Hand.MAIN_HAND))).at(84, () -> remote(p -> hen.damage(p.getDamageSources().playerAttack(p), 1))).at(110, () -> remote(p -> hen.wish(Brood.RUSH)))
+                .at(180, () -> remote(p -> hen.wish(Brood.BUFFET))).at(230, () -> remote(p -> hen.wish(Brood.DROP)));
+        film("fk-nook", 280, new double[]{9.4, 5.2, 3.6, 0, 0.8, 6.4, 8.8, 4.8, 5.2, 0, 0.8, 8.2, 62}, DUSK, p -> {
+            wits(p, 200);
+            glim(p, 7);
+            firm(p);
+            wall(p, -3, 3, 10, 3);
+            one = shade(p, RiftShade.Kind.STALKER, 0, 7);
+            two = shade(p, RiftShade.Kind.BRUTE, 3.4, 6);
+            foe = one;
+        }, () -> {
+            gaze(one, 1, 0.2f);
+            remote(this::keep);
+        }).at(30, () -> remote(p -> one.setHealth(90)));
+        step("wits as they were").ticks(2).server(p -> wits(p, 100));
+    }
+
+    private void parry(ServerPlayerEntity p) {
+        p.swingHand(Hand.MAIN_HAND, true);
+        him.timeUntilRegen = 0;
+        him.damage(p.getDamageSources().playerAttack(p), 4);
     }
 }
