@@ -90,7 +90,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:bottle_o_enchanting",
+          "name": "minecraft:experience_bottle",
           "weight": 3,
           "functions": [
             {

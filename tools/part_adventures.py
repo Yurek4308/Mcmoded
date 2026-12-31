@@ -158,7 +158,7 @@ def data(k):
     w(D + 'loot_table/chests/sunken.json', chest({"type": "minecraft:uniform", "min": 3, "max": 6}, [
         thing("minecraft:gold_nugget", 10, 2, 8), thing("minecraft:iron_nugget", 10, 3, 9), thing("minecraft:emerald", 6, 1, 5),
         thing("minecraft:gold_ingot", 4, 1, 2), thing("minecraft:nautilus_shell", 2), thing("minecraft:clay_ball", 8, 2, 6),
-        thing("minecraft:bottle_o_enchanting", 3, 1, 3), thing("minecraft:name_tag", 2), thing("minecraft:fishing_rod", 4),
+        thing("minecraft:experience_bottle", 3, 1, 3), thing("minecraft:name_tag", 2), thing("minecraft:fishing_rod", 4),
         thing("minecraft:diamond", 1), thing(LS + "fishing_net", 2), thing("minecraft:music_disc_13", 1)]))
     # A wisp's hoard: odd things, a little gold.
     w(D + 'loot_table/chests/wisp.json', chest({"type": "minecraft:uniform", "min": 2, "max": 5}, [

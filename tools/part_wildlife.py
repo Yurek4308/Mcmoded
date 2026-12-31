@@ -173,9 +173,14 @@ def textures(k):
     os.makedirs(tx + 'environment', exist_ok=True)
     cranes().save(tx + 'environment/crane.png')
     nest().save(tx + 'block/bird_nest.png')
-    midge = Image.new('RGBA', (4, 4), (0, 0, 0, 0))
-    for x, y in ((1, 1), (2, 1), (1, 2), (2, 2)):
-        midge.putpixel((x, y), (255, 255, 255, 255))
+    # A dark speck, round, with the blur of its wings around it.
+    midge = Image.new('RGBA', (8, 8), (0, 0, 0, 0))
+    for y in range(8):
+        for x in range(8):
+            d = ((x - 3.5) ** 2 + (y - 3.5) ** 2) ** 0.5
+            a = 255 if d < 1.2 else 150 if d < 2.2 else 50 if d < 3.2 else 0
+            if a:
+                midge.putpixel((x, y), (255, 255, 255, a))
     midge.save(tx + 'particle/midge.png')
 
 

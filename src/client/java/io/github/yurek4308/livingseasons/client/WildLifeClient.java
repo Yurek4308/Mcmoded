@@ -85,8 +85,11 @@ public final class WildLifeClient {
 		if (swarm > 0.0F && now % 4L == 0L) {
 			int specks = ParticleBudget.of(Math.round(swarm * 5.0F), random);
 			for (int i = 0; i < specks; i++) {
-				level.addParticle(WildLife.MIDGE, eye.x + (random.nextDouble() - 0.5) * 2.4, eye.y - 0.4 + random.nextDouble() * 1.2,
-						eye.z + (random.nextDouble() - 0.5) * 2.4, 0.0, 0.0, 0.0);
+				// Not right in front of the eyes, where a speck would look like a blot, but in a cloud around.
+				double angle = random.nextDouble() * Math.PI * 2.0;
+				double away = 1.6 + random.nextDouble() * 2.4;
+				level.addParticle(WildLife.MIDGE, eye.x + Math.cos(angle) * away, eye.y - 0.6 + random.nextDouble() * 1.6,
+						eye.z + Math.sin(angle) * away, 0.0, 0.0, 0.0);
 			}
 		}
 		// A bear asleep in its den breathes out a little cloud now and then.

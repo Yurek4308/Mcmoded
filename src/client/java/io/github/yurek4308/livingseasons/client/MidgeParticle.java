@@ -13,11 +13,12 @@ final class MidgeParticle extends TextureSheetParticle {
 	private MidgeParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
 		super(level, x, y, z);
 		pickSprite(sprites);
-		quadSize = 0.022F + random.nextFloat() * 0.012F;
+		quadSize = 0.012F + random.nextFloat() * 0.008F;
 		lifetime = 30 + random.nextInt(40);
 		hasPhysics = false;
 		gravity = 0.0F;
 		setColor(0.16F, 0.15F, 0.13F);
+		alpha = 0.9F;
 	}
 
 	@Override
@@ -42,7 +43,7 @@ final class MidgeParticle extends TextureSheetParticle {
 
 	@Override
 	public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+		return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
 	}
 
 	record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
