@@ -147,7 +147,7 @@ public final class Treads {
             for (int i = 0; i < n; i++) {
                 float t = i / (float) n, u = (i + 1) / (float) n;
                 o.smoke(mid[i], mid[i + 1], wide(t), wide(u), 0x07060F, 0.86f * k, 0.86f * k);
-                if (i % 2 == 0) for (int s = -1; s <= 1; s += 2) o.beam(off(mid[i], sx, sz, wide(t) * 0.8f * s), off(mid[i + 1], sx, sz, wide(u) * 0.8f * s), 0.075f, hue, (0.5f + 0.3f * MathHelper.sin(time * 0.2f - i * 0.7f)) * k);
+                if (i % 2 == 0) for (int s = -1; s <= 1; s += 2) o.beam(off(mid[i], sx, sz, wide(t) * 0.52f * s), off(mid[i + 1], sx, sz, wide(u) * 0.52f * s), 0.075f, hue, (0.5f + 0.3f * MathHelper.sin(time * 0.2f - i * 0.7f)) * k);
             }
             float[] tip = mid[n], palm = mid[n - 3];
             for (int i = -1; i <= 2; i++) { // решта пальців підібгані

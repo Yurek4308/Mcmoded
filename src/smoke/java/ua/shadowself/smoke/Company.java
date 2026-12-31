@@ -532,8 +532,16 @@ public class Company extends Kith {
             remote(p -> {
                 ache(p);
                 if (beatsOf(p) < 24) seer(p, p);
+                if (beatsOf(p) > 60 && veil().caught() > 0 && !flag) { // спійманий: друг підбігає й б'є
+                    flag = true;
+                    Vec3d at = foe.getPos().add(1.5, 0, 1.4);
+                    float yaw = (float) Math.toDegrees(Math.atan2(1.5, -1.4));
+                    other(p).teleport(p.getServerWorld(), at.x, GROUND, at.z, yaw, 0);
+                    tell("look " + yaw + " 0");
+                }
             });
-        }).at(26, () -> remote(p -> veil().wish(ua.shadowself.Veiled.SWEEP))).at(64, () -> remote(p -> veil().still(400))).at(190, () -> tell("look 165 6", "click 0")).at(204, () -> tell("click 0")).at(218, () -> tell("click 0")).at(232, () -> tell("click 0"));
+            if (flag && now() % 11 == 0) tell("click 0");
+        }).at(26, () -> remote(p -> veil().wish(ua.shadowself.Veiled.SWEEP))).at(64, () -> remote(p -> veil().still(400)));
         film("fk-siege", 420, new double[]{9, 6, 9, 0, 1, 0, 9, 6, 9, 0, 1, 0, 66}, 13300, p -> {
             ua.shadowself.Siege.stop();
             rooted(p);

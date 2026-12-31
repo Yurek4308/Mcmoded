@@ -705,6 +705,33 @@ public class Kith extends Cunning {
             LOG.info("SMOKE search: came within {} of the last place", number);
             return number < 7;
         });
+        scene("a heart on the floor", 30, 18000, p -> {
+            wits(p, 200);
+            dark(p, 10, 6);
+            for (int[] b : new int[][]{{-4, -3}, {4, 9}}) p.getServerWorld().setBlockState(new BlockPos((int) FX + b[0], GROUND, (int) FZ + b[1]), Blocks.SEA_LANTERN.getDefaultState());
+        });
+        step("it turns the heart away").ticks(500).server(p -> {
+            sturdy(p);
+            ua.shadowself.Hollow h = ua.shadowself.Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 3), 180, 1, 30);
+            h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(400);
+            h.setHealth(400);
+            h.rouse(p);
+            foe = h;
+            tally = 0;
+            number = 0;
+        }).each(p -> {
+            bleed(p);
+            ua.shadowself.Hollow h = (ua.shadowself.Hollow) foe;
+            float[] way = ua.shadowself.Slant.of(p.getServerWorld(), h.getPos(), 1);
+            if (beatsOf(p) < 40 || way == null || h.loose()) return;
+            Vec3d lies = new Vec3d(way[0], 0, way[1]), to = p.getPos().subtract(h.getPos()).multiply(1, 0, 1);
+            if (lies.lengthSquared() < 0.05 || to.lengthSquared() < 0.1) return;
+            tally++;
+            if (lies.normalize().dotProduct(to.normalize()) < 0.1) number++;
+        }, () -> eye(foe, 1)).check(p -> {
+            LOG.info("SMOKE heart away: {} of {}", number, tally);
+            return tally > 100 && number / tally > 0.5;
+        }).photo();
         scene("a fuse", 30, 18000, p -> {
             data(p).shadows.forEach(Entity::discard);
             data(p).shadows.clear();
