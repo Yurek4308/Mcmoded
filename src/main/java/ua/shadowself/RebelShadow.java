@@ -100,6 +100,10 @@ public class RebelShadow extends HostileEntity {
     }
 
     public static RebelShadow rise(ServerPlayerEntity p, Vec3d at, boolean clone) {
+        return rise(p, at, clone, null);
+    }
+
+    private static RebelShadow rise(ServerPlayerEntity p, Vec3d at, boolean clone, ServerPlayerEntity as) {
         ServerWorld w = p.getServerWorld();
         RebelShadow s = new RebelShadow(ModEntities.REBEL, w);
         s.owner = p.getUuid();
@@ -115,6 +119,7 @@ public class RebelShadow extends HostileEntity {
         s.setHealth(s.getMaxHealth());
         s.equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(clone ? ShadowWeapon.DAGGER : ShadowWeapon.SWORD, 1, 0));
         s.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
+        if (as != null) s.mask(as); // ще до появи: інакше на мить видно чужий ніж
         w.spawnEntity(s);
         ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, clone ? 1 : 2.4f, 1, 40));
         return s;
@@ -514,13 +519,12 @@ public class RebelShadow extends HostileEntity {
                 List<ServerPlayerEntity> all = Wits.party(this, 32);
                 for (ServerPlayerEntity q : all) {
                     ServerPlayerEntity as = all.get((all.indexOf(q) + 1) % all.size());
-                    RebelShadow s = rise(q, Skills.ground(w, q.getPos().add(getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize().rotateY((random.nextFloat() - 0.5f) * 2.4f).multiply(6.5))), true);
+                    RebelShadow s = rise(q, Skills.ground(w, q.getPos().add(getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize().rotateY((random.nextFloat() - 0.5f) * 2.4f).multiply(6.5))), true, as == q ? null : as);
                     s.dataTracker.set(FACE, Optional.of(as.getUuid())); // на тебе йде обличчя друга
                     s.base(EntityAttributes.GENERIC_MAX_HEALTH, 34);
                     s.base(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5);
                     s.base(EntityAttributes.GENERIC_SCALE, 1);
                     s.setHealth(34);
-                    if (as != q) s.mask(as);
                     if (all.size() > 1) ShadowLogic.say(q, "rebel_faces");
                 }
                 ShadowLogic.sound(this, ModSounds.FLOW_OUT, 0.5f);

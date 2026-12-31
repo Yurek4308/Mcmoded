@@ -47,6 +47,7 @@ import ua.shadowself.Depths;
 import ua.shadowself.ModEffects;
 import ua.shadowself.ModItems;
 import ua.shadowself.Net;
+import ua.shadowself.RiftShade;
 import ua.shadowself.ShadowData;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowLogic;
@@ -628,7 +629,10 @@ public class SmokeRun extends Company implements ClientModInitializer {
             wave = 0;
             ua.shadowself.Rifts.call(p);
         }).client(() -> view(Perspective.FIRST_PERSON)).each(p -> {
-            hurt += p.getMaxHealth() - p.getHealth();
+            float cut = p.getMaxHealth() - p.getHealth();
+            if (cut > 7) LOG.info("SMOKE rift: {} hp at once from {}, {} ticks since the last look, {}", cut, p.getRecentDamageSource() == null ? null : p.getRecentDamageSource().getAttacker() instanceof RiftShade r ? r.kind() + " " + r.plot() : p.getRecentDamageSource(), p.age - looked, crowd(p, 60).size());
+            looked = p.age;
+            hurt += cut;
             p.setHealth(p.getMaxHealth());
             if (data(p).rift != null && data(p).rift.wave() != wave) {
                 wave = data(p).rift.wave();
@@ -641,6 +645,7 @@ public class SmokeRun extends Company implements ClientModInitializer {
     }
 
     private boolean worked;
+    private int looked;
     private volatile String pain = "never";
     private final java.util.List<Entity> LOST = new java.util.ArrayList<>();
 
@@ -902,6 +907,16 @@ public class SmokeRun extends Company implements ClientModInitializer {
                 meadow();
                 if (reel.isEmpty()) duo();
                 else duoFilms();
+                return;
+            }
+            case "duel" -> { // чи можна цих ворогів перемогти: б'ється проста машина, що лише йде й клацає
+                site();
+                for (int i = 0; i < 2; i++) {
+                    rift("duel rift level 8", 8, ShadowWeapon.SWORD);
+                    rift("duel rift level 15", 15, ShadowWeapon.SWORD);
+                    rift("duel rift level 30", 30, ShadowWeapon.SCYTHE);
+                    duel("duel rebel level 25", 25, ShadowWeapon.SWORD, 0, 2400);
+                }
                 return;
             }
             case "wits" -> {
