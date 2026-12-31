@@ -42,6 +42,10 @@ final class FollowerRenderer extends PreyRenderer.Of<Stalker> {
         double[] from;
         Prowl.Ground ground;
         int age = -1;
+        /** Скільки тіків летить і скільки має летіти; екран відстає від сервера на {@link #LAG}. */
+        int flown = -1, all;
+        /** Чи вже стояв на чомусь після останнього стрибка. */
+        boolean hung = true;
         float level, lastLevel, roll, lastRoll, smile, lastSmile, gape, lastGape, cover, lastCover, strike, lastStrike;
         Vec3d look = Vec3d.ZERO, lastLook = Vec3d.ZERO;
         long seen;
@@ -62,11 +66,24 @@ final class FollowerRenderer extends PreyRenderer.Of<Stalker> {
         return p.getLerpedPos(delta).add(0, p.getStandingEyeHeight(), 0);
     }
 
+    /** На стільки тіків намальоване місце відстає від справжнього. */
+    private static final int LAG = 2;
+
     private static void tick(Stalker e, Body b) {
         World w = e.getWorld();
         Vec3d eye = eyes(e, 1), at = e.getPos();
         Direction n = e.normal();
         int posture = e.posture();
+        if (posture == Stalker.LEAP && (b.flown < 0 || b.flown >= b.all && b.hung)) {
+            b.flown = 0;
+            b.all = Math.max(1, e.air());
+        }
+        b.hung = posture != Stalker.LEAP;
+        if (b.flown >= 0 && ++b.flown > b.all + LAG) b.flown = -1;
+        if (b.flown >= 0) posture = Stalker.LEAP; // сервер уже приземлився, а на екрані ще летить
+        b.prowl.hop = b.flown < 0 ? -1 : MathHelper.clamp((b.flown - LAG) / (float) b.all, 0, 1);
+        b.prowl.coils = posture == Stalker.COIL;
+        if (posture == Stalker.COIL) posture = Stalker.CRAWL;
         double[] c = {at.x, at.y + 0.5, at.z};
         if (posture == Stalker.PEEK && !e.out()) { // сховався: відсунувся від краю
             c[0] -= 0.3 * e.toward().getOffsetX();

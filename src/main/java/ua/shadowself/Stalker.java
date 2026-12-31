@@ -73,8 +73,12 @@ public class Stalker extends HostileEntity {
     private static final TrackedData<Direction> NORMAL = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING), TOWARD = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING);
     /** Женеться: тоді рука вже не проходить крізь нього. */
     private static final TrackedData<Boolean> RAGES = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN);
-    /** На повен зріст, пригнувшись, рачки, навпочіпки, визирає лежачи, визирає стоячи, летить. Ті самі номери, що й у ході на екрані. */
-    public static final int WALK = 0, STOOP = 1, CRAWL = 2, SIT = 3, PEEK = 4, LEAN = 5, LEAP = 6;
+    /** Скільки тіків летітиме: екран має знати, де в стрибку він зараз. */
+    private static final TrackedData<Integer> AIR = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER);
+    /** На повен зріст, пригнувшись, рачки, навпочіпки, визирає лежачи, визирає стоячи, летить, стиснувся перед стрибком. Ті самі номери, що й у ході на екрані. */
+    public static final int WALK = 0, STOOP = 1, CRAWL = 2, SIT = 3, PEEK = 4, LEAN = 5, LEAP = 6, COIL = 7;
+    /** Прискорення падіння. */
+    private static final double FALL = 0.085;
 
     /** Що він про тебе пам'ятає: скільки ночей ходив, скільки разів спіймав, яке коло вже знає, коли приходив востаннє. */
     public record Known(int nights, int caught, int beaten, int circle, long last) {
@@ -215,6 +219,7 @@ public class Stalker extends HostileEntity {
         b.add(WEARS, false);
         b.add(OUT, false);
         b.add(RAGES, false);
+        b.add(AIR, 0);
         b.add(LURKS, false);
         b.add(NORMAL, Direction.UP);
         b.add(TILT, new org.joml.Vector3f());
@@ -232,6 +237,11 @@ public class Stalker extends HostileEntity {
 
     public boolean rages() {
         return dataTracker.get(RAGES);
+    }
+
+    /** Скільки тіків триває стрибок. */
+    public int air() {
+        return dataTracker.get(AIR);
     }
 
     public int posture() {
@@ -679,8 +689,7 @@ public class Stalker extends HostileEntity {
         }
         if (crouch > 0) {
             if (--crouch == 0) {
-                flight = flightAll = Math.max(6, (int) (5 + leapFrom.distanceTo(leapTo) * 1.05));
-                dataTracker.set(POSTURE, LEAP);
+                launch(0.13);
                 playSound(SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 0.7f, 0.6f);
             }
             return;
@@ -711,8 +720,9 @@ public class Stalker extends HostileEntity {
             leapTo = way.get(jump);
             leapUp = grips.get(jump);
             leapAt = jump;
-            crouch = hurry ? 2 : 7; // присів і націлився
-            if (hold == Direction.UP) dataTracker.set(POSTURE, SIT);
+            crouch = hurry ? 4 : 9; // присів і націлився
+            dataTracker.set(POSTURE, COIL);
+            face(leapTo);
             return;
         }
         if (hold != null) dataTracker.set(NORMAL, hold);
@@ -737,13 +747,32 @@ public class Stalker extends HostileEntity {
     }
 
     private boolean gap(ServerWorld w, Vec3d a, Vec3d b) {
-        Vec3d mid = a.lerp(b, 0.5).add(0, 0.5 + 0.09 * a.distanceTo(b), 0), p = a.add(0, 0.5, 0), q = b.add(0, 0.5, 0);
+        Vec3d mid = a.lerp(b, 0.5).add(0, 0.5 + 0.13 * a.distanceTo(b), 0), p = a.add(0, 0.5, 0), q = b.add(0, 0.5, 0);
         return w.raycast(new RaycastContext(p, mid, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS
                 && w.raycast(new RaycastContext(mid, q, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
+    /** Відривається від землі. У повітрі рівно стільки, скільки падав би будь-хто з такої дуги: ні пливе, ні летить кулею. */
+    private void launch(double least) {
+        leapFrom = getPos();
+        leapHigh = Math.max(leapHigh, least * leapFrom.distanceTo(leapTo));
+        flight = flightAll = MathHelper.clamp((int) Math.round(aloft(leapHigh)), 5, 26);
+        dataTracker.set(AIR, flightAll);
+        dataTracker.set(POSTURE, LEAP);
+    }
+
+    /** Скільки тіків триває дуга, що посередині на high вища за пряму. */
+    private static double aloft(double high) {
+        return Math.sqrt(8 * high / FALL);
+    }
+
+    /** Та сама дуга з іншого боку: підстрибнути на over вище за вищий із кінців і впасти на dy вище чи нижче. */
+    private static double rise(double dy, double over) {
+        double top = Math.max(0, dy) + over, t = Math.sqrt(2 * top / FALL) + Math.sqrt(2 * (top - dy) / FALL);
+        return FALL * t * t / 8;
+    }
+
     private void fly(ServerWorld w) {
-        if (flight == flightAll) leapHigh = Math.max(leapHigh, 0.09 * leapFrom.distanceTo(leapTo));
         flight--;
         double k = 1 - flight / (double) flightAll, high = leapHigh * 4 * k * (1 - k);
         Vec3d at = leapFrom.lerp(leapTo, k).add(0, high, 0), dir = leapTo.subtract(leapFrom);
@@ -1183,7 +1212,7 @@ public class Stalker extends HostileEntity {
 
     // ---- Лють ----
 
-    private static final int RAGE = 20 * 17, DROP = 34, CROUCH = 4;
+    private static final int RAGE = 20 * 17, DROP = 34, CROUCH = 5;
 
     /** Злість збирається потроху: від удару повз, від погляду, від того, що ти озирнувся вчасно. */
     private static void anger(Hunt h, float by) {
@@ -1323,9 +1352,7 @@ public class Stalker extends HostileEntity {
                 if (Climb.open(w, BlockPos.ofFloored(to.x, to.y + 0.5, to.z))) setPosition(to.x, to.y - 0.022, to.z);
             }
             if (crouch == 0) {
-                leapFrom = getPos();
-                flight = flightAll = Math.max(6, (int) (4 + leapFrom.distanceTo(leapTo)));
-                dataTracker.set(POSTURE, LEAP);
+                launch(0.13);
                 playSound(SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 0.8f, 0.55f);
             }
             return;
@@ -1336,12 +1363,13 @@ public class Stalker extends HostileEntity {
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.1f, 0.6f);
             return;
         }
-        if (clear && tired == 0 && Climb.open(w, BlockPos.ofFloored(t.getPos().add(0, 0.2, 0))) && far > 3 && far < 6.8 && normal() == Direction.UP && Math.abs(t.getY() - getY()) < 2.2 && arc(w, getPos(), landing(w, h, t), 0.13 * far)) {
+        if (clear && tired == 0 && Climb.open(w, BlockPos.ofFloored(t.getPos().add(0, 0.2, 0))) && far > 3 && far < 6.8 && normal() == Direction.UP && Math.abs(t.getY() - getY()) < 2.2 && arc(w, getPos(), landing(w, h, t), 0.15 * far)) {
             leapTo = landing(w, h, t);
             leapUp = Direction.UP;
             leapAt = 0;
-            leapHigh = 0.13 * far;
+            leapHigh = 0.15 * far;
             pounce = true;
+            dataTracker.set(POSTURE, COIL);
             crouch = h.quarry == null ? 9 : 5;
             face(t.getPos());
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.3f, 0.45f);
@@ -1536,12 +1564,15 @@ public class Stalker extends HostileEntity {
             rough |= Math.abs(b.y - a.y) > 0.6 || hold != Direction.UP;
             double far = a.distanceTo(b);
             if (hold == null || !rough || far < 2.2 || far > 8.5 || b.y - a.y > 3.2 || tight(w, b)) continue;
-            double save = walk - CROUCH - Math.max(6, 4 + far) + (eager ? 5 : 0);
-            if (save <= gain) continue;
-            for (double k : new double[]{0.09, 0.17, 0.3, 0.45}) if (arc(w, a, b, k * far)) {
+            // Найнижча дуга, якою встигне долетіти, не розігнавшись понад міру; зачепить щось, то вище
+            double least = Math.max(0.35, FALL * far * far / (8 * 0.75 * 0.75));
+            for (double k : new double[]{1, 1.6, 2.5, 3.8}) {
+                double up = rise(b.y - a.y, k * least), save = walk - CROUCH - aloft(up) + (eager ? 5 : 0);
+                if (save <= gain) break;
+                if (!arc(w, a, b, up)) continue;
                 best = j;
                 gain = save;
-                high = k * far;
+                high = up;
                 break;
             }
         }
@@ -1557,6 +1588,7 @@ public class Stalker extends HostileEntity {
         leapHigh = high;
         pounce = false;
         crouch = CROUCH;
+        dataTracker.set(POSTURE, COIL);
         face(leapTo);
     }
 
@@ -1566,8 +1598,8 @@ public class Stalker extends HostileEntity {
         for (int i = 1; i < n; i++) {
             double k = i / (double) n;
             Vec3d p = a.lerp(b, k).add(0, 4 * high * k * (1 - k), 0);
-            double wide = k < 0.12 || k > 0.88 ? 0.12 : 0.32;
-            if (!w.isSpaceEmpty(this, new Box(p.x - wide, p.y + 0.15, p.z - wide, p.x + wide, p.y + 0.85, p.z + wide))) return false;
+            double wide = k < 0.12 || k > 0.88 ? 0.12 : 0.32, low = k < 0.25 || k > 0.75 ? 0.15 : -0.12; // посередині й підібгані ноги мають пролетіти
+            if (!w.isSpaceEmpty(this, new Box(p.x - wide, p.y + low, p.z - wide, p.x + wide, p.y + 0.85, p.z + wide))) return false;
         }
         return true;
     }
@@ -1658,11 +1690,7 @@ public class Stalker extends HostileEntity {
         }
         if (flight > 0) fly(w);
         else if (crouch > 0) {
-            if (--crouch == 0) {
-                leapFrom = getPos();
-                flight = flightAll = Math.max(6, (int) (4 + leapFrom.distanceTo(leapTo)));
-                dataTracker.set(POSTURE, LEAP);
-            }
+            if (--crouch == 0) launch(0.13);
         } else if (!way.isEmpty()) races(h, w);
         Vec3d look = Vec3d.fromPolar(0, getYaw()), at = getPos().add(look.multiply(0.95));
         m.stopRiding();
@@ -1828,12 +1856,10 @@ public class Stalker extends HostileEntity {
             return true;
         }
         if (bite == 0 && inside(h.loop, t.getX(), t.getZ()) && squaredDistanceTo(t) < 49 && squaredDistanceTo(t) > 9 && Math.abs(t.getY() - getY()) < 1.5) { // стрибає на того, хто зайшов у коло
-            leapFrom = getPos();
             leapTo = t.getPos();
             leapUp = Direction.UP;
             leapAt = 0;
-            flight = flightAll = (int) (6 + leapFrom.distanceTo(leapTo));
-            dataTracker.set(POSTURE, LEAP);
+            launch(0.15);
             bite = 60;
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.2f, 0.8f);
             return true;
@@ -1930,6 +1956,7 @@ public class Stalker extends HostileEntity {
     protected void mobTick() {
         super.mobTick();
         if (hunt == null) discard(); // лишився без свого: такому нема куди ступити
+        else if (posture() == COIL && crouch == 0 && flight == 0) dataTracker.set(POSTURE, CRAWL); // передумав стрибати
     }
 
     /** Ходить не фізикою: куди став, там і стоїть. */
