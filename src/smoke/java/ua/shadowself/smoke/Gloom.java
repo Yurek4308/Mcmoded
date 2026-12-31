@@ -863,7 +863,7 @@ public class Gloom extends Rivals {
         film("fg-bait", 220, new double[]{6, 2.6, 1, 0, 0.8, 5, 5, 2.2, 2, 0, 0.8, 5.4, 56}, DUSK, p -> {
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(FalseLight.ITEM, 3));
             for (int i = 0; i < 4; i++) {
-                MobEntity m = mob(p, i % 2 == 0 ? EntityType.HUSK : EntityType.SKELETON, FX - 4.5 + 3 * i, FZ + 10);
+                MobEntity m = i % 2 == 0 ? mob(p, EntityType.HUSK, FX - 4.5 + 3 * i, FZ + 10) : mob(p, EntityType.SKELETON, FX - 4.5 + 3 * i, FZ + 10);
                 m.setAiDisabled(false);
                 m.setTarget(p);
             }
