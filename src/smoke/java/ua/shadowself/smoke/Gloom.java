@@ -890,7 +890,6 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
-        only = List.of("fg-course", "fg-rage", "fg-hole", "fg-cow", "fg-leap"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-course", 150, new double[]{-8.5, 3, -9, 0, 1, -8, -8.5, 3, 11, 0, 1, 12, 62}, 18000, p -> {
             course(p, true);

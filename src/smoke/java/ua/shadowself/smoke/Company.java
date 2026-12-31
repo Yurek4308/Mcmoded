@@ -581,7 +581,6 @@ public class Company extends Gloom {
 
     void duoFilms() {
         doors();
-        only = List.of("fh-fake"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.6)).check(p -> true);
         both("fh-carousel", 150, Skill.BIND, Skill.SLAM, 4, 0, 4.3, new double[]{9.5, 4.2, -5, 0, 1.2, 1, 9.5, 3.4, 5, 0, 1.2, 1, 62});
         aside = 4;

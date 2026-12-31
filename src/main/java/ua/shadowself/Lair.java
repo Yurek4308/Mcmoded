@@ -98,6 +98,7 @@ public final class Lair {
         }
         Memories.leave(p);
         int[] o = LairLand.origin(a.lair);
+        Abyss.ready(w, BlockPos.ofFloored(door(o)));
         Abyss.dive(p, () -> {
             boolean fresh = a.stage == 0;
             if (fresh) { // перше покоління стоїть уже до приходу, решта виросте на очах

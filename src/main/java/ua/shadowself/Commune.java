@@ -565,6 +565,7 @@ public final class Commune {
         if (g == null || w == null) return false;
         Memories.leave(p);
         int[] o = LairLand.origin(g.plot);
+        Abyss.ready(w, BlockPos.ofFloored(door(o)));
         Abyss.dive(p, () -> {
             if (of(p) != g) return; // поки рідина змикалась, пішов із громади
             if (g.stage == 0) {

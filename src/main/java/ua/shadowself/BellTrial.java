@@ -146,11 +146,13 @@ final class BellTrial extends Memories.Trial {
         if (!old.isAir() && !old.isReplaceable()) return;
         were.putIfAbsent(at, old);
         w.setBlockState(at, AbyssBlocks.FILM.getDefaultState(), 2);
+        w.scheduleBlockTick(at, AbyssBlocks.FILM, 20 * 40);
         if (b[0] % 2 == 0) w.spawnParticles(ModParticles.SPARK, b[0] + 0.5, b[1] + 1.1, b[2] + 0.5, 1, 0.3, 0.1, 0.3, 0.01);
     }
 
     private void lift(int[] b) {
         BlockPos at = new BlockPos(b[0], b[1], b[2]);
+        if (!w.isChunkLoaded(b[0] >> 4, b[2] >> 4)) return; // далеке не будимо заради прибирання: воно розтане саме
         if (!w.getBlockState(at).isOf(AbyssBlocks.FILM)) return;
         w.setBlockState(at, Blocks.AIR.getDefaultState(), 2);
         w.spawnParticles(ModParticles.RISE, b[0] + 0.5, b[1] + 0.5, b[2] + 0.5, 2, 0.3, 0.2, 0.3, 0.01);

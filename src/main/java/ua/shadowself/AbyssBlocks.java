@@ -194,6 +194,13 @@ public final class AbyssBlocks {
             return other.isOf(this) || super.isSideInvisible(state, other, side);
         }
 
+        /** Час призначають лише мосту з дзвонів: як біля нього нікого не лишилось, він тане сам, коли сюди знову прийдуть. */
+        @Override
+        protected void scheduledTick(BlockState state, net.minecraft.server.world.ServerWorld w, BlockPos pos, net.minecraft.util.math.random.Random random) {
+            if (Memories.busy(AbyssLand.VILHA)) w.scheduleBlockTick(pos, this, 20 * 40); // мостом саме йдуть
+            else w.setBlockState(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+        }
+
         @Override
         protected VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
             return VoxelShapes.empty();

@@ -230,6 +230,7 @@ public final class Abyss {
         if (w == null) return false;
         Data a = get(p);
         if (a.back == null) a.back = new Well(p.getWorld().getRegistryKey().getValue(), p.getBlockPos(), "");
+        ready(w, new BlockPos(0, AbyssLand.DOCK, 14));
         dive(p, () -> {
             ShadowData d = ShadowData.get(p);
             d.set(ShadowData.FORM, false);
@@ -252,6 +253,11 @@ public final class Abyss {
         int[] l = AbyssWorks.lair(), k = AbyssWorks.pit();
         if (w.getBlockState(new BlockPos(l[0], AbyssLand.DOCK, l[1])).isOf(AbyssBlocks.POOL) && w.getBlockState(new BlockPos(k[0], AbyssLand.DOCK, k[1])).isOf(AbyssBlocks.POOL)) return;
         AbyssWorks.portals((x, y, z, m) -> w.setBlockState(new BlockPos(x, y, z), AbyssGenerator.state(m), 2));
+    }
+
+    /** Поки рідина змикається, місце вже вантажиться збоку: сервер його не чекатиме. */
+    static void ready(ServerWorld w, BlockPos at) {
+        w.getChunkManager().addTicket(net.minecraft.server.world.ChunkTicketType.PORTAL, new net.minecraft.util.math.ChunkPos(at), 3, at);
     }
 
     /** Рідина змикається над очима, і вже під нею міняється місце. */
