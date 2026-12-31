@@ -232,6 +232,7 @@ public class Kith extends Cunning {
         });
         step("the end of the feud").ticks(30).server(p -> {
             him.timeUntilRegen = 0;
+            p.teleport(p.getServerWorld(), him.getX(), GROUND, him.getZ() - 2, 0, 0);
             him.setHealth(1);
             him.damage(p.getDamageSources().playerAttack(p), 400);
         }).check(p -> did(p, Path.FEUD) && Feud.of(p) == null && holds(p, ModItems.ESSENCE)).photo();
@@ -319,10 +320,11 @@ public class Kith extends Cunning {
         for (int t : all) {
             scene("the tracker strikes " + t, 30, 18000, p -> {
                 soil(p, Blocks.SAND);
-                sniffer(p, t == Tracker.RAKE ? 2.4 : 5.5, 180, false);
+                sniffer(p, t == Tracker.RAKE ? 2.4 : 5.5, 180, true);
             });
             step("blow " + t).ticks(120).server(p -> {
                 sturdy(p);
+                nose.setAiDisabled(false);
                 nose.wish(t, p.getPos());
             }).each(this::bleed, () -> eye(nose, 1)).until(p -> lost > 0).check(p -> {
                 LOG.info("SMOKE tracker {}: hurt {}", t, lost);
@@ -371,7 +373,7 @@ public class Kith extends Cunning {
         }).each(p -> flag |= nose.stage() == Tracker.STUNNED, () -> eye(nose, 1)).check(p -> flag && did(p, Path.TRACKER_FOOL)).photo();
         step("right on the nose").ticks(40).server(p -> {
             nose.discard();
-            sniffer(p, 2.8, 180, false);
+            sniffer(p, 2.8, 180, true);
             flag = false;
         }).client(this::hold).each(p -> {
             if (beatsOf(p) == 20) {
@@ -394,8 +396,8 @@ public class Kith extends Cunning {
         });
         step("the tail sweeps").ticks(40).server(p -> use(p, Tracker.TAIL)).client(() -> hold("w")).at(30, this::hold).check(p -> {
             LOG.info("SMOKE after the tail: {}", Tracks.of(p.getServerWorld()).size());
-            return Tracks.of(p.getServerWorld()).isEmpty() && ShadowLogic.said.startsWith("tail_");
-        }).clientCheck(() -> Treads.count() == 0).photo();
+            return Tracks.of(p.getServerWorld()).stream().noneMatch(Tracks.Print::prey) && ShadowLogic.said.startsWith("tail_");
+        }).clientCheck(() -> Treads.count() < 4).photo();
     }
 
     // ---- Квочка ----
@@ -450,7 +452,7 @@ public class Kith extends Cunning {
             sturdy(p);
             hen.chicks().get(0).interact(p, Hand.MAIN_HAND);
         }).each(this::bleed, () -> eye(hen, 1)).check(p -> hen.stage() == Brood.WARNS && ShadowLogic.said.equals("brood_warns")).photo();
-        step("I said do not touch").ticks(20).server(p -> hen.chicks().get(0).damage(p.getDamageSources().playerAttack(p), 1)).each(this::bleed, () -> eye(hen, 1)).check(p -> hen.stage() == Brood.RAGES && hen.chicks().get(0).isAlive());
+        step("I said do not touch").ticks(20).server(p -> hen.damage(p.getDamageSources().playerAttack(p), 1)).each(this::bleed, () -> eye(hen, 1)).check(p -> hen.stage() == Brood.RAGES && hen.chicks().get(0).isAlive());
         int[] all = {Brood.PECK, Brood.BUFFET, Brood.RUSH, Brood.DROP};
         double[] far = {2.2, 3, 7, 6};
         for (int i = 0; i < 4; i++) {

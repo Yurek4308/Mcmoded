@@ -87,7 +87,7 @@ public final class Pack {
     // ---- Щотіку ----
 
     void tick(ServerPlayerEntity p, ShadowData d) {
-        List<ShadowEntity> team = team(d);
+        List<ShadowEntity> team = team(d), all = List.copyOf(team);
         d.set(ShadowData.PACK, !team.isEmpty());
         if (team.isEmpty()) {
             reset();
@@ -104,8 +104,10 @@ public final class Pack {
         Formation form = formation(d);
         choose(p, d, form);
         double pace = Math.max(d.shadowSpeed(), trail.length() * 1.3 + 0.1);
-        if (prey != null) surround(p, d, team, pace);
-        else {
+        boolean fuse = minds(p, all, pace); // хто вже має свою справу, той у строю не стоїть
+        team.removeIf(s -> own.contains(s));
+        if (prey != null && !team.isEmpty()) surround(p, d, team, pace);
+        else if (prey == null) {
             closed = false;
             Vec3d base = order == Order.HOLD && hold != null ? hold : at;
             double wide = body == p ? 1 : 1.3;
@@ -116,7 +118,8 @@ public final class Pack {
                 s.march(floor(p.getServerWorld(), base.add(spot), base.y, s), yaw[0], pace);
             }
         }
-        minds(p, team, pace);
+        if (fuse) return;
+        team = all;
         feats(p, d, team);
         // Поодинокі удари між спільними
         for (ShadowEntity s : team) {
@@ -162,7 +165,10 @@ public final class Pack {
     }
 
     /** Власний розум кожної: відступити від вибуху, стати між пораненим господарем і тим, хто на нього йде. */
-    private void minds(ServerPlayerEntity p, List<ShadowEntity> team, double pace) {
+    private final java.util.Set<ShadowEntity> own = new java.util.HashSet<>();
+
+    private boolean minds(ServerPlayerEntity p, List<ShadowEntity> team, double pace) {
+        own.clear();
         net.minecraft.entity.mob.CreeperEntity bomb = null;
         for (net.minecraft.entity.mob.CreeperEntity c : p.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.CreeperEntity.class, p.getBoundingBox().expand(12, 5, 12), c -> c.isAlive() && c.getFuseSpeed() > 0)) bomb = c;
         if (bomb != null) {
@@ -170,25 +176,28 @@ public final class Pack {
                 Vec3d off = s.getPos().subtract(bomb.getPos()).multiply(1, 0, 1);
                 if (off.length() > 5.5) continue;
                 Vec3d at = bomb.getPos().add((off.lengthSquared() < 0.01 ? new Vec3d(1, 0, 0) : off.normalize()).multiply(6.5));
-                s.march(floor(p.getServerWorld(), at, p.getY(), s), s.getYaw(), pace * 2.2);
+                own.add(s);
+                s.march(floor(p.getServerWorld(), at, p.getY(), s), s.getYaw(), pace * 2.6);
             }
             if (bomb.squaredDistanceTo(p) < 25 && p.age - warned > 200) {
                 warned = p.age;
                 ShadowLogic.speak(p, "pack_bomb", ShadowSelf.VIOLET);
             }
-            return;
+            return true;
         }
-        if (p.getHealth() > p.getMaxHealth() * 0.35f || team.size() < 2) return;
+        if (p.getHealth() > p.getMaxHealth() * 0.35f || team.size() < 2) return false;
         LivingEntity by = p.getAttacker() != null && p.getAttacker().isAlive() && p.getAttacker().squaredDistanceTo(p) < 100 ? p.getAttacker() : prey;
-        if (by == null) return;
+        if (by == null) return false;
         for (int i = 0; i < Math.min(2, team.size() - 1); i++) { // двоє затуляють, решта б'ється далі
             ShadowEntity s = team.get(team.size() - 1 - i);
             if (s.dashing()) continue;
             Vec3d in = by.getPos().subtract(p.getPos()).multiply(1, 0, 1), side = new Vec3d(-in.z, 0, in.x).normalize().multiply(i == 0 ? 0.55 : -0.55);
             Vec3d at = Sense.screen(p, by, 1.5).add(side);
+            own.add(s);
             s.march(floor(p.getServerWorld(), at, p.getY(), s), (float) Math.toDegrees(Math.atan2(-in.x, in.z)), pace * 2);
         }
         shields++;
+        return false;
     }
 
     private int warned = -999;

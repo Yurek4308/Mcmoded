@@ -497,6 +497,11 @@ public class Company extends Kith {
             }
         }, () -> {
         }).until(p -> ua.shadowself.Siege.now() != null && ua.shadowself.Siege.now().stage() == ua.shadowself.Siege.LORD).check(p -> ua.shadowself.Siege.now().stage() == ua.shadowself.Siege.LORD);
+        step("he comes down").ticks(300).server(this::brace).each(p -> {
+            ache(p);
+            foe = ua.shadowself.Siege.now().lord();
+            if (beatsOf(p) == 1) p.teleport(p.getServerWorld(), foe.getX() + 5, GROUND, foe.getZ(), 90, 0);
+        }, () -> eye(foe, 2)).until(p -> lost + his > 0 && beatsOf(p) > 80).check(p -> lost + his > 0).photo();
         step("the lord yields to two").ticks(60).server(p -> {
             foe = ua.shadowself.Siege.now().lord();
             for (int i = 0; i < 60 && !foe.isRemoved(); i++) {

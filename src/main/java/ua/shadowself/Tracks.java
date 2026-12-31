@@ -52,6 +52,10 @@ public final class Tracks {
             return at;
         }
 
+        public boolean prey() {
+            return prey;
+        }
+
         /** Куди показують носки. */
         Vec3d toes() {
             return Vec3d.fromPolar(0, yaw);
@@ -61,7 +65,7 @@ public final class Tracks {
     private static final class Walk {
         Vec3d last;
         boolean left;
-        long seen;
+        long seen, put;
     }
 
     private static final Map<ServerWorld, List<Print>> ALL = new HashMap<>();
@@ -112,7 +116,8 @@ public final class Tracks {
             return;
         }
         double step = me ? e.isSprinting() ? 1.05 : 0.72 : MathHelper.clamp(e.getWidth() * 0.9, 0.5, 1.4);
-        if (k.last != null && k.last.squaredDistanceTo(e.getPos()) < step * step) return;
+        if (k.last != null && k.last.squaredDistanceTo(e.getPos()) < step * step && now - k.put < 160) return; // хто стоїть, під тим слід щоразу глибшає
+        k.put = now;
         k.last = e.getPos();
         if (!takes(w, e.getPos())) return;
         k.left = !k.left;

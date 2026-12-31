@@ -172,6 +172,7 @@ public final class Bestiary {
                 float mid = y[n / 2], half = Math.max(mid - y[n / 8], y[n - 1 - n / 8] - mid) * 1.45f;
                 return new float[]{1.16f * half, mid - 0.4f * half, r[n * 3 / 4] * 0.8f};
             }
+            if (k == Beast.AVENGER) return new float[]{2.06f, 1.0f, 0.75f}; // пасма плаща переважують, і голова в міру не потрапляє
             float low = y[n / 80], top = y[n - 1 - n / 80];
             return new float[]{Math.max(0.3f, top - low), (top + low) / 2, r[n - 1 - n / 40]};
         });

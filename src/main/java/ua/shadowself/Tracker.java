@@ -63,6 +63,8 @@ public class Tracker extends HostileEntity {
     });
 
     private Tracks.Print on;
+    /** Найсвіжіший слід, по якому вже йшов. */
+    private long newest = -100000;
     private ServerPlayerEntity scent;
     private final Set<Tracks.Print> known = new HashSet<>();
     private final Wits.Mind mind = new Wits.Mind(this);
@@ -322,7 +324,7 @@ public class Tracker extends HostileEntity {
         for (Tracks.Print p : Tracks.of(w)) {
             if (known.contains(p)) continue;
             double d = p.at.distanceTo(nose());
-            if (d > r * (0.55 + 0.45 * p.depth) || Math.abs(p.at.y - getY()) > 3) continue;
+            if (d > r * (0.55 + 0.45 * p.depth) || Math.abs(p.at.y - getY()) > 3 || p.when < newest - 30 && p.prey) continue; // старішим слідом назад не вертається
             double v = -d + (p.prey ? 5 : 0) + 3 * (1 - (w.getTime() - p.when) / (double) p.life) + 2 * p.depth;
             if (v > most) {
                 most = v;
@@ -335,6 +337,7 @@ public class Tracker extends HostileEntity {
     private void follow(Tracks.Print p) {
         on = p;
         known.add(p);
+        if (p.prey) newest = Math.max(newest, p.when);
         stuck = 0;
     }
 
@@ -427,6 +430,7 @@ public class Tracker extends HostileEntity {
         if (lost > 20 * 15) {
             stage(ROAMS);
             scent = null;
+            newest = -100000;
             sniffs = 60;
             return;
         }
