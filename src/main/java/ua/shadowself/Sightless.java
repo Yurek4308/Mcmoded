@@ -265,7 +265,7 @@ public class Sightless extends HostileEntity {
         else if (e == GameEvent.SWIM || e == GameEvent.SPLASH || e == GameEvent.FLAP) loud = 15;
         else if (e == GameEvent.BLOCK_DESTROY) loud = soft ? 0 : 27;
         else if (e == GameEvent.BLOCK_PLACE) loud = soft ? 0 : 18;
-        else if (e == GameEvent.BLOCK_CHANGE) loud = w.getBlockState(BlockPos.ofFloored(at)).getBlock() instanceof BellBlock ? 70 : 15;
+        else if (e == GameEvent.BLOCK_CHANGE) loud = w.getBlockState(BlockPos.ofFloored(at)).getBlock() instanceof BellBlock ? 70 : by == null ? 0 : 15; // сніг, що тане, і трава, що росте, не шумлять
         else if (e == GameEvent.EXPLODE || e == GameEvent.LIGHTNING_STRIKE || e == GameEvent.INSTRUMENT_PLAY) loud = 70;
         else if (e == GameEvent.NOTE_BLOCK_PLAY || e == GameEvent.JUKEBOX_PLAY) loud = 34;
         else if (e == GameEvent.PROJECTILE_SHOOT) loud = 20;

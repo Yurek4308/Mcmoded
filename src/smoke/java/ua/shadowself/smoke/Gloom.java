@@ -667,11 +667,12 @@ public class Gloom extends Rivals {
             LOG.info("SMOKE leapt: {} hp, {} away", p.getHealth(), p.distanceTo(bulb));
             return p.getHealth() < hp;
         }).photo();
-        step("and goes back under").ticks(320).each(p -> p.setHealth(20), () -> {
+        step("and goes back under").ticks(320).server(p -> ua.shadowself.Rules.set(p, ua.shadowself.Rules.Rule.WITS.ordinal(), 0)).each(p -> p.setHealth(20), () -> {
         }).until(p -> bulb.stage() == FalseLight.DIVES).check(p -> bulb.stage() == FalseLight.DIVES);
         step("somewhere else").ticks(60).each(p -> p.setHealth(20), () -> {
         }).until(p -> bulb.stage() == FalseLight.LURES).check(p -> {
-            LOG.info("SMOKE moved to {}", bulb.getPos());
+            LOG.info("SMOKE moved to {}, stage {}", bulb.getPos(), bulb.stage());
+            ua.shadowself.Rules.set(p, ua.shadowself.Rules.Rule.WITS.ordinal(), 100); // простий лише перелазить, кмітливий одразу полює
             return bulb.stage() == FalseLight.LURES;
         });
         hall("the bulb", 20, p -> bulb = FalseLight.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 180, 20));
