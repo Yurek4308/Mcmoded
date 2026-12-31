@@ -844,7 +844,7 @@ public class Gloom extends Rivals {
 
     // ---- Плівки ----
 
-    private static final int DUSK = 12760;
+    static final int DUSK = 12760;
 
     /** Невидиме світло, щоб на плівці було видно темну залу. */
     static void glim(ServerPlayerEntity p, int level) {

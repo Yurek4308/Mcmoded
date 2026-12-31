@@ -102,7 +102,7 @@ public class Cunning extends Gloom {
         suits();
         giant();
         lights();
-        skins();
+        molts();
         moths();
         bearer();
         lords();
@@ -305,7 +305,7 @@ public class Cunning extends Gloom {
 
     // ---- Підмінок ----
 
-    private void skins() {
+    private void molts() {
         for (int i = 0; i < 4; i++) {
             int at = i;
             scene("the changeling in a row " + i, 30, 6000, p -> foe = Changeling.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 4), 180, 0, 30));
