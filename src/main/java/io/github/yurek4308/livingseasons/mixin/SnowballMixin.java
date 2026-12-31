@@ -18,6 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SnowballMixin {
 	@Inject(method = "onHit", at = @At("HEAD"))
 	private void livingseasons$knockSnowLoose(HitResult hit, CallbackInfo ci) {
+		// A child hit with a snowball throws back.
+		if (hit instanceof net.minecraft.world.phys.EntityHitResult entityHit && entityHit.getEntity() instanceof net.minecraft.world.entity.npc.Villager child
+				&& ((Snowball) (Object) this).getOwner() instanceof net.minecraft.world.entity.LivingEntity thrower && !child.level().isClientSide) {
+			io.github.yurek4308.livingseasons.VillageSeasons.hitChild(child, thrower);
+		}
 		if (hit.getType() == HitResult.Type.BLOCK && ((Snowball) (Object) this).level() instanceof ServerLevel level) {
 			Avalanche.trigger(level, BlockPos.containing(hit.getLocation()));
 			Paintings.splat(level, (BlockHitResult) hit, Canvas.SNOW);

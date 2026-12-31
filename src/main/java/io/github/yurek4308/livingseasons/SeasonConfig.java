@@ -161,6 +161,10 @@ public final class SeasonConfig {
 	public boolean colds = true;
 	/** On a sunny day the snow dazzles whoever wears no snow goggles. */
 	public boolean snowGlare = true;
+	/** Camps snowed in, droughts with sunken chests, frost spirits and will-o'-the-wisps. */
+	public boolean adventures = true;
+	/** Food dearer in winter and cheaper in summer, and the wandering trader brings wares of the season. */
+	public boolean seasonalPrices = true;
 	/** In the heat raw meat and fish in the inventory go off, unless ice keeps them cool. Off by default, for those who like it harder. */
 	public boolean foodSpoils = false;
 	/** Freezing rain now and then, before and after the winter: slippery glaze on everything. */

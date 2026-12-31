@@ -75,7 +75,10 @@ public final class CaveFrost {
 			BlockPos roof = pos.above();
 			BlockState over = level.getBlockState(roof);
 			if (level.getBlockState(pos.below()).isAir() && isRock(over) && over.isFaceSturdy(level, roof, Direction.DOWN, SupportType.CENTER) && random.nextInt(2) == 0) {
-				level.setBlockAndUpdate(pos, SeasonBlocks.ICICLE.defaultBlockState());
+				// In a hard frost now and then a cluster of frost crystals grows there instead of an icicle.
+				boolean crystal = random.nextInt(5) == 0 && Climate.outdoorTemperature(level, pos) < FrostCrystalBlock.GROWS
+						&& over.isFaceSturdy(level, roof, Direction.DOWN);
+				level.setBlockAndUpdate(pos, crystal ? Adventures.FROST_CRYSTAL.defaultBlockState() : SeasonBlocks.ICICLE.defaultBlockState());
 				return;
 			}
 			BlockPos floor = pos.below();

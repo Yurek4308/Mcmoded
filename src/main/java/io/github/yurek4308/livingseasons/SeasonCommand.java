@@ -45,6 +45,7 @@ final class SeasonCommand {
 						.then(Commands.literal("snow").then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
 								.executes(context -> setCoating(context.getSource(), -1, IntegerArgumentType.getInteger(context, "percent"))))))
 				.then(Commands.literal("forecast").executes(context -> showForecast(context.getSource())))
+				.then(Records.command())
 				.then(Commands.literal("temperature").executes(context -> showTemperature(context.getSource())))
 				.then(Commands.literal("mud").requires(source -> source.hasPermission(2))
 						.then(Commands.argument("wetness", IntegerArgumentType.integer(0, 100))

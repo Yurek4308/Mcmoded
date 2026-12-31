@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:race_flag"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.race.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.race.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "race": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "race"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "race"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

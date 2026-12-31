@@ -27,6 +27,7 @@
     "SnowyDirtBlockMixin",
     "SpreadingSnowyDirtBlockMixin",
     "ThrownPotionMixin",
+    "VillagerPricesMixin",
     "PowderSnowMixin"
   ],
   "injectors": {

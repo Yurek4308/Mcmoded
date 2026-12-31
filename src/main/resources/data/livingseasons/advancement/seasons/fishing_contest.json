@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:cod"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.fishing_contest.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.fishing_contest.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "fishing_contest": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "fishing_contest"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "fishing_contest"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

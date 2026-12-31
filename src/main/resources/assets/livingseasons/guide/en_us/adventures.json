@@ -1,0 +1,192 @@
+{
+  "id": "adventures",
+  "order": 51,
+  "title": "Village and Adventures",
+  "icon": "livingseasons:naturalist_journal",
+  "pages": [
+    {
+      "id": "journal",
+      "title": "The naturalist's journal",
+      "icon": "livingseasons:naturalist_journal",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:naturalist_journal"
+          ]
+        },
+        {
+          "text": "A **naturalist's journal** keeps what you have seen of the year: the first snow and the first snowdrop, a rainbow, the northern lights, a tornado, a bear woken in its den... Open it to see what is still missing, and your records. Fill in all of it to have seen a whole year."
+        },
+        {
+          "tip": "/season records lists your records too."
+        }
+      ]
+    },
+    {
+      "id": "village_year",
+      "title": "The village through the year",
+      "icon": "minecraft:bell",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "In a **storm** villagers hurry home and sit it out. **Food** costs more in winter and less in summer, and villagers pay more for food in winter. The **wandering trader** brings what belongs to the season: seeds in spring, ice he buys in summer, the harvest in autumn, skis and goggles in winter."
+        }
+      ]
+    },
+    {
+      "id": "snowball_fights",
+      "title": "Snowball fights",
+      "icon": "minecraft:snowball",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "In winter the village **children** throw snowballs at each other on the snow and heap up little snow forts by the bell. Hit one with a snowball, and they will throw back at you."
+        }
+      ]
+    },
+    {
+      "id": "fishing_contest",
+      "title": "The fishing contest",
+      "icon": "minecraft:fishing_rod",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "Every third day of summer the village holds a **fishing contest** from the morning till sunset. Be near a village in the morning to join, and catch five fish by evening for a prize of emeralds."
+        }
+      ]
+    },
+    {
+      "id": "races",
+      "title": "Races and records",
+      "icon": "livingseasons:race_flag",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:race_flag"
+          ]
+        },
+        {
+          "text": "Set two **race flags** at least sixteen blocks apart. Pass one and the clock starts; pass the other and you are told your time. The best is kept as a **record**, with the coldest frost you lived through, your longest run on skis and the most fish in a day."
+        }
+      ]
+    },
+    {
+      "id": "frost_crystals",
+      "title": "Frost crystals",
+      "icon": "livingseasons:frost_crystal",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "In a **hard frost** clusters of **frost crystals** grow from the roof of caves near the mouth, where the cold reaches, and glitter in the dark. They melt in the thaw. Picked with silk touch they always come away; otherwise half the time."
+        }
+      ]
+    },
+    {
+      "id": "camps",
+      "title": "Snowed-in camps",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "In the snowy woods in winter you may come upon the **camp** of a traveller the winter caught: a little tent under the snow, a dead fire, a chest with what was left, and a note."
+        }
+      ]
+    },
+    {
+      "id": "drought",
+      "title": "Drought",
+      "icon": "minecraft:mud",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "In a **heatwave** in summer the shallow edges of lakes and rivers dry to **mud**. Now and then the drying bed bares an old **sunken chest**. The rain fills the shores again."
+        }
+      ]
+    },
+    {
+      "id": "spirits",
+      "title": "Spirits",
+      "icon": "minecraft:soul_lantern",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw",
+        "indian_summer",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "text": "On a **blizzard night** a **frost spirit** may come out of the storm, a cold blue light that creeps to fires and puts them out. It shrinks back from a torch held up. On an **autumn night** over a marsh or river a **will-o'-the-wisp** drifts: follow it, and it leads you on and on, and at the end there may be a hidden chest."
+        },
+        {
+          "tip": "A wisp cannot be caught or hurt."
+        }
+      ]
+    }
+  ]
+}

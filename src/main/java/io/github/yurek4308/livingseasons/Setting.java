@@ -46,6 +46,8 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "stormDamage");
 		toggle(Page.SEASONS, true, "villageChores");
 		toggle(Page.SEASONS, true, "festive");
+		toggle(Page.SEASONS, true, "seasonalPrices");
+		toggle(Page.WONDERS, true, "adventures");
 		toggle(Page.SEASONS, true, "giveGuide");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);

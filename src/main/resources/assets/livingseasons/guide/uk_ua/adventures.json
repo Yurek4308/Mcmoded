@@ -1,0 +1,192 @@
+{
+  "id": "adventures",
+  "order": 51,
+  "title": "Село й пригоди",
+  "icon": "livingseasons:naturalist_journal",
+  "pages": [
+    {
+      "id": "journal",
+      "title": "Щоденник натураліста",
+      "icon": "livingseasons:naturalist_journal",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:naturalist_journal"
+          ]
+        },
+        {
+          "text": "**Щоденник натураліста** зберігає, що ти бачив за рік: перший сніг і перший пролісок, веселку, північне сяйво, смерч, розбудженого ведмедя... Відкрий його, щоб побачити, чого ще бракує, і свої рекорди. Заповни все, і ти прожив цілий рік."
+        },
+        {
+          "tip": "Команда /season records теж показує рекорди."
+        }
+      ]
+    },
+    {
+      "id": "village_year",
+      "title": "Село протягом року",
+      "icon": "minecraft:bell",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "У **негоду** селяни поспішають додому й перечікують. **Їжа** взимку дорожча, а влітку дешевша, і взимку селяни платять за їжу більше. **Мандрівний торговець** привозить те, що до сезону: навесні насіння, влітку купує лід, восени врожай, узимку лижі й окуляри."
+        }
+      ]
+    },
+    {
+      "id": "snowball_fights",
+      "title": "Бійки в сніжки",
+      "icon": "minecraft:snowball",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Узимку сільські **діти** кидаються сніжками на снігу й ліплять біля дзвона маленькі снігові фортеці. Влуч сніжкою в когось, і тобі прилетить у відповідь."
+        }
+      ]
+    },
+    {
+      "id": "fishing_contest",
+      "title": "Змагання рибалок",
+      "icon": "minecraft:fishing_rod",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "Кожного третього дня літа село влаштовує **змагання рибалок** від ранку до заходу сонця. Будь уранці біля села, щоб узяти участь, і впіймай до вечора п'ять риб, щоб отримати смарагди."
+        }
+      ]
+    },
+    {
+      "id": "races",
+      "title": "Перегони й рекорди",
+      "icon": "livingseasons:race_flag",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:race_flag"
+          ]
+        },
+        {
+          "text": "Постав два **прапорці** щонайменше за шістнадцять блоків один від одного. Пробіжи повз один, і час пішов; повз другий, і тобі скажуть час. Найкращий зберігається як **рекорд**, разом із найсильнішим морозом, який ти пережив, найдовшим спуском на лижах і найбільшим уловом за день."
+        }
+      ]
+    },
+    {
+      "id": "frost_crystals",
+      "title": "Морозні кристали",
+      "icon": "livingseasons:frost_crystal",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "У **сильний мороз** зі стелі печер біля входу, куди доходить холод, ростуть **морозні кристали** й мерехтять у темряві. У відлигу вони тануть. Зі шовковим дотиком їх завжди можна зібрати, інакше лише через раз."
+        }
+      ]
+    },
+    {
+      "id": "camps",
+      "title": "Занесені табори",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "У засніженому лісі взимку можна натрапити на **табір** мандрівника, якого застала зима: маленький намет під снігом, згасле вогнище, скриня з тим, що лишилося, і записка."
+        }
+      ]
+    },
+    {
+      "id": "drought",
+      "title": "Посуха",
+      "icon": "minecraft:mud",
+      "phases": [
+        "early_summer",
+        "high_summer",
+        "late_summer"
+      ],
+      "content": [
+        {
+          "text": "У **спеку** влітку мілкі краї озер і річок пересихають на **болото**. Іноді дно, що висихає, відкриває стару **затонулу скриню**. Дощ знову наповнює береги."
+        }
+      ]
+    },
+    {
+      "id": "spirits",
+      "title": "Духи",
+      "icon": "minecraft:soul_lantern",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw",
+        "indian_summer",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "text": "**Ночі хуртовини** з бурі може вийти **морозний дух**, холодне синє світло, яке підкрадається до вогнищ і гасить їх. Від піднятого смолоскипа він відступає. **Осінньої ночі** над болотом чи річкою пливе **блукаючий вогник**: іди за ним, і він вестиме тебе далі й далі, а наприкінці може бути схована скриня."
+        },
+        {
+          "tip": "Блукаючий вогник неможливо впіймати чи поранити."
+        }
+      ]
+    }
+  ]
+}
