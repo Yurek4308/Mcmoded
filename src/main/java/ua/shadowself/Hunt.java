@@ -23,6 +23,9 @@ final class Hunt {
     Mode mode = Mode.ROAM;
     int time;
     LivingEntity prey;
+    /** Друга здобич: коли вас кілька, зграя ділиться. */
+    private LivingEntity other;
+    private int relay;
     Herd herd;
     Vec3d goal;
     /** Кут, від якого зграя рахує свої місця в колі, і в який бік кружляє. */
@@ -45,6 +48,38 @@ final class Hunt {
     private void turn(Mode m) {
         mode = m;
         time = 0;
+    }
+
+    /** Кого пильнує саме цей пес. */
+    LivingEntity prey(AbyssHound h) {
+        return other != null && other != prey && mode == Mode.RING && all.indexOf(h) % 2 == 1 ? other : prey;
+    }
+
+    /** Кожні кілька секунд роздивляється: кого поранено, того й гнати, а решті - відвертати очі. */
+    private void split(AbyssHound a) {
+        if (!(prey instanceof ServerPlayerEntity) || Wits.level(a) == 0) {
+            other = null;
+            return;
+        }
+        List<ServerPlayerEntity> near = Wits.party(a, 30);
+        near.removeIf(p -> !a.home(p.getPos(), 5));
+        if (near.size() < 2 || all.size() < 3) {
+            other = null;
+            return;
+        }
+        ServerPlayerEntity weak = near.stream().min(java.util.Comparator.comparingDouble(p -> p.getHealth() / p.getMaxHealth() + (p == prey ? -0.1 : 0))).get();
+        prey = weak;
+        near.remove(weak);
+        other = near.contains(other) ? other : near.get(0);
+    }
+
+    /** Одна вкусила - друга вже летить: доки ти відбиваєшся від першої. */
+    void bitten(AbyssHound by) {
+        if (relay > 0 || mode != Mode.RING || by.getRandom().nextFloat() > Wits.eager(by, by.alpha() ? 0.15f : 0)) return;
+        relay = Wits.level(by);
+        next = 7;
+        AbyssHound a = alpha();
+        a.mind.opens(relay);
     }
 
     Vec3d middle() {
@@ -70,9 +105,10 @@ final class Hunt {
             return;
         }
         if (prey != null && (!prey.isAlive() || prey.isRemoved() || prey.getWorld() != w || prey instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()) || prey.squaredDistanceTo(middle()) > 34 * 34 || !a.home(prey.getPos(), 9) && ++lost > 60)) {
-            prey = null;
+            prey = other != null && other.isAlive() && other.getWorld() == w && other != prey ? other : null;
+            other = null;
             lost = 0;
-            turn(Mode.ROAM);
+            if (prey == null) turn(Mode.ROAM);
         }
         if (prey == null && mode != Mode.HUNT && mode != Mode.HOWL && time % 7 == 0) seek(w, a);
         switch (mode) {
@@ -89,6 +125,7 @@ final class Hunt {
                 if (time > 170 || near < 4.6) ring();
             }
             case RING -> {
+                if (time % 60 == 5) split(a);
                 turn += way * 0.036;
                 if (--swap < 0) { // усі разом міняють бік: збиває з ліку
                     way = -way;
@@ -164,14 +201,17 @@ final class Hunt {
         next = 26 + r.nextInt(22) + (headless ? 22 : 0) - Math.min(8, all.size() * 2);
         int busy = 0;
         for (AbyssHound h : all) if (h.striking()) busy++;
-        if (prey == null || busy >= (all.size() > 3 ? 2 : 1)) return;
+        AbyssHound a = alpha();
+        if (relay <= 0) next = Wits.rest(a, next);
+        if (prey == null || relay <= 0 && busy >= (all.size() > 3 ? 2 : 1) + (other != null ? 1 : 0)) return;
         Vec3d look = Vec3d.fromPolar(0, prey.getHeadYaw());
         AbyssHound back = null, front = null;
         double low = 9, high = -9;
         for (AbyssHound h : all) {
             if (!h.ready()) continue;
-            Vec3d to = h.getPos().subtract(prey.getPos()).multiply(1, 0, 1).normalize();
-            double dot = to.dotProduct(look) + (h.getId() == last ? 0.7 : 0) + r.nextDouble() * 0.5;
+            LivingEntity mine = prey(h);
+            Vec3d to = h.getPos().subtract(mine.getPos()).multiply(1, 0, 1).normalize();
+            double dot = to.dotProduct(mine == prey ? look : Vec3d.fromPolar(0, mine.getHeadYaw())) + (h.getId() == last ? 0.7 : 0) + r.nextDouble() * 0.5;
             if (dot < low) {
                 low = dot;
                 back = h;
@@ -183,15 +223,23 @@ final class Hunt {
         }
         if (back == null) return;
         last = back.getId();
-        if (front != back && high > 0.2) front.feint();
-        back.strike(front != back && r.nextInt(3) == 0 ? AbyssHound.RUSH : AbyssHound.COIL);
+        if (relay > 0) {
+            relay--;
+            next = relay > 0 ? 9 : 34;
+            a.mind.next();
+            if (relay == 0) a.mind.tires(Wits.BREATH);
+        }
+        boolean both = front != back && Wits.level(a) > 0 && busy == 0 && r.nextInt(5 - Wits.level(a)) == 0; // кліщі: один по ногах, другий на горло
+        if (both) front.strike(AbyssHound.RUSH);
+        else if (front != back && high > 0.2) front.feint();
+        back.strike(!both && front != back && r.nextInt(3) == 0 ? AbyssHound.RUSH : AbyssHound.COIL);
     }
 
     /** Місце цього пса в колі. */
     Vec3d slot(AbyssHound h, double wide) {
         int i = Math.max(0, all.indexOf(h));
         double a = turn + i * MathHelper.TAU / Math.max(1, all.size()) + 0.22 * Math.sin(h.age * 0.05 + i), r = wide + 0.7 * Math.sin(h.age * 0.071 + i * 2);
-        return prey.getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+        return prey(h).getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
     }
 
     /** Під час скрадання - півколом, щораз ближче. */

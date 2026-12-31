@@ -46,6 +46,11 @@ public class AbyssEel extends HostileEntity {
     private int inState, level = 10, rest = 60, last = -1, turn = 1, bored, wish = -1;
     private boolean touched;
     private ServerPlayerEntity prey;
+    private static final int[][] COMBOS = {{AIM, AIM, SWEEP}, {SWEEP, RING}, {AIM, SPIT}, {PLUNGE, AIM}, {SWEEP, AIM, PLUNGE}, {RING, PLUNGE, AIM}};
+    private final java.util.Deque<Integer> plan = new java.util.ArrayDeque<>();
+    private final Wits.Mind mind = new Wits.Mind(this);
+    private boolean winded;
+    private double loop = 6;
 
     public AbyssEel(EntityType<? extends AbyssEel> type, World world) {
         super(type, world);
@@ -106,6 +111,29 @@ public class AbyssEel extends HostileEntity {
             state(CRUISE);
         }
         rest = 0;
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i) {
+        int[] c = COMBOS[i % COMBOS.length];
+        plays(c);
+        state(CRUISE);
+        begin(c[0]);
+    }
+
+    private void plays(int[] c) {
+        plan.clear();
+        mind.opens(c.length);
+        for (int i = 1; i < c.length; i++) plan.add(c[i]);
+        winded = true;
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
+    public int left() {
+        return mind.left();
     }
 
     public String mood() {
@@ -194,6 +222,7 @@ public class AbyssEel extends HostileEntity {
 
     private void think(ServerWorld w) {
         inState++;
+        mind.tick();
         if (age % 10 == 0) {
             if (prey == null || !fair(prey)) {
                 prey = null;
@@ -203,9 +232,14 @@ public class AbyssEel extends HostileEntity {
                     Lore.say(prey, Lore.Line.EEL);
                 }
             }
+            if (state() == CRUISE && plan.isEmpty() && age % 40 == 0) { // коли вас кілька, щоразу вибирає наново
+                List<ServerPlayerEntity> all = Wits.party(this, 48);
+                all.removeIf(p -> !fair(p));
+                if (all.size() > 1) prey = all.get(random.nextInt(all.size()));
+            }
             bar.setPercent(getHealth() / getMaxHealth());
             for (ServerPlayerEntity p : List.copyOf(bar.getPlayers())) if (p.squaredDistanceTo(this) > 50 * 50 || p.getWorld() != w) bar.removePlayer(p);
-            if (prey != null) bar.addPlayer(prey);
+            for (ServerPlayerEntity p : Wits.party(this, 48)) if (fair(p)) bar.addPlayer(p);
             if (w.getPlayers(p -> p.squaredDistanceTo(home) < 90 * 90).isEmpty()) discard();
         }
         if (prey == null) {
@@ -244,6 +278,12 @@ public class AbyssEel extends HostileEntity {
     private void cruise(ServerWorld w) {
         swim += 0.0125 * turn * Math.min(1.4, pace * 3.4);
         double r = wide + 4.5 + 2.5 * Math.sin(swim * 3.1), y = home.y + 2 + 4.4 * Math.sin(swim * 2.3 + 1);
+        if (prey != null && mind.spent()) { // видихлась: пливе над самою землею поруч, саме час бити
+            Vec3d off = getPos().subtract(prey.getPos()).multiply(1, 0, 1).normalize().rotateY(0.3f * turn);
+            swim(prey.getPos().add(off.multiply(4.5)).add(0, 1.1, 0), 0.13, 8);
+            rest--;
+            return;
+        }
         if (prey != null) { // ближче до здобичі - вужчі кола
             r = MathHelper.lerp(0.45, r, Math.hypot(prey.getX() - home.x, prey.getZ() - home.z) + 8);
             y = MathHelper.lerp(0.6, y, prey.getY() + 3.4);
@@ -263,21 +303,47 @@ public class AbyssEel extends HostileEntity {
         if (level >= 10 || getHealth() < getMaxHealth() * 0.75f) can.addAll(List.of(RING, SPIT));
         if (level >= 16 || getHealth() < getMaxHealth() * 0.5f) can.addAll(List.of(PLUNGE, PLUNGE));
         can.removeIf(k -> k == last);
-        begin(can.get(random.nextInt(can.size())));
+        int first = can.get(random.nextInt(can.size()));
+        if (random.nextFloat() < Wits.eager(this, 0)) {
+            List<int[]> all = new ArrayList<>();
+            for (int[] c : COMBOS) {
+                boolean knows = c[0] == first;
+                for (int k : c) knows &= can.contains(k) || k == last;
+                if (knows) all.add(c);
+            }
+            if (!all.isEmpty()) plays(all.get(random.nextInt(all.size())));
+        }
+        begin(first);
     }
 
     private void begin(int s) {
         last = s;
         state(s);
+        if (prey != null) mind.eyes(prey);
         if (s == SWEEP) call(1.25f);
         if (s == PLUNGE) call(0.75f);
         if (s == RING) turn = random.nextBoolean() ? 1 : -1;
     }
 
     private void calm() {
+        mind.next();
+        mind.learns();
+        if (!plan.isEmpty() && prey != null && distanceTo(prey) < 30) { // не відпливає, а вертає просто з розгону
+            int s = plan.poll();
+            List<ServerPlayerEntity> all = Wits.party(this, 30);
+            all.removeIf(p -> !fair(p) || p == prey);
+            if (!all.isEmpty()) prey = all.get(random.nextInt(all.size()));
+            begin(s);
+            return;
+        }
+        plan.clear();
+        boolean out = winded;
+        winded = false;
+        if (out) mind.tires(Wits.BREATH + 24);
         state(CRUISE);
         swim = Math.atan2(getZ() - home.z, getX() - home.x);
-        rest = 34 + random.nextInt(40);
+        rest = Wits.rest(this, 34 + random.nextInt(40));
+        if (out) rest = Math.max(rest, 74);
         if (getHealth() < getMaxHealth() * 0.4f) rest /= 2;
     }
 
@@ -336,7 +402,7 @@ public class AbyssEel extends HostileEntity {
             ShadowLogic.sound(this, ModSounds.CHARGE, 0.8f);
             ShadowLogic.fx(this, Net.Fx.on(Net.FX_AIM, this, 0, 2, 18));
         }
-        if (inState < 15) look(Blows.ahead(prey, 8).add(0, 0.9, 0), 16);
+        if (inState < 15) look((inState == 14 ? mind.aim(prey, 8) : Blows.ahead(prey, 8)).add(0, 0.9, 0), 16);
         setPosition(getPos().subtract(Vec3d.fromPolar(pitch, yaw).multiply(0.13)));
         if (inState < 21) return;
         course = Vec3d.fromPolar(pitch, yaw);
@@ -369,7 +435,7 @@ public class AbyssEel extends HostileEntity {
         if (inState > 17) {
             pace = 0.5;
             // Після промаху часто вертається ще раз
-            if (!touched && random.nextInt(level > 20 ? 2 : 3) == 0 && prey != null && last != AIM) {
+            if (plan.isEmpty() && !touched && random.nextInt(level > 20 ? 2 : 3) == 0 && prey != null && last != AIM) {
                 last = AIM;
                 state(AIM);
             } else calm();
@@ -390,10 +456,23 @@ public class AbyssEel extends HostileEntity {
         }
         if (inState == 1) {
             mark = prey.getPos();
+            loop = 6;
+            if (Wits.level(this) > 0) { // усіх, хто стоїть поруч, бере в одне кільце
+                List<ServerPlayerEntity> in = Wits.party(this, 40);
+                in.removeIf(p -> p.squaredDistanceTo(prey) > 11 * 11);
+                if (in.size() > 1) {
+                    mark = Vec3d.ZERO;
+                    for (ServerPlayerEntity p : in) mark = mark.add(p.getPos().multiply(1.0 / in.size()));
+                    for (ServerPlayerEntity p : in) {
+                        loop = Math.max(loop, p.getPos().subtract(mark).horizontalLength() + 3);
+                        ShadowLogic.say(p, "eel_all");
+                    }
+                }
+            }
             Vec3d off = getPos().subtract(mark);
             swim = Math.atan2(off.z, off.x);
         }
-        double r = inState < 26 ? 6 : Math.max(2.5, 6 - (inState - 26) * 0.052), y = ground(w, mark) + 0.75 + 0.18 * Math.sin(inState * 0.3);
+        double r = inState < 26 ? loop : Math.max(2.5, loop - (inState - 26) * (loop - 2.5) / 67), y = ground(w, mark) + 0.75 + 0.18 * Math.sin(inState * 0.3);
         if (inState < 60) mark = mark.lerp(prey.getPos(), 0.03);
         Vec3d here = getPos().subtract(mark).multiply(1, 0, 1);
         double ang = Math.atan2(here.z, here.x) + turn * 0.62;
@@ -526,7 +605,9 @@ public class AbyssEel extends HostileEntity {
         if (t == 0) ShadowLogic.sound(this, ModSounds.CHARGE, 1.2f);
         if (t >= 12 && t <= 18 && t % 3 == 0) {
             int i = (t - 12) / 3;
-            Vec3d at = Skills.ground(w, Blows.ahead(prey, 6 + i * 7).add((random.nextDouble() - 0.5) * 2.2 * i, 0, (random.nextDouble() - 0.5) * 2.2 * i));
+            List<ServerPlayerEntity> all = Wits.party(this, 26);
+            ServerPlayerEntity aim = all.size() > 1 && Wits.level(this) > 0 ? all.get(i % all.size()) : prey; // кожному свій згусток
+            Vec3d at = Skills.ground(w, Blows.ahead(aim, 6 + i * 7).add((random.nextDouble() - 0.5) * 2.2 * i, 0, (random.nextDouble() - 0.5) * 2.2 * i));
             Blows.lump(this, at, 1.6f, 2, p -> wound((ServerPlayerEntity) p, 0.8f, 0.3));
         }
     }
@@ -569,6 +650,9 @@ public class AbyssEel extends HostileEntity {
     }
 
     private void stun(ServerWorld w, int ticks) {
+        plan.clear();
+        winded = false;
+        mind.breaks();
         state(STUN);
         inState = -ticks;
         posture = 0;
@@ -613,7 +697,7 @@ public class AbyssEel extends HostileEntity {
     @Override
     public boolean damage(DamageSource source, float amount) {
         if (source.isOf(net.minecraft.entity.damage.DamageTypes.IN_WALL) || source.isOf(net.minecraft.entity.damage.DamageTypes.FALL) || state() == UNDER && !source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL)) return false;
-        boolean ok = super.damage(source, state() == STUN ? amount * 1.35f : amount);
+        boolean ok = super.damage(source, state() == STUN ? amount * 1.35f : mind.hurts(amount));
         if (ok && getWorld() instanceof ServerWorld w && isAlive() && state() != STUN) {
             posture += amount;
             // Збити її можна й силою: досить завдати багато шкоди за короткий час

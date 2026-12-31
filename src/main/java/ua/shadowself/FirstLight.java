@@ -48,7 +48,7 @@ public class FirstLight extends HostileEntity {
     private static final float MOST = 46;
 
     public enum Trick {
-        FLASH(64, 34), BEAMS(28, 30), RAIN(20, 40), LANCE(20, 24), FAN(18, 30), SPARKS(20, 40), NOVA(16, 26);
+        FLASH(64, 34), BEAMS(28, 30), RAIN(20, 40), LANCE(20, 24), FAN(18, 30), SPARKS(20, 40), NOVA(16, 26), VERDICT(30, 30);
 
         public final int warn;
         final int rest;
@@ -61,6 +61,11 @@ public class FirstLight extends HostileEntity {
 
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.first"), BossBar.Color.YELLOW, BossBar.Style.NOTCHED_12);
     private Trick trick = Trick.FAN, wish;
+    private static final Trick[][] COMBOS = {{Trick.LANCE, Trick.FAN}, {Trick.LANCE, Trick.LANCE, Trick.RAIN}, {Trick.FAN, Trick.LANCE, Trick.NOVA}, {Trick.RAIN, Trick.LANCE}, {Trick.SPARKS, Trick.FAN, Trick.LANCE}, {Trick.NOVA, Trick.LANCE}};
+    private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
+    private final Wits.Mind mind = new Wits.Mind(this);
+    private boolean winded;
+    private long judged = -9999;
     private int rest = 40, turn, turning, busy, asked = -1000, calm = -1, blinks;
     /** Чи був уже спалах у цій фазі: повз нього не проскочити самою силою. */
     private boolean shone;
@@ -163,6 +168,11 @@ public class FirstLight extends HostileEntity {
             return;
         }
         ServerPlayerEntity p = near.stream().filter(ServerPlayerEntity::isAlive).min((a, b) -> Double.compare(squaredDistanceTo(a), squaredDistanceTo(b))).orElse(near.get(0));
+        mind.tick();
+        if (near.size() > 1 && Wits.level(this) > 0 && fights()) { // дивиться не лише на найближчого, а на кожного по черзі
+            List<ServerPlayerEntity> up = near.stream().filter(e -> e.isAlive() && !e.isSpectator()).toList();
+            if (!up.isEmpty()) p = up.get(turn % up.size());
+        }
         if (calm >= 0) {
             quiet(w, p);
             return;
@@ -202,17 +212,113 @@ public class FirstLight extends HostileEntity {
                 sound(SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), 1.4f, 0.6f + (64 - left) / 64f);
                 if (left == 40) for (ServerPlayerEntity e : near) e.sendMessage(Text.translatable("msg.shadowself.first_hide" + (phase() == 3 ? "_her" : "")).withColor(0xFFE9B0), true);
             }
-            if (left == 0) perform(w, p, near);
+            if (left == 0) {
+                if (trick != Trick.FLASH && trick != Trick.BEAMS) mind.next();
+                mind.learns();
+                perform(w, p, near);
+                if (!plan.isEmpty()) busy = Math.min(busy, 20);
+            }
             return;
         }
         roam(p);
         face(p, 12);
+        if (!plan.isEmpty()) {
+            trick = plan.poll();
+            dataTracker.set(TRICK, trick.ordinal());
+            dataTracker.set(WINDUP, Math.max(11, Math.round(trick.warn * 0.65f)));
+            mind.eyes(p);
+            ShadowLogic.sound(this, ModSounds.SOUL, 1.7f);
+            return;
+        }
+        if (winded) { // світло мерхне: опускається нижче й ледь жевріє
+            winded = false;
+            mind.tires(Wits.BREATH + 16);
+            anchor = new Vec3d(getX(), AbyssLand.FLOOR + 0.2, getZ());
+            busy = 44;
+            rest = 10;
+            sound(SoundEvents.BLOCK_BEACON_DEACTIVATE, 1, 1.5f);
+            return;
+        }
         if (--rest > 0) return;
+        boolean asked = wish != null;
         trick = pick(p);
+        if (!asked && trick != Trick.FLASH && trick != Trick.BEAMS) {
+            if (near.size() > 1 && Wits.level(this) > 0 && w.getTime() - judged > 420) trick = Trick.VERDICT;
+            else combo(trick);
+        }
+        mind.eyes(p);
         dataTracker.set(TRICK, trick.ordinal());
         dataTracker.set(WINDUP, trick.warn);
         ShadowLogic.sound(this, trick == Trick.FLASH ? ModSounds.CHARGE : ModSounds.SOUL, trick == Trick.FLASH ? 0.5f : 1.4f);
         if (trick == Trick.FLASH && phase() == 3) stand(w, p);
+    }
+
+    private void combo(Trick first) {
+        if (random.nextFloat() > Wits.eager(this, 0.08f * phase())) return;
+        List<Trick[]> can = new ArrayList<>();
+        for (Trick[] c : COMBOS) if (c[0] == first && c.length <= phase() + 1) can.add(c);
+        if (!can.isEmpty()) plays(can.get(random.nextInt(can.size())));
+    }
+
+    private void plays(Trick[] c) {
+        plan.clear();
+        mind.opens(c.length);
+        for (int i = 1; i < c.length; i++) plan.add(c[i]);
+        winded = true;
+    }
+
+    /** Замовити зв'язку: для перевірки. */
+    public void combo(int i) {
+        plays(COMBOS[i % COMBOS.length]);
+        plan.addFirst(COMBOS[i % COMBOS.length][0]);
+        rest = 0;
+    }
+
+    public boolean gasps() {
+        return mind.spent();
+    }
+
+    /** Вирок: стовп світла чіпляється до одного й палить його, доки хтось не стане поруч і не затулить собою. */
+    private void verdict(ServerWorld w, ServerPlayerEntity p, List<ServerPlayerEntity> all, float more) {
+        judged = w.getTime();
+        ServerPlayerEntity who = all.size() > 1 ? Wits.loner(all.stream().filter(e -> e.isAlive() && !e.isSpectator() && !e.isCreative()).toList()) : p;
+        ServerPlayerEntity one = who == null ? p : who;
+        busy = 24;
+        ShadowLogic.act(this, Act.ROAR);
+        for (ServerPlayerEntity e : all) ShadowLogic.say(e, e == one ? "first_verdict" : "first_verdict_help", one.getName());
+        double[] at = {one.getX(), one.getZ()};
+        int[] over = {0};
+        ShadowTasks.run(t -> {
+            if (isRemoved() || !fights() || !one.isAlive() || one.isDisconnected() || one.getWorld() != w || t >= 190) return false;
+            double dx = one.getX() - at[0], dz = one.getZ() - at[1], far = Math.hypot(dx, dz), step = Math.min(far, t < 16 ? 0.4 : 0.2);
+            if (far > 0.01) {
+                at[0] += dx / far * step;
+                at[1] += dz / far * step;
+            }
+            Vec3d spot = new Vec3d(at[0], AbyssLand.FLOOR, at[1]);
+            boolean shaded = false;
+            for (ServerPlayerEntity e : Wits.party(this, 60)) shaded |= e != one && e.squaredDistanceTo(one) < 1.9 * 1.9 && e.squaredDistanceTo(spot) < 2.4 * 2.4;
+            if (t % 5 == 0) {
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, spot, 1.7f, 3, 12));
+                for (int i = 0; i < 16; i++) w.spawnParticles(shaded ? ModParticles.EMBER : ModParticles.SPARK, at[0], AbyssLand.FLOOR + 0.3 + i * 0.55, at[1], 2, 0.35 + 0.02 * i, 0.12, 0.35 + 0.02 * i, 0.01);
+            }
+            if (t % 14 == 0) sound(SoundEvents.BLOCK_BEACON_AMBIENT, 1.4f, shaded ? 0.8f : 1.8f);
+            if (t < 22) return true;
+            if (t % 11 == 0) for (ServerPlayerEntity e : Wits.party(this, 60)) if (e.squaredDistanceTo(spot) < 1.8 * 1.8) {
+                e.timeUntilRegen = 0;
+                hurt(e, (shaded ? 2 : 5) * more, 0);
+            }
+            if (!shaded || ++over[0] < 34) return true;
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_BURST, spot.add(0, 1, 0), 3.2f, 0, 16)); // двоє в одному світлі дають одну темряву
+            sound(ModSounds.BURST, 1.2f, 1.3f);
+            for (ServerPlayerEntity e : all) ShadowLogic.say(e, "first_shaded");
+            plan.clear();
+            winded = false;
+            if (windup() > 0 && trick != Trick.FLASH) dataTracker.set(WINDUP, 0);
+            mind.tires(Wits.BREATH + 40);
+            busy = Math.max(busy, 60);
+            return false;
+        });
     }
 
     private Trick pick(ServerPlayerEntity p) {
@@ -281,7 +387,7 @@ public class FirstLight extends HostileEntity {
 
     private void perform(ServerWorld w, ServerPlayerEntity p, List<ServerPlayerEntity> all) {
         float more = phase() == 3 ? 1.25f : phase() == 2 ? 1.1f : 1;
-        rest = Math.max(10, trick.rest - phase() * 6);
+        rest = Wits.rest(this, Math.max(10, trick.rest - phase() * 6));
         busy = 12;
         switch (trick) {
             case FLASH -> flash(w, all);
@@ -298,6 +404,7 @@ public class FirstLight extends HostileEntity {
                 });
             }
             case LANCE -> lance(w, more);
+            case VERDICT -> verdict(w, p, all, more);
             case FAN -> {
                 busy = 30;
                 for (int wave = 0; wave < 2; wave++) {
@@ -504,6 +611,9 @@ public class FirstLight extends HostileEntity {
         phase(phase);
         dataTracker.set(WINDUP, 0);
         dataTracker.set(RAYS, 0);
+        plan.clear();
+        winded = false;
+        mind.breaks();
         turning = TURN;
         rest = 10;
         turn = phase == 3 ? 2 : 0;
@@ -588,7 +698,7 @@ public class FirstLight extends HostileEntity {
             }
             return false;
         }
-        amount = Math.min(MOST, amount) * 0.65f; // більше за 1024 здоровʼя гра не дозволяє, тож міцність тут
+        amount = mind.hurts(Math.min(MOST, amount) * 0.65f); // більше за 1024 здоровʼя гра не дозволяє, тож міцність тут
         float edge = phase() == 1 ? 0.66f : phase() == 2 ? 0.33f : 0, least = getMaxHealth() * edge + 2;
         if (!shone && getHealth() - amount <= least) { // межа фази: далі пускає лише спалах
             amount = Math.max(0, getHealth() - least);

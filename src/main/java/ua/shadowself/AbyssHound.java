@@ -39,6 +39,7 @@ public class AbyssHound extends HostileEntity {
     private LivingEntity held;
     /** Чи доведе випад до кінця, чи лише лякає. */
     private boolean bluff;
+    final Wits.Mind mind = new Wits.Mind(this);
 
     public AbyssHound(EntityType<? extends AbyssHound> type, World world) {
         super(type, world);
@@ -143,6 +144,7 @@ public class AbyssHound extends HostileEntity {
         bluff = false;
         touched = false;
         state(how);
+        if (getTarget() != null) mind.eyes(getTarget());
         ShadowLogic.sound(this, ModSounds.CHARGE, alpha() ? 1.2f : 1.7f);
     }
 
@@ -241,14 +243,14 @@ public class AbyssHound extends HostileEntity {
             discard();
             return;
         }
-        setTarget(pack.prey);
+        setTarget(pack.prey(this));
         if (scared > 0) {
             scared--;
             flee(w);
             return;
         }
         if (act(w)) return;
-        LivingEntity t = pack.prey;
+        LivingEntity t = pack.prey(this);
         switch (pack.mode) {
             case ROAM, BREAK -> roam(w);
             case HOWL -> {
@@ -347,7 +349,7 @@ public class AbyssHound extends HostileEntity {
 
     /** Почате доводить до кінця. Повертає true, поки зайнята. */
     private boolean act(ServerWorld w) {
-        LivingEntity t = pack.prey;
+        LivingEntity t = pack.prey(this);
         if (state() < COIL || state() == FLEE) return false;
         if (t == null) {
             let();
@@ -375,7 +377,7 @@ public class AbyssHound extends HostileEntity {
                 if (inState < 6 && far > 5.2) run(w, t.getPos(), 0.3, 16);
                 else stay();
                 if (inState > (alpha() ? 15 : 13)) {
-                    Vec3d aim = Blows.ahead(t, 5).subtract(getPos()).multiply(1, 0, 1);
+                    Vec3d aim = mind.aim(t, 5).subtract(getPos()).multiply(1, 0, 1);
                     double reach = Math.min(8, aim.length() + 0.8);
                     aim = aim.normalize();
                     heading = Fauna.bearing(aim.x, aim.z);
@@ -401,6 +403,7 @@ public class AbyssHound extends HostileEntity {
                 pace = Math.max(pace, 0.4);
                 if (!touched && far < 1.35 && Math.abs(t.getY() - getY()) < 0.9) {
                     touched = true;
+                    pack.bitten(this);
                     if (bite(t, 0.75f, 0.15)) t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 1, false, false));
                 }
                 if (left < 0.9 || inState > 34) done(24);
@@ -411,6 +414,7 @@ public class AbyssHound extends HostileEntity {
                     touched = true;
                     if (bite(t, 1, 0.25)) {
                         setVelocity(getVelocity().multiply(0.1, 0.4, 0.1));
+                        pack.bitten(this);
                         if (random.nextInt(alpha() ? 2 : 3) == 0 && t instanceof ServerPlayerEntity) {
                             held = t;
                             state(BITE);
@@ -485,7 +489,7 @@ public class AbyssHound extends HostileEntity {
     }
 
     private void hop(double speed) {
-        LivingEntity t = pack.prey;
+        LivingEntity t = pack.prey(this);
         Vec3d back = t == null ? Vec3d.fromPolar(0, getYaw() + 180) : getPos().subtract(t.getPos()).multiply(1, 0, 1).normalize();
         back = back.rotateY((random.nextFloat() - 0.5f) * 0.9f);
         if (!Fauna.clear(getWorld(), getX(), getY(), getZ(), Fauna.bearing(back.x, back.z), 2.3, false)) return;
@@ -494,7 +498,8 @@ public class AbyssHound extends HostileEntity {
     }
 
     private void done(int rest) {
-        cool = rest + random.nextInt(14);
+        mind.learns();
+        cool = Wits.rest(this, rest + random.nextInt(14));
         if (state() == SKID) state(RUN);
         else state(HOP);
     }
