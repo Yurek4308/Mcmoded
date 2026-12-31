@@ -719,7 +719,7 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
-        only = List.of("fg-voice", "fg-swarm");
+        only = List.of("fg-pal", "fg-snail");
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);
@@ -857,15 +857,18 @@ public class Gloom extends Rivals {
             Grudge.surrender(p);
         }, () -> {
         }).at(70, () -> click(1));
-        film("fg-pal", 260, new double[]{7, 3.2, -2, 0, 0.8, 2.5, 6, 2.6, -1, 0, 0.8, 2.5, 62}, DUSK, p -> {
+        film("fg-pal", 260, new double[]{5.4, 2.4, -2.4, 0, 1, 2, 4.6, 2, -1.8, 0, 1, 2, 60}, DUSK, p -> {
             Pals.forget(p);
+            pal = null;
             for (int i = 0; i < 4; i++) {
-                MobEntity m = mob(p, EntityType.HUSK, FX - 4 + 2.6 * i, FZ + 7);
+                MobEntity m = mob(p, EntityType.HUSK, FX - 4 + 2.6 * i, FZ + 9);
                 m.setAiDisabled(false);
                 m.setTarget(p);
             }
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 3, false, false));
         }, () -> {
+            track = pal != null && pal.isAlive() ? pal : mc.player;
+            trackUp = 1;
         }).at(24, () -> remote(p -> pal = Pals.aid(p, new Pals.Pal("minecraft:zombie", 3, 3, 5, 0, 0))));
         film("fg-lure", 230, new double[]{-3.8, 1.9, 2.6, 0, 0.9, 7, -3.4, 1.7, 3, 0, 0.8, 6.6, 54}, 18000, p -> {
             crypt(p);
@@ -913,9 +916,9 @@ public class Gloom extends Rivals {
             mc.player.setYaw(MathHelper.lerpAngleDegrees(0.12f, mc.player.getYaw(), (float) Math.toDegrees(MathHelper.atan2(-to.x, to.z))));
             mc.player.setPitch(MathHelper.lerp(0.12f, mc.player.getPitch(), (float) -Math.toDegrees(MathHelper.atan2(to.y, to.horizontalLength()))));
         }).at(1, () -> remote(p -> moths = Swarm.create(p.getServerWorld(), new Vec3d(FX + 4, GROUND + 4, FZ + 9), 24))).at(180, () -> remote(p -> p.getServerWorld().setBlockState(new BlockPos((int) FX, GROUND, (int) FZ + 6), Blocks.CAMPFIRE.getDefaultState())));
-        film("fg-snail", 330, new double[]{3.6, 1.8, 1.6, 2, 0.8, 5, 2, 1.6, 1.2, -1, 0.9, 5, 50}, 1700, p -> {
+        film("fg-snail", 330, new double[]{-3.6, 1.9, 2, 2, 0.8, 5, -3.2, 1.5, 3.2, -1, 0.9, 5, 48}, 1700, p -> {
             hut = HutSnail.create(p.getServerWorld(), new Vec3d(FX + 3, GROUND, FZ + 5), 90);
-            go(p, FX - 1.6, GROUND, FZ + 3.2, 0, 0);
+            go(p, FX - 0.8, GROUND, FZ + 7, 180, 0);
         }, () -> {
             track = hut;
             trackUp = 0.8;
