@@ -593,7 +593,7 @@ public class FalseLight extends HostileEntity {
         mood[0] += ((out ? 1 : (s == LURES || s == HUNT) && left > 0 ? 0.42f : 0) - mood[0]) * (s == DIVES ? 0.16f : 0.42f);
         mood[1] += ((left > 0 ? 1 : s == DAZED ? 0.45f + 0.15f * MathHelper.sin(age * 0.5f) : 0) - mood[1]) * (left > 0 ? 0.28f : 0.6f);
         mood[2] += ((s == DAZED ? 1 : out ? 0.45f + (isOnGround() ? 0 : 0.6f) : 0) - mood[2]) * 0.2f;
-        mood[3] += ((s == DAZED || s == DIVES || s == HUNT ? 1 : 0) - mood[3]) * (s == DAZED ? 0.7f : 0.03f);
+        mood[3] += ((s == DAZED || s == DIVES ? 1 : s == HUNT ? 0.6f : 0) - mood[3]) * (s == DAZED ? 0.7f : s == HUNT ? 0.12f : 0.03f); // коли полює, погаслий вогник стирчить над травою, як плавець
         mood[4] += ((isOnGround() || !out ? 0 : MathHelper.clamp((float) (getY() - prevY) * 2.4f, -1, 1)) - mood[4]) * 0.4f;
     }
 }

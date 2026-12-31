@@ -290,6 +290,11 @@ public class RiftShade extends HostileEntity {
             getNavigation().stop();
             // Останні миті перед прицільним пострілом чи тараном напрям уже не міняється: саме тоді й відскакують
             if (!(trick == Trick.SNIPE && warn < 9 || trick == Trick.CHARGE && warn < 6)) face(t);
+            if (trick == Trick.CHARGE && warn == 6) { // куди бігти, вирішує тепер: і якщо знає, куди ти відскочиш, то туди
+                Vec3d to = mind.aim(t, 9).subtract(getPos());
+                setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+                bodyYaw = headYaw = getYaw();
+            }
             dataTracker.set(WINDUP, --warn);
             if (bluff && warn == trick.warn - 9) { // удав замах - і вже збоку
                 bluff = false;
@@ -515,7 +520,7 @@ public class RiftShade extends HostileEntity {
                 case STALKER -> far > 4 ? Trick.POUNCE : Trick.CLAW;
                 case BRUTE -> far > 5 ? Trick.CHARGE : Trick.QUAKE;
                 case ARCHER -> Trick.SHOT;
-                default -> far > 6 ? Trick.LEAP : Trick.REAP;
+                default -> far > 4.9 ? Trick.LEAP : Trick.REAP;
             };
             if (far > n.far + 1.5) { // утік: зв'язка розпалась
                 plan.clear();

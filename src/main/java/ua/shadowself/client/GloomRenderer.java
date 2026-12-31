@@ -233,6 +233,8 @@ final class GloomRenderer {
             Vec3d side = new Vec3d(1, 0, 0), up = new Vec3d(0, 1, 0), look = new Vec3d(0, 0, 1);
             float face, lastFace;
             boolean palm;
+            float tilt;
+            Vec3d ahead = new Vec3d(0, 0, 1);
         }
 
         OfSwarm(EntityRendererFactory.Context ctx) {
@@ -260,12 +262,16 @@ final class GloomRenderer {
             if (form == Swarm.HAND) { // лягає долонею донизу, пальцями від себе
                 if (!f.palm) {
                     Vec3d flat = look.multiply(1, 0, 1);
-                    f.up = flat.lengthSquared() < 0.01 ? new Vec3d(0, 0, 1) : flat.normalize();
-                    f.side = f.up.crossProduct(new Vec3d(0, 1, 0)).normalize();
-                    f.look = new Vec3d(0, -1, 0);
+                    f.ahead = flat.lengthSquared() < 0.01 ? new Vec3d(0, 0, 1) : flat.normalize();
+                    f.side = f.ahead.crossProduct(new Vec3d(0, 1, 0)).normalize();
                     f.face = Math.min(f.face, 0.3f);
+                    f.tilt = 0.6f;
                 }
                 f.palm = true;
+                f.tilt += ((go.y < -0.2 ? 0 : 0.95f) - f.tilt) * (go.y < -0.2 ? 0.55f : 0.1f); // заноситься, як для ляпаса, а падає пласко
+                double cs = Math.cos(f.tilt), sn = Math.sin(f.tilt);
+                f.up = f.ahead.multiply(cs).add(0, sn, 0);
+                f.look = f.ahead.multiply(sn).add(0, -cs, 0);
             } else if (form == Swarm.FACE || f.face < 0.05f) {
                 f.palm = false;
                 f.side = side;
@@ -289,9 +295,9 @@ final class GloomRenderer {
                 } else if (form == Swarm.HAND) {
                     float[] s = PALM[i % PALM.length];
                     double curl = s[1] > 0.3 ? -0.22 * (s[1] - 0.3) * (1 + MathHelper.sin(t * 0.22f)) : 0, k = 1.5;
-                    x = c.x + f.side.x * s[0] * k + f.up.x * s[1] * k;
-                    y = c.y + curl * k + 0.05 * (i % 3);
-                    z = c.z + f.side.z * s[0] * k + f.up.z * s[1] * k;
+                    x = c.x + f.side.x * s[0] * k + f.up.x * s[1] * k - f.look.x * curl * k;
+                    y = c.y + f.up.y * s[1] * k - f.look.y * curl * k + 0.05 * (i % 3);
+                    z = c.z + f.side.z * s[0] * k + f.up.z * s[1] * k - f.look.z * curl * k;
                     pull = 0.34f;
                     wild = 0.012f;
                 } else if (form == Swarm.RUSH) {

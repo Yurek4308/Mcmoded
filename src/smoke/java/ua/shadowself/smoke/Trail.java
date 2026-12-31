@@ -79,7 +79,13 @@ public class Trail extends Foes {
                     return Path.WEAPON.in(Path.read(p)) && Path.SPECIAL.in(Path.read(p)) && Path.MOVE.in(Path.read(p));
                 });
         step("roll is over").ticks(20);
-        step("sit for a while").ticks(20).server(p -> act(p, Net.MEDITATE)).check(p -> Path.MEDITATE.in(Path.read(p)));
+        step("sit for a while").ticks(20).server(p -> {
+            p.setInvulnerable(true); // спрага сусіднього мода не має зганяти з місця
+            act(p, Net.MEDITATE);
+        }).check(p -> {
+            p.setInvulnerable(false);
+            return Path.MEDITATE.in(Path.read(p));
+        });
         step("the path in the menu").ticks(20).client(() -> {
             mc.setScreen(new ShadowScreen());
             mc.currentScreen.keyPressed(GLFW.GLFW_KEY_7, 0, 0);

@@ -330,7 +330,7 @@ public final class Umbra implements VertexConsumerProvider {
 
     /** Те, що живе в тіні порожніх лат: серце, у яке цілять, і двоє очей. */
     private static void soul(ClientWorld w, Hollow h, float[] way, float shown, float time, float delta, VertexConsumerProvider buffers, Vec3d cam) {
-        Vec3d at = h.getLerpedPos(delta);
+        Vec3d at = h.getLerpedPos(delta).add(h.away(delta)); // серце біжить разом із тінню
         float yaw = (float) Math.toRadians(MathHelper.lerpAngleDegrees(delta, h.prevHeadYaw, h.headYaw)), rx = -MathHelper.cos(yaw), rz = -MathHelper.sin(yaw), tall = h.getHeight(), life = h.getHealth() / h.getMaxHealth();
         float t = time * (0.17f + 0.13f * (1 - life)), beat = (float) Math.pow(Math.max(0, MathHelper.sin(t)), 3) + 0.6f * (float) Math.pow(Math.max(0, MathHelper.sin(t - 0.8f)), 3);
         boolean asleep = h.stage() == Hollow.STANDS;

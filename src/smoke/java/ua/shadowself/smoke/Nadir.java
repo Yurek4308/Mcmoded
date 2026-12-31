@@ -19,6 +19,7 @@ import ua.shadowself.ShadowWeapon;
 public class Nadir extends Past {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private float before, low = 99;
+    private volatile boolean gasped;
 
     private static FirstLight she() {
         return Depths.she();
@@ -78,6 +79,41 @@ public class Nadir extends Past {
                 return p.isAlive() && she() != null;
             }).photo();
         }
+        for (int i = 0; i < 6; i++) {
+            int at = i;
+            step("she strikes in a row " + i).ticks(340).server(p -> {
+                she().wound(0.9f);
+                p.setHealth(p.getMaxHealth());
+                put(p, she().getX() + 6, she().getZ());
+                gasped = false;
+                she().combo(at);
+            }).each(p -> {
+                low = Math.min(low, p.getHealth());
+                gasped |= she() != null && she().gasps();
+                if (p.getHealth() < 24) p.setHealth(p.getMaxHealth());
+            }, () -> {
+            }).until(p -> gasped).check(p -> {
+                LOG.info("SMOKE she in a row {}: gasped {}, lowest {}", at, gasped, low);
+                low = 99;
+                p.setHealth(p.getMaxHealth());
+                return gasped;
+            }).photo();
+        }
+        step("a verdict").ticks(130).server(p -> {
+            she().wound(0.9f);
+            p.setHealth(p.getMaxHealth());
+            she().wish("VERDICT");
+        }).each(p -> {
+            low = Math.min(low, p.getHealth());
+            if (p.getHealth() < 24) p.setHealth(p.getMaxHealth());
+        }, () -> {
+        }).check(p -> {
+            LOG.info("SMOKE verdict: lowest {} of {}", low, p.getMaxHealth());
+            boolean burned = low < p.getMaxHealth();
+            low = 99;
+            p.setHealth(p.getMaxHealth());
+            return burned && p.isAlive();
+        }).photo();
         step("the flash in the open").ticks(110).server(p -> {
             p.setHealth(p.getMaxHealth());
             put(p, 0.5, 14.5);

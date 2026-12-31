@@ -175,8 +175,12 @@ public class Cunning extends Gloom {
             LOG.info("SMOKE habit: {}", java.util.Arrays.toString(Wits.habit(p)));
             return Wits.habit(p)[0] > 0.4;
         });
-        step("he tells me so").ticks(700).server(p -> Wits.teach(p, 1, 0, 0)).client(this::hold).each(p -> {
+        step("he tells me so").ticks(700).server(p -> {
+            foe.discard();
+            shade(p, RiftShade.Kind.STALKER, 6);
+        }).client(this::hold).each(p -> {
             bleed(p);
+            if (beatsOf(p) % 40 == 1 && !flag) Wits.teach(p, 1, 0, 0);
             flag |= ShadowLogic.spoke.equals("wits_left");
         }, () -> {
         }).until(p -> flag).check(p -> flag);
@@ -390,6 +394,11 @@ public class Cunning extends Gloom {
         scene("the lord in a row", 49, 18000, p -> {
         });
         step("he is called").ticks(75).server(Rifts::summon).check(p -> data(p).dueling() && lord(p) != null);
+        step("he is wounded").ticks(130).server(p -> { // межі фаз він переступає не в зв'язці
+            sturdy(p);
+            lord(p).setHealth(lord(p).getMaxHealth() * 0.3f);
+        }).each(this::bleed, () -> {
+        });
         for (int i = 0; i < 8; i++) {
             int at = i;
             row("the lord strikes " + i, 2, 420, p -> {
@@ -415,7 +424,7 @@ public class Cunning extends Gloom {
             else if (spins > 0) spins++;
         }, () -> {
             int t = spins;
-            hold(t > 0 && t < 13 || t > 26 ? "c" : t > 17 && t < 22 ? " " : "");
+            hold(t > 0 && t < 13 || t > 26 ? "c" : t > 17 && t < 22 ? "j" : "");
         }).until(p -> spins > 38).check(p -> {
             LOG.info("SMOKE duck jump duck: hurt {}", lost);
             return lost < 5;
@@ -425,46 +434,60 @@ public class Cunning extends Gloom {
 
     // ---- Плівки ----
 
+    /** У плівці ніхто нікуди не відлітає: видно бій, а не порожнє поле. */
+    private void rooted(ServerPlayerEntity p) {
+        sturdy(p);
+        p.getAttributeInstance(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+    }
+
+    private void clear(ServerPlayerEntity p) {
+        bleed(p);
+        p.removeStatusEffect(StatusEffects.BLINDNESS);
+        p.removeStatusEffect(StatusEffects.DARKNESS);
+    }
+
     void cunningFilms() {
-        film("fw-suit", 230, new double[]{5.6, 2.2, 1.2, 0, 0.7, 4, 4.8, 1.9, 1.6, 0, 0.8, 3.4, 58}, 18000, p -> {
+        film("fw-suit", 250, new double[]{7.4, 3.6, 1.4, 0, 0.3, 3, 6.6, 3.2, 1.8, 0, 0.3, 3, 64}, 18000, p -> {
             glim(p, 9);
             Hollow h = Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 180, 1, 40);
             p.getServerWorld().setBlockState(new BlockPos((int) FX - 3, GROUND, (int) FZ + 10), Blocks.LANTERN.getDefaultState());
             h.rouse(p);
             foe = h;
-            sturdy(p);
-        }, () -> {
-        }).at(34, () -> remote(p -> ((Hollow) foe).wish(Hollow.Trick.SHADE)));
-        film("fw-row", 220, new double[]{5.2, 2.2, 0.6, 0, 1, 2.6, 4.6, 1.8, 1.4, 0, 1, 2.6, 58}, DUSK, p -> {
-            sturdy(p);
-            shade(p, RiftShade.Kind.BRUTE, 4.6);
+            rooted(p);
+        }, () -> mc.player.setPitch(24)).at(34, () -> remote(p -> ((Hollow) foe).wish(Hollow.Trick.SHADE))).at(150, () -> remote(p -> {
+            Hollow h = (Hollow) foe;
+            if (h.loose() && h.heartAt() != null) h.strike(p, 6, true, h.heartAt());
+        }));
+        film("fw-row", 220, new double[]{6.4, 2.4, -1, 0, 1, 1.8, 5.8, 2, -0.4, 0, 1, 1.8, 66}, DUSK, p -> {
+            rooted(p);
+            shade(p, RiftShade.Kind.BRUTE, 4.2);
         }, () -> {
         }).at(12, () -> remote(p -> ((RiftShade) foe).combo(0)));
-        film("fw-hand", 230, new double[]{6.6, 2.4, -3, 0, 2.4, 0.6, 5.6, 1.7, -2.4, 0, 1.6, 0.4, 62}, DUSK, p -> {
-            sturdy(p);
+        film("fw-hand", 200, new double[]{1.9, 0.7, -6.4, 0, 3.1, 0.6, 1.5, 0.6, -5.8, 0, 2.6, 0.6, 72}, DUSK, p -> {
+            rooted(p);
             foe = Swarm.create(p.getServerWorld(), new Vec3d(FX, GROUND + 3, FZ + 6), 40);
-        }, () -> {
-        }).at(10, () -> remote(p -> ((Swarm) foe).hand()));
-        film("fw-under", 260, new double[]{4.6, 2.6, -1.6, 0, 0.5, 2.6, 4, 2.2, -1, 0, 0.6, 1, 60}, 18000, p -> {
+        }, () -> mc.player.setPitch(-46)).at(10, () -> remote(p -> ((Swarm) foe).hand()));
+        film("fw-under", 250, new double[]{7, 3.8, -1.6, 0, 0.4, 2.6, 6.2, 3.4, -1.2, 0, 0.4, 0.4, 62}, 18000, p -> {
             glim(p, 9);
-            sturdy(p);
+            rooted(p);
             foe = FalseLight.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 180, 30);
         }, () -> {
             int t = now();
-            mc.player.setYaw(t < 120 ? 180 : 90);
-            hold(t > 40 && t < 74 || t > 120 && t < 150 ? "w" : "");
+            mc.player.setYaw(t < 110 ? 0 : 180);
+            hold(t > 104 && t < 118 ? "s" : "");
         }).at(8, () -> remote(p -> ((FalseLight) foe).hunt()));
-        film("fw-molt", 250, new double[]{-3.4, 3.4, -4.4, 0, 0.5, 1.4, -2.6, 2.8, -3.8, 0, 0.6, 1.4, 62}, 1700, p -> {
-            sturdy(p);
-            foe = Changeling.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 5), 180, 0, 40);
+        film("fw-molt", 270, new double[]{-8.6, 5.4, -6.2, 0, 0.3, 0.6, -7.8, 4.8, -5.6, 0, 0.3, 0.4, 62}, 1700, p -> {
+            rooted(p);
+            foe = Changeling.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 4), 180, 0, 40);
             ((Changeling) foe).reveal();
         }, () -> {
-        }).at(56, () -> remote(p -> foe.setHealth(foe.getMaxHealth() * 0.4f))).at(170, () -> remote(p -> {
+            if (now() > 70) mc.player.setYaw((now() - 70) * 2.4f);
+        }).at(56, () -> remote(p -> foe.setHealth(foe.getMaxHealth() * 0.4f))).at(190, () -> remote(p -> {
             if (!((Changeling) foe).husks().isEmpty()) ((Changeling) foe).husks().get(0).damage(p.getDamageSources().playerAttack(p), 3);
         }));
-        film("fw-pelt", 200, new double[]{6.4, 3, 1, -1, 1, 3.4, 5.6, 2.6, 0.4, -1, 1, 2.6, 62}, 18000, p -> {
+        film("fw-pelt", 150, new double[]{6.4, 3, 1, -1, 1, 3.4, 5.6, 2.6, 0.4, -1, 1, 2.6, 62}, 18000, p -> {
             glim(p, 9);
-            sturdy(p);
+            rooted(p);
             Sightless.mute = true;
             Sightless s = Sightless.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 180, 40);
             s.wake();
@@ -474,12 +497,12 @@ public class Cunning extends Gloom {
             mc.player.setYaw(t < 60 ? 90 : -90);
             hold(t > 14 && t < 34 || t > 60 && t < 100 ? "wr" : "");
         }).at(36, () -> remote(p -> ((Sightless) foe).wish(Sightless.Trick.PELT, foe.getPos().add(0, 0, -2))));
-        film("fw-lord", 260, new double[]{8.4, 3, -2.4, 0, 1.8, 3.4, 7.4, 2.4, -1.4, 0, 1.6, 3, 62}, 18000, p -> {
-            sturdy(p);
+        film("fw-lord", 230, new double[]{9, 3, -3, 0, 1.6, 2.2, 8, 2.4, -2, 0, 1.4, 2, 64}, 18000, p -> {
+            rooted(p);
             Rifts.summon(p);
         }, () -> {
             int t = spins;
-            hold(t > 0 && t < 13 || t > 26 && t < 40 ? "c" : t > 17 && t < 22 ? " " : "");
+            hold(t > 0 && t < 13 || t > 26 && t < 40 ? "c" : t > 17 && t < 22 ? "j" : "");
         }).at(80, () -> remote(p -> {
             RiftLord l = lord(p);
             if (l == null) return;
@@ -487,12 +510,6 @@ public class Cunning extends Gloom {
             spins = 0;
             l.refreshPositionAndAngles(FX, GROUND, FZ + 5, 180, 0);
             l.wish("THRICE");
-        })).each(p -> {
-            RiftLord l = lord(p);
-            if (l == null || foe != l) return;
-            if (l.windup() > 0) spins = 1;
-            else if (spins > 0) spins++;
-        }, () -> {
-        });
+        }));
     }
 }

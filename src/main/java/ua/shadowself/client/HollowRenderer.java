@@ -74,6 +74,7 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
         static float lean(Hollow e, float delta) {
             if (e.trick() == Hollow.Trick.SLASH || e.trick() == Hollow.Trick.SNUFF || e.trick() == Hollow.Trick.THRUST || e.windup() == 0 && e.since > 60) return 0;
             float[] a = act(e, delta);
+            if (e.trick() == Hollow.Trick.SHADE) return 0.3f * a[2] * a[1]; // спирається на меч, а не падає
             return a[2] * (e.trick() == Hollow.Trick.CHARGE ? a[0] : a[1] * 1.2f - a[0] * (1 - a[1]) * 0.6f);
         }
 
@@ -111,7 +112,7 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
                 case SHADE -> { // встромлює меч собі під ноги, просто у власну тінь
                     set(rightArm, a, -2.7f, -0.35f, 0, -0.62f, -0.5f, 0);
                     set(leftArm, a, -2.65f, 0.4f, 0, -0.62f, 0.55f, 0);
-                    head.pitch = MathHelper.lerp(a[0] * a[2], head.pitch, 0.7f);
+                    head.pitch = MathHelper.lerp(a[0] * a[2], head.pitch, 0.42f);
                 }
                 case SLASH -> {
                     set(rightArm, a, -1.75f, 0.95f, 0.35f, -1.15f, -1.05f, 0.1f);

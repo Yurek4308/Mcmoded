@@ -290,6 +290,22 @@ public class Feast extends Novel {
             LOG.info("SMOKE eel {}: {} least {}, at {}", k[0], ((AbyssEel) flock.get(0)).mood(), least, flock.get(0).getPos());
             return saw("e" + k[0], "e" + k[1]) && least < 400;
         });
+        for (int i = 0; i < 6; i++) {
+            int at = i;
+            step("the eel in a row " + i).ticks(700).server(p -> {
+                seen.clear();
+                tough(p);
+                Vec3d m = mid(p);
+                go(p, m.x, m.y, m.z, 0, 0);
+                ((AbyssEel) flock.get(0)).combo(at);
+            }).each(p -> {
+                heed(p);
+                if (((AbyssEel) flock.get(0)).gasps()) seen.add("gasp");
+            }, () -> follow(AbyssEel.class, 0.5)).until(p -> seen.contains("gasp")).check(p -> {
+                LOG.info("SMOKE eel in a row {}: {}, least {}", at, seen, least);
+                return seen.contains("gasp") && least < 400;
+            }).photo();
+        }
         step("the eel is stunned").ticks(24).server(p -> {
             seen.clear();
             AbyssEel e = (AbyssEel) flock.get(0);
