@@ -181,55 +181,55 @@
       "resource": "shadowself:gui/ride"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/canvas"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/gallery"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/witness"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/guest"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/dance"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/songs"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/mask"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/masks"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/skill/power"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/skill/pounce"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/skill/shift"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/skill/grow"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/skill/brood"
     },
     {
@@ -409,43 +409,43 @@
       "resource": "shadowself:gui/voice_fool"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/blind"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/blind_fool"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/mercy"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/friend"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/lure"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/changeling"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/swarm"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/snail"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/stalker"
     },
     {
-      "type": "single",
+      "type": "minecraft:single",
       "resource": "shadowself:gui/stalker_dead"
     }
   ]

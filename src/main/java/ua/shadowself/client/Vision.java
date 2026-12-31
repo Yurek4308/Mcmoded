@@ -9,7 +9,6 @@ import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
@@ -139,7 +138,7 @@ public final class Vision {
                 w.playSound(at.x, at.y, at.z, SoundEvents.BLOCK_CHEST_OPEN, SoundCategory.AMBIENT, 0.35f, 0.6f, false);
             }
             case BREAK, TAKE -> {
-                for (int k = 0; k < 14; k++) w.addParticle(k % 2 == 0 ? ModParticles.DROP : ParticleTypes.SMOKE, at.x + (w.random.nextFloat() - 0.5) * 0.8, at.y, at.z + (w.random.nextFloat() - 0.5) * 0.8, 0, 0.04, 0);
+                for (int k = 0; k < 14; k++) w.addParticle(k % 2 == 0 ? ModParticles.DROP : ModParticles.WISP, at.x + (w.random.nextFloat() - 0.5) * 0.8, at.y, at.z + (w.random.nextFloat() - 0.5) * 0.8, 0, 0.04, 0);
                 w.playSound(at.x, at.y, at.z, ModSounds.SPLAT, SoundCategory.AMBIENT, 0.5f, 1, false);
             }
             default -> {

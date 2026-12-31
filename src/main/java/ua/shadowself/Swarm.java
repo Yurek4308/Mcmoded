@@ -229,7 +229,7 @@ public class Swarm extends HostileEntity {
         held++;
         if (held % 10 == 0) {
             super.damage(getDamageSources().onFire(), hot ? 2.5f + getMaxHealth() * 0.05f : 1);
-            w.spawnParticles(net.minecraft.particle.ParticleTypes.SMALL_FLAME, getX(), getY() + 0.5, getZ(), hot ? 10 : 3, 0.5, 0.4, 0.5, 0.02);
+            w.spawnParticles(ModParticles.CINDER, getX(), getY() + 0.7, getZ(), hot ? 12 : 3, 0.5, 0.4, 0.5, 0.02);
             if (hot && isAlive() && p != null && held == 10) {
                 ShadowLogic.say(p, "swarm_burns");
                 Path.done(p, Path.SWARM);
@@ -246,6 +246,12 @@ public class Swarm extends HostileEntity {
         }
     }
 
+    /** Самі не займаються, щоб не горіти ванільним полумʼям, а пекти їх пече. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return !source.isIn(DamageTypeTags.IS_FIRE) && super.isInvulnerableTo(source);
+    }
+
     private static boolean torch(ItemStack s) {
         return s.getItem() instanceof BlockItem b && Hollow.lamp(b.getBlock().getDefaultState()) || s.isOf(Items.FLINT_AND_STEEL) || s.isOf(Items.LAVA_BUCKET);
     }
@@ -260,7 +266,7 @@ public class Swarm extends HostileEntity {
         boolean done = super.damage(source, lit ? Math.max(9, getMaxHealth() * 0.16f) : amount * k);
         if (p == null || !done) return done;
         if (lit) {
-            ((ServerWorld) getWorld()).spawnParticles(net.minecraft.particle.ParticleTypes.FLAME, getX(), getY() + 0.6, getZ(), 24, 0.6, 0.5, 0.6, 0.05);
+            ((ServerWorld) getWorld()).spawnParticles(ModParticles.CINDER, getX(), getY() + 0.6, getZ(), 24, 0.6, 0.5, 0.6, 0.05);
             Path.done(p, Path.SWARM);
         } else if (k < 0.5f && p.age % 3 == 0) ShadowLogic.say(p, "swarm_through");
         return true;

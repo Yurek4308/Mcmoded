@@ -341,9 +341,12 @@ public class Gloom extends Rivals {
             LOG.info("SMOKE perch: {}", Stalker.info(p));
             return it != null && it.age > 0;
         });
-        step("and another one").ticks(900).server(p -> Stalker.obsession(p, 0.2f)).until(p -> Stalker.of(p) != null && !Stalker.of(p).getBlockPos().equals(it.getBlockPos())).check(p -> {
+        step("and another one").ticks(900).server(p -> {
+            Stalker.obsession(p, 0.2f);
+            was = it.getPos();
+        }).until(p -> Stalker.of(p) != null && Stalker.of(p).getPos().distanceTo(was) > 2).check(p -> {
             LOG.info("SMOKE moved: {}", Stalker.info(p));
-            return true;
+            return Stalker.of(p) != null && Stalker.of(p).getPos().distanceTo(was) > 2;
         });
         company();
         scene("extra steps", 20, 18000, p -> {

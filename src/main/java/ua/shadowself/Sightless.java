@@ -109,7 +109,8 @@ public class Sightless extends HostileEntity {
     public static boolean mute;
 
     private Trick trick = Trick.SLAM, wish;
-    private int rest = 20, quiet, stuck, deaf, lured, hold, open, feel, clickIn = 140, roam = 60, idle, ringAt = -1;
+    private Entity spared;
+    private int spareTill, rest = 20, quiet, stuck, deaf, lured, hold, open, feel, clickIn = 140, roam = 60, idle, ringAt = -1;
     private Vec3d heard, home, ring, near;
     private ServerPlayerEntity held;
     private boolean struggle, felt;
@@ -275,6 +276,7 @@ public class Sightless extends HostileEntity {
     }
 
     private void hear(Vec3d at, float loud, Entity by) {
+        if (by != null && by == spared && age < spareTill && loud < 26) return; // щойно сам поставив його на землю
         if (by instanceof PlayerEntity p && p.isCreative() && loud < BOOM) return;
         if (stage() == HOLDS) {
             if (by == held) {
@@ -820,6 +822,8 @@ public class Sightless extends HostileEntity {
             if (getWorld().isSpaceEmpty(p, p.getDimensions(p.getPose()).getBoxAt(at))) p.requestTeleport(at.x, at.y, at.z);
         }
         if (gently) {
+            spared = p;
+            spareTill = age + 50;
             stage(LISTENS);
             alert(0);
             heard = null;

@@ -270,7 +270,7 @@ public class HutSnail extends PathAwareEntity implements Calm {
         if (age % 11 == 0 && in < 0.5f) {
             Vec3d f = Vec3d.fromPolar(0, bodyYaw), l = f.rotateY(MathHelper.HALF_PI);
             Vec3d at = getPos().add(l.multiply(0.22)).add(f.multiply(-0.28)).add(0, 1.4, 0);
-            getWorld().addParticle(net.minecraft.particle.ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.02, 0);
+            getWorld().addParticle(ModParticles.WISP, at.x, at.y, at.z, 0, 0.03, 0);
         }
     }
 }
