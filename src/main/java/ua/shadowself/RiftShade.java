@@ -467,7 +467,7 @@ public class RiftShade extends HostileEntity {
 
     /** Чи не почати з цього цілу зв'язку. Довкола засвітяться краплі: скільки ударів, стільки й крапель. */
     private boolean combo(Trick first, double far) {
-        if (first == null || asked || after != null || level < 6 || random.nextFloat() > Wits.eager(this, Math.min(0.2f, level * 0.006f))) return false;
+        if (first == null || asked || after != null || level < 6 || random.nextFloat() > Wits.eager(this, Math.min(0.26f, 0.06f + level * 0.006f))) return false;
         List<Trick[]> can = new ArrayList<>();
         for (Trick[] c : COMBOS) if (c[0] == first && level >= c[c.length - 1].level) can.add(c);
         if (can.isEmpty()) return false;
@@ -650,7 +650,7 @@ public class RiftShade extends HostileEntity {
     }
 
     private float power() {
-        return (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * (run > 0 ? 0.65f : 1);
+        return (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * (run > 0 ? 0.8f : 1);
     }
 
     /** Поранений вартовий лютішає: перепочиває вдвічі менше. */

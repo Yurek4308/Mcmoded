@@ -81,6 +81,9 @@ public class RebelShadow extends HostileEntity {
     private boolean winded;
     /** Скільки ударів зв'язки вже позаду: кожен наступний слабший за перший. */
     private int run;
+    /** Скільки разів поспіль її вдарили: безкарно молотити вона не дасть. */
+    private int mash;
+    private long struck;
     private final Wits.Mind mind = new Wits.Mind(this);
 
     public RebelShadow(EntityType<? extends RebelShadow> type, World world) {
@@ -274,9 +277,9 @@ public class RebelShadow extends HostileEntity {
         if (winded) { // вихлюпалась уся: стоїть і збирає себе докупи
             winded = false;
             run = 0;
-            mind.tires(Wits.BREATH);
-            busy = 30;
-            timer = Math.max(timer, 34);
+            mind.tires(34);
+            busy = 20;
+            timer = Math.max(timer, 24);
             ShadowLogic.sound(this, ModSounds.SPLAT, 0.6f);
             return;
         }
@@ -406,6 +409,19 @@ public class RebelShadow extends HostileEntity {
                 if (w.isSpaceEmpty(this, getBoundingBox().offset(to.subtract(getPos())))) refreshPositionAndAngles(to.x, to.y, to.z, p.getYaw(), 0);
                 ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.2f, 1, 24));
                 ShadowLogic.sound(this, ModSounds.STEP, 0.7f);
+                if (Wits.level(this) == 0) return;
+                busy = 14; // крок за спину - це лише половина прийому
+                ShadowTasks.run(t -> {
+                    if (!isAlive() || p.getWorld() != w) return false;
+                    if (t == 5) {
+                        turnTo(p);
+                        pose(Skill.BACKSTAB);
+                    }
+                    if (t < 9) return true;
+                    ShadowLogic.sound(this, ModSounds.SWING, 0.9f);
+                    strike(3.1, 8, 0.4);
+                    return false;
+                });
             }
             case DASH -> { // ривок
                 Vec3d dir = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
@@ -614,13 +630,36 @@ public class RebelShadow extends HostileEntity {
             return false;
         }
         unmask();
+        if (!isClone() && Wits.level(this) > 0 && source.getAttacker() instanceof ServerPlayerEntity p && source.getSource() == p && getWorld() instanceof ServerWorld w) {
+            long now = w.getTime();
+            mash = now - struck < 34 ? mash + 1 : 1;
+            struck = now;
+            if (mash > 4 - Wits.level(this) && busy <= 0 && windup <= 0 && !mind.spent()) { // четвертий удар поспіль ловить на клинок і відповідає
+                mash = 0;
+                busy = 15;
+                ShadowLogic.fx(this, Net.Fx.on(Net.FX_PARRY, this, 1, 1, 10));
+                ShadowLogic.sound(this, ModSounds.PARRY, 0.8f);
+                ShadowTasks.run(t -> {
+                    if (!isAlive() || p.getWorld() != w) return false;
+                    if (t == 3) {
+                        turnTo(p);
+                        pose(Skill.WHIRL);
+                    }
+                    if (t < 7) return true;
+                    ShadowLogic.sound(this, ModSounds.WHOOSH, 0.7f);
+                    strike(3.6, 10, 1);
+                    return false;
+                });
+                return false;
+            }
+        }
         return super.damage(source, mind.hurts(amount));
     }
 
     /** Дістає кожного, хто поруч, а не лише господаря. */
     private void strike(double radius, float damage, double knock) {
         for (ServerPlayerEntity p : Wits.party(this, radius)) {
-            p.damage(getDamageSources().mobAttack(this), damage * (run > 0 ? 0.7f : 1));
+            p.damage(getDamageSources().mobAttack(this), damage * (run > 0 ? 0.9f : 1));
             p.takeKnockback(knock, getX() - p.getX(), getZ() - p.getZ());
         }
     }
