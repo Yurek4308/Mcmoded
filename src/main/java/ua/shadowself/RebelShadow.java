@@ -364,6 +364,8 @@ public class RebelShadow extends HostileEntity {
 
     /** Замовити прийом за назвою: для перевірки в грі. */
     public void wish(String name) {
+        plan.clear();
+        winded = false;
         wish = Trick.valueOf(name);
         timer = Math.min(timer, 3);
     }
@@ -512,7 +514,7 @@ public class RebelShadow extends HostileEntity {
                 List<ServerPlayerEntity> all = Wits.party(this, 32);
                 for (ServerPlayerEntity q : all) {
                     ServerPlayerEntity as = all.get((all.indexOf(q) + 1) % all.size());
-                    RebelShadow s = rise(q, Skills.ground(w, q.getPos().add(getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize().multiply(3))), true);
+                    RebelShadow s = rise(q, Skills.ground(w, q.getPos().add(getPos().subtract(q.getPos()).multiply(1, 0, 1).normalize().rotateY((random.nextFloat() - 0.5f) * 2.4f).multiply(6.5))), true);
                     s.dataTracker.set(FACE, Optional.of(as.getUuid())); // на тебе йде обличчя друга
                     s.base(EntityAttributes.GENERIC_MAX_HEALTH, 34);
                     s.base(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5);
