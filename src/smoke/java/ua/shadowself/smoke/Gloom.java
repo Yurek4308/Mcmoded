@@ -891,10 +891,12 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
+        only = List.of("fg-course", "fg-hole", "fg-rage", "fg-leap", "fg-cow"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fg-course", 150, new double[]{-8.5, 3, -9, 0, 1, -8, -8.5, 3, 11, 0, 1, 12, 62}, 18000, p -> {
             course(p, true);
             for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND, (int) FZ - 16, (int) FX - 5, GROUND + 5, (int) FZ + 14)) p.getServerWorld().setBlockState(b, Blocks.BARRIER.getDefaultState(), 2); // щоб не обійшов збоку
+            for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND, (int) FZ - 17, (int) FX + 5, GROUND + 5, (int) FZ - 17)) p.getServerWorld().setBlockState(b, Blocks.BARRIER.getDefaultState(), 2);
             glim(p, 14);
             haunt(p, FX, FZ + 18, 180);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));

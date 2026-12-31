@@ -78,7 +78,7 @@ public class Stalker extends HostileEntity {
     /** На повен зріст, пригнувшись, рачки, навпочіпки, визирає лежачи, визирає стоячи, летить, стиснувся перед стрибком. Ті самі номери, що й у ході на екрані. */
     public static final int WALK = 0, STOOP = 1, CRAWL = 2, SIT = 3, PEEK = 4, LEAN = 5, LEAP = 6, COIL = 7;
     /** Прискорення падіння. */
-    private static final double FALL = 0.085;
+    private static final double FALL = 0.1;
 
     /** Що він про тебе пам'ятає: скільки ночей ходив, скільки разів спіймав, яке коло вже знає, коли приходив востаннє. */
     public record Known(int nights, int caught, int beaten, int circle, long last) {
@@ -341,6 +341,8 @@ public class Stalker extends HostileEntity {
     private List<Direction> grips = List.of();
     private double along;
     private int dwell, tries, seenFor, hush, settle, other, crouch, flight, flightAll;
+    /** З якої клітинки дороги відштовхнеться з розбігу; -1 - стрибати не збирається. */
+    private int takeoff = -1;
     private Vec3d leapFrom, leapTo;
     private Direction leapUp = Direction.UP;
     private int leapAt, tried = -1, flinch, tired;
@@ -1376,7 +1378,8 @@ public class Stalker extends HostileEntity {
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.3f, 0.45f);
             return;
         }
-        if (way.isEmpty() && age % (h.lost > 3 ? 10 : 4) == 0 || !way.isEmpty() && h.lost < 2 && age % 7 == 0 || age % 25 == 0) {
+        if (way.isEmpty()) takeoff = -1;
+        if (takeoff < 0) if (way.isEmpty() && age % (h.lost > 3 ? 10 : 4) == 0 || !way.isEmpty() && h.lost < 2 && age % 7 == 0 || age % 25 == 0) {
             List<Vec3d> kept = way;
             List<Direction> keptGrips = grips;
             double keptAlong = along;
@@ -1534,7 +1537,7 @@ public class Stalker extends HostileEntity {
         way = at;
         grips = hold;
         along = 0;
-        tried = -1;
+        tried = takeoff = -1;
         return true;
     }
 
@@ -1556,9 +1559,23 @@ public class Stalker extends HostileEntity {
             way = List.of();
             return;
         }
-        if (i != tried) {
+        if (takeoff >= 0 && along >= takeoff - 1e-3) { // з розбігу, не спиняючись
+            takeoff = -1;
+            launch(0.09);
+            playSound(SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, 0.8f, 0.55f);
+            return;
+        }
+        if (i != tried && takeoff < 0) {
             tried = i;
-            if (leaps(w, i, end)) return;
+            int s = i;
+            while (s < end - 1 && s < i + 4 && even(w, s)) s++;
+            if (s > i + 1 && leaps(w, s, end)) takeoff = s;
+            else if (leaps(w, i, end)) { // розбігатися ніде: лише стиснувся й уже летить
+                crouch = grips.get(i) == Direction.UP ? 3 : CROUCH;
+                dataTracker.set(POSTURE, COIL);
+                face(leapTo);
+                return;
+            }
         }
         Direction hold = grips.get(i);
         if (grips.get(i + 1) == null && hold != null || hold == null) { // далі нема за що триматися
@@ -1572,20 +1589,26 @@ public class Stalker extends HostileEntity {
         Vec3d a = way.get(i), b = way.get(i + 1);
         boolean narrow = hold == Direction.UP && (tight(w, a) || tight(w, b));
         along += (narrow ? 0.14 : pace(w, a, hold)) / Math.max(0.3, a.distanceTo(b));
+        if (takeoff >= 0) along = Math.min(along, takeoff);
         Vec3d at = Climb.point(way, Math.min(along, end)), dir = Climb.point(way, Math.min(along + 0.35, end)).subtract(at);
         setPosition(at.x, at.y, at.z);
         dataTracker.set(NORMAL, hold);
         dataTracker.set(TILT, Climb.tilt(way, grips, Math.min(along, end)).toVector3f());
-        dataTracker.set(POSTURE, CRAWL);
+        dataTracker.set(POSTURE, takeoff >= 0 && along > takeoff - 1.1 ? COIL : CRAWL); // останній крок довший і нижчий
         if (dir.horizontalLengthSquared() > 1e-4) face((float) Math.toDegrees(MathHelper.atan2(-dir.x, dir.z)));
         if (narrow && h.rage > 0 && distanceTo(h.p) < 14) voice(h, "hole");
+    }
+
+    /** Рівна вільна земля до сусідньої клітинки: можна розганятись. */
+    private boolean even(ServerWorld w, int i) {
+        return grips.get(i) == Direction.UP && grips.get(i + 1) == Direction.UP && Math.abs(way.get(i).y - way.get(i + 1).y) < 0.1 && !tight(w, way.get(i + 1));
     }
 
     /** Чи не швидше перестрибнути: яму, паркан, блок на дорозі, злізти з даху одним махом. */
     private boolean leaps(ServerWorld w, int i, int end) {
         Vec3d a = way.get(i);
         if (grips.get(i) == null || tight(w, a)) return false;
-        double walk = 0, gain = -3, high = 0; // стрибати він любить: хай навіть трохи довше, ніж лізти
+        double walk = 0, gain = -1, high = 0; // стрибати він любить: хай навіть трохи довше, ніж лізти
         boolean rough = false, eager = random.nextInt(3) == 0;
         int best = -1;
         for (int j = i + 1; j <= Math.min(end, i + 18); j++) {
@@ -1598,9 +1621,9 @@ public class Stalker extends HostileEntity {
             if (whole && j < end && b.distanceTo(way.get(end)) < 1.6 || whole && j == end) continue; // не на саму голову
             if (hold == null || !rough || far < 2.2 || far > 8.5 || b.y - a.y > 3.2 || tight(w, b)) continue;
             // Найнижча дуга, якою встигне долетіти, не розігнавшись понад міру; зачепить щось, то вище
-            double least = Math.max(0.35, FALL * far * far / (8 * 0.75 * 0.75));
+            double least = Math.max(0.35, FALL * far * far / (8 * 0.85 * 0.85));
             for (double k : new double[]{1, 1.6, 2.5, 3.5, 5}) {
-                double up = rise(b.y - a.y, k * least), save = walk - CROUCH - aloft(up) + (eager ? 5 : 0);
+                double up = rise(b.y - a.y, k * least), save = walk - aloft(up) + (eager ? 5 : 0) - 3 * Math.max(0, far - 5.5);
                 if (save <= gain) break;
                 if (!arc(w, a, b, up)) continue;
                 best = j;
@@ -1610,7 +1633,11 @@ public class Stalker extends HostileEntity {
             }
         }
         if (best < 0) return false;
-        gathers(best, high);
+        leapTo = way.get(best);
+        leapUp = grips.get(best);
+        leapAt = best;
+        leapHigh = high;
+        pounce = false;
         return true;
     }
 

@@ -59,6 +59,8 @@ final class Prowl {
     private float hopped, lastHopped;
     /** На скільки стиснувся перед стрибком і на скільки просів, приземлившись. */
     float coil, lastCoil, squash, lastSquash;
+    /** Яка рука летить попереду: ліва 0, права 1. Штовхає нога навхрест від неї. */
+    int lead;
     /** Скільки ще тіків гасить приземлення. */
     private int landed;
     /** Де намальовано кисті й стопи: звідси вони й рушають, коли доводиться шукати землю. */
@@ -147,14 +149,14 @@ final class Prowl {
             if (Math.abs(slope) < 0.93f) top = unit(new float[]{top[0] - v[0] / went * slope * low, top[1] - v[1] / went * slope * low, top[2] - v[2] / went * slope * low});
         }
         lastSquash = squash;
-        squash = landed > 0 ? (float) Math.sin(Math.PI * Math.pow(1 - landed / (float) LANDS, 0.7)) : 0;
+        squash = landed > 0 ? (float) Math.sin(Math.PI * Math.pow(1 - landed / (float) LANDS, 0.7)) * (1 - 0.6f * Math.min(1, went / 0.3f)) : 0; // на бігу не присідає
         if (posture == LEAP && went > 0.02f && (hopped > 0.1f || dot(v, fwd) > 0)) { // тіло йде дугою, а не дошкою
             float rise = Math.max(-0.8f, Math.min(0.85f, dot(v, top) / went));
             top = unit(new float[]{top[0] - v[0] / went * rise * 0.9f, top[1] - v[1] / went * rise * 0.9f, top[2] - v[2] / went * rise * 0.9f});
         }
         up = toward(up, top, posture == LEAP ? 0.42f : 0.34f);
-        boolean back = posture == LEAP && dot(v, fwd) <= 0; // ще відходить назад, готуючись: дивиться вперед
-        float[] want = went > 0.025f && !coils && !back && posture != PEEK && posture != LEAN ? flat(v, up) : flat(look, up);
+        boolean back = (posture == LEAP || coils) && dot(v, fwd) <= 0; // ще відходить назад, готуючись: дивиться вперед
+        float[] want = went > 0.025f && !back && posture != PEEK && posture != LEAN ? flat(v, up) : flat(look, up);
         if (dot(want, want) > 1e-4f) fwd = toward(fwd, unit(want), went > 0.025f ? 0.3f : 0.12f);
         fwd = unit(flat(fwd, up));
         stand += ((posture == WALK ? 1 : posture == LEAN ? 0.97f : posture == STOOP ? 0.7f : 0) - stand) * (coils ? 0.3f : 0.13f);
@@ -352,11 +354,17 @@ final class Prowl {
         lastGo = go;
         go += ((moves ? 1 : 0) - go) * (moves ? 0.22f : 0.16f);
         if (moves) phase += went / whole;
-        if (posture == LEAP) flew = true;
+        if (posture == LEAP) {
+            if (!flew) { // штовхає та нога, що зараз стоїть під тілом, а не позаду
+                double a = shoulder[2] == null ? 0 : far(limbs[2].at, shoulder[2]) + (limbs[2].t < 1 ? 1 : 0), b = shoulder[3] == null ? 0 : far(limbs[3].at, shoulder[3]) + (limbs[3].t < 1 ? 1 : 0);
+                lead = a <= b ? 1 : 0;
+            }
+            flew = true;
+        }
         else if (flew) { // приземлився: руки й ноги одразу шукають землю, а не висять там, де були в польоті
             flew = false;
             landed = LANDS;
-            phase = (float) Math.floor(phase) + 0.06f; // ліва долоня щойно стала, права вже позаду: далі біжить із цього кроку
+            phase = (float) Math.floor(phase) + (lead == 1 ? 0.06f : 0.56f); // передня долоня вже позаду, друга щойно стала: далі біжить із цього кроку
             for (int i = 0; i < 4; i++) { // руки вже на землі; ноги доносить під себе, як заєць
                 Limb l = limbs[i];
                 if (i < 2 && l.fly < 0.5f) continue;
@@ -375,7 +383,7 @@ final class Prowl {
                 }
                 begin(l, at, true);
                 l.took = took;
-                if (i == 2 && moves) { // цю веде сам крок
+                if (i - 2 != lead && moves) { // цю веде сам крок
                     l.own = false;
                     l.since = Math.max(0, (part(phase + TURN[i] + 0.11f * (1 - Math.min(1, went * 4))) - duty) / (1 - duty));
                 }
@@ -391,10 +399,10 @@ final class Prowl {
                 l.t = 1;
                 l.step = -1;
                 boolean on = l.fly < 0.5f;
-                if (!hand) on &= hopped < 0.34f && shoulder[i] != null && far(l.at, shoulder[i]) < 24.6f / 16 * size; // ноги штовхають, доки дістають до землі
-                else if (left > (i == 1 ? 2.6f : 1.6f)) on = false;
+                if (!hand) on &= i - 2 != lead && hopped < 0.34f && shoulder[i] != null && far(l.at, shoulder[i]) < 24.6f / 16 * size; // ноги штовхають, доки дістають до землі
+                else if (left > (i == lead ? 2.6f : 1.2f)) on = false;
                 else if (!on && shoulder[i] != null) { // а руки першими її знаходять: права трохи раніше за ліву
-                    double[] at = below(g, shoulder[i], v, (i == 1 ? 0.8f : 0.55f) + went, i == 0 ? 0.16f : -0.16f, (i == 1 ? 27f : 25f) / 16 * size);
+                    double[] at = below(g, shoulder[i], v, (i == lead ? 0.75f : 0.95f) + went, i == 0 ? 0.16f : -0.16f, 27f / 16 * size);
                     if (at != null) {
                         copy(at, l.at);
                         copy(at, l.last);
@@ -437,7 +445,12 @@ final class Prowl {
             if (p < duty) { // опора
                 if (l.t < 1) land(l);
                 if (rest == null) for (int j = 0; j < 3; j++) l.at[j] += v[j];
-                else if (strays(l.at, rest, whole * duty * 0.5 + 0.42) || stretched(l.at, i) || hand && shut(g, l, i)) begin(l, rest, true); // завернув чи зіскочив: переступити, не чекаючи черги
+                else if (strays(l.at, rest, whole * duty * 0.5 + 0.42) || stretched(l.at, i) || hand && shut(g, l, i)) { // завернув чи зіскочив: переступити, не чекаючи черги
+                    int took = went > 0.22f ? 2 : went > 0.12f ? 3 : 5; // на бігу швидко й наперед, бо тіло тим часом втече
+                    double[] ahead = went > 0.12f ? hold(g, i, Math.min(1.25f, went * (took + 1.5f) + (duty - p) * whole * 0.5f), posture) : null;
+                    begin(l, ahead == null ? rest : ahead, true);
+                    l.took = took;
+                }
                 continue;
             }
             float s = (p - duty) / (1 - duty);
@@ -654,6 +667,7 @@ final class Prowl {
         f.air = mix(lastAir, air, delta);
         f.hop = mix(lastHopped, hopped, delta);
         f.land = floor;
+        f.lead = lead;
         f.coil = mix(lastCoil, coil, delta);
         f.squash = mix(lastSquash, squash, delta);
         f.speed = mix(lastSpeed, speed, delta);
