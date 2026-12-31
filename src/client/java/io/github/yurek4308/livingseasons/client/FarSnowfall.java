@@ -99,80 +99,84 @@ public final class FarSnowfall {
 		}
 		float time = (float) (now % 240000L) + partialTick;
 		MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
-		VertexConsumer snow = null;
-		VertexConsumer wet = null;
 		int[] looks = {LOOKS_PER_FRAME};
-		for (int size = 1; size <= 4; size *= 2) {
-			float from = size == 1 ? near : size == 2 ? ONE : TWO;
-			float to = size == 1 ? ONE : size == 2 ? TWO : reach;
-			if (from >= reach) {
-				break;
+		// Snow first and then rain: the two share one buffer, which can be filled with one kind at a time only.
+		for (int kind = SNOWING; kind <= RAINING; kind++) {
+			RenderType type = kind == SNOWING ? SNOW_TYPE : RAIN_TYPE;
+			VertexConsumer buffer = null;
+			for (int size = 1; size <= 4; size *= 2) {
+				buffer = ring(buffers, buffer, type, kind, size, level, eye, eyeX, eyeY, eyeZ, near, reach, rain, time, now, looks);
 			}
-			to = Math.min(to, reach);
-			int span = Mth.ceil(to) + size;
-			int startX = Math.floorDiv(eyeX - span, size) * size;
-			int startZ = Math.floorDiv(eyeZ - span, size) * size;
-			for (int z = startZ; z <= eyeZ + span; z += size) {
-				for (int x = startX; x <= eyeX + span; x += size) {
-					// The game draws a square around the eye. Curtains of single columns begin outside it.
-					if (size == 1 && Math.abs(x - eyeX) <= near && Math.abs(z - eyeZ) <= near) {
-						continue;
-					}
-					double middleX = x + size * 0.5;
-					double middleZ = z + size * 0.5;
-					double awayX = middleX - eye.x;
-					double awayZ = middleZ - eye.z;
-					float away = (float) Math.sqrt(awayX * awayX + awayZ * awayZ);
-					if (away < from || away >= to || away < near) {
-						continue;
-					}
-					Column column = column(level, x, z, size, eyeY, now, looks);
-					if (column == null || column.kind == NONE) {
-						continue;
-					}
-					int bottom = Math.max(column.ground, eyeY - DOWN);
-					int top = Math.max(bottom, eyeY + UP);
-					if (bottom >= top) {
-						continue;
-					}
-					float fade = 1.0F - Mth.clamp((away - near) / (reach - near), 0.0F, 1.0F);
-					float alpha = rain * 0.5F * fade * Mth.sqrt(fade) * (1.0F + 0.3F * (size - 1));
-					if (alpha < 0.02F) {
-						continue;
-					}
-					// A curtain turns to face the eye, as the game's own do.
-					float sideX = (float) (-awayZ / away) * size * 0.5F;
-					float sideZ = (float) (awayX / away) * size * 0.5F;
-					int seed = x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761;
-					float jitter = (seed >>> 8 & 255) / 255.0F;
-					if (column.kind == SNOWING) {
-						if (snow == null) {
-							snow = buffers.getBuffer(SNOW_TYPE);
-						}
-						int sky = column.light >> 16 & 65535;
-						int block = column.light & 65535;
-						int light = (sky * 3 + 240) / 4 << 16 | (block * 3 + 240) / 4;
-						float u = jitter + Mth.sin(time * 0.004F + jitter * 6.28F) * 0.08F;
-						float v = -(time % 512.0F) / 512.0F + jitter * 3.1F;
-						curtain(snow, eye, middleX, middleZ, sideX, sideZ, bottom, top, u, v, 0.25F / size, light, alpha);
-					} else {
-						if (wet == null) {
-							wet = buffers.getBuffer(RAIN_TYPE);
-						}
-						float speed = 3.0F + jitter;
-						float v = -(time + (seed & 255)) / 32.0F * speed % 32.0F;
-						curtain(wet, eye, middleX, middleZ, sideX, sideZ, bottom, top, 0.0F, v, 0.25F / size, column.light, alpha);
-					}
-					drawn++;
+			if (buffer != null) {
+				buffers.endBatch(type);
+			}
+		}
+	}
+
+	/** The curtains of one kind, of one size, in the ring of the reach where they stand for that many columns. */
+	private static VertexConsumer ring(MultiBufferSource.BufferSource buffers, VertexConsumer buffer, RenderType type, int kind, int size, ClientLevel level,
+			Vec3 eye, int eyeX, int eyeY, int eyeZ, int near, int reach, float rain, float time, long now, int[] looks) {
+		float from = size == 1 ? near : size == 2 ? ONE : TWO;
+		float to = size == 1 ? ONE : size == 2 ? TWO : reach;
+		if (from >= reach) {
+			return buffer;
+		}
+		to = Math.min(to, reach);
+		int span = Mth.ceil(to) + size;
+		int startX = Math.floorDiv(eyeX - span, size) * size;
+		int startZ = Math.floorDiv(eyeZ - span, size) * size;
+		for (int z = startZ; z <= eyeZ + span; z += size) {
+			for (int x = startX; x <= eyeX + span; x += size) {
+				// The game draws a square around the eye. Curtains of single columns begin outside it.
+				if (size == 1 && Math.abs(x - eyeX) <= near && Math.abs(z - eyeZ) <= near) {
+					continue;
 				}
+				double middleX = x + size * 0.5;
+				double middleZ = z + size * 0.5;
+				double awayX = middleX - eye.x;
+				double awayZ = middleZ - eye.z;
+				float away = (float) Math.sqrt(awayX * awayX + awayZ * awayZ);
+				if (away < from || away >= to || away < near) {
+					continue;
+				}
+				Column column = column(level, x, z, size, eyeY, now, looks);
+				if (column == null || column.kind != kind) {
+					continue;
+				}
+				int bottom = Math.max(column.ground, eyeY - DOWN);
+				int top = Math.max(bottom, eyeY + UP);
+				if (bottom >= top) {
+					continue;
+				}
+				float fade = 1.0F - Mth.clamp((away - near) / (reach - near), 0.0F, 1.0F);
+				float alpha = rain * 0.5F * fade * Mth.sqrt(fade) * (1.0F + 0.3F * (size - 1));
+				if (alpha < 0.02F) {
+					continue;
+				}
+				// A curtain turns to face the eye, as the game's own do.
+				float sideX = (float) (-awayZ / away) * size * 0.5F;
+				float sideZ = (float) (awayX / away) * size * 0.5F;
+				int seed = x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761;
+				float jitter = (seed >>> 8 & 255) / 255.0F;
+				if (buffer == null) {
+					buffer = buffers.getBuffer(type);
+				}
+				if (kind == SNOWING) {
+					int sky = column.light >> 16 & 65535;
+					int block = column.light & 65535;
+					int light = (sky * 3 + 240) / 4 << 16 | (block * 3 + 240) / 4;
+					float u = jitter + Mth.sin(time * 0.004F + jitter * 6.28F) * 0.08F;
+					float v = -(time % 512.0F) / 512.0F + jitter * 3.1F;
+					curtain(buffer, eye, middleX, middleZ, sideX, sideZ, bottom, top, u, v, 0.25F / size, light, alpha);
+				} else {
+					float speed = 3.0F + jitter;
+					float v = -(time + (seed & 255)) / 32.0F * speed % 32.0F;
+					curtain(buffer, eye, middleX, middleZ, sideX, sideZ, bottom, top, 0.0F, v, 0.25F / size, column.light, alpha);
+				}
+				drawn++;
 			}
 		}
-		if (snow != null) {
-			buffers.endBatch(SNOW_TYPE);
-		}
-		if (wet != null) {
-			buffers.endBatch(RAIN_TYPE);
-		}
+		return buffer;
 	}
 
 	private static void curtain(VertexConsumer buffer, Vec3 eye, double middleX, double middleZ, float sideX, float sideZ, int bottom, int top,
