@@ -280,7 +280,10 @@ public class Company extends Cunning {
         }).each(p -> {
             ache(p);
             ua.shadowself.Hollow h = (ua.shadowself.Hollow) foe;
-            if (beatsOf(p) == 40) h.wish(ua.shadowself.Hollow.Trick.SHADE);
+            if (beatsOf(p) >= 40 && spins == 0) {
+                spins = 1;
+                h.wish(ua.shadowself.Hollow.Trick.SHADE);
+            }
             flag |= h.loose() && h.hunted() != null && h.getTarget() != h.hunted() && h.feet().distanceTo(h.hunted().getPos()) < 1.5;
         }, this::eyes).until(p -> flag && his > 0 && lost > 0).check(p -> {
             LOG.info("SMOKE split: shadow reached him {}, hurt {} and {}, said {}", flag, lost, his, said);

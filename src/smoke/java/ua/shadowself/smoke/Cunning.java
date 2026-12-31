@@ -267,7 +267,10 @@ public class Cunning extends Gloom {
             hold("wr");
         }).each(p -> {
             bleed(p);
-            if (beatsOf(p) == 22) ((Sightless) foe).wish(Sightless.Trick.PELT, foe.getPos().add(0, 0, -2));
+            if (beatsOf(p) >= 22 && spins == 0) {
+                spins = 1;
+                ((Sightless) foe).wish(Sightless.Trick.PELT, foe.getPos().add(0, 0, -2));
+            }
             most = Math.max(most, p.getServerWorld().getEntitiesByClass(Boulder.class, p.getBoundingBox().expand(20), b -> true).size());
         }, () -> {
             if (Math.abs(mc.player.getX() - FX) > 5) mc.player.setYaw(mc.player.getX() > FX ? 90 : -90);
