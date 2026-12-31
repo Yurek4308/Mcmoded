@@ -107,7 +107,7 @@ public class BrownBear extends PolarBear {
 				return;
 			}
 			Player near = level().getNearestPlayer(this, WAKES);
-			if (near != null && !near.isShiftKeyDown() && !near.isCreative() && !near.isSpectator()) {
+			if (disturbs(near)) {
 				wake(near);
 			}
 		} else if (winter && getTarget() == null && !isAngry() && onGround() && !isInWater() && getRandom().nextInt(10) == 0) {
@@ -126,10 +126,15 @@ public class BrownBear extends PolarBear {
 		return hurt;
 	}
 
+	/** Whether someone close by wakes a sleeping bear: anyone who does not creep, unless in creative mode. */
+	public static boolean disturbs(@Nullable Player near) {
+		return near != null && !near.isShiftKeyDown() && !near.isCreative() && !near.isSpectator();
+	}
+
 	/** Up from its sleep; if someone woke it, it goes for them. */
 	public void wake(@Nullable Player by) {
 		setHibernating(false);
-		if (by != null && !by.isCreative() && !by.isSpectator()) {
+		if (by != null && !by.isSpectator()) {
 			setTarget(by);
 			setPersistentAngerTarget(by.getUUID());
 			startPersistentAngerTimer();

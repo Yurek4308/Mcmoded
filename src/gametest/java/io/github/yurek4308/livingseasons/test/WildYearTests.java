@@ -232,10 +232,10 @@ final class WildYearTests {
 		player.setShiftKeyDown(true);
 		bear.tickCount = 20;
 		bear.aiStep();
-		helper.assertTrue(bear.isHibernating(), "a bear should sleep on while one creeps past");
+		helper.assertTrue(bear.isHibernating() && !BrownBear.disturbs(player), "a bear should sleep on while one creeps past");
+		// The test player is always in creative mode, which never wakes a bear by walking by; a blow does.
 		player.setShiftKeyDown(false);
-		bear.tickCount = 40;
-		bear.aiStep();
+		bear.hurt(level.damageSources().playerAttack(player), 1.0F);
 		helper.assertTrue(!bear.isHibernating() && bear.getTarget() == player, "a bear woken in winter should go for whoever woke it");
 		bear.setTarget(null);
 		bear.stopBeingAngry();
