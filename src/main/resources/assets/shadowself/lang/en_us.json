@@ -3430,7 +3430,7 @@
   "msg.shadowself.stalker_takes": "He is dragging %s away. Hit him to make him let go",
   "msg.shadowself.stalker_saved": "%s fought him off you",
   "msg.shadowself.stalker_saves": "He let go. %s is free",
-  "options.shadowself.world.wits": "Enemy cunning",
+  "options.shadowself.world.wits": "Cunning",
   "options.shadowself.world.wits.about": "Whether enemies chain their attacks, learn your habits and use tricks against a group. The more players, the shorter their pauses",
   "options.shadowself.world.wits.0": "simple",
   "options.shadowself.world.wits.100": "cunning",

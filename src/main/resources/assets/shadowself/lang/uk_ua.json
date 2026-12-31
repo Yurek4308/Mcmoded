@@ -3430,7 +3430,7 @@
   "msg.shadowself.stalker_takes": "Він потяг гравця %s. Бий, щоб відпустив",
   "msg.shadowself.stalker_saved": "%s відбив тебе",
   "msg.shadowself.stalker_saves": "Відпустив. %s знову на ногах",
-  "options.shadowself.world.wits": "Кмітливість ворогів",
+  "options.shadowself.world.wits": "Кмітливість",
   "options.shadowself.world.wits.about": "Чи б'ють зв'язками, чи вчаться твоїх звичок і чи мають прийоми проти гурту. Що більше гравців, то коротші їхні перепочинки",
   "options.shadowself.world.wits.0": "прості",
   "options.shadowself.world.wits.100": "кмітливі",
