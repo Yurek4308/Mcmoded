@@ -58,6 +58,9 @@ public final class SeasonSounds {
 	/** 1.13: cranes calling high up, heard far, and the whine of midges. */
 	public static final SoundEvent CRANES = register("ambient.cranes", 192.0F);
 	public static final SoundEvent MIDGES = register("ambient.midges");
+	/** 1.14: a cold. */
+	public static final SoundEvent SNEEZE = register("entity.player.sneeze");
+	public static final SoundEvent COUGH = register("entity.player.cough");
 
 	private SeasonSounds() {
 	}

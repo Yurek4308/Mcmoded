@@ -28,7 +28,10 @@ public final class Looking {
 	public static final List<ItemLike> EXPLAINED = List.of(WinterThings.SNOW_BRICKS_ITEM, WinterThings.SKATES, WinterThings.PERCH, WinterThings.BURBOT,
 			WinterThings.HOT_SPRING_STONE_ITEM, Gear.THERMOS, Gear.SLEEPING_BAG_ITEM, Gear.WEATHER_VANE_ITEM, Gear.ICE_CREAM, Items.APPLE, Items.ICE, ColdThings.SKIS, ColdThings.FISHING_NET_ITEM,
 			io.github.yurek4308.livingseasons.HomeThings.FIREPLACE_ITEM, io.github.yurek4308.livingseasons.HomeThings.STRING_LIGHTS_ITEM,
-			io.github.yurek4308.livingseasons.HomeThings.SNOWMAN_ITEM);
+			io.github.yurek4308.livingseasons.HomeThings.SNOWMAN_ITEM, io.github.yurek4308.livingseasons.Homestead.TILE_STOVE_ITEM,
+			io.github.yurek4308.livingseasons.Homestead.SAUNA_STOVE_ITEM, io.github.yurek4308.livingseasons.Homestead.DRYING_RACK_ITEM,
+			io.github.yurek4308.livingseasons.Homestead.ICE_SAW, io.github.yurek4308.livingseasons.Homestead.SNOW_GOGGLES,
+			io.github.yurek4308.livingseasons.Homestead.BIRCH_WHISK, io.github.yurek4308.livingseasons.Homestead.HAY);
 
 	private Looking() {
 	}
@@ -61,9 +64,17 @@ public final class Looking {
 		} else if (state.is(ColdThings.FISHING_NET)) {
 			int caught = state.getValue(io.github.yurek4308.livingseasons.FishingNetBlock.CATCH);
 			lines.add(Component.translatable(caught == 0 ? "livingseasons.look.net_empty" : "livingseasons.look.net", caught).withStyle(ChatFormatting.AQUA));
-		} else if (state.is(io.github.yurek4308.livingseasons.HomeThings.FIREPLACE)) {
+		} else if (state.getBlock() instanceof io.github.yurek4308.livingseasons.FireplaceBlock) {
 			int left = io.github.yurek4308.livingseasons.FireplaceBlock.minutesLeft(state);
 			lines.add(Component.translatable(left == 0 ? "livingseasons.look.fireplace_empty" : "livingseasons.look.fireplace", left).withStyle(ChatFormatting.GOLD));
+			if (state.getBlock() instanceof io.github.yurek4308.livingseasons.TileStoveBlock && state.getValue(io.github.yurek4308.livingseasons.TileStoveBlock.WARMTH) > 0) {
+				lines.add(Component.translatable("livingseasons.look.tiles_warm", Math.round(100.0F * state.getValue(io.github.yurek4308.livingseasons.TileStoveBlock.WARMTH)
+						/ io.github.yurek4308.livingseasons.TileStoveBlock.MOST_WARMTH)).withStyle(ChatFormatting.GOLD));
+			}
+		} else if (state.is(io.github.yurek4308.livingseasons.Homestead.DRYING_RACK) && state.getValue(io.github.yurek4308.livingseasons.DryingRackBlock.COUNT) > 0) {
+			lines.add(state.getValue(io.github.yurek4308.livingseasons.DryingRackBlock.DRY) ? Component.translatable("livingseasons.look.dried")
+					: Component.translatable("livingseasons.look.drying", Math.round(100.0F * state.getValue(io.github.yurek4308.livingseasons.DryingRackBlock.DRYING)
+							/ io.github.yurek4308.livingseasons.DryingRackBlock.DONE)));
 		} else if (state.is(io.github.yurek4308.livingseasons.WildLife.NEST)) {
 			lines.add(Component.translatable("livingseasons.look.nest", state.getValue(io.github.yurek4308.livingseasons.NestBlock.EGGS)).withStyle(ChatFormatting.AQUA));
 		} else if (state.is(ColdThings.RINK_ICE)) {

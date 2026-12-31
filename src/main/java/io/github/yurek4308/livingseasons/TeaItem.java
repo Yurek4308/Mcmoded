@@ -58,6 +58,10 @@ public final class TeaItem extends Item {
 		ItemStack left = super.finishUsingItem(stack, level, drinker);
 		if (!level.isClientSide) {
 			drinker.addEffect(new MobEffectInstance(kind == Kind.HOT ? SeasonItems.WARMED : SeasonItems.REFRESHED, lasts));
+			if (kind == Kind.HOT) {
+				// Hot tea halves what is left of a cold.
+				Homestead.ease(drinker);
+			}
 			drinker.removeEffect(kind == Kind.HOT ? SeasonItems.REFRESHED : SeasonItems.WARMED);
 			if (drinker instanceof ServerPlayer player) {
 				if (kind == Kind.HOT) {

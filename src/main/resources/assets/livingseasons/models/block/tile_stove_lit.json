@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "livingseasons:block/tile_stove_top",
+    "front": "livingseasons:block/tile_stove_front_lit",
+    "side": "livingseasons:block/tile_stove_side"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "HHH",
+    "HHH",
+    "HHH"
+  ],
+  "key": {
+    "H": {
+      "item": "livingseasons:hay"
+    }
+  },
+  "result": {
+    "id": "minecraft:hay_block",
+    "count": 1
+  }
+}

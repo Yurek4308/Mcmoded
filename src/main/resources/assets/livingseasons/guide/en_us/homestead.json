@@ -1,0 +1,188 @@
+{
+  "id": "homestead",
+  "order": 50,
+  "title": "House and Health",
+  "icon": "livingseasons:tile_stove",
+  "pages": [
+    {
+      "id": "colds",
+      "title": "Colds",
+      "icon": "minecraft:honey_bottle",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Whoever stays **wet through in the frost** for a couple of minutes catches a **cold**: they sneeze and cough and are a little slower for two days. Honey sees it off, so do a night in a warm bed and a steam bath; hot tea halves it."
+        }
+      ]
+    },
+    {
+      "id": "bath_house",
+      "title": "The bath house",
+      "icon": "livingseasons:sauna_stove",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:sauna_stove",
+            "livingseasons:birch_whisk"
+          ]
+        },
+        {
+          "text": "Build a small closed room with a **bath house stove**, fire it with wood and pour water on the hot stones from a bucket or a bottle. Stay in the steam for twenty seconds: a cold goes, and for three minutes you are full of strength, quicker at work and on foot. With a **birch whisk** in hand it lasts twice as long."
+        }
+      ]
+    },
+    {
+      "id": "put_by",
+      "title": "Food put by",
+      "icon": "livingseasons:jam",
+      "phases": [
+        "late_summer",
+        "indian_summer",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:jam",
+            "livingseasons:pickles",
+            "livingseasons:drying_rack"
+          ]
+        },
+        {
+          "text": "**Jam**, **pickles**, mushrooms and fish dried on a **drying rack**, and meat or fish smoked in a smoker from cooked do not go off in the heat. A rack dries them in the sun on a dry day, or by a fire."
+        }
+      ]
+    },
+    {
+      "id": "ice_house",
+      "title": "An ice house",
+      "icon": "livingseasons:ice_saw",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:ice_saw"
+          ]
+        },
+        {
+          "text": "In winter cut **blocks of ice** out of a frozen lake with an **ice saw**: they come away whole. Keep them in a closed cellar: the ice cools the whole room, down to just above freezing, and in the dark it keeps through the summer."
+        }
+      ]
+    },
+    {
+      "id": "crop_seasons",
+      "title": "Each crop in its season",
+      "icon": "minecraft:wheat",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "**Wheat** grows best from spring to midsummer and slowly in autumn: sown in autumn, it waits under the snow and comes up in spring. **Carrots** and **potatoes** go on into autumn, **beetroot** likes the cool of spring and autumn, and **pumpkins** and **melons** need the summer and set their fruit only from late summer."
+        },
+        {
+          "tip": "In winter a roof keeps the frost off, but under it only roots grow well."
+        }
+      ]
+    },
+    {
+      "id": "hay",
+      "title": "Hay for the herds",
+      "icon": "livingseasons:hay",
+      "phases": [
+        "high_summer",
+        "late_summer",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Cut grass with **shears** in summer and it dries into **hay**; nine make a bale. In winter a cow gives milk only with a **bale of hay** near her, and shorn sheep grow wool again only near hay. A bale lasts a dozen meals."
+        }
+      ]
+    },
+    {
+      "id": "tile_stove",
+      "title": "A tiled stove",
+      "icon": "livingseasons:tile_stove",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:tile_stove"
+          ]
+        },
+        {
+          "text": "A **tiled stove** is fired with wood like a fireplace and warms a little less while it burns, but its tiles take the heat in and give it back for hours after the fire is out: fired in the evening, it keeps the room warm through the night."
+        }
+      ]
+    },
+    {
+      "id": "snow_glare",
+      "title": "Snow glare",
+      "icon": "livingseasons:snow_goggles",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:snow_goggles"
+          ]
+        },
+        {
+          "text": "On a sunny day out on the snow the light slowly grows **blinding**. **Snow goggles** worn on the head let only a narrow band of it through. In a snowfall snow sticks to their glass: wipe it off with the key for it (B, unless you change it)."
+        },
+        {
+          "tip": "With an empty hand you can gather snowballs straight from the snow."
+        }
+      ]
+    }
+  ]
+}

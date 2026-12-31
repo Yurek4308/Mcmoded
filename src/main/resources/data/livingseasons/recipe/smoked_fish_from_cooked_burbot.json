@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "livingseasons:cooked_burbot"
+  },
+  "result": {
+    "id": "livingseasons:smoked_fish"
+  },
+  "experience": 0.2,
+  "cookingtime": 400
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "hanging=nothing": {
+      "model": "livingseasons:block/drying_rack"
+    },
+    "hanging=mushrooms,dry=false": {
+      "model": "livingseasons:block/drying_rack_mushrooms"
+    },
+    "hanging=mushrooms,dry=true": {
+      "model": "livingseasons:block/drying_rack_mushrooms_dry"
+    },
+    "hanging=fish,dry=false": {
+      "model": "livingseasons:block/drying_rack_fish"
+    },
+    "hanging=fish,dry=true": {
+      "model": "livingseasons:block/drying_rack_fish_dry"
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "id": "homestead",
+  "order": 50,
+  "title": "Господарство й здоров'я",
+  "icon": "livingseasons:tile_stove",
+  "pages": [
+    {
+      "id": "colds",
+      "title": "Застуда",
+      "icon": "minecraft:honey_bottle",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Хто кілька хвилин **мокрий на морозі**, той **застуджується**: чхає, кашляє й два дні трохи повільніший. Застуду проганяє мед, ніч у теплій постелі й лазня, а гарячий чай зменшує її вдвічі."
+        }
+      ]
+    },
+    {
+      "id": "bath_house",
+      "title": "Лазня",
+      "icon": "livingseasons:sauna_stove",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:sauna_stove",
+            "livingseasons:birch_whisk"
+          ]
+        },
+        {
+          "text": "Збудуй маленьку закриту кімнату з **кам'янкою**, розпали її дровами й хлюпни на гаряче каміння води з відра чи пляшки. Посидь у парі двадцять секунд: застуда мине, а три хвилини ти бадьорий, швидший у роботі й на ногах. З **березовим віником** у руці це триває вдвічі довше."
+        }
+      ]
+    },
+    {
+      "id": "put_by",
+      "title": "Запаси на зиму",
+      "icon": "livingseasons:jam",
+      "phases": [
+        "late_summer",
+        "indian_summer",
+        "golden_autumn"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:jam",
+            "livingseasons:pickles",
+            "livingseasons:drying_rack"
+          ]
+        },
+        {
+          "text": "**Варення**, **соління**, гриби й риба, висушені на **сушарці**, а також м'ясо чи риба, закопчені в коптильні з готових, не псуються в спеку. Сушарка сушить на сонці в суху погоду або біля вогню."
+        }
+      ]
+    },
+    {
+      "id": "ice_house",
+      "title": "Льодовня",
+      "icon": "livingseasons:ice_saw",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw",
+        "high_summer"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:ice_saw"
+          ]
+        },
+        {
+          "text": "Узимку вирізай **брили льоду** з замерзлого озера **пилкою для льоду**: вони виходять цілими. Склади їх у закритому льоху, і лід охолодить усю кімнату майже до нуля, а в темряві протримається все літо."
+        }
+      ]
+    },
+    {
+      "id": "crop_seasons",
+      "title": "Кожна культура у свій сезон",
+      "icon": "minecraft:wheat",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "**Пшениця** найкраще росте від весни до середини літа, а восени повільно: посіяна восени, вона чекає під снігом і сходить навесні. **Морква** й **картопля** ростуть аж до осені, **буряк** любить прохолоду весни й осені, а **гарбузи** й **кавуни** потребують літа й зав'язують плоди лише з кінця літа."
+        },
+        {
+          "tip": "Узимку дах захищає від морозу, але під ним добре ростуть лише коренеплоди."
+        }
+      ]
+    },
+    {
+      "id": "hay",
+      "title": "Сіно для худоби",
+      "icon": "livingseasons:hay",
+      "phases": [
+        "high_summer",
+        "late_summer",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Коси траву **ножицями** влітку, і вона висохне на **сіно**; з дев'яти виходить тюк. Узимку корова дає молоко лише тоді, коли поруч **тюк сіна**, і стрижені вівці обростають вовною лише біля сіна. Тюка вистачає на десяток годувань."
+        }
+      ]
+    },
+    {
+      "id": "tile_stove",
+      "title": "Кахельна піч",
+      "icon": "livingseasons:tile_stove",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:tile_stove"
+          ]
+        },
+        {
+          "text": "**Кахельна піч** топиться дровами, як камін, і поки горить, гріє трохи слабше, зате кахлі вбирають тепло й віддають його ще кілька годин після того, як вогонь згас: витоплена ввечері, піч гріє кімнату всю ніч."
+        }
+      ]
+    },
+    {
+      "id": "snow_glare",
+      "title": "Сніжна сліпота",
+      "icon": "livingseasons:snow_goggles",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:snow_goggles"
+          ]
+        },
+        {
+          "text": "У сонячний день на снігу світло потроху стає **сліпучим**. **Снігові окуляри** на голові пропускають лише вузьку смужку світла. У снігопад на скло налипає сніг: протри його клавішею (B, якщо не змінити)."
+        },
+        {
+          "tip": "Голою рукою можна набрати сніжок просто зі снігу."
+        }
+      ]
+    }
+  ]
+}

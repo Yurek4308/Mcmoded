@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:birch_whisk"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.sauna.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.sauna.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sauna": {
+      "trigger": "livingseasons:happened",
+      "conditions": {
+        "event": "sauna"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "sauna"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

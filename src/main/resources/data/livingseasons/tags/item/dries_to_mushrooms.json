@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "livingseasons:porcini",
+    "livingseasons:chanterelle",
+    "livingseasons:russula"
+  ]
+}

@@ -71,6 +71,10 @@ public final class Climate {
 
 	/** How much heat a block gives off right next to it. */
 	public static float heatOf(BlockState state) {
+		// A tiled stove gives back the heat of its tiles after the fire has gone out.
+		if (state.getBlock() instanceof TileStoveBlock) {
+			return TileStoveBlock.heatOf(state);
+		}
 		if (state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT)) {
 			return 0.0F;
 		}
@@ -83,6 +87,9 @@ public final class Climate {
 			return Math.max(0.0F, ruled);
 		}
 		Block block = state.getBlock();
+		if (block instanceof SaunaStoveBlock) {
+			return SaunaStoveBlock.HEAT;
+		}
 		if (block instanceof FireplaceBlock) {
 			return FireplaceBlock.HEAT;
 		}
@@ -266,10 +273,21 @@ public final class Climate {
 		return roomWarmth(room, heat + Mth.lerp(room != null ? room.shelter() : 0.45F, outside, 15.0F));
 	}
 
-	/** A closed room warms up quickly to begin with, but the hotter it gets, the more of its heat goes out through the walls. */
+	/**
+	 * A closed room warms up quickly to begin with, but the hotter it gets, the more of its heat goes out through the walls. Ice
+	 * in it cools it, but not below the cold of melting ice.
+	 */
 	private static float roomWarmth(@Nullable Rooms.Room room, float warmth) {
-		return room != null && warmth > ROOM_WARM ? ROOM_WARM + (warmth - ROOM_WARM) * 0.35F : warmth;
+		if (room == null) {
+			return warmth;
+		}
+		float warm = warmth > ROOM_WARM ? ROOM_WARM + (warmth - ROOM_WARM) * 0.35F : warmth;
+		float cooling = room.cooling();
+		return cooling <= 0.0F ? warm : Math.max(Math.min(warm, ICE_HOUSE), warm - cooling);
 	}
+
+	/** As cold as an ice house gets: a little above freezing. */
+	public static final float ICE_HOUSE = 2.0F;
 
 	/** The temperature out in the open at this place, whatever burns nearby. */
 	public static float outdoorTemperature(Level level, BlockPos pos) {

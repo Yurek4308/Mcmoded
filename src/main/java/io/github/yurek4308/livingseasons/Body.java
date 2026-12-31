@@ -154,6 +154,11 @@ public final class Body {
 		return of(player).heat;
 	}
 
+	/** How wet the clothes are, from dry 0 to soaked 1. */
+	public static float soaked(ServerPlayer player) {
+		return of(player).soaked;
+	}
+
 	/** 0 for fine, 1 for a heatstroke. */
 	public static float swelter(ServerPlayer player) {
 		return of(player).swelter;

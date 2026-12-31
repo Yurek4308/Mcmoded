@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "livingseasons:raspberries",
+    "livingseasons:blackberries",
+    "livingseasons:blueberries",
+    "livingseasons:wild_strawberries"
+  ]
+}

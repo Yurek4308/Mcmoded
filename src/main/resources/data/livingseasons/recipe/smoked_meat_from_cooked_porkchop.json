@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "minecraft:cooked_porkchop"
+  },
+  "result": {
+    "id": "livingseasons:smoked_meat"
+  },
+  "experience": 0.2,
+  "cookingtime": 400
+}

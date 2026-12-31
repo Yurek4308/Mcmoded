@@ -378,6 +378,34 @@
       }
     ]
   },
+  "entity.player.sneeze": {
+    "subtitle": "livingseasons.subtitle.entity.player.sneeze",
+    "sounds": [
+      {
+        "name": "livingseasons:player/sneeze_0"
+      },
+      {
+        "name": "livingseasons:player/sneeze_1"
+      },
+      {
+        "name": "livingseasons:player/sneeze_2"
+      }
+    ]
+  },
+  "entity.player.cough": {
+    "subtitle": "livingseasons.subtitle.entity.player.cough",
+    "sounds": [
+      {
+        "name": "livingseasons:player/cough_0"
+      },
+      {
+        "name": "livingseasons:player/cough_1"
+      },
+      {
+        "name": "livingseasons:player/cough_2"
+      }
+    ]
+  },
   "entity.splash.small": {
     "subtitle": "livingseasons.subtitle.entity.splash.small",
     "sounds": [

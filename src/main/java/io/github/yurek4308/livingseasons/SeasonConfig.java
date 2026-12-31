@@ -49,6 +49,10 @@ public final class SeasonConfig {
 	public boolean dayLength = true;
 	/** Herds have their young in spring, and hardly any in winter. */
 	public boolean seasonalYoung = true;
+	/** Each crop grows in its own season, and pumpkins and melons set fruit only from late summer. */
+	public boolean cropSeasons = true;
+	/** In winter herds need hay: cows give no milk and shorn sheep grow no wool without it. */
+	public boolean hayForHerds = true;
 	/** Leaves fall in autumn and grow back in spring. */
 	public boolean fallingLeaves = true;
 	/** Seasonal weather with fog, hail, heat waves and blizzards. Switch off to keep vanilla weather. */
@@ -153,6 +157,10 @@ public final class SeasonConfig {
 	public boolean mosquitoes = true;
 	/** Brown bears in the forests, which sleep through the winter in their dens. */
 	public boolean bears = true;
+	/** Wet through in the frost one catches a cold. */
+	public boolean colds = true;
+	/** On a sunny day the snow dazzles whoever wears no snow goggles. */
+	public boolean snowGlare = true;
 	/** In the heat raw meat and fish in the inventory go off, unless ice keeps them cool. Off by default, for those who like it harder. */
 	public boolean foodSpoils = false;
 	/** Freezing rain now and then, before and after the winter: slippery glaze on everything. */

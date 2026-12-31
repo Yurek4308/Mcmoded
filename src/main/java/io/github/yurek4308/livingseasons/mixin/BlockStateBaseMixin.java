@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.mixin;
 
 import io.github.yurek4308.livingseasons.SeasonBlocks;
+import io.github.yurek4308.livingseasons.Fields;
 import io.github.yurek4308.livingseasons.SeasonTicker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,6 +34,10 @@ abstract class BlockStateBaseMixin {
 		if ((block instanceof CropBlock || block instanceof SaplingBlock || block instanceof StemBlock
 				|| block instanceof SugarCaneBlock || block instanceof SweetBerryBushBlock)
 				&& SeasonTicker.stopsGrowth(level, pos)) {
+			ci.cancel();
+		} else if ((block instanceof CropBlock || block instanceof StemBlock || block instanceof SweetBerryBushBlock)
+				&& Fields.skips(level, pos, (BlockState) (Object) this, random)) {
+			// Each crop grows in its own season.
 			ci.cancel();
 		} else if (block instanceof FarmBlock && (level.getBlockState(pos.above()).getBlock() instanceof SnowLayerBlock
 				|| SeasonTicker.stopsGrowth(level, pos.above()))) {

@@ -29,6 +29,8 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "winterStopsGrowth");
 		toggle(Page.SEASONS, true, "dayLength");
 		toggle(Page.SEASONS, true, "seasonalYoung");
+		toggle(Page.SEASONS, true, "cropSeasons");
+		toggle(Page.SEASONS, true, "hayForHerds");
 		toggle(Page.SEASONS, true, "skyShows");
 		toggle(Page.SEASONS, true, "mud");
 		toggle(Page.SEASONS, true, "birchSap");
@@ -79,6 +81,8 @@ public final class Setting {
 		toggle(Page.BODY, true, "spawningFish");
 		toggle(Page.BODY, true, "mosquitoes");
 		toggle(Page.BODY, true, "bears");
+		toggle(Page.BODY, true, "colds");
+		toggle(Page.BODY, false, "snowGlare");
 		toggle(Page.BODY, true, "foodSpoils");
 		toggle(Page.BODY, true, "splashes");
 		toggle(Page.BODY, true, "hammockNaps");

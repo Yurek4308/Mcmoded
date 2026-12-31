@@ -19,5 +19,9 @@ abstract class HoneyBottleItemMixin {
 		if (kind != null && !level.isClientSide) {
 			kind.help(eater);
 		}
+		// Any honey sees a cold off.
+		if (!level.isClientSide) {
+			io.github.yurek4308.livingseasons.Homestead.cure(eater);
+		}
 	}
 }

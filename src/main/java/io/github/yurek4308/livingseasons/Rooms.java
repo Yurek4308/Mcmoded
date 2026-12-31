@@ -49,9 +49,17 @@ public final class Rooms {
 	 * @param sources the heat sources of the room, each as its place and the heat it gives
 	 * @param lining how well its walls, floor and ceiling keep the heat in: 0 for bare stone, 1 for wool all over
 	 */
-	public record Room(int air, int leaks, List<Source> sources, long when, float lining) {
+	public record Room(int air, int leaks, List<Source> sources, long when, float lining, float chill) {
 		public Room(int air, int leaks, List<Source> sources, long when) {
-			this(air, leaks, sources, when, 0.0F);
+			this(air, leaks, sources, when, 0.0F, 0.0F);
+		}
+
+		/**
+		 * How many degrees ice, snow and other cold things in the room take off all of it: a cellar with some ice in it stays
+		 * cold through the summer, an ice house.
+		 */
+		public float cooling() {
+			return Math.min(MOST_HEATING, SPREAD * chill * (1.0F + LINED_HEATING * lining) / (float) Math.sqrt(Math.max(air, 8)) / (1.0F + 0.2F * leaks));
 		}
 
 		/**
@@ -121,6 +129,7 @@ public final class Rooms {
 		int leaks = 0;
 		int faces = 0;
 		float lined = 0.0F;
+		float chill = 0.0F;
 		boolean hall = false;
 		List<BlockPos> inside = new ArrayList<>();
 		while (!next.isEmpty()) {
@@ -139,7 +148,13 @@ public final class Rooms {
 				}
 				if (!isAir(level, near)) {
 					faces++;
-					lined += lining(level.getBlockState(near));
+					BlockState wall = level.getBlockState(near);
+					lined += lining(wall);
+					// Each face of a block of ice that the air of the room touches cools it a little. Snow walls do not: an igloo
+					// keeps the warmth in.
+					if (wall.is(BlockTags.ICE) || wall.is(SeasonBlocks.RIVER_ICE)) {
+						chill += Math.max(0.0F, Climate.coldOf(wall) - 4.0F) * 0.25F;
+					}
 					continue;
 				}
 				seen.add(near);
@@ -151,7 +166,7 @@ public final class Rooms {
 				}
 			}
 		}
-		Room room = hall ? new Room(0, 0, List.of(), now) : new Room(inside.size(), leaks, List.copyOf(sources), now, faces == 0 ? 0.0F : lined / faces);
+		Room room = hall ? new Room(0, 0, List.of(), now) : new Room(inside.size(), leaks, List.copyOf(sources), now, faces == 0 ? 0.0F : lined / faces, chill);
 		if (KNOWN.size() > 20000) {
 			KNOWN.clear();
 		}
