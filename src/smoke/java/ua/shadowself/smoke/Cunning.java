@@ -57,7 +57,7 @@ public class Cunning extends Gloom {
         most = spins = 0;
         beads = strikes = 0;
         sweat = false;
-        ShadowLogic.said = "";
+        ShadowLogic.said = ShadowLogic.spoke = "";
     }
 
     /** Рахувати, скільки болю дійшло, і не дати загинути. */
@@ -82,8 +82,8 @@ public class Cunning extends Gloom {
     }
 
     /** Ворог робить зв'язку з n ударів: краплі видно, удари дістають, а потім він хапає повітря. */
-    private void row(String name, int n, int ticks, Consumer<ServerPlayerEntity> begin, BooleanSupplier spent) {
-        step(name).ticks(ticks).server(p -> {
+    private Step row(String name, int n, int ticks, Consumer<ServerPlayerEntity> begin, BooleanSupplier spent) {
+        return step(name).ticks(ticks).server(p -> {
             sturdy(p);
             begin.accept(p);
         }).each(p -> {
@@ -139,8 +139,7 @@ public class Cunning extends Gloom {
                 RebelShadow r = RebelShadow.rise(p, new Vec3d(FX, GROUND, FZ + 6), false);
                 r.setHealth(r.getMaxHealth() * 0.3f);
                 foe = r;
-                r.combo(at);
-            }, () -> ((RebelShadow) foe).gasps());
+            }, () -> ((RebelShadow) foe).gasps()).at(12, () -> remote(p -> ((RebelShadow) foe).combo(at)));
         }
         scene("the rebel listens", 25, 18000, p -> wits(p, 200));
         step("she answers with my skill").ticks(500).server(p -> {
@@ -175,7 +174,7 @@ public class Cunning extends Gloom {
         });
         step("he tells me so").ticks(700).server(p -> Wits.teach(p, 1, 0, 0)).client(this::hold).each(p -> {
             bleed(p);
-            flag |= ShadowLogic.said.equals("wits_left");
+            flag |= ShadowLogic.spoke.equals("wits_left");
         }, () -> {
         }).until(p -> flag).check(p -> flag);
         scene("a snack in the fight", 30, 18000, p -> p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.GOLDEN_APPLE, 60)));
@@ -186,7 +185,7 @@ public class Cunning extends Gloom {
         }).each(p -> {
             bleed(p);
             if (!p.isUsingItem()) p.setCurrentHand(net.minecraft.util.Hand.MAIN_HAND);
-            flag |= ShadowLogic.said.equals("wits_eat");
+            flag |= ShadowLogic.spoke.equals("wits_eat");
         }, () -> {
         }).until(p -> flag).check(p -> flag && lost > 0);
     }
@@ -416,7 +415,7 @@ public class Cunning extends Gloom {
             hold(t > 0 && t < 13 || t > 26 ? "c" : t > 17 && t < 22 ? " " : "");
         }).until(p -> spins > 44).check(p -> {
             LOG.info("SMOKE duck jump duck: hurt {}", lost);
-            return true;
+            return lost < 5;
         }).photo();
         step("the lord goes").ticks(8).server(p -> clean(p, 90)).client(this::hold);
     }

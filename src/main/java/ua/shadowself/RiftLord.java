@@ -320,7 +320,7 @@ public class RiftLord extends HostileEntity {
     /** Ланцюг летить на висоті пояса: хто ліг чи проїхався підкатом, того він мине. */
     private static boolean ducks(ServerPlayerEntity p) {
         ShadowData d = ShadowData.get(p);
-        return d.has(ShadowData.LOW) || d.has(ShadowData.PRONE) || d.has(ShadowData.PUDDLE);
+        return d.has(ShadowData.LOW) || d.has(ShadowData.PRONE) || d.has(ShadowData.PUDDLE) || p.isInSneakingPose();
     }
 
     private void perform(ServerWorld w, ServerPlayerEntity p) {

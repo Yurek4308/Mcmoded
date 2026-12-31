@@ -1078,7 +1078,7 @@ public class ShadowLogic {
     }
 
     /** Останнє сказане: для перевірки. */
-    public static String said = "";
+    public static String said = "", spoke = "";
 
     public static void say(ServerPlayerEntity p, String key, Object... args) {
         said = key;
@@ -1087,6 +1087,7 @@ public class ShadowLogic {
 
     /** Чужий голос: слова зʼявляються, як мова тіні, але іншим кольором. */
     static void speak(ServerPlayerEntity p, String key, int hue, Object... args) {
+        spoke = key;
         ServerPlayNetworking.send(p, new Net.Reply(Text.translatable("say.shadowself." + key, args), hue));
     }
 
