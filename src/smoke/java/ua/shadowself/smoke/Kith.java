@@ -790,6 +790,17 @@ public class Kith extends Cunning {
             return Bestiary.broken() == 0;
         }).photo();
         step("closed").ticks(4).client(() -> mc.setScreen(null));
+        step("every page has a picture").ticks(2).clientCheck(() -> {
+            boolean all = true;
+            for (ua.shadowself.Lore.Page q : ua.shadowself.Lore.Page.values()) if (mc.getResourceManager().getResource(net.minecraft.util.Identifier.of("shadowself", "textures/gui/lore/" + q.id() + ".png")).isEmpty()) {
+                LOG.info("SMOKE no picture for {}", q);
+                all = false;
+            }
+            return all;
+        });
+        step("read about them").ticks(16).server(p -> {
+            for (ua.shadowself.Lore.Page q : new ua.shadowself.Lore.Page[]{ua.shadowself.Lore.Page.FEUD, ua.shadowself.Lore.Page.TRACKER, ua.shadowself.Lore.Page.BROOD, ua.shadowself.Lore.Page.VEILED, ua.shadowself.Lore.Page.SIEGE}) ua.shadowself.Lore.open(p, q);
+        });
         step("their gifts").ticks(20).server(p -> {
             p.getInventory().clear();
             for (net.minecraft.item.Item i : new net.minecraft.item.Item[]{Feud.OATH, Tracker.TAIL, Brood.FEATHER, ua.shadowself.Veiled.HALF, Siege.HORN}) p.getInventory().insertStack(new ItemStack(i));
@@ -821,7 +832,7 @@ public class Kith extends Cunning {
 
     void kithFilms() {
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fk-feud", 300, new double[]{5.6, 2.4, -0.8, -0.2, 1.1, 2.2, 4.6, 1.8, -0.6, -0.2, 1.1, 1.2, 60}, DUSK, p -> {
+        film("fk-feud", 300, new double[]{6.6, 2.7, -1.6, -0.5, 1.1, 2, 5.4, 2.2, -1.4, -0.5, 1.1, 1.3, 58}, DUSK, p -> {
             glim(p, 7);
             firm(p);
             comes(p, Feud.ARMOR, 4, Feud.BLADE, "minecraft:diamond_axe", List.of(Skill.SLAM.name()), 8.5);
@@ -829,8 +840,17 @@ public class Kith extends Cunning {
         }, () -> {
             gaze(him, 1.4, 0.3f);
             remote(this::keep);
-        }).at(24, () -> remote(p -> him.wish("LUNGE"))).at(86, () -> remote(p -> him.wish("GUARD"))).at(112, () -> remote(p -> parry(p))).at(124, () -> remote(p -> parry(p))).at(136, () -> remote(p -> parry(p)))
-                .at(176, () -> remote(p -> him.wish("SLAM"))).at(236, () -> remote(p -> him.wish("SINK")));
+        }).at(24, () -> remote(p -> him.wish("LUNGE"))).at(82, () -> remote(p -> {
+            him.refreshPositionAndAngles(FX - 0.6, GROUND, FZ + 2.5, 180, 0);
+            him.wish("GUARD");
+        })).at(112, () -> remote(p -> parry(p))).at(124, () -> remote(p -> parry(p))).at(136, () -> remote(p -> parry(p)))
+                .at(172, () -> remote(p -> {
+            him.refreshPositionAndAngles(FX - 0.8, GROUND, FZ + 3.2, 180, 0);
+            him.wish("SLAM");
+        })).at(232, () -> remote(p -> {
+            him.refreshPositionAndAngles(FX - 1.6, GROUND, FZ + 5, 180, 0);
+            him.wish("SINK");
+        }));
         film("fk-run", 190, new double[]{6.4, 3, 1, 0, 0.9, 3, 6.4, 3, 25, 0, 0.8, 26, 62}, DUSK, p -> {
             glim(p, 7);
             firm(p);
