@@ -328,6 +328,11 @@ public final class Impostor {
         Path.done(fake, Path.OUTWIT);
     }
 
+    /** Обірвати гру: для показу. */
+    public static void stop(MinecraftServer s) {
+        if (now != null) over(s);
+    }
+
     private static void over(MinecraftServer s) {
         for (ServerPlayerEntity p : all(s)) {
             ServerPlayNetworking.send(p, new Net.Circle(List.of(), false));

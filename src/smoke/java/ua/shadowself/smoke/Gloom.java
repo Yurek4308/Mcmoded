@@ -452,7 +452,7 @@ public class Gloom extends Rivals {
         ServerWorld w = p.getServerWorld();
         int x = (int) FX, z = (int) FZ;
         for (BlockPos b : BlockPos.iterate(x - 5, GROUND - 3, z - 16, x + 5, GROUND - 1, z + 20)) w.setBlockState(b, Blocks.DEEPSLATE_TILES.getDefaultState(), 2);
-        for (BlockPos b : BlockPos.iterate(x - 5, GROUND, z - 16, x + 5, GROUND + 4, z + 20)) w.setBlockState(b, (b.getX() == x + 5 || !open && b.getX() == x - 5) ? Blocks.DEEPSLATE_BRICKS.getDefaultState() : Blocks.AIR.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 5, GROUND, z - 16, x + 5, GROUND + 4, z + 20)) w.setBlockState(b, (b.getX() == x + 5 ) || !open && b.getX() == x - 5 ? Blocks.DEEPSLATE_BRICKS.getDefaultState() : b.getX() == x - 5 ? Blocks.BARRIER.getDefaultState() : Blocks.AIR.getDefaultState(), 2);
         for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z - 9, x + 4, GROUND, z - 9)) w.setBlockState(b, Blocks.POLISHED_DEEPSLATE.getDefaultState(), 2);
         for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z - 5, x + 4, GROUND + 1, z - 5)) w.setBlockState(b, Blocks.POLISHED_DEEPSLATE.getDefaultState(), 2);
         for (BlockPos b : BlockPos.iterate(x - 4, GROUND - 3, z, x + 4, GROUND - 1, z + 3)) w.setBlockState(b, Blocks.AIR.getDefaultState(), 2);
@@ -873,7 +873,7 @@ public class Gloom extends Rivals {
     void gloomFilms() {
         only = List.of("fg-course", "fg-rage", "fg-hole", "fg-cow", "fg-leap"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fg-course", 230, new double[]{-9.5, 2.6, -12, 0, 1, -8, -9.5, 2.6, 12, 0, 1, 12, 58}, 18000, p -> {
+        film("fg-course", 150, new double[]{-8.5, 3, -9, 0, 1, -8, -8.5, 3, 11, 0, 1, 12, 62}, 18000, p -> {
             course(p, true);
             glim(p, 14);
             haunt(p, FX, FZ + 18, 180);
@@ -900,13 +900,13 @@ public class Gloom extends Rivals {
             }
             hold(t < 60 ? "" : t > 270 ? "" : Math.abs(mc.player.getYaw()) < 30 ? "wr" : "s");
         }).at(2, () -> remote(p -> it = Stalker.loose(p, at(0, 0, -29), 34)));
-        film("fg-leap", 130, new double[]{8, 1.6, -3, 0, 1, 0, 7, 1.4, 5, 0, 1, 2, 54}, DUSK, p -> {
+        film("fg-leap", 130, new double[]{6.6, 2.4, -7.6, 0, 1, 0, 6.2, 2.1, 3.4, 0, 1, 2, 60}, DUSK, p -> {
             flatten(p);
-            for (int[] b : new int[][]{{-1, 0, -4}, {0, 0, -4}, {1, 0, -4}, {-1, 1, -4}, {0, 1, -4}, {1, 1, -4}, {0, 0, 3}, {-1, 0, 3}, {1, 0, 3}}) p.getServerWorld().setBlockState(at(b[0], b[1], b[2]), Blocks.MOSSY_COBBLESTONE.getDefaultState(), 2);
+            for (int[] b : new int[][]{{0, -5}, {1, -5}, {0, 2}}) for (int x = -8; x <= 8; x++) p.getServerWorld().setBlockState(at(x, b[0], b[1]), b[1] < 0 ? Blocks.MOSSY_COBBLESTONE.getDefaultState() : Blocks.OAK_FENCE.getDefaultState().with(net.minecraft.block.FenceBlock.EAST, true).with(net.minecraft.block.FenceBlock.WEST, true), 2);
             haunt(p, FX, FZ + 9, 180);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));
         }, after(() -> it, 0.7)).at(6, () -> remote(p -> it = Stalker.loose(p, at(0, 0, -13), 4)));
-        film("fg-cow", 230, new double[]{7, 2, 1, 2, 0.8, 8, 8, 2.2, 6, 0, 0.8, 12, 56}, DUSK, p -> {
+        film("fg-cow", 170, new double[]{8.4, 1.7, 7, 2, 0.8, 8, 9, 1.9, 21, 0, 0.8, 12, 56}, DUSK, p -> {
             flatten(p);
             haunt(p, FX, FZ - 6, 0);
             prey = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());

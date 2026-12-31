@@ -13,6 +13,8 @@ import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -249,20 +251,8 @@ public class Company extends Gloom {
         s.useOnEntity(p, other(p), Hand.MAIN_HAND);
     }
 
-    private void commune() {
-        pair("two and an ember", 3, p -> {
-            p.getInventory().clear();
-            p.getInventory().setStack(0, new ItemStack(Commune.EMBER));
-        });
-        step("he is asked").ticks(20).server(Company::offer).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN && Commune.of(p) == null && Commune.of(other(p)) == null);
-        step("what he sees").ticks(14).server(p -> tell("shot asked")).check(p -> true);
-        step("he says no").ticks(30).server(p -> tell("press " + BACK)).check(p -> Plea.pending(other(p)) == null && Commune.of(p) == null && Commune.of(other(p)) == null);
-        step("no means no for a while").ticks(10).server(Company::offer).check(p -> Plea.pending(other(p)) == null);
-        step("silence is no too").ticks(10).server(p -> {
-            Plea.forget();
-            offer(p);
-        }).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN);
-        step("he never answered").ticks(10).server(p -> Plea.forget()).check(p -> Plea.pending(other(p)) == null && Commune.of(p) == null);
+    /** Згода, спуск до вогнища, прапор і всі п'ять поколінь. */
+    private void settle() {
         step("asked once more").ticks(16).server(p -> {
             Plea.forget();
             offer(p);
@@ -295,6 +285,23 @@ public class Company extends Gloom {
             step("it grows to " + i).ticks(400).server(p -> Commune.heat(p, Commune.HEAT[stage - 1])).until(p -> Commune.of(p).stage == stage && beatsOf(p) > 30).check(p -> Commune.of(p).stage == stage);
             seen("the fire at " + i, 15 + 3 * i, 7 + 2 * i, 18 + 3 * i, 0, 2, -3).check(p -> fire(p) != null && fire(p).stage() == stage);
         }
+    }
+
+    private void commune() {
+        pair("two and an ember", 3, p -> {
+            p.getInventory().clear();
+            p.getInventory().setStack(0, new ItemStack(Commune.EMBER));
+        });
+        step("he is asked").ticks(20).server(Company::offer).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN && Commune.of(p) == null && Commune.of(other(p)) == null);
+        step("what he sees").ticks(14).server(p -> tell("shot asked")).check(p -> true);
+        step("he says no").ticks(30).server(p -> tell("press " + BACK)).check(p -> Plea.pending(other(p)) == null && Commune.of(p) == null && Commune.of(other(p)) == null);
+        step("no means no for a while").ticks(10).server(Company::offer).check(p -> Plea.pending(other(p)) == null);
+        step("silence is no too").ticks(10).server(p -> {
+            Plea.forget();
+            offer(p);
+        }).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN);
+        step("he never answered").ticks(10).server(p -> Plea.forget()).check(p -> Plea.pending(other(p)) == null && Commune.of(p) == null);
+        settle();
         step("they are done").ticks(4).check(p -> did(p, Path.COMMUNE_FULL) && did(other(p), Path.COMMUNE_FULL));
         step("it shares").ticks(140).check(p -> p.getInventory().count(ModItems.ESSENCE) + other(p).getInventory().count(ModItems.ESSENCE) > 0 || !p.getServerWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new Box(p.getBlockPos()).expand(60), e -> true).isEmpty());
         step("a seat by the fire").ticks(20).server(p -> {
@@ -523,6 +530,85 @@ public class Company extends Gloom {
         });
     }
 
-    void duoFilms() {
+    /** Удар удвох на плівці: юрба посередині, камера збоку. */
+    private void both(String clip, int ticks, Skill a, Skill b, double far, double crowdAt, double r, double[] way) {
+        film(clip, ticks, way, 6000, p -> {
+            ServerPlayerEntity o = other(p);
+            crowd.clear();
+            strong(p, 50);
+            strong(o, 50);
+            go(p, FX, GROUND, FZ, 0, 4);
+            o.teleport(p.getServerWorld(), FX, GROUND, FZ + far, 180, 4);
+            crowd(p, FZ + crowdAt, 6, r);
+            Duet.fresh();
+            tell("stare", "look 180 4");
+        }, () -> {
+        }).at(30, () -> remote(p -> {
+            data(p).energy = data(p).maxEnergy();
+            Duet.press(p, a);
+            Duet.press(other(p), b);
+        }));
     }
+
+    void duoFilms() {
+        doors();
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.6)).check(p -> true);
+        both("fh-carousel", 150, Skill.BIND, Skill.SLAM, 4, 0, 4.3, new double[]{9.5, 4.2, -5, 0, 1.2, 1, 9.5, 3.4, 5, 0, 1.2, 1, 62});
+        both("fh-giant", 150, Skill.FEAR, Skill.WHIRL, 5, 2.5, 3.2, new double[]{12, 3, -4, 0, 2.6, 2.5, 11, 2.2, 5, 0, 2.8, 2.5, 62});
+        both("fh-storm", 160, Skill.GUST, Skill.WHIRL, 5, 6, 1.9, new double[]{12, 3.4, -3, 0, 2.4, 6, 12, 2.6, 7, 0, 2.6, 9, 62});
+        both("fh-string", 140, Skill.BIND, Skill.FEAR, 9, 4.5, 1.7, new double[]{10, 3.4, 0, 0, 1, 4.5, 9, 2.6, 8, 0, 1, 4.5, 60});
+        both("fh-sun", 130, Skill.BURST, Skill.METEOR, 8, 4, 2.2, new double[]{12, 3.4, 0, 0, 2, 4, 13, 3, 6, 0, 2, 4, 62});
+        both("fh-hammer", 90, Skill.SLAM, Skill.STOMP, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
+        both("fh-cross", 90, Skill.DASH, Skill.WHIRL, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
+        film("fh-fake", 190, new double[]{3.6, 2.6, -1.6, 0.4, 0.3, 4.6, 3.8, 2.2, 1.4, 0.4, 0.2, 4.6, 50}, 3200, p -> {
+            ServerPlayerEntity o = other(p);
+            strong(p, 50);
+            strong(o, 50);
+            go(p, FX - 1, GROUND, FZ, 0, 10);
+            o.teleport(p.getServerWorld(), FX, GROUND, FZ + 4, 180, 10);
+            Impostor.begin(List.of(p, o), o, Impostor.LASTS);
+            Impostor.hurry(p.getServer(), 9000, 9000);
+            tell("stare", "look 180 10");
+        }, () -> {
+        }).at(24, () -> remote(p -> Impostor.show(List.of(p, other(p)), other(p), Impostor.WAVE))).at(84, () -> remote(p -> Impostor.show(List.of(p, other(p)), other(p), Impostor.REACH))).at(140, () -> remote(p -> Impostor.show(List.of(p, other(p)), other(p), Impostor.EYES)));
+        pair("two and an ember", 3, p -> {
+            if (Impostor.game() != null) Impostor.stop(p.getServer());
+            p.getInventory().clear();
+            p.getInventory().setStack(0, new ItemStack(Commune.EMBER));
+        });
+        settle();
+        double[] any = {0, 9, 0, 0, 0, 0, 66};
+        film("fh-hall", 300, any, 6000, p -> {
+            ServerWorld w = p.getServer().getWorld(Abyss.WORLD);
+            int[] o = LairLand.origin(Commune.of(p).plot);
+            double[] a = HallLand.seat(1), b = HallLand.seat(3);
+            strong(p, 50);
+            strong(other(p), 50);
+            p.teleport(w, o[0] + 0.5 + a[0], HallLand.TOP + 2, o[1] + 0.5 + a[1], 0, 0);
+            other(p).teleport(w, o[0] + 0.5 + b[0], HallLand.TOP + 2, o[1] + 0.5 + b[1], 0, 0);
+            middle = new Vec3d(o[0] + 0.5, HallLand.TOP + 1, o[1] + 0.5);
+        }, () -> {
+            if (now() < 3) dolly = new double[]{middle.x - 16, middle.y + 15, middle.z + 30, middle.x, middle.y + 2.4, middle.z - 3, middle.x + 8.5, middle.y + 2.4, middle.z + 6.5, middle.x, middle.y + 1.3, middle.z};
+        });
+        step("he goes away").ticks(100).server(p -> {
+            other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 5, 180, 0);
+            strong(other(p), 50);
+            tell("chat тінь, передай: буду ввечері, не чекайте");
+        }).at(60, () -> remote(p -> tell("command commune leave yes"))).check(p -> true);
+        step("he is gone").ticks(200).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
+        film("fh-keeper", 330, any, 18000, p -> {
+            HomeShade s = shade(p);
+            if (s != null) middle = s.getPos();
+            go(p, middle.x - 3, middle.y, middle.z - 4, 20, 6);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 900, 0, false, false));
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 900, 0, false, false));
+        }, () -> {
+            if (now() < 3) dolly = new double[]{middle.x + 4.4, middle.y + 1.8, middle.z - 4.6, middle.x, middle.y + 0.8, middle.z, middle.x + 3, middle.y + 1.5, middle.z - 2.8, middle.x, middle.y + 0.9, middle.z};
+        }).at(70, () -> remote(p -> {
+            var z = mob(p, EntityType.ZOMBIE, middle.x + 1, middle.z + 11);
+            z.setAiDisabled(false);
+        }));
+    }
+
+    private volatile Vec3d middle = Vec3d.ZERO;
 }
