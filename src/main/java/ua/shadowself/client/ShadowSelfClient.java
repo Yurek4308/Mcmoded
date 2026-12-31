@@ -303,6 +303,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Duo.ID, (m, ctx) -> Together.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Circle.ID, (m, ctx) -> Tells.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Tell.ID, (m, ctx) -> Tells.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Reply.ID, (m, ctx) -> Voice.reply(m.words().getString(), m.hue()));
@@ -321,6 +322,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Rift.ID, (m, ctx) -> ShadowHud.rift(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Limb.ID, (m, ctx) -> Stumps.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.ID, (m, ctx) -> ShadowFx.add(m));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Options.tell());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             Net.CLIENT.clear();
             MarkRenderer.clear();
@@ -378,6 +380,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Likeness.clear();
             Pleas.clear();
             Tells.clear();
+            Near.clear();
+            Bestiary.clear();
             Skies.clear();
             Halt.clear();
             Rise.clear();
@@ -425,7 +429,7 @@ public class ShadowSelfClient implements ClientModInitializer {
     }
 
     private static ParticleFactory<SimpleParticleType> factory(SpriteProvider sprites, ShadowParticle.Kind kind) {
-        return (type, world, x, y, z, vx, vy, vz) -> new ShadowParticle(world, x, y, z, vx, vy, vz, sprites, kind);
+        return (type, world, x, y, z, vx, vy, vz) -> Quality.k < 1 && world.random.nextFloat() > Quality.k ? null : new ShadowParticle(world, x, y, z, vx, vy, vz, sprites, kind);
     }
 
     public static boolean isMenuKey(int key, int scan) {
@@ -440,6 +444,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null) return;
         if (client.isPaused()) return;
+        Near.tick(client.world);
         Snap.tick(client);
         if (p != body) { // відродження чи інший вимір: старі перезарядки вже не діють
             if (body != null) SkillBar.clear();
@@ -488,6 +493,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Canopy.tick(client);
         Maw.tick(client);
         Cords.tick(client);
+        Quality.tick();
         Together.tick(client);
         Pleas.tick(client);
         Tells.tick(client);

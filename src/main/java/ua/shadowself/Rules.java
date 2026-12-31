@@ -42,7 +42,9 @@ public final class Rules {
         /** Чи може вночі когось із гурту підмінити само. */
         IMPOSTOR(100, 0, 100),
         /** Чи лишається тінь удома, коли гравець вийшов. */
-        KEEPER(100, 0, 100);
+        KEEPER(100, 0, 100),
+        /** Наскільки моторошним може бути світ для всіх; кожен ще має своє налаштування. */
+        SCARE(100, 0, 50, 100);
 
         public final int usual;
         public final int[] choices;
@@ -65,6 +67,9 @@ public final class Rules {
     static void init() {
         type = AttachmentRegistry.create(ShadowSelf.id("rules"), b -> b.persistent(Codec.unboundedMap(Codec.STRING, Codec.INT)));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> send(handler.player)));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e, w) -> {
+            if (e instanceof net.minecraft.entity.mob.HostileEntity m && m.getClass().getPackageName().equals("ua.shadowself") && !(e instanceof Calm)) company(m, w);
+        });
     }
 
     public static int get(MinecraftServer s, Rule r) {
@@ -108,6 +113,31 @@ public final class Rules {
     }
 
     /** Міцність ворога за правилом світу. */
+    private static final String MET = "shadowself.met";
+
+    /**
+     * Чужі тіні й боси мода міцнішають від гурту: що більше гравців поруч у ту мить, коли вони з'явились, то більше життя,
+     * а шкода росте ледь-ледь, щоб один удар не вбивав того, кому просто не пощастило.
+     */
+    static void company(LivingEntity e, ServerWorld w) {
+        if (e.getCommandTags().contains(MET)) return;
+        e.addCommandTag(MET);
+        int n = 0;
+        for (ServerPlayerEntity p : w.getPlayers()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && p.squaredDistanceTo(e) < 56 * 56) n++;
+        crowd(e, n);
+    }
+
+    public static void crowd(LivingEntity e, int n) {
+        if (n < 2) return;
+        n = Math.min(n, 6);
+        var hp = e.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+        var hit = e.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        float part = e.getHealth() / e.getMaxHealth();
+        hp.setBaseValue(hp.getBaseValue() * (1 + 0.55 * (n - 1)));
+        if (hit != null) hit.setBaseValue(hit.getBaseValue() * (1 + 0.07 * (n - 1)));
+        e.setHealth(e.getMaxHealth() * part);
+    }
+
     static void harden(LivingEntity e, ServerWorld w) {
         float k = part(w, Rule.FOES);
         if (k == 1) return;

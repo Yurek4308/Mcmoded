@@ -133,7 +133,8 @@ final class Metal {
     private static final Mold SCRATCH = new Mold();
     private static final Map<Long, Mold> SHARED = new HashMap<>();
     /** Далі цих відстаней не видно ні дрібних деталей, ні різниці між кутами однієї грані. */
-    static final float RICH = 9, NEAR = 14, SMOKY = 24;
+    /** На повній якості; див. {@link Quality}. */
+    static float RICH = 9, NEAR = 14, SMOKY = 24;
 
     /** Щотіка форми остигають: наступна мить виливає нові. */
     static void tick() {

@@ -77,6 +77,8 @@ public class ShadowSelf implements ModInitializer {
         Commune.init();
         Duet.init();
         Impostor.init();
+        Nerve.init();
+        Beast.init();
         Keeper.init();
         Limbs.init();
         ModSounds.init();

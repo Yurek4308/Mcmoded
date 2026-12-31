@@ -72,7 +72,7 @@ final class SteedLife {
     static void tick(ClientWorld world) {
         PRINTS.removeIf(p -> ++p.age > LASTS);
         ALL.keySet().removeIf(id -> !(world.getEntityById(id) instanceof ShadowSteed));
-        for (Entity e : world.getEntities()) if (e instanceof ShadowSteed s) of(s.getId()).tick(world, s);
+        for (Entity e : Near.OURS) if (e instanceof ShadowSteed s) of(s.getId()).tick(world, s);
     }
 
     private static float ease(float a, float b, float k) {

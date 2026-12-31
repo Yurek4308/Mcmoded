@@ -199,7 +199,7 @@ final class Drench implements VertexConsumerProvider {
             VertexConsumer skin = buffers.getBuffer(s.layer);
             int hue = Pelt.kind(s.layer).armor() ? pale(tint) : tint; // обладунок упізнають за кольором
             for (int k = 0; k < s.n; k += STEP) skin.vertex(s.v[k], s.v[k + 1], s.v[k + 2], mul(Float.floatToRawIntBits(s.v[k + 8]), hue), s.v[k + 3], s.v[k + 4], OverlayTexture.DEFAULT_UV, light, s.v[k + 5], s.v[k + 6], s.v[k + 7]);
-            for (int pass = 0; pass < 2; pass++) {
+            for (int pass = Quality.light() ? 1 : 0; pass < 2; pass++) {
                 VertexConsumer wet = Liquid.soak(buffers, pass == 1, light, time, glow, Liquid.VIOLET, cam, pass == 0 ? 0.5f : 0.85f, floor);
                 for (int k = 0; k < s.n; k += STEP) wet.vertex(s.v[k], s.v[k + 1], s.v[k + 2], -1, 0, 0, 0, 0, s.v[k + 5], s.v[k + 6], s.v[k + 7]);
             }

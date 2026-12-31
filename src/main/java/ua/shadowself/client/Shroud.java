@@ -30,7 +30,7 @@ final class Shroud {
 
     static void tick(ClientWorld world) {
         ALL.keySet().removeIf(id -> !(world.getEntityById(id) instanceof ShadowEntity));
-        for (Entity e : world.getEntities()) if (e instanceof ShadowEntity s) of(s).step(s);
+        for (Entity e : Near.OURS) if (e instanceof ShadowEntity s) of(s).step(s);
     }
 
     private static final float[][][] REST = rest();

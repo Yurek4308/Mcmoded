@@ -13,7 +13,7 @@ import java.util.List;
 public final class Options {
     /** Своє: назва й можливі значення; 0 і 100 читаються як «ні» й «так». */
     private enum Mine {
-        VOICE(100, 0, 100), HINTS(100, 0, 100), SHAKE(100, 0, 50, 100), FALLS(100, 0, 50, 100), TWIN(100, 0, 100), MOTHS(100, 0, 100), BAR(100, 75, 100, 125), SOUND(100, 0, 50, 100, 150), DANCE(100, 0, 100);
+        VOICE(100, 0, 100), HINTS(100, 0, 100), SHAKE(100, 0, 50, 100), FALLS(100, 0, 50, 100), TWIN(100, 0, 100), MOTHS(100, 0, 100), BAR(100, 75, 100, 125), SOUND(100, 0, 50, 100, 150), DANCE(100, 0, 100), QUALITY(100, 40, 70, 100), SCARE(100, 0, 50, 100);
 
         final int usual;
         final int[] choices;
@@ -36,6 +36,7 @@ public final class Options {
             if (this == VOICE) Voice.toggle();
             else if (this == HINTS) Guide.toggle();
             else Prefs.set(id(), v);
+            if (this == SCARE) tell();
         }
     }
 
@@ -56,6 +57,21 @@ public final class Options {
 
     static float falls() {
         return Mine.FALLS.get() / 100f;
+    }
+
+    /** Якість ефектів: 40, 70 або 100. */
+    static int quality() {
+        return Mine.QUALITY.get();
+    }
+
+    /** Наскільки моторошно можна: 0 - зовсім ні. */
+    static int scare() {
+        return Mine.SCARE.get();
+    }
+
+    /** Сервер має знати, чи можна тебе лякати. */
+    static void tell() {
+        if (ClientPlayNetworking.canSend(Net.Nerve.ID)) ClientPlayNetworking.send(new Net.Nerve(scare()));
     }
 
     static boolean twin() {
@@ -91,7 +107,7 @@ public final class Options {
         return width / 2 + (column == 0 ? -wide(width) - 4 : 4);
     }
 
-    private static final int ROWS = 10;
+    private static final int ROWS = 13;
 
     private static float step(int height) {
         return Math.min(25, (height - TOP - 54) / (float) ROWS);
@@ -115,6 +131,8 @@ public final class Options {
 
     private static String word(int column, int row, int v) {
         int[] all = choices(column, row);
+        String own = key(column, row) + "." + v;
+        if (I18n.hasTranslation(own)) return I18n.translate(own);
         if (all.length == 2) return I18n.translate(v > 0 ? "options.shadowself.yes" : "options.shadowself.no");
         return v == 0 ? I18n.translate("options.shadowself.none") : v + "%";
     }

@@ -54,7 +54,7 @@ public final class Booth {
         if (last != null && (last.isRemoved() || show <= 0 && now == null)) last = null;
         if (client.world.getTime() % 10 == 0) {
             range = null;
-            if (AbyssSea.here(client.world)) for (Entity e : client.world.getEntities()) if (e instanceof FairPiece p && p.kind() == FairPiece.Kind.GALLERY) range = p;
+            if (AbyssSea.here(client.world)) for (Entity e : Near.OURS) if (e instanceof FairPiece p && p.kind() == FairPiece.Kind.GALLERY) range = p;
         }
         boolean on = shooting();
         aim = MathHelper.clamp(aim + (on ? 0.12f : -0.08f), 0, 1);

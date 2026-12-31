@@ -18,6 +18,9 @@ final class Prowl {
         float[] n = {0, 1, 0};
         float t = 1, held, lastHeld;
         int took = 4;
+        /** Де ця нога в кроці (0 - щойно стала, -1 - не йде); з якої миті маху почала; ступає сама, поза чергою. */
+        float step = -1, lastStep = -1, since;
+        boolean own;
         /** Щойно став: для звуку. */
         boolean tapped;
     }
@@ -30,8 +33,9 @@ final class Prowl {
     float stand, lastStand, sit, lastSit, reach, lastReach, lean, lastLean, air, lastAir;
     /** Висота таза над опорою й швидкість. */
     float high = 0.5f, lastHigh = 0.5f, speed, lastSpeed, bend, lastBend;
+    /** Скільки кроків ступлено (дробом) і наскільки він зараз іде: 0 - стоїть, 1 - іде. */
+    float phase, lastPhase, go, lastGo;
     private boolean ready;
-    private int turn;
 
     private static double[] v(double x, double y, double z) {
         return new double[]{x, y, z};
@@ -101,7 +105,7 @@ final class Prowl {
         float[] v = {(float) (c[0] - lastC[0]), (float) (c[1] - lastC[1]), (float) (c[2] - lastC[2])};
         float went = (float) Math.sqrt(dot(v, v));
         speed += (went - speed) * 0.35f;
-        up = toward(up, unit(n), posture == LEAP ? 0.12f : 0.24f);
+        up = toward(up, unit(n), posture == LEAP ? 0.12f : 0.34f);
         float[] want = went > 0.025f && posture != PEEK && posture != LEAN ? flat(v, up) : flat(look, up);
         if (dot(want, want) > 1e-4f) fwd = toward(fwd, unit(want), went > 0.025f ? 0.3f : 0.12f);
         fwd = unit(flat(fwd, up));
@@ -175,58 +179,133 @@ final class Prowl {
         return g.cast(q[0], q[1], q[2], in[0], in[1], in[2]);
     }
 
+    /** Хто коли ступає, у частках кроку: ліва рука разом із правою ногою, права рука з лівою. */
+    private static final float[] TURN = {0, 0.5f, 0.5f, 0};
+
+    private static float part(float a) {
+        return a - (float) Math.floor(a);
+    }
+
+    /** Скільки проходить за повний крок обома ногами. */
+    private float stride(float went) {
+        float up = Math.max(1.25f, Math.min(2.35f, 1.15f + went * 4.6f)), low = Math.max(0.95f, Math.min(2.3f, 0.86f + went * 3.7f));
+        return low + (up - low) * stand;
+    }
+
+    /** Яку частку кроку нога стоїть. */
+    private float duty(float went) {
+        float fast = Math.min(1, went * 3.2f);
+        return (0.68f - 0.16f * fast) * (1 - stand) + (0.61f - 0.11f * fast) * stand;
+    }
+
+    /**
+     * Ноги йдуть за кроком, а не за відстанню: стала на землю попереду, проїхала під тілом, відірвалась позаду.
+     * Коли тіло стоїть, хто стоїть незручно, той переступає сам.
+     */
     private void limbs(Ground g, float[] v, float went, int posture) {
-        float along = dot(v, fwd);
-        double slack = 0.16 + Math.min(0.42, went * 1.7) + 0.06 * stand;
+        boolean moves = went > 0.014f && posture != LEAP;
+        float whole = stride(went), duty = duty(went);
+        lastPhase = phase;
+        lastGo = go;
+        go += ((moves ? 1 : 0) - go) * (moves ? 0.22f : 0.16f);
+        if (moves) phase += went / whole;
+        float early = 0.11f * (1 - stand) * (1 - Math.min(1, went * 4));
         for (int i = 0; i < 4; i++) {
             Limb l = limbs[i];
             boolean hand = i < 2;
-            // Куди тіло дійде, доки нога в повітрі, і ще пів кроку
-            float lasts = Math.max(2, (hand ? 5.2f : 5.6f) + 2 * stand - Math.min(3.8f, went * 15)), ahead = Math.max(-0.5f, Math.min(0.62f + 0.35f * stand, along * lasts * 1.5f));
+            l.lastStep = l.step;
             if (posture == LEAP) {
                 l.held += -l.held * 0.4f;
                 l.t = 1;
+                l.step = -1;
                 for (int j = 0; j < 3; j++) l.at[j] += v[j];
                 continue;
             }
-            double[] want;
             if (hand && stand > 0.6f) { // стоячи, веде рукою по стіні, якщо вона поруч
                 float s = i == 0 ? 1 : -1;
                 float[] a = left(up, fwd);
                 double tall = 0.25 + 0.75 * stand;
-                want = g.cast(c[0] + up[0] * tall, c[1] + up[1] * tall, c[2] + up[2] * tall, (a[0] * s + fwd[0] * 0.35) * 0.95, (a[1] * s + fwd[1] * 0.35) * 0.95, (a[2] * s + fwd[2] * 0.35) * 0.95);
-            } else want = hold(g, i, ahead, posture);
-            l.held += ((want == null ? 0 : 1) - l.held) * 0.25f;
-            if (l.t < 1) {
-                l.t = Math.min(1, l.t + 1f / l.took);
-                double step = 0; // на скільки вище чи нижче нове місце
-                for (int j = 0; j < 3; j++) step += up[j] * (l.to[j] - l.from[j]);
-                // На сходинку: спершу вгору, тоді вперед. Зі сходинки: спершу вперед, тоді вниз
-                float k = step > 0.4 ? ease((l.t - 0.3f) / 0.7f) : step < -0.4 ? ease(l.t / 0.62f) : ease(l.t), h = step > 0.4 ? ease(l.t / 0.6f) : step < -0.4 ? ease((l.t - 0.42f) / 0.58f) : k;
-                float rise = (0.13f + Math.min(0.2f, went * 0.7f)) * (float) Math.sin(Math.PI * l.t);
-                for (int j = 0; j < 3; j++) l.at[j] = l.from[j] + (l.to[j] - l.from[j]) * k + up[j] * (rise + step * (h - k));
-                if (l.t >= 1) l.tapped = true;
+                double[] want = g.cast(c[0] + up[0] * tall, c[1] + up[1] * tall, c[2] + up[2] * tall, (a[0] * s + fwd[0] * 0.35) * 0.95, (a[1] * s + fwd[1] * 0.35) * 0.95, (a[2] * s + fwd[2] * 0.35) * 0.95);
+                l.held += ((want == null ? 0 : 1) - l.held) * 0.25f;
+                l.step = -1;
+                waits(l, want, v, went, 0.3, true);
                 continue;
             }
-            if (want == null) {
-                for (int j = 0; j < 3; j++) l.at[j] += v[j];
+            float p = part(phase + TURN[i] + (hand ? 0 : early));
+            double[] rest = hold(g, i, 0, posture);
+            l.held += ((rest == null ? 0 : 1) - l.held) * 0.25f;
+            l.step = moves ? p : -1;
+            if (!moves || l.own) { // стоїть або доступає вже почате
+                boolean free = limbs[i ^ 1].t >= 1 && limbs[i ^ 2].t >= 1;
+                waits(l, rest, v, went, moves ? 9 : 0.2, free);
                 continue;
             }
-            // Парами навхрест: ліва рука з правою ногою
-            Limb other = limbs[i ^ 1], cross = limbs[i ^ 2];
-            double off = far(l.at, want), drop = 0;
-            for (int j = 0; j < 3; j++) drop += up[j] * (want[j] - l.at[j]);
-            if (i > 1 && stand > 0.55f && Math.abs(drop) > 0.4 && other.t >= 1) off = Math.max(off, slack); // тіло вже на сходинці: друга нога не чекає
-            if (off < slack || other.t < (i > 1 && stand > 0.55f ? 1 : 0.8f) && off < 0.9 + 0.5 * stand || cross.t < 0.55f && off < 0.7) continue;
-            copy(l.at, l.from);
-            System.arraycopy(want, 0, l.to, 0, 3);
-            l.n = new float[]{(float) want[3], (float) want[4], (float) want[5]};
-            l.t = 0;
-            double step = 0;
-            for (int j = 0; j < 3; j++) step += up[j] * (l.to[j] - l.from[j]);
-            l.took = Math.max(2, Math.round(lasts + (Math.abs(step) > 0.4 ? 2 : 0)));
-            turn++;
+            if (p < duty) { // опора
+                if (l.t < 1) land(l);
+                if (rest == null) for (int j = 0; j < 3; j++) l.at[j] += v[j];
+                else if (far(l.at, rest) > whole * duty * 0.5 + 0.42) begin(l, rest, true); // завернув чи зіскочив: переступити, не чекаючи черги
+                continue;
+            }
+            float s = (p - duty) / (1 - duty);
+            if (l.t >= 1) {
+                if (s > 0.8f) continue; // запізно починати
+                begin(l, l.at, false);
+                l.since = s;
+            }
+            if (s < 0.72f) { // доки в повітрі, ще вибирає, куди ступити
+                double[] want = hold(g, i, Math.min(1.25f, (1 - p) * whole + duty * whole * 0.5f + 0.13f * stand), posture);
+                if (want == null) want = rest;
+                if (want == null) {
+                    for (int j = 0; j < 3; j++) l.at[j] += v[j];
+                    l.t = 1;
+                    continue;
+                }
+                double k = l.t <= 0 ? 1 : 0.55;
+                for (int j = 0; j < 3; j++) l.to[j] += (want[j] - l.to[j]) * k;
+                l.n = new float[]{(float) want[3], (float) want[4], (float) want[5]};
+            }
+            l.t = Math.max(0.01f, Math.min(1, (s - l.since) / (1 - l.since)));
+            swing(l, went);
+            if (l.t >= 1) l.tapped = true;
         }
+    }
+
+    private void begin(Limb l, double[] to, boolean own) {
+        copy(l.at, l.from);
+        System.arraycopy(to, 0, l.to, 0, 3);
+        if (to.length > 3) l.n = new float[]{(float) to[3], (float) to[4], (float) to[5]};
+        l.t = 0;
+        l.own = own;
+        l.took = 5;
+    }
+
+    private void land(Limb l) {
+        copy(l.to, l.at);
+        l.t = 1;
+        l.own = false;
+        l.tapped = true;
+    }
+
+    /** Нога в повітрі. На сходинку: спершу вгору, тоді вперед; зі сходинки: спершу вперед, тоді вниз. */
+    private void swing(Limb l, float went) {
+        double step = 0;
+        for (int j = 0; j < 3; j++) step += up[j] * (l.to[j] - l.from[j]);
+        float k = step > 0.4 ? ease((l.t - 0.3f) / 0.7f) : step < -0.4 ? ease(l.t / 0.62f) : ease(l.t), h = step > 0.4 ? ease(l.t / 0.6f) : step < -0.4 ? ease((l.t - 0.42f) / 0.58f) : k;
+        float rise = (0.12f + 0.05f * stand + Math.min(0.2f, went * 0.6f)) * (float) Math.sin(Math.PI * Math.pow(l.t, 0.8));
+        for (int j = 0; j < 3; j++) l.at[j] = l.from[j] + (l.to[j] - l.from[j]) * k + up[j] * (rise + step * (h - k));
+    }
+
+    /** Крок за годинником: коли стоїть, переступає лише тоді, коли незручно. */
+    private void waits(Limb l, double[] want, float[] v, float went, double slack, boolean free) {
+        if (l.t < 1) {
+            l.t = Math.min(1, l.t + 1f / l.took);
+            swing(l, went);
+            if (l.t >= 1) {
+                l.tapped = true;
+                l.own = false;
+            }
+        } else if (want == null) for (int j = 0; j < 3; j++) l.at[j] += v[j];
+        else if (far(l.at, want) > slack && free) begin(l, want, true);
     }
 
     // ---- Для малюнка: усе між двома тіками ----
@@ -253,12 +332,15 @@ final class Prowl {
         f.air = mix(lastAir, air, delta);
         f.speed = mix(lastSpeed, speed, delta);
         f.bend = mix(lastBend, bend, delta);
+        f.phase = mix(lastPhase, phase, delta);
+        f.go = mix(lastGo, go, delta);
         for (int i = 0; i < 4; i++) {
             Limb l = limbs[i];
             f.grip[i] = new float[3];
             for (int j = 0; j < 3; j++) f.grip[i][j] = (float) ((l.last[j] + (l.at[j] - l.last[j]) * delta - o[j]) / size);
             f.gripUp[i] = l.n;
             f.held[i] = mix(l.lastHeld, l.held, delta);
+            f.step[i] = l.step < 0 ? -1 : l.step;
         }
     }
 }

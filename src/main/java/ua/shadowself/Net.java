@@ -350,6 +350,37 @@ public class Net {
         }
     }
 
+    /** Бестіарій: кого вже бачив, по біту на кожного, і скількох здолав. */
+    public record Beasts(int seen, List<Integer> kills) implements CustomPayload {
+        public static final Id<Beasts> ID = new Id<>(ShadowSelf.id("beasts"));
+        public static final PacketCodec<RegistryByteBuf, Beasts> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeInt(v.seen);
+            b.writeVarInt(v.kills.size());
+            for (int i : v.kills) b.writeVarInt(i);
+        }, b -> {
+            int seen = b.readInt();
+            List<Integer> l = new java.util.ArrayList<>();
+            for (int i = b.readVarInt(); i > 0; i--) l.add(b.readVarInt());
+            return new Beasts(seen, l);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Наскільки моторошно можна цьому гравцеві. */
+    public record Nerve(int value) implements CustomPayload {
+        public static final Id<Nerve> ID = new Id<>(ShadowSelf.id("nerve"));
+        public static final PacketCodec<RegistryByteBuf, Nerve> CODEC = CustomPayload.codecOf((v, b) -> b.writeVarInt(v.value), b -> new Nerve(b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Запитання від іншого гравця: kind - про що, words - самі слова; ticks 0 - уже не питає. */
     public record Ask(int kind, net.minecraft.text.Text words, int ticks) implements CustomPayload {
         public static final Id<Ask> ID = new Id<>(ShadowSelf.id("ask"));
@@ -1149,6 +1180,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Ask.ID, Ask.CODEC);
         PayloadTypeRegistry.playS2C().register(Circle.ID, Circle.CODEC);
         PayloadTypeRegistry.playS2C().register(Tell.ID, Tell.CODEC);
+        PayloadTypeRegistry.playS2C().register(Beasts.ID, Beasts.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);
         PayloadTypeRegistry.playS2C().register(Belly.ID, Belly.CODEC);
@@ -1205,10 +1237,12 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Naming.ID, Naming.CODEC);
         PayloadTypeRegistry.playS2C().register(Laws.ID, Laws.CODEC);
         PayloadTypeRegistry.playC2S().register(Tune.ID, Tune.CODEC);
+        PayloadTypeRegistry.playC2S().register(Nerve.ID, Nerve.CODEC);
         PayloadTypeRegistry.playC2S().register(Naming.ID, Naming.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(Action.ID, (m, ctx) -> ShadowLogic.action(ctx.player(), m.action()));
         ServerPlayNetworking.registerGlobalReceiver(Surface.ID, (m, ctx) -> ShadowData.get(ctx.player()).surface = Math.floorMod(m.side(), 7));
+        ServerPlayNetworking.registerGlobalReceiver(Nerve.ID, (m, ctx) -> ua.shadowself.Nerve.set(ctx.player(), m.value()));
         ServerPlayNetworking.registerGlobalReceiver(Tune.ID, (m, ctx) -> ua.shadowself.Rules.set(ctx.player(), m.rule(), m.value()));
         ServerPlayNetworking.registerGlobalReceiver(Naming.ID, (m, ctx) -> ua.shadowself.Kennel.call(ctx.player(), m.name()));
         ServerPlayNetworking.registerGlobalReceiver(Leaf.ID, (m, ctx) -> {

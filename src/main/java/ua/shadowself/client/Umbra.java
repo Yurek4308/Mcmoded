@@ -150,11 +150,11 @@ public final class Umbra implements VertexConsumerProvider {
         if (dagger) {
             List<MobEntity> near = mc.world.getEntitiesByClass(MobEntity.class, me.getBoundingBox().expand(24, 12, 24), e -> e.isAlive() && !e.isInvisible() && !(e instanceof Calm) && !(e instanceof ShadowEntity));
             near.sort(java.util.Comparator.comparingDouble(me::squaredDistanceTo));
-            for (MobEntity e : near.subList(0, Math.min(MANY, near.size()))) want(mc.world, e, 0);
+            for (MobEntity e : near.subList(0, Math.min(Quality.cut(MANY, 8), near.size()))) want(mc.world, e, 0);
         }
-        for (Entity e : mc.world.getEntities()) if (e instanceof ua.shadowself.Changeling h && h.isAlive() && h.stage() == ua.shadowself.Changeling.HIDES && h.squaredDistanceTo(me) < 44 * 44) want(mc.world, h, 0.8f); // шкура бреше, а тінь ні
-        for (Entity e : mc.world.getEntities()) if (e instanceof Hollow h && h.isAlive() && h.squaredDistanceTo(me) < 44 * 44) want(mc.world, h, h.lit() ? 0.9f : 0.4f); // у цих на підлозі саме життя
-        for (Entity e : mc.world.getEntities()) if (e instanceof ShadowNail n && n.state() == ShadowNail.HOLDS && n.host() != null) {
+        for (Entity e : Near.OURS) if (e instanceof ua.shadowself.Changeling h && h.isAlive() && h.stage() == ua.shadowself.Changeling.HIDES && h.squaredDistanceTo(me) < 44 * 44) want(mc.world, h, 0.8f); // шкура бреше, а тінь ні
+        for (Entity e : Near.OURS) if (e instanceof Hollow h && h.isAlive() && h.squaredDistanceTo(me) < 44 * 44) want(mc.world, h, h.lit() ? 0.9f : 0.4f); // у цих на підлозі саме життя
+        for (Entity e : Near.OURS) if (e instanceof ShadowNail n && n.state() == ShadowNail.HOLDS && n.host() != null) {
             Look l = want(mc.world, n.host(), 1);
             held.add(n.host().getId());
             if (l == null || n.host() instanceof Hollow) continue;

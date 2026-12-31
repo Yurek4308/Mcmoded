@@ -38,7 +38,7 @@ public class ShadowScreen extends Screen {
     }
 
     private static final int CONTROL = -100;
-    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos", "path", "lore", "options"};
+    private static final String[] TABS = {"shadow", "body", "weapon", "skills", "moves", "combos", "path", "lore", "beasts", "options"};
     /** Ліворуч рухи, праворуч удари з цих положень. */
     private static final String[] MOVES = {"roll", "dash", "slide", "lie", "wall_run", "wall_jump", "tumble", "dodge", "hit_jump", "hit_fall", "hit_crouch", "hit_prone", "hit_run", "hit_roll", "hit_slide", "hit_dash"};
     private static final List<List<Entry>> ALL = new ArrayList<>();
@@ -157,7 +157,8 @@ public class ShadowScreen extends Screen {
             if (tab == 3) book(ctx, mouseX, mouseY);
             else if (tab == 4) moves(ctx, mouseX, mouseY);
             else if (tab == 5) combos(ctx, mouseX, mouseY);
-            else if (tab == 8) Options.page(ctx, width, height, mouseX, mouseY, client.player == null ? 0 : client.player.age + delta);
+            else if (tab == 8) Bestiary.page(ctx, width, height, mouseX, mouseY, client.player == null ? 0 : client.player.age + delta);
+            else if (tab == 9) Options.page(ctx, width, height, mouseX, mouseY, client.player == null ? 0 : client.player.age + delta);
             else if (tab == 7) Chronicle.page(ctx, textRenderer, width, height, mouseX, mouseY, client.player == null ? 0 : client.player.age + delta);
             else Guide.page(ctx, textRenderer, width, height, mouseX, mouseY, state() == null ? 1 : state().level(), client.player == null ? 0 : client.player.age + delta);
             return;
@@ -547,7 +548,8 @@ public class ShadowScreen extends Screen {
             return true;
         }
         if (tab == 7 && Chronicle.click(mx, my, width, height)) click();
-        if (tab == 8 && Options.click(mx, my, width, height)) click();
+        if (tab == 8 && Bestiary.click(mx, my, width)) click();
+        if (tab == 9 && Options.click(mx, my, width, height)) click();
         if (tab == 6 && Guide.click(textRenderer, mx, my, width, height)) click();
         if (tab >= 4) return true;
         int h = hovered(mx, my);
@@ -588,7 +590,7 @@ public class ShadowScreen extends Screen {
             book = Skill.Set.values()[Math.floorMod(book.ordinal() + move, Skill.Set.values().length)];
             return true;
         }
-        if (tab == 7 && Chronicle.key(key)) return true;
+        if (tab == 7 && Chronicle.key(key) || tab == 8 && Bestiary.key(key)) return true;
         int n = tab >= 3 ? 0 : entries().size();
         switch (key) {
             case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7, GLFW.GLFW_KEY_8, GLFW.GLFW_KEY_9 -> tab(key - GLFW.GLFW_KEY_1);

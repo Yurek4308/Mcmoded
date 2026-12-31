@@ -61,6 +61,7 @@ public final class Liquid {
      * а там, де світло відбивається просто в око, лежить білий мокрий відблиск.
      */
     private void vertex(Vector3f p, float u, float v, Vector3f n, float alpha) {
+        Quality.drawn++;
         at.getPositionMatrix().transformPosition(p, eye);
         at.getNormalMatrix().transform(n, turned);
         int c = shine(eye, turned, half, alpha, glowing, glow, color);
@@ -201,6 +202,21 @@ public final class Liquid {
 
     /** Струмінь уздовж точок p із радіусом r у кожній точці. */
     public void tube(Vector3f[] p, float[] r, int sides, float alphaStart, float alphaEnd, float flow) {
+        if (Quality.k < 1) {
+            sides = Quality.cut(sides, 4);
+            if (Quality.light() && p.length > 8) { // довгі пасма - через точку
+                int half = p.length / 2 + 1;
+                Vector3f[] q = new Vector3f[half];
+                float[] w = new float[half];
+                for (int i = 0; i < half; i++) {
+                    int j = i == half - 1 ? p.length - 1 : i * 2;
+                    q[i] = p[j];
+                    w[i] = r[j];
+                }
+                p = q;
+                r = w;
+            }
+        }
         int n = p.length;
         Vector3f whole = new Vector3f(p[n - 1]).sub(p[0]);
         Vector3f ref = Math.abs(whole.y) > 0.8f * whole.length() ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
@@ -246,6 +262,8 @@ public final class Liquid {
 
     /** Плівка: сітка rows x cols, натягнута на довільну поверхню. */
     public void sheet(int rows, int cols, float uScale, float vScale, float flow, Surface surface, Fade fade) {
+        rows = Quality.cut(rows, 3);
+        cols = Quality.cut(cols, 5);
         Vector3f[][] p = scratch(RING, rows + 1, cols + 1);
         for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
             surface.at(i / (float) rows, j / (float) cols, p[i][j]);

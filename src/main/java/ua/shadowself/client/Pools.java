@@ -53,7 +53,7 @@ public final class Pools {
             float along = s.walk(p, calm ? 1.35f : 0.75f);
             if (along > 0.05f && p.age % 5 == 0) s.pool.touch(p.age % 10 == 0 ? 0.13f : -0.13f, 0.1f, -0.03f, 0.12f);
         }
-        for (Entity e : world.getEntities()) if (e instanceof RiftEntity r) {
+        for (Entity e : Near.OURS) if (e instanceof RiftEntity r) {
             Pools s = ALL.computeIfAbsent(r.getId(), k -> new Pools());
             s.size = 1;
             if (r.pulse < s.pulse) s.pool.touch(0, 0, -0.16f, 0.42f); // хтось вийшов: поверхню вдарило зсередини

@@ -69,7 +69,8 @@ final class FollowerRenderer extends PreyRenderer.Of<Stalker> {
             c[1] -= 0.3 * e.toward().getOffsetY();
             c[2] -= 0.3 * e.toward().getOffsetZ();
         }
-        float[] up = {n.getOffsetX(), n.getOffsetY(), n.getOffsetZ()}, look;
+        org.joml.Vector3f tilt = e.tilt();
+        float[] up = posture != Stalker.LEAP && posture != Stalker.PEEK && tilt.lengthSquared() > 0.1f ? new float[]{tilt.x, tilt.y, tilt.z} : new float[]{n.getOffsetX(), n.getOffsetY(), n.getOffsetZ()}, look;
         if (posture == Stalker.PEEK) look = new float[]{e.toward().getOffsetX(), e.toward().getOffsetY(), e.toward().getOffsetZ()};
         else if (posture == Stalker.SIT && e.toward().getAxis() != Direction.Axis.Y) look = new float[]{(float) (eye.x - at.x) * 0.1f + e.toward().getOffsetX(), 0, (float) (eye.z - at.z) * 0.1f + e.toward().getOffsetZ()};
         else look = new float[]{(float) (eye.x - at.x), (float) (eye.y - at.y), (float) (eye.z - at.z)};

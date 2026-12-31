@@ -145,6 +145,7 @@ public class ShadowLogic {
             Mastery.send(p);
             Abyss.send(p);
             Keeper.join(p);
+            Beast.send(p);
             if (!d.greeted) {
                 d.greeted = true;
                 p.sendMessage(Text.translatable("msg.shadowself.welcome", Text.keybind("key.shadowself.menu")).withColor(ShadowSelf.VIOLET), false);
@@ -398,6 +399,7 @@ public class ShadowLogic {
         Hollow.tick(p, d);
         Sightless.tick(p, d);
         Stalker.tick(p, d);
+        Beast.tick(p);
         FalseLight.tick(p, d);
         Changeling.tick(p, d);
         Swarm.tick(p, d);

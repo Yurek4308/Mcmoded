@@ -62,6 +62,7 @@ import java.util.UUID;
  */
 public class Stalker extends HostileEntity {
     public static final int WATCHES = 0, CAUGHT = 1, COVERS = 2;
+    private static final TrackedData<org.joml.Vector3f> TILT = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.VECTOR3F);
     private static final TrackedData<Integer> STATE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER), POSTURE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER),
             TARGET = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER), WINDUP = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.INTEGER);
     /** Посмішка, відкритий рот і нахил голови. */
@@ -203,11 +204,17 @@ public class Stalker extends HostileEntity {
         b.add(OUT, false);
         b.add(LURKS, false);
         b.add(NORMAL, Direction.UP);
+        b.add(TILT, new org.joml.Vector3f());
         b.add(TOWARD, Direction.NORTH);
     }
 
     public int state() {
         return dataTracker.get(STATE);
+    }
+
+    /** Куди верх просто зараз, на повороті між двома поверхнями; нуль - як каже {@link #normal}. */
+    public org.joml.Vector3f tilt() {
+        return dataTracker.get(TILT);
     }
 
     public int posture() {
@@ -270,9 +277,16 @@ public class Stalker extends HostileEntity {
         Known k = known(p);
         if (k.last + (k.beaten > 0 ? 7 : 4) > day || p.getRandom().nextInt(12) != 0) return;
         boolean sky = w.isSkyVisible(p.getBlockPos().up());
+        if (!Nerve.bold(p, 64) || Nerve.of(p) < 100 && k.last + 9 > day) return;
         if (w.getRegistryKey() != World.OVERWORLD || (sky ? !w.isNight() : w.getLightLevel(p.getBlockPos()) > 8 && !w.isNight())) return;
         for (ServerPlayerEntity o : w.getPlayers()) if (o != p && HUNTS.containsKey(o.getUuid()) && o.squaredDistanceTo(p) < 90 * 90) return; // один на всіх: кого обрати, він вирішить дорогою
         begin(p);
+    }
+
+    /** Гравець сказав, що не хоче: іде негайно. */
+    static void calm(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        if (h != null) h.over = true;
     }
 
     private static boolean fits(ServerPlayerEntity p, ShadowData d) {
@@ -327,7 +341,8 @@ public class Stalker extends HostileEntity {
             w.spawnEntity(s);
             return true;
         }
-        if (h.obsession >= 1 && !s.exposed(w) && s.flight == 0) { // досить дивитися
+        if (Nerve.of(p) < 100 && h.t > 20 * 60 * 5) return false; // м'який рівень: подивився здалеку й пішов
+        if (h.obsession >= 1 && !s.exposed(w) && s.flight == 0 && Nerve.of(p) == 100) { // досить дивитися
             s.discard();
             h.s = null;
             h.phase = STEPS;
@@ -504,6 +519,7 @@ public class Stalker extends HostileEntity {
             fly(w);
             return;
         }
+        if (way.isEmpty() && tilt().lengthSquared() > 0) dataTracker.set(TILT, new org.joml.Vector3f());
         if (!way.isEmpty()) {
             walks(h, w);
             return;
@@ -623,8 +639,9 @@ public class Stalker extends HostileEntity {
             if (hold != null) was = hold;
             up.add(hold);
         }
-        way = all;
-        grips = up;
+        Climb.Way straight = Climb.straight(w, all, up, b -> known.getOrDefault(b, 0.0));
+        way = straight.at();
+        grips = straight.hold();
         along = 0;
         dataTracker.set(OUT, false);
     }
@@ -683,9 +700,10 @@ public class Stalker extends HostileEntity {
         boolean step = hold == Direction.UP && Math.abs(a.y - b.y) > 0.5;
         along += (step && speed < 0.2 ? speed * 0.6 : speed) / Math.max(0.5, a.distanceTo(b));
         int j = Math.min((int) along, end - 1);
-        Vec3d at = way.get(j).lerp(way.get(j + 1), MathHelper.clamp(along - j, 0, 1));
+        // Кути дороги заокруглено, і тіло перехиляється зі стіни на стелю поступово, а не клацає
+        Vec3d at = Climb.point(way, Math.min(along, end)), dir = Climb.point(way, Math.min(along + 0.35, end)).subtract(at);
         setPosition(at.x, at.y, at.z);
-        Vec3d dir = b.subtract(a);
+        dataTracker.set(TILT, Climb.tilt(way, grips, Math.min(along, end)).toVector3f());
         if (dir.horizontalLengthSquared() > 1e-4) face((float) Math.toDegrees(MathHelper.atan2(-dir.x, dir.z)));
         int room = hold == Direction.UP ? Math.min(Climb.room(w, BlockPos.ofFloored(a)), Climb.room(w, BlockPos.ofFloored(b))) : 0;
         dataTracker.set(POSTURE, hurry || hold != Direction.UP || far < 13 || room < 2 ? CRAWL : room > 2 ? WALK : STOOP);
@@ -903,6 +921,7 @@ public class Stalker extends HostileEntity {
     private void put(Hunt h) {
         int i = MathHelper.clamp((int) h.at, 0, h.trail.size() - 1), j = Math.min(i + 1, h.trail.size() - 1);
         Vec3d a = h.trail.get(i), b = h.trail.get(j), at = a.squaredDistanceTo(b) > 9 ? a : a.lerp(b, h.at - i), way = b.subtract(a);
+        if (i > 0 && j + 1 < h.trail.size() && h.trail.get(i - 1).squaredDistanceTo(a) < 4 && h.trail.get(j + 1).squaredDistanceTo(b) < 4) at = Climb.point(h.trail, h.at); // рівніше, ніж ішов ти сам
         setPosition(at.x, at.y, at.z);
         if (way.horizontalLengthSquared() > 1e-4) face((float) Math.toDegrees(MathHelper.atan2(-way.x, way.z)));
     }
@@ -1130,7 +1149,7 @@ public class Stalker extends HostileEntity {
     private static void talk(Hunt h, String key, Object... args) {
         ServerPlayerEntity p = h.p;
         if (key != null) {
-            if (h.said.merge(key, 1, Integer::sum) > 1) return;
+            if (Nerve.of(p) < 100 || h.said.merge(key, 1, Integer::sum) > 1) return;
             ShadowLogic.speak(p, "stalker." + key, HUE, args);
             whisper(h);
             return;

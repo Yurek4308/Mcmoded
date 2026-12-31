@@ -54,7 +54,7 @@ public final class Market {
         show = MathHelper.clamp(show + (now != null ? 0.17f : -0.17f), 0, 1);
         if (last != null && (last.isRemoved() || show <= 0 && now == null)) last = null;
         if (client.world == null) return;
-        for (Entity e : client.world.getEntities()) if (e instanceof FairGood g) g.near += ((g == now ? 1 : 0) - g.near) * 0.28f;
+        for (Entity e : Near.OURS) if (e instanceof FairGood g) g.near += ((g == now ? 1 : 0) - g.near) * 0.28f;
     }
 
     static void render(DrawContext ctx, float delta) {

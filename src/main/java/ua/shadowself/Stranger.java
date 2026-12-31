@@ -91,7 +91,7 @@ public final class Stranger {
         if (p.age % 14 != 9 || hour < 13600 || hour > 22000) return;
         Data a = p.getAttachedOrCreate(type);
         long night = w.getTimeOfDay() / 24000;
-        if (a.night >= night || !Wonder.may(p) || Math.floorMod(night * 13 + p.getUuid().hashCode(), 3) != 1 && night - a.night < 6) return;
+        if (a.night >= night || !Wonder.may(p) || Nerve.of(p) == 0 || Nerve.of(p) < 100 && p.getRandom().nextInt(3) != 0 || Math.floorMod(night * 13 + p.getUuid().hashCode(), 3) != 1 && night - a.night < 6) return;
         Vec3d[] at = window(p);
         if (at == null || p.getRandom().nextInt(3) != 0) return;
         a.night = night;

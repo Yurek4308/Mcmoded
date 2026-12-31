@@ -71,7 +71,7 @@ public final class Palsy {
         }
         if (!p.isSleeping() || p.getSleepTimer() != HELD) return;
         long night = (p.getServer().getOverworld().getTimeOfDay() + 2000) / 24000;
-        if (d.level < 2 || !Wonder.may(p) || Lent.away(p) || night - p.getAttachedOrElse(last, -99L) < 5 || p.getRandom().nextInt(100) >= 6) return;
+        if (d.level < 2 || !Wonder.may(p) || !Nerve.may(p) || Lent.away(p) || night - p.getAttachedOrElse(last, -99L) < 5 || p.getRandom().nextInt(100) >= 6) return;
         begin(p);
     }
 

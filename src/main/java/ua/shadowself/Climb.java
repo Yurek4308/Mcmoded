@@ -4,6 +4,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,5 +109,87 @@ final class Climb {
             if (solid(w, a.down()) && solid(w, c.down()) && !solid(w, b.down())) all.remove(i--);
         }
         return all;
+    }
+
+    /** Дорога точками й за що в кожній триматися. */
+    record Way(List<Vec3d> at, List<Direction> hold) {
+    }
+
+    /** По одній площині іде навпростець, а не клітинками, як тура. Крізь дорогі клітинки (де його видно) не зрізає. */
+    static Way straight(ServerWorld w, List<Vec3d> at, List<Direction> hold, ToDoubleFunction<BlockPos> price) {
+        List<Vec3d> all = new ArrayList<>();
+        List<Direction> up = new ArrayList<>();
+        int i = 0, end = at.size() - 1;
+        while (i < end) {
+            Direction g = hold.get(i);
+            int far = i + 1;
+            if (g != null) {
+                double worst = 0;
+                int room = 3;
+                for (int j = i; j <= end && j <= i + 20 && hold.get(j) == g && flat(at.get(i), at.get(j), g); j++) {
+                    BlockPos b = BlockPos.ofFloored(at.get(j).add(0, 0.5, 0));
+                    worst = Math.max(worst, price.applyAsDouble(b));
+                    if (g == Direction.UP) room = Math.min(room, room(w, b));
+                    if (j > i + 1 && clear(w, at.get(i), at.get(j), g, price, worst, room)) far = j;
+                }
+            }
+            Vec3d a = at.get(i), b = at.get(far);
+            int n = far == i + 1 ? 1 : Math.max(1, (int) Math.round(a.distanceTo(b)));
+            for (int k = 0; k < n; k++) {
+                all.add(a.lerp(b, k / (double) n));
+                up.add(g);
+            }
+            i = far;
+        }
+        all.add(at.get(end));
+        up.add(hold.get(end));
+        return new Way(all, up);
+    }
+
+    private static boolean flat(Vec3d a, Vec3d b, Direction g) {
+        return Math.abs(a.getComponentAlongAxis(g.getAxis()) - b.getComponentAlongAxis(g.getAxis())) < 0.01;
+    }
+
+    private static boolean clear(ServerWorld w, Vec3d a, Vec3d b, Direction g, ToDoubleFunction<BlockPos> price, double worst, int room) {
+        Vec3d d = b.subtract(a), side = d.normalize().crossProduct(Vec3d.of(g.getVector())).multiply(0.34);
+        int n = (int) Math.ceil(d.length() / 0.25);
+        for (int i = 0; i <= n; i++) for (int s = -1; s <= 1; s++) {
+            BlockPos q = BlockPos.ofFloored(a.lerp(b, i / (double) n).add(side.multiply(s)).add(0, 0.5, 0));
+            if (!open(w, q) || !solid(w, q.offset(g.getOpposite())) || g == Direction.UP && room(w, q) < room) return false;
+            if (s == 0 && price.applyAsDouble(q) > worst + 0.5) return false;
+        }
+        return true;
+    }
+
+    /** Місце на дорозі: кути між відрізками заокруглено. */
+    static Vec3d point(List<Vec3d> way, double along) {
+        int end = way.size() - 1, j = Math.max(0, Math.min(end, (int) Math.floor(along + 0.5)));
+        double s = Math.max(0, Math.min(1, along - j + 0.5));
+        Vec3d at = way.get(j);
+        if (end == 0) return at;
+        if (j == 0) return at.lerp(at.lerp(way.get(1), 0.5), Math.max(0, s * 2 - 1));
+        Vec3d in = way.get(j - 1).lerp(at, 0.5);
+        if (j == end) return in.lerp(at, Math.min(1, s * 2));
+        Vec3d out = at.lerp(way.get(j + 1), 0.5);
+        return in.multiply((1 - s) * (1 - s)).add(at.multiply(2 * s * (1 - s))).add(out.multiply(s * s));
+    }
+
+    /** Куди верх у кутку: просто між тими двома поверхнями, з однієї на другу. */
+    private static Vec3d normal(List<Vec3d> way, List<Direction> hold, int i) {
+        Direction g = hold.get(i), next = i + 1 < hold.size() ? hold.get(i + 1) : g, was = i > 0 ? hold.get(i - 1) : g;
+        if (g == null) return was != null ? Vec3d.of(was.getVector()) : Vec3d.of(Direction.UP.getVector());
+        Vec3d n = Vec3d.of(g.getVector());
+        boolean turns = i > 0 && i + 1 < way.size() && way.get(i).subtract(way.get(i - 1)).normalize().dotProduct(way.get(i + 1).subtract(way.get(i)).normalize()) < 0.6;
+        if (!turns) return n;
+        if (next != null && next != g && next != g.getOpposite()) return n.add(Vec3d.of(next.getVector())).normalize();
+        if (was != null && was != g && was != g.getOpposite()) return n.add(Vec3d.of(was.getVector())).normalize();
+        return n;
+    }
+
+    static Vec3d tilt(List<Vec3d> way, List<Direction> hold, double along) {
+        int i = Math.max(0, Math.min(way.size() - 1, (int) along)), j = Math.min(way.size() - 1, i + 1);
+        double k = Math.max(0, Math.min(1, along - i));
+        Vec3d v = normal(way, hold, i).multiply(1 - k).add(normal(way, hold, j).multiply(k));
+        return v.lengthSquared() < 0.01 ? normal(way, hold, j) : v.normalize();
     }
 }
