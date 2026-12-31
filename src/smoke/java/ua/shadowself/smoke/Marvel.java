@@ -701,12 +701,17 @@ public class Marvel extends Gala {
     }
 
     /** way: звідки дивиться камера й на що (і куди переїде), від місця гравця; тринадцяте число - кут огляду. Немає - очима гравця. */
+    /** Знімати там, де стоїть, а не на поляні. */
+    volatile boolean stay;
+
     Step film(String clip, int ticks, double[] way, long time, java.util.function.Consumer<ServerPlayerEntity> ready, Runnable eyes) {
         Step s = play(clip, ticks, way == null ? null : new float[]{0, 10, 5, 1}, p -> {
-            stage(p, 0);
-            ua.shadowself.Relief.close(p);
-            tidy(p);
-            clean(p, 60);
+            if (!stay) {
+                stage(p, 0);
+                ua.shadowself.Relief.close(p);
+                tidy(p);
+                clean(p, 60);
+            }
             data(p).level = ShadowData.MAX_LEVEL;
             data(p).xp = 0;
             data(p).tamed = true;

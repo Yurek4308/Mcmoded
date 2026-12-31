@@ -581,6 +581,7 @@ public class Company extends Gloom {
 
     void duoFilms() {
         doors();
+        only = List.of("fh-hall", "fh-keeper", "fh-fake"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.6)).check(p -> true);
         both("fh-carousel", 150, Skill.BIND, Skill.SLAM, 4, 0, 4.3, new double[]{9.5, 4.2, -5, 0, 1.2, 1, 9.5, 3.4, 5, 0, 1.2, 1, 62});
         aside = 4;
@@ -591,11 +592,11 @@ public class Company extends Gloom {
         both("fh-sun", 120, Skill.BURST, Skill.METEOR, 8, 4, 2.2, new double[]{10, 2.6, 0, 0, 2.6, 4, 11, 2.4, 6, 0, 2.8, 4, 64});
         both("fh-hammer", 90, Skill.SLAM, Skill.STOMP, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
         both("fh-cross", 90, Skill.DASH, Skill.WHIRL, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
-        film("fh-fake", 190, new double[]{3.4, 3.2, 0.6, -0.6, 0.3, 4.4, 3, 2.8, 2, -0.6, 0.2, 4.4, 56}, 3200, p -> {
+        film("fh-fake", 190, new double[]{-4.6, 3, 1.4, -0.7, 0.3, 4.2, -4, 2.8, 2.6, -0.7, 0.2, 4.2, 54}, 3200, p -> {
             ServerPlayerEntity o = other(p);
             strong(p, 50);
             strong(o, 50);
-            go(p, FX - 1, GROUND, FZ, 0, 10);
+            go(p, FX + 4, GROUND, FZ, 60, 10);
             o.teleport(p.getServerWorld(), FX, GROUND, FZ + 4, 180, 10);
             Impostor.begin(List.of(p, o), o, Impostor.LASTS);
             Impostor.hurry(p.getServer(), 9000, 9000);
@@ -609,6 +610,7 @@ public class Company extends Gloom {
         });
         settle();
         double[] any = {0, 9, 0, 0, 0, 0, 66};
+        step("stay on the island").ticks(4).server(p -> stay = true);
         film("fh-hall", 300, any, 6000, p -> {
             ServerWorld w = p.getServer().getWorld(Abyss.WORLD);
             int[] o = LairLand.origin(Commune.of(p).plot);
@@ -619,17 +621,21 @@ public class Company extends Gloom {
             other(p).teleport(w, o[0] + 0.5 + b[0], HallLand.TOP + 2, o[1] + 0.5 + b[1], 0, 0);
             middle = new Vec3d(o[0] + 0.5, HallLand.TOP + 1, o[1] + 0.5);
         }, () -> {
-            if (now() < 3) dolly = new double[]{middle.x - 16, middle.y + 15, middle.z + 30, middle.x, middle.y + 2.4, middle.z - 3, middle.x + 8.5, middle.y + 2.4, middle.z + 6.5, middle.x, middle.y + 1.3, middle.z};
+            if (now() < 3) dolly = new double[]{middle.x, middle.y + 15, middle.z + 38, middle.x, middle.y + 3, middle.z - 4, middle.x + 0.6, middle.y + 2.7, middle.z + 9.4, middle.x, middle.y + 1.7, middle.z};
         });
-        step("he goes away").ticks(100).server(p -> {
-            other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 5, 180, 0);
-            strong(other(p), 50);
-            tell("chat тінь, передай: буду ввечері, не чекайте");
-        }).at(60, () -> remote(p -> tell("command commune leave yes"))).check(p -> true);
+        step("back up").ticks(60).server(p -> {
+            stay = false;
+            ServerWorld w = p.getServer().getOverworld();
+            p.teleport(w, FX, GROUND, FZ, 0, 0);
+            other(p).teleport(w, FX, GROUND, FZ + 5, 180, 0);
+        }).check(p -> true);
+        pair("before he goes", 5, p -> other(p).setSpawnPoint(null, null, 0, false, false));
+        step("he goes away").ticks(100).server(p -> tell("chat тінь, передай: буду ввечері, не чекайте")).at(60, () -> remote(p -> tell("command commune leave yes"))).check(p -> true);
         step("he is gone").ticks(200).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
         film("fh-keeper", 330, any, 18000, p -> {
             HomeShade s = shade(p);
-            if (s != null) middle = s.getPos();
+            LOG.info("SMOKE home shade: {}", s);
+            middle = s != null ? s.getPos() : new Vec3d(FX, GROUND, FZ + 5);
             go(p, middle.x - 3, middle.y, middle.z - 4, 20, 6);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 900, 0, false, false));
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 900, 0, false, false));

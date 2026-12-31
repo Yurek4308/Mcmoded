@@ -1358,7 +1358,7 @@ public class Stalker extends HostileEntity {
                 }
             } else if (!there) h.hidden -= 10;
         }
-        if (way.isEmpty() && h.lost > 1 && age % 26 == 0) { // не дістати: никає берегом чи попід стіною
+        if (way.isEmpty() && h.lost > 1 && h.slams == 0 && age % 26 == 0) { // не дістати: никає берегом чи попід стіною
             for (int i = 0; i < 5 && way.isEmpty(); i++) {
                 BlockPos b = BlockPos.ofFloored(getX() + (random.nextFloat() - 0.5f) * 11, getY() + 2, getZ() + (random.nextFloat() - 0.5f) * 11);
                 for (int j = 0; j < 5 && !(Climb.open(w, b) && Climb.solid(w, b.down())); j++) b = b.down();
@@ -1582,12 +1582,13 @@ public class Stalker extends HostileEntity {
             h.lost = 7;
             w.playSound(null, b, SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, SoundCategory.HOSTILE, 1.6f, 0.55f);
             if (h.slams++ == 1) voice(h, "open");
-            if (h.slams > 5) {
+            if (h.slams > 4) {
                 d.setOpen(this, w, s, b, true);
                 h.slams = h.lost = 0;
             }
             return true;
         }
+        h.slams = 0;
         return false;
     }
 
