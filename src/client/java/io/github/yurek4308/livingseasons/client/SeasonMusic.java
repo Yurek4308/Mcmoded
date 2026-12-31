@@ -29,7 +29,7 @@ public final class SeasonMusic {
 	/** What to play next instead of the usual music, or the usual music. */
 	public static Music choose(Minecraft client, Music usual) {
 		if (!SeasonConfig.get().seasonalMusic || client.level == null || client.player == null || client.level.dimension() != Level.OVERWORLD
-				|| !SeasonClock.isRunning() || usual == Musics.UNDERWATER || usual == Musics.MENU || usual == Musics.CREDITS) {
+				|| !SeasonClock.isRunning() || usual == Musics.UNDER_WATER || usual == Musics.MENU || usual == Musics.CREDITS) {
 			return usual;
 		}
 		long stretch = client.level.getGameTime() / 6000L;
