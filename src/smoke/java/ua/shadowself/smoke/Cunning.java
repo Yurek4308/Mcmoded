@@ -376,7 +376,7 @@ public class Cunning extends Gloom {
         }).each(p -> {
             bleed(p);
             Vec3d to = foe.getPos().subtract(p.getPos());
-            if (to.length() < 2.6 && beatsOf(p) % 30 == 0) go(p, FX, GROUND, FZ - 5 + p.getRandom().nextInt(3), 0, 0);
+            if (to.length() < 2.6 && beatsOf(p) % 30 == 0) go(p, FX, GROUND, foe.getZ() > FZ ? foe.getZ() - 6 : foe.getZ() + 6, 0, 0);
             spins += foe.getVelocity().horizontalLength() > 0.4 ? 1 : 0;
         }, this::eyes).until(p -> sweat && spins > 2 && lost > 0).check(p -> {
             LOG.info("SMOKE lunge: flew {} ticks, hurt {}, beads {}", spins, lost, beads);
@@ -447,18 +447,18 @@ public class Cunning extends Gloom {
     }
 
     void cunningFilms() {
-        film("fw-suit", 250, new double[]{7.4, 3.6, 1.4, 0, 0.3, 3, 6.6, 3.2, 1.8, 0, 0.3, 3, 64}, 18000, p -> {
+        film("fw-suit", 250, new double[]{7.4, 3.6, 2.4, 0, 0.3, 4, 6.4, 3, 2.2, 0, 0.3, 3.4, 60}, 18000, p -> {
             glim(p, 9);
-            Hollow h = Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 180, 1, 40);
+            Hollow h = Hollow.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 13), 180, 1, 40);
             p.getServerWorld().setBlockState(new BlockPos((int) FX - 3, GROUND, (int) FZ + 10), Blocks.LANTERN.getDefaultState());
             h.rouse(p);
             foe = h;
             rooted(p);
-        }, () -> mc.player.setPitch(24)).at(34, () -> remote(p -> ((Hollow) foe).wish(Hollow.Trick.SHADE))).at(150, () -> remote(p -> {
+        }, () -> mc.player.setPitch(24)).at(3, () -> remote(p -> ((Hollow) foe).wish(Hollow.Trick.SHADE))).at(104, () -> remote(p -> {
             Hollow h = (Hollow) foe;
             if (h.loose() && h.heartAt() != null) h.strike(p, 6, true, h.heartAt());
         }));
-        film("fw-row", 220, new double[]{6.4, 2.4, -1, 0, 1, 1.8, 5.8, 2, -0.4, 0, 1, 1.8, 66}, DUSK, p -> {
+        film("fw-row", 220, new double[]{6, 2.3, -0.4, 0, 1.1, 1.8, 5.2, 1.9, 0, 0, 1.1, 1.8, 54}, DUSK, p -> {
             rooted(p);
             shade(p, RiftShade.Kind.BRUTE, 4.2);
         }, () -> {
@@ -466,7 +466,10 @@ public class Cunning extends Gloom {
         film("fw-hand", 200, new double[]{1.9, 0.7, -6.4, 0, 3.1, 0.6, 1.5, 0.6, -5.8, 0, 2.6, 0.6, 72}, DUSK, p -> {
             rooted(p);
             foe = Swarm.create(p.getServerWorld(), new Vec3d(FX, GROUND + 3, FZ + 6), 40);
-        }, () -> mc.player.setPitch(-46)).at(10, () -> remote(p -> ((Swarm) foe).hand()));
+        }, () -> {
+            mc.player.setPitch(-46);
+            remote(this::clear);
+        }).at(10, () -> remote(p -> ((Swarm) foe).hand()));
         film("fw-under", 250, new double[]{7, 3.8, -1.6, 0, 0.4, 2.6, 6.2, 3.4, -1.2, 0, 0.4, 0.4, 62}, 18000, p -> {
             glim(p, 9);
             rooted(p);
