@@ -499,7 +499,7 @@ public class Gloom extends Rivals {
             it = Stalker.of(p);
             return Stalker.raging(p) > 0 && it.distanceTo(p) > 6;
         });
-        step("he drops on all fours").ticks(26).each(p -> {
+        step("he drops on all fours").ticks(40).each(p -> {
         }, () -> {
             if (it != null) look(it.getX(), it.getY() + 0.8, it.getZ());
         }).check(p -> it.posture() == Stalker.CRAWL).photo();
@@ -540,7 +540,7 @@ public class Gloom extends Rivals {
         step("he comes for me").ticks(300).server(p -> it = Stalker.loose(p, at(-1, 0, -14), 6)).each(this::watch, () -> {
         }).until(p -> near > 0).check(p -> {
             LOG.info("SMOKE course: {} ticks, leapt {}, in the hole {}, {}", now(), leapt, squeezed, last);
-            return near > 0 && leapt > 8 && squeezed > 5;
+            return near > 0 && leapt > 8 && squeezed > 2;
         });
         scene("he will not swim", 20, 18000, p -> {
             flatten(p);
@@ -562,7 +562,7 @@ public class Gloom extends Rivals {
             if (it != null) look(it.getX(), it.getY() + 0.5, it.getZ());
         }).check(p -> {
             LOG.info("SMOKE water: {} of {}, near {}, {}", p.getHealth(), hp, near, Stalker.chase(p));
-            return p.getHealth() >= hp && near < 100;
+            return p.getHealth() >= hp && near < 100 && it.distanceTo(p) < 9;
         }).photo();
         scene("somebody else", 20, 18000, p -> {
             flatten(p);

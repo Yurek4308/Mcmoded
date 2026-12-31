@@ -71,6 +71,8 @@ public class Stalker extends HostileEntity {
     private static final TrackedData<Boolean> WEARS = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN), OUT = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN), LURKS = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** Куди верх опори, за яку тримається, і в який бік визирає. */
     private static final TrackedData<Direction> NORMAL = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING), TOWARD = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING);
+    /** Женеться: тоді рука вже не проходить крізь нього. */
+    private static final TrackedData<Boolean> RAGES = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** На повен зріст, пригнувшись, рачки, навпочіпки, визирає лежачи, визирає стоячи, летить. Ті самі номери, що й у ході на екрані. */
     public static final int WALK = 0, STOOP = 1, CRAWL = 2, SIT = 3, PEEK = 4, LEAN = 5, LEAP = 6;
 
@@ -212,6 +214,7 @@ public class Stalker extends HostileEntity {
         b.add(ROLL, 0f);
         b.add(WEARS, false);
         b.add(OUT, false);
+        b.add(RAGES, false);
         b.add(LURKS, false);
         b.add(NORMAL, Direction.UP);
         b.add(TILT, new org.joml.Vector3f());
@@ -225,6 +228,10 @@ public class Stalker extends HostileEntity {
     /** Куди верх просто зараз, на повороті між двома поверхнями; нуль - як каже {@link #normal}. */
     public org.joml.Vector3f tilt() {
         return dataTracker.get(TILT);
+    }
+
+    public boolean rages() {
+        return dataTracker.get(RAGES);
     }
 
     public int posture() {
@@ -1214,6 +1221,7 @@ public class Stalker extends HostileEntity {
     /** Кинути все, що робив у люті. */
     private void calms(Hunt h) {
         h.rage = h.drop = 0;
+        dataTracker.set(RAGES, false);
         h.quarry = null;
         h.carries = false;
         way = List.of();
@@ -1252,6 +1260,7 @@ public class Stalker extends HostileEntity {
             face(p.getPos());
             if (h.drop == 24) dataTracker.set(GAPE, 1f);
             if (h.drop == 18) {
+                dataTracker.set(RAGES, true);
                 dataTracker.set(POSTURE, CRAWL);
                 dataTracker.set(ROLL, 0f);
                 voice(h, "run");
@@ -1327,7 +1336,7 @@ public class Stalker extends HostileEntity {
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.1f, 0.6f);
             return;
         }
-        if (clear && tired == 0 && far > 3 && far < 6.8 && normal() == Direction.UP && Math.abs(t.getY() - getY()) < 2.2 && arc(w, getPos(), landing(w, h, t), 0.13 * far)) {
+        if (clear && tired == 0 && Climb.open(w, BlockPos.ofFloored(t.getPos().add(0, 0.2, 0))) && far > 3 && far < 6.8 && normal() == Direction.UP && Math.abs(t.getY() - getY()) < 2.2 && arc(w, getPos(), landing(w, h, t), 0.13 * far)) {
             leapTo = landing(w, h, t);
             leapUp = Direction.UP;
             leapAt = 0;
@@ -1338,7 +1347,7 @@ public class Stalker extends HostileEntity {
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.3f, 0.45f);
             return;
         }
-        if (way.isEmpty() && age % 4 == 0 || !way.isEmpty() && age % 7 == 0) {
+        if (way.isEmpty() && age % 4 == 0 || !way.isEmpty() && h.lost < 2 && age % 7 == 0 || age % 25 == 0) {
             boolean there = seeks(w, t);
             if (h.quarry == null) {
                 h.lost = there ? Math.max(0, h.lost - 1) : h.lost + (way.isEmpty() ? 1 : 2);
@@ -1348,6 +1357,13 @@ public class Stalker extends HostileEntity {
                     if (!hungry(h, w)) voice(h, p.isTouchingWater() ? "hear" : "open");
                 }
             } else if (!there) h.hidden -= 10;
+        }
+        if (way.isEmpty() && h.lost > 1 && age % 26 == 0) { // не дістати: никає берегом чи попід стіною
+            for (int i = 0; i < 5 && way.isEmpty(); i++) {
+                BlockPos b = BlockPos.ofFloored(getX() + (random.nextFloat() - 0.5f) * 11, getY() + 2, getZ() + (random.nextFloat() - 0.5f) * 11);
+                for (int j = 0; j < 5 && !(Climb.open(w, b) && Climb.solid(w, b.down())); j++) b = b.down();
+                if (Climb.open(w, b) && Climb.solid(w, b.down()) && b.getSquaredDistance(t.getPos()) < (far + 2) * (far + 2)) seeks(w, b, 300);
+            }
         }
         if (way.isEmpty()) {
             face(t.getPos());
@@ -1362,6 +1378,8 @@ public class Stalker extends HostileEntity {
         BlockPos b = BlockPos.ofFloored(at.x, t.getY() + 0.3, at.z);
         if (!Climb.open(w, b)) return t.getPos();
         for (int i = 0; i < 3 && Climb.open(w, b.down()); i++) b = b.down();
+        Vec3d way = at.subtract(getPos()).multiply(1, 0, 1);
+        if (way.length() > 2) at = at.subtract(way.normalize()); // падає перед ним, а не на нього
         return new Vec3d(at.x, b.getY(), at.z);
     }
 

@@ -3402,7 +3402,8 @@
   "say.shadowself.stalker.v.behind": "Я позаду.",
   "say.shadowself.stalker.v.open": "Відчини.",
   "say.shadowself.stalker.v.guess": "Вгадай, хто.",
-  "msg.shadowself.stalker_rage": "Він упав на чотири. Тікай! У воду він не йде, а рука тепер не проходить крізь нього",
+  "msg.shadowself.stalker_rage": "Він упав на чотири. Тікай! У воду він не йде",
   "msg.shadowself.stalker_fled": "Йому боляче. Він відступив у темряву, але ненадовго",
-  "subtitles.shadowself.follower": "Хтось говорить низьким голосом"
+  "subtitles.shadowself.follower": "Хтось говорить низьким голосом",
+  "cue.shadowself.stalker_rage": "тепер його можна поранити"
 }

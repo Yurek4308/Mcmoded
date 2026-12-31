@@ -67,7 +67,7 @@ final class Climb {
             Node c = next.poll();
             if (c.cost > best.getOrDefault(c.at, 1e9) + 1e-6) continue;
             double left = far(c.at, to);
-            if (left < near) {
+            if (left < near && (c.at.equals(from) || gripped.computeIfAbsent(c.at, k -> grips(w, k)))) {
                 near = left;
                 close = c.at;
             }

@@ -3402,7 +3402,8 @@
   "say.shadowself.stalker.v.behind": "I am behind you.",
   "say.shadowself.stalker.v.open": "Open up.",
   "say.shadowself.stalker.v.guess": "Guess who.",
-  "msg.shadowself.stalker_rage": "He has dropped onto all fours. Run! He will not enter water, and your hand no longer passes through him",
+  "msg.shadowself.stalker_rage": "He has dropped onto all fours. Run! He will not enter water",
   "msg.shadowself.stalker_fled": "He is hurt. He has backed off into the dark, but not for long",
-  "subtitles.shadowself.follower": "Someone speaks in a deep voice"
+  "subtitles.shadowself.follower": "Someone speaks in a deep voice",
+  "cue.shadowself.stalker_rage": "now he can be hurt"
 }
