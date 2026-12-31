@@ -455,8 +455,8 @@ public class RiftLord extends HostileEntity {
                     ShadowLogic.sound(q, ModSounds.HOOK, 1.3f);
                 }
             }
-            near[0] = far < 2.3 ? near[0] + 1 : Math.max(0, near[0] - 2);
-            if (near[0] < 28) return true;
+            near[0] = far < 2.6 ? near[0] + 1 : Math.max(0, near[0] - 1);
+            if (near[0] < 24) return true;
             Wits.bond(w, p, other, 0, 0); // стали поруч: ланцюг обвис і розв'язався
             bonded = 0;
             plan.clear();

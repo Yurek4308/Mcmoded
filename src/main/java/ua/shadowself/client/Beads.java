@@ -171,21 +171,21 @@ public final class Beads {
         Vector3f way = to.toVector3f(), side = new Vector3f(way).cross(0, 1, 0);
         if (side.lengthSquared() < 1e-4f) side.set(1, 0, 0);
         side.normalize();
-        int n = MathHelper.clamp((int) (far * 5), 6, 60);
-        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.2f, t.hue, 1, q -> {
+        int n = MathHelper.clamp((int) (far * 3.3f), 5, 46);
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.7f, t.hue, 1, q -> {
             for (int i = 0; i < n; i++) {
                 float k = (i + 0.5f) / n;
                 if (k > fresh) break;
                 if (gone > 0 && Math.abs(k - 0.5f) < gone * 0.5f) continue; // рветься від середини
                 float sag = -loose * 1.1f * 4 * k * (1 - k) - gone * gone * 1.6f, hum = tight * 0.05f * MathHelper.sin(time * 2.6f + i * 0.9f) * MathHelper.sin(k * MathHelper.PI);
-                Vector3f c = new Vector3f(way).mul(k).add(side.x * hum, sag, side.z * hum), d = new Vector3f(way).normalize().mul(0.13f);
-                Vector3f w = i % 2 == 0 ? new Vector3f(side).mul(0.06f) : new Vector3f(0, 0.06f, 0);
+                Vector3f c = new Vector3f(way).mul(k).add(side.x * hum, sag, side.z * hum), d = new Vector3f(way).normalize().mul(0.2f);
+                Vector3f w = i % 2 == 0 ? new Vector3f(side).mul(0.095f) : new Vector3f(0, 0.095f, 0);
                 Vector3f[] p = new Vector3f[9];
                 float[] r = new float[9];
                 for (int j = 0; j < 9; j++) { // ланка - кільце, витягнуте вздовж ланцюга
                     float g = j * MathHelper.TAU / 8;
                     p[j] = new Vector3f(c).add(new Vector3f(d).mul(MathHelper.cos(g))).add(new Vector3f(w).mul(MathHelper.sin(g)));
-                    r[j] = 0.02f * (1 - 0.6f * gone);
+                    r[j] = 0.034f * (1 - 0.6f * gone);
                 }
                 q.tube(p, r, 4, 0.98f, 0.98f, 0.05f);
             }

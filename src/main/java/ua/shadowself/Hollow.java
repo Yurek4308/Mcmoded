@@ -582,6 +582,11 @@ public class Hollow extends HostileEntity {
         plays(c);
     }
 
+    /** За ким біжить тінь: для перевірки. */
+    public ServerPlayerEntity hunted() {
+        return hunted;
+    }
+
     public boolean gasps() {
         return mind.spent();
     }

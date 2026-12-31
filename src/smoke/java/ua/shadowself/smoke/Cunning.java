@@ -420,12 +420,11 @@ public class Cunning extends Gloom {
         }).each(p -> {
             bleed(p);
             RiftLord l = lord(p);
-            if (l != null && l.windup() > 0 && spins < 2) spins = 1;
-            else if (spins > 0) spins++;
+            if (l != null) spins = Math.max(spins, l.beat);
         }, () -> {
-            int t = spins;
-            hold(t > 0 && t < 13 || t > 26 ? "c" : t > 17 && t < 22 ? "j" : "");
-        }).until(p -> spins > 38).check(p -> {
+            int t = foe instanceof RiftLord l ? l.beat : -1;
+            hold(t >= 0 && t < 12 || t > 24 ? "c" : t > 14 && t < 19 ? "j" : "");
+        }).until(p -> spins > 30 && lord(p) != null && lord(p).beat < 0).check(p -> {
             LOG.info("SMOKE duck jump duck: hurt {}", lost);
             return lost < 5;
         }).photo();

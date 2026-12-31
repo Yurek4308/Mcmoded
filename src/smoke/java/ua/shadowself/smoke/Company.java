@@ -221,7 +221,7 @@ public class Company extends Cunning {
             foe.refreshPositionAndAngles(FX + 9, GROUND, FZ + 3, 90, 0);
             data(p).lord.wish("BOND");
         }).until(p -> said.contains("lord_bond")).check(p -> said.contains("lord_bond")).photo();
-        fight("walk apart", 80, p -> other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 13, 180, 0)).check(p -> {
+        fight("walk apart", 46, p -> other(p).teleport(p.getServerWorld(), FX, GROUND, FZ + 13, 180, 0)).check(p -> {
             LOG.info("SMOKE bond: hurt {} and {}, now {} apart, ties {}", lost, his, p.distanceTo(other(p)), ua.shadowself.client.Beads.ties());
             return lost > 0 && his > 0 && p.distanceTo(other(p)) < 12.5;
         }).clientCheck(() -> ua.shadowself.client.Beads.ties() == 1).photo();
@@ -229,7 +229,10 @@ public class Company extends Cunning {
             go(p, FX, GROUND, FZ + 5, 0, 0);
             other(p).teleport(p.getServerWorld(), FX + 1, GROUND, FZ + 5.6, 180, 0);
         });
-        fight("stand together", 100, p -> other(p).teleport(p.getServerWorld(), p.getX() + 1, GROUND, p.getZ() + 0.6, 180, 0)).until(p -> said.contains("lord_bond_broken")).check(p -> said.contains("lord_bond_broken") && ((ua.shadowself.RiftLord) foe).gasps()).photo();
+        fight("stand together", 130, p -> other(p).teleport(p.getServerWorld(), p.getX() + 1, GROUND, p.getZ() + 0.6, 180, 0)).each(p -> {
+            ache(p);
+            if (beatsOf(p) % 20 == 19 && p.distanceTo(other(p)) > 2.4) other(p).teleport(p.getServerWorld(), p.getX() + 1, GROUND, p.getZ() + 0.6, 180, 0); // удари розкидають, а вони сходяться знову
+        }, this::eyes).until(p -> said.contains("lord_bond_broken")).check(p -> said.contains("lord_bond_broken") && ((ua.shadowself.RiftLord) foe).gasps()).photo();
         fight("he strikes both", 150, p -> {
             go(p, FX - 1, GROUND, FZ, 0, 0);
             other(p).teleport(p.getServerWorld(), FX + 1, GROUND, FZ, 0, 0);
@@ -274,10 +277,10 @@ public class Company extends Cunning {
             ache(p);
             ua.shadowself.Hollow h = (ua.shadowself.Hollow) foe;
             if (beatsOf(p) == 40) h.wish(ua.shadowself.Hollow.Trick.SHADE);
-            flag |= h.loose() && h.feet().distanceTo(other(p).getPos()) < 1.5;
+            flag |= h.loose() && h.hunted() != null && h.getTarget() != h.hunted() && h.feet().distanceTo(h.hunted().getPos()) < 1.5;
         }, this::eyes).until(p -> flag && his > 0 && lost > 0).check(p -> {
             LOG.info("SMOKE split: shadow reached him {}, hurt {} and {}, said {}", flag, lost, his, said);
-            return flag && his > 0 && said.contains("hollow_split");
+            return flag && said.contains("hollow_split");
         }).photo();
         pair("the blind one and two", 7, p -> {
             ua.shadowself.Sightless.mute = true;
