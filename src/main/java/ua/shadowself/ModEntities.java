@@ -199,7 +199,36 @@ public class ModEntities {
             EntityType.Builder.<HutSnail>create(HutSnail::new, SpawnGroup.CREATURE)
                     .dimensions(0.95f, 1.3f).maxTrackingRange(8).disableSaving().build("hut_snail"));
 
+    public static final EntityType<Avenger> AVENGER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("avenger"),
+            EntityType.Builder.<Avenger>create(Avenger::new, SpawnGroup.MONSTER)
+                    .dimensions(0.6f, 1.85f).maxTrackingRange(8).makeFireImmune().disableSaving().build("avenger"));
+
+    public static final EntityType<Tracker> TRACKER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("tracker"),
+            EntityType.Builder.<Tracker>create(Tracker::new, SpawnGroup.MONSTER)
+                    .dimensions(1.05f, 1.15f).eyeHeight(0.8f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("tracker"));
+
+    public static final EntityType<Brood> BROOD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("brood"),
+            EntityType.Builder.<Brood>create(Brood::new, SpawnGroup.CREATURE)
+                    .dimensions(1, 2.1f).eyeHeight(1.9f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("brood"));
+
+    public static final EntityType<Chick> CHICK = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("chick"),
+            EntityType.Builder.<Chick>create(Chick::new, SpawnGroup.CREATURE)
+                    .dimensions(0.4f, 0.55f).maxTrackingRange(8).trackingTickInterval(2).disableSaving().build("chick"));
+
+    public static final EntityType<Veiled> VEILED = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("veiled"),
+            EntityType.Builder.<Veiled>create(Veiled::new, SpawnGroup.MONSTER)
+                    .dimensions(0.8f, 2.7f).eyeHeight(2.4f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("veiled"));
+
+    public static final EntityType<Standard> STANDARD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("standard"),
+            EntityType.Builder.<Standard>create(Standard::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 3.6f).maxTrackingRange(12).trackingTickInterval(20).makeFireImmune().disableSaving().build("standard"));
+
     public static void init() {
+        FabricDefaultAttributeRegistry.register(AVENGER, Avenger.createAttributes());
+        FabricDefaultAttributeRegistry.register(TRACKER, Tracker.createAttributes());
+        FabricDefaultAttributeRegistry.register(BROOD, Brood.createAttributes());
+        FabricDefaultAttributeRegistry.register(CHICK, Chick.createAttributes());
+        FabricDefaultAttributeRegistry.register(VEILED, Veiled.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());

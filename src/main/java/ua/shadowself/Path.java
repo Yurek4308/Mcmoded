@@ -161,7 +161,19 @@ public enum Path {
     COMMUNE_FULL("gui/commune_full", 1, HALL),
     EXPOSE("gui/expose", 1, DUET, "key.sneak", "key.use"),
     OUTWIT("gui/outwit", 1, EXPOSE),
-    KEEPER("gui/keeper", 1, WORDS);
+    KEEPER("gui/keeper", 1, WORDS),
+    FEUD("gui/feud", 5, GRUDGE, "key.attack"),
+    FEUD_LAST("gui/feud_last", 5, FEUD),
+    TRACKER("gui/tracker", 6, HOLLOW, "key.attack"),
+    TRACKER_LOST("gui/tracker_lost", 6, TRACKER, "key.back"),
+    TRACKER_FOOL("gui/tracker_fool", 6, TRACKER, "key.drop"),
+    BROOD("gui/brood", 4, SNAIL, "key.use"),
+    BROOD_CALM("gui/brood_calm", 4, BROOD, "key.sneak"),
+    BROOD_CALL("item/brood_feather", 4, BROOD, "key.use"),
+    SIEGE("gui/siege", 5, RIFT, "key.use"),
+    SIEGE_CLEAN("gui/siege_clean", 5, SIEGE),
+    VEILED("gui/veiled", 5, DUET, "key.attack"),
+    VEILED_SHOW("gui/veiled_show", 5, VEILED);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -187,7 +199,7 @@ public enum Path {
 
     /** Самому не зробити: потрібен ще хтось. У підказках таких немає. */
     public boolean together() {
-        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal();
+        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW;
     }
 
     /** Для тих, хто хоче все: у підказках їх немає. */

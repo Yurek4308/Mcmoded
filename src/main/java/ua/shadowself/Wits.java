@@ -36,12 +36,22 @@ public final class Wits {
     }
 
     private static final Map<UUID, Habit> HABITS = new HashMap<>();
+    /** Хто зараз пробує прийоми; записує лише сервер. */
+    private static final Map<LivingEntity, Mind> MINDS = new java.util.WeakHashMap<>();
 
     private Wits() {
     }
 
+    static void init() {
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((e, source, base, taken, blocked) -> {
+            Mind m = e instanceof ServerPlayerEntity && taken > 0 && source.getAttacker() instanceof LivingEntity by ? MINDS.get(by) : null;
+            if (m != null) m.landed();
+        });
+    }
+
     static void clear() {
         HABITS.clear();
+        MINDS.clear();
     }
 
     /** 0 - прості, 1 - кмітливі, 2 - нещадні. */
@@ -215,6 +225,64 @@ public final class Wits {
             if (left == 0) return;
             left = 0;
             show(me, 0, 0);
+        }
+
+        // ---- Вчиться просто в бою ----
+
+        private final Map<Object, float[]> score = new HashMap<>();
+        private Object trying;
+        private long tried = -1000;
+
+        /** Пробує прийом: поки не влучив, вважай, що схибив. */
+        void tries(Object trick) {
+            trying = trick;
+            tried = me.getWorld().getTime();
+            score.computeIfAbsent(trick, k -> new float[2])[1]++;
+            MINDS.put(me, this);
+        }
+
+        void landed() {
+            if (trying == null || me.getWorld().getTime() - tried > 70) return;
+            float[] s = score.get(trying);
+            s[0]++;
+            s[1] = Math.max(0, s[1] - 1);
+            trying = null;
+        }
+
+        /** Наскільки охоче повторить: що влучає, те частіше, від чого відскакують, те рідше. */
+        float taste(Object trick) {
+            float[] s = score.get(trick);
+            return s == null || level(me) == 0 ? 1 : MathHelper.clamp((1 + 0.8f * s[0]) / (1 + 0.45f * s[1]), 0.3f, 3);
+        }
+
+        // ---- Пам'ятає, де бачив ----
+
+        private Vec3d seen;
+        private int blind;
+        private boolean perched;
+        private long looked = -100;
+
+        /** Скільки тіків уже не бачить здобичі. Заразом запам'ятовує, де вона була й куди бігла. */
+        int blind(LivingEntity t) {
+            if (me instanceof net.minecraft.entity.mob.MobEntity m && m.getVisibilityCache().canSee(t)) {
+                blind = 0;
+                seen = Blows.ahead(t, 16);
+            } else blind++;
+            return seen == null ? 0 : blind;
+        }
+
+        Vec3d seen() {
+            return seen;
+        }
+
+        /** Здобич вилізла туди, куди не дійти. Шлях рахується раз на секунду. */
+        boolean perched(LivingEntity t) {
+            long now = me.getWorld().getTime();
+            if (now - looked < 20 || !(me instanceof net.minecraft.entity.mob.MobEntity m)) return perched;
+            looked = now;
+            if (t.getY() - me.getY() < 2.2 || !t.isOnGround() && !t.isClimbing()) return perched = false;
+            var way = m.getNavigation().findPathTo(t, 1);
+            return perched = way == null || !way.reachesTarget();
         }
 
         /** Скільки болю справді дійде. */

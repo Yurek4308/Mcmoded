@@ -118,6 +118,9 @@ public class ShadowLogic {
             HideSeek.clear();
             Dread.clear();
             Grudge.clear();
+            Feud.clear();
+            Tracker.clear();
+            Siege.clear();
             Pals.clear();
             Hollow.clear();
             Sightless.clear();
@@ -397,6 +400,11 @@ public class ShadowLogic {
         HideSeek.tick(p, d);
         Sight.tick(p, d);
         Grudge.tick(p, d);
+        Feud.tick(p, d);
+        Tracker.tick(p, d);
+        Brood.tick(p, d);
+        Veiled.tick(p, d);
+        Siege.tick(p, d);
         Pals.tick(p, d);
         Hollow.tick(p, d);
         Sightless.tick(p, d);

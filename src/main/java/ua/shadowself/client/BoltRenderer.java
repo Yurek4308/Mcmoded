@@ -24,6 +24,7 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
     /** Колір рідини снаряда: чужі світяться кольором того, хто їх пустив. */
     static int color(ShadowBolt e) {
         if (e.getOwner() instanceof ua.shadowself.RiftLord) return WeaponRenderer.COLORS[4];
+        if (e.getOwner() instanceof ua.shadowself.Avenger) return AvengerRenderer.VIOLET;
         if (e.isHeavy() && !(e.getOwner() instanceof RiftShade) && !(e.getOwner() instanceof RebelShadow)) return 0xC9A6FF;
         return e.getOwner() instanceof RiftShade ? ShadeRenderer.TEAL : e.getOwner() instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.COLORS[ShadowWeaponItem.stage(e.getStack())];
     }
@@ -38,7 +39,7 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
         boolean spear = e.getStack().isOf(ModItems.WEAPONS[ShadowWeapon.JAVELIN.ordinal()]), heavy = e.isHeavy();
         int stage = ShadowWeaponItem.stage(e.getStack()), color = color(e);
         float time = e.age + tickDelta;
-        boolean foe = e.getOwner() instanceof RiftShade || e.getOwner() instanceof RebelShadow || e.getOwner() instanceof ua.shadowself.RiftLord;
+        boolean foe = e.getOwner() instanceof RiftShade || e.getOwner() instanceof RebelShadow || e.getOwner() instanceof ua.shadowself.RiftLord || e.getOwner() instanceof ua.shadowself.Avenger;
         matrices.push();
         matrices.translate(0, 0.17f, 0);
         if (e.isSkull()) {

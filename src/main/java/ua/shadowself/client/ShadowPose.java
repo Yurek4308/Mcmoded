@@ -734,7 +734,7 @@ public class ShadowPose {
     }
 
     public static boolean tracks(LivingEntity e) {
-        return e instanceof PlayerEntity || e instanceof ShadowEntity || e instanceof RebelShadow || e instanceof RiftShade || e instanceof ua.shadowself.RiftLord;
+        return e instanceof PlayerEntity || e instanceof ShadowEntity || e instanceof RebelShadow || e instanceof RiftShade || e instanceof ua.shadowself.RiftLord || e instanceof ua.shadowself.Avenger;
     }
 
     private static Matrix4f joml(float[] m) {

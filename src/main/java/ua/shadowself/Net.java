@@ -350,6 +350,45 @@ public class Net {
     }
 
     /** Ланцюг між двома; ticks 0 - розірвано. */
+    /** Слід на землі. side - ліва чи права нога; life 0 - замести все в радіусі depth. */
+    public record Tread(double x, double y, double z, float yaw, int side, float depth, int life) implements CustomPayload {
+        public static final Id<Tread> ID = new Id<>(ShadowSelf.id("tread"));
+        public static final PacketCodec<RegistryByteBuf, Tread> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.yaw);
+            b.writeByte(v.side);
+            b.writeFloat(v.depth);
+            b.writeVarInt(v.life);
+        }, b -> new Tread(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readByte(), b.readFloat(), b.readVarInt()));
+
+        public Vec3d at() {
+            return new Vec3d(x, y, z);
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Де зараз друг: туди тягнеться тінь того, хто тримає половинку скла. */
+    public record Way(double x, double y, double z, int ticks) implements CustomPayload {
+        public static final Id<Way> ID = new Id<>(ShadowSelf.id("way"));
+        public static final PacketCodec<RegistryByteBuf, Way> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeVarInt(v.ticks);
+        }, b -> new Way(b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public record Bond(int one, int two, int hue, int ticks) implements CustomPayload {
         public static final Id<Bond> ID = new Id<>(ShadowSelf.id("bond"));
         public static final PacketCodec<RegistryByteBuf, Bond> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -1213,6 +1252,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Tell.ID, Tell.CODEC);
         PayloadTypeRegistry.playS2C().register(Links.ID, Links.CODEC);
         PayloadTypeRegistry.playS2C().register(Bond.ID, Bond.CODEC);
+        PayloadTypeRegistry.playS2C().register(Tread.ID, Tread.CODEC);
+        PayloadTypeRegistry.playS2C().register(Way.ID, Way.CODEC);
         PayloadTypeRegistry.playS2C().register(Beasts.ID, Beasts.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);

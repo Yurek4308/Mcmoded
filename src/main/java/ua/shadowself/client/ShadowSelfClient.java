@@ -95,6 +95,12 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.CHANGELING, GloomRenderer.OfChangeling::new);
         EntityRendererRegistry.register(ModEntities.SWARM, GloomRenderer.OfSwarm::new);
         EntityRendererRegistry.register(ModEntities.SNAIL, GloomRenderer.OfSnail::new);
+        EntityRendererRegistry.register(ModEntities.AVENGER, AvengerRenderer::new);
+        EntityRendererRegistry.register(ModEntities.TRACKER, Kindred.OfTracker::new);
+        EntityRendererRegistry.register(ModEntities.BROOD, Kindred.OfBrood::new);
+        EntityRendererRegistry.register(ModEntities.CHICK, Kindred.OfChick::new);
+        EntityRendererRegistry.register(ModEntities.VEILED, Kindred.OfVeiled::new);
+        EntityRendererRegistry.register(ModEntities.STANDARD, Kindred.OfStandard::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
         EntityRendererRegistry.register(ModEntities.STEED, SteedRenderer::new);
@@ -182,6 +188,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beads::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
@@ -306,6 +313,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Tell.ID, (m, ctx) -> Tells.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Links.ID, (m, ctx) -> Beads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Bond.ID, (m, ctx) -> Beads.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Tread.ID, (m, ctx) -> Treads.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Way.ID, (m, ctx) -> Treads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
@@ -384,6 +393,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Pleas.clear();
             Tells.clear();
             Beads.clear();
+            Treads.clear();
             Near.clear();
             Bestiary.clear();
             Skies.clear();
@@ -502,6 +512,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Pleas.tick(client);
         Tells.tick(client);
         Beads.tick(client);
+        Treads.tick(client);
         Skies.tick(client);
         Halt.tick(client);
         Rise.tick(client);

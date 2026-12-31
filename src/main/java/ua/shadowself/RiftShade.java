@@ -497,6 +497,11 @@ public class RiftShade extends HostileEntity {
         return n;
     }
 
+    /** Посеред удару: перебивати його чужою волею не можна. */
+    boolean acting() {
+        return windup() > 0 || doing > 0 || stepping > 0 || !plan.isEmpty();
+    }
+
     /** Що зараз коїться в голові: для перевірки. */
     public String plot() {
         return trick + " warn " + windup() + " doing " + doing + " rest " + rest + " dazed " + dazed + " plan " + plan + " winded " + winded + " stepping " + stepping + " after " + after;

@@ -86,6 +86,45 @@ public class RiftLord extends HostileEntity {
                 .add(EntityAttributes.GENERIC_SCALE, SIZE);
     }
 
+    /** Веде облогу: стоїть оддалік і наказує, доки не прийде його черга; тоді б'ється не до смерті, а до відступу. */
+    Siege siege;
+    private boolean commands;
+
+    static RiftLord commander(ServerWorld w, Siege s, Vec3d at, Vec3d heart, float health) {
+        RiftLord l = new RiftLord(ModEntities.LORD, w);
+        l.siege = s;
+        l.commands = true;
+        l.home = at;
+        Vec3d face = heart.subtract(at);
+        l.refreshPositionAndAngles(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-face.x, face.z)), 0);
+        l.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(health);
+        l.addCommandTag("shadowself.met"); // його силу вже порахувала облога
+        l.setHealth(l.getMaxHealth());
+        l.turning = RISE;
+        l.equipStack(EquipmentSlot.MAINHAND, ShadowWeaponItem.forged(ShadowWeapon.CHAIN, 3, 0));
+        l.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
+        w.spawnEntity(l);
+        ShadowLogic.fx(l, Net.Fx.at(Net.FX_PUDDLE, at, 6, 4, RISE + 30));
+        ShadowLogic.sound(l, ModSounds.RIFT, 0.45f);
+        return l;
+    }
+
+    /** Спускається сам: туди, де найслабше. */
+    void charge(Vec3d at) {
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 4, 4, 30));
+        refreshPositionAndAngles(at.x, at.y, at.z, getYaw(), 0);
+        commands = false;
+        turning = RISE / 2;
+        rest = 20;
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, at, 6, 4, 50));
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, at, 10, 4, 22));
+        ShadowLogic.sound(this, SoundEvents.ENTITY_WITHER_SPAWN, 0.6f);
+    }
+
+    boolean commands() {
+        return commands;
+    }
+
     public static RiftLord rise(ServerPlayerEntity p, Vec3d at) {
         ServerWorld w = p.getServerWorld();
         RiftLord s = new RiftLord(ModEntities.LORD, w);
@@ -136,8 +175,29 @@ public class RiftLord extends HostileEntity {
     protected void mobTick() {
         super.mobTick();
         if (!(getWorld() instanceof ServerWorld w)) return;
+        if (siege != null && !siege.alive()) {
+            ShadowLogic.puff(this, 40);
+            discard();
+            return;
+        }
+        if (commands) {
+            getNavigation().stop();
+            bar.setVisible(false);
+            if (turning > 0) turning--;
+            face(siege.heart(), 6);
+            return;
+        }
+        bar.setVisible(true);
+        if (siege != null && getHealth() < getMaxHealth() * 0.08f) {
+            siege.yields(this);
+            return;
+        }
         ServerPlayerEntity p = foe(w);
         List<ServerPlayerEntity> all = all();
+        if (siege != null && all.isEmpty()) {
+            getNavigation().stop();
+            return;
+        }
         if (all.isEmpty() && (p == null || !p.isAlive() || p.isSpectator() || squaredDistanceTo(p) > 90 * 90)) { // доки хтось із гурту стоїть, бій триває
             leave(w);
             return;
@@ -282,6 +342,13 @@ public class RiftLord extends HostileEntity {
 
     private int shades() {
         return getWorld().getEntitiesByClass(RiftShade.class, getBoundingBox().expand(40), e -> true).size();
+    }
+
+    private void face(Vec3d at, float most) {
+        Vec3d to = at.subtract(getPos());
+        float yaw = net.minecraft.util.math.MathHelper.stepUnwrappedAngleTowards(bodyYaw, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), most);
+        setYaw(yaw);
+        bodyYaw = headYaw = yaw;
     }
 
     private void face(LivingEntity e, float most) {
@@ -757,7 +824,8 @@ public class RiftLord extends HostileEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
-        if (turning > 0 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if ((turning > 0 || commands) && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (siege != null && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) amount = Math.min(amount, Math.max(0.1f, getHealth() - 1)); // з облоги він відступає, а не гине
         if (source.isIn(DamageTypeTags.IS_FALL) || source.isIn(DamageTypeTags.IS_FIRE) || source.isIn(DamageTypeTags.IS_DROWNING)) return false;
         if (!source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) amount = Math.min(MOST, amount);
         return super.damage(source, mind.hurts(amount));
