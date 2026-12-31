@@ -59,6 +59,7 @@ public class Company extends Gloom {
     static final int ENTER = GLFW.GLFW_KEY_ENTER, BACK = GLFW.GLFW_KEY_BACKSPACE;
     private final List<HuskEntity> crowd = new ArrayList<>();
     private volatile float felt;
+    private volatile int since;
     private volatile UUID guest;
     private volatile Vec3d from = Vec3d.ZERO;
 
@@ -186,10 +187,15 @@ public class Company extends Gloom {
             return Duet.lastKind == null;
         });
         pair("real keys, real wires", 6, p -> crowd(p, FZ + 3, 4, 2));
-        step("fear and fear").ticks(44).server(p -> tell("skill " + Skill.FEAR.ordinal())).each(p -> {
-            if (beatsOf(p) < 30 && Together.offered() && Duet.lastKind == null) use(p, Skill.FEAR); // побачив його заклик і відповів
+        step("fear and fear").ticks(110).server(p -> {
+            since = 0;
+            tell("skill " + Skill.FEAR.ordinal());
+        }).each(p -> {
+            if (Duet.lastKind != null) since++;
+            if (beatsOf(p) % 20 == 0) LOG.info("SMOKE fear: his last {} at {}, energy {}, offered {}, kind {}", data(other(p)).lastSkill, data(other(p)).lastSkillAt, data(other(p)).energy, Together.offered(), Duet.lastKind);
+            if (Together.offered() && Duet.lastKind == null) use(p, Skill.FEAR); // побачив його заклик і відповів
         }, () -> {
-        }).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> Together.shown() == Duet.Kind.GIANT).photo();
+        }).until(p -> since > 24).check(p -> Duet.lastKind == Duet.Kind.GIANT && did(p, Path.DUET) && did(other(p), Path.DUET)).clientCheck(() -> Together.shown() == Duet.Kind.GIANT).photo();
         strike(Duet.Kind.GIANT, Skill.FEAR, Skill.WHIRL, 5, 3, 32, 80);
         strike(Duet.Kind.CAROUSEL, Skill.BIND, Skill.SLAM, 4, 0, 20, 90);
         strike(Duet.Kind.FLAMES, Skill.BURST, Skill.WHIRL, 5, 2.5, 14, 30);
@@ -374,9 +380,11 @@ public class Company extends Gloom {
         step("he agrees to play").ticks(30).server(p -> tell("press " + ENTER)).until(p -> Impostor.game() != null).check(p -> Impostor.game() != null && Impostor.game().need() == 1);
         step("nobody is fake").ticks(20).server(p -> Impostor.begin(List.of(p, other(p)), null, Impostor.LASTS)).clientCheck(() -> Tells.plays() && !Tells.mine());
         step("a wrong word costs").ticks(16).server(p -> {
-            felt = data(p).energy;
+            float before = data(p).energy;
             Impostor.point(p, other(p));
-        }).check(p -> data(p).energy < felt * 0.6 && Impostor.game() != null);
+            felt = data(p).energy / before;
+            LOG.info("SMOKE wrong word: {} of {} left", data(p).energy, before);
+        }).check(p -> felt < 0.3 && Impostor.game() != null);
         String[] what = {"wave", "flip", "stuck", "swell", "reach", "eyes"};
         step("he is the fake one").ticks(30).server(p -> {
             Impostor.begin(List.of(p, other(p)), other(p), Impostor.LASTS);

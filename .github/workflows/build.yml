@@ -97,7 +97,7 @@ jobs:
           [ $PART = auto ] && PART=part=$(git log -1 --pretty=%B | grep -oP '\[part \K[a-z]+' | head -1)
           [ $PART = part=duo ] && (bash src/smoke/second.sh >/dev/null 2>&1 &)
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runSmoke -P$PART $EXTRA 2>&1 | tee smoke.log || true
-          cp build/guest/screenshots/guest-*.png build/smoke/screenshots/ 2>/dev/null || true; tail -60 guest.log 2>/dev/null | cut -c1-240 || true
+          cp build/guest/screenshots/*-guest-*.png build/smoke/screenshots/ 2>/dev/null || true; tail -60 guest.log 2>/dev/null | cut -c1-240 || true
           mkdir -p pictures && cp -r build/smoke/screenshots pictures/alone
       # Коміт зі словом [reel] знімає лише плавні плівки
       - name: Only the reel

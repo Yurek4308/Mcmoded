@@ -104,6 +104,8 @@ final class Follower extends Brush {
     /** На скільки повернуто лікоть чи коліно довкола самої кінцівки, щоб не зайшли в камінь; скільки місця для шиї. */
     final float[] swivel = new float[4];
     float neck = 1;
+    /** Стеля над плечима й над тазом, стіни з боків: {@link Prowl#low}. */
+    final float[] low = new float[2], thin = new float[2];
     /** Де саме стали плече чи стегно, кисть чи стопа й куди мав би дивитися згин: з цього {@link Prowl#fit} шукає вільне місце. */
     final float[][] root = new float[4][], tip = new float[4][], pole = new float[4][];
     float[] throat, crown;
@@ -191,10 +193,10 @@ final class Follower extends Brush {
         // Вага переходить з ноги на ногу: таз іде над тою, що стоїть, і здіймається, коли вона під ним
         float beat = phase * 2 * PI, over = go * stand;
         float sway = 0.03f * sin(time * 0.045f + seed) * (stand + sit) * (1 - 0.7f * go) - 0.075f * over * sin(beat - 0.3f), leg = 27.6f * P;
-        float[] low = sum(at, up, -0.02f + 0.035f * breath * crawl, fwd, -0.40f + 0.1f * reach, left, 0), tall = sum(floor, up, leg * (0.97f - 0.055f * go - 0.05f * Math.min(1, speed * 3.5f) - 0.022f * go * cos(2 * beat - 0.6f) - 0.3f * clamp((0.97f - stand) * 3.4f)), fwd, 0, left, sway + lean * side * -0.05f), squat = sum(floor, up, 6.5f * P, fwd, -0.12f, left, 0);
+        float[] lying = sum(at, up, -0.02f - 0.06f * (low[0] + low[1]) + 0.035f * breath * crawl * (1 - low[0]), fwd, -0.40f + 0.1f * reach, left, 0), tall = sum(floor, up, leg * (0.97f - 0.055f * go - 0.05f * Math.min(1, speed * 3.5f) - 0.022f * go * cos(2 * beat - 0.6f) - 0.3f * clamp((0.97f - stand) * 3.4f)), fwd, 0, left, sway + lean * side * -0.05f), squat = sum(floor, up, 6.5f * P, fwd, -0.12f, left, 0);
         float whole = crawl + stand + sit;
         float[] pelvis = new float[3];
-        for (int i = 0; i < 3; i++) pelvis[i] = (low[i] * crawl + tall[i] * stand + squat[i] * sit) / whole;
+        for (int i = 0; i < 3; i++) pelvis[i] = (lying[i] * crawl + tall[i] * stand + squat[i] * sit) / whole;
         pelvis = add(pelvis, up, air * 0.05f);
         // Хребет: рачки лежить над землею й вигинається в повороті, стоячи трохи сутулий
         float hunch = 0.16f + 0.12f * go + 0.34f * clamp(speed * 3) + 1.1f * clamp((0.92f - stand) * 3) * stand;
@@ -213,7 +215,7 @@ final class Follower extends Brush {
         }
         // Шия тягнеться до того, на кого дивиться
         float[] root = at(chest, 0, 10.6f * P, 0.2f * P), look = Prowl.unit(new float[]{eye[0] - root[0], eye[1] - root[1], eye[2] - root[2]});
-        float[] neckway = Prowl.unit(sum(new float[3], d1, 0.7f + 0.3f * stand, look, 0.35f + 0.55f * reach + 0.5f * cover, up, 0.55f * crawl * (1 - reach) + 0.25f * sit));
+        float[] neckway = Prowl.unit(sum(new float[3], d1, 0.7f + 0.3f * stand, look, 0.35f + 0.55f * reach + 0.5f * cover, up, (0.55f * (1 - reach) * (1 - low[0]) - 0.2f * low[0]) * crawl + 0.25f * sit));
         if (lean > 0.01f) neckway = Prowl.unit(add(neckway, left, 0.5f * lean * side));
         float len = (8 + 5 * reach + 3 * lean + 1.5f * crawl + 4 * cover) * P * neck;
         throat = root;
@@ -301,7 +303,7 @@ final class Follower extends Brush {
         }
         float reachy = (14 + 15) * P;
         float[] wrist = add(t, fingers, -3 * P * Math.max(smooth(hold), cover));
-        float[] way = Prowl.unit(sum(new float[3], up, 1.15f * (1 - stand) + 0.1f, left, s * (0.75f + 0.2f * stand), fwd, -0.65f * stand - 0.1f));
+        float[] way = Prowl.unit(sum(new float[3], up, 1.15f * (1 - stand) * (1 - 0.75f * low[0] * (1 - 0.6f * thin[0])) + 0.1f, left, s * (0.75f + 0.2f * stand + 0.6f * low[0] * (1 - thin[0])), fwd, -0.65f * stand - 0.1f));
         wrist = within(sh, wrist, 28.6f * P);
         if (stone != null && air < 0.05f && hold < 0.98f && cover < 0.1f) { // доки кисть лише лягає на камінь, крізь нього не йде
             float[] knuckles = add(wrist, fingers, 9 * P);
@@ -335,14 +337,14 @@ final class Follower extends Brush {
 
     /** Куди лягають пальці, коли долоня вже на чомусь: уперед, а по стіні вгору. */
     private float[] ahead(float[] n, float[] left, float s) {
-        float[] f = Prowl.flat(add(add(fwd, up, 0.25f), left, s * 0.35f), n);
+        float[] f = Prowl.flat(add(add(fwd, up, 0.25f), left, s * 0.35f * (1 - thin[0])), n);
         return Prowl.dot(f, f) < 0.02f ? Prowl.unit(Prowl.flat(up, n)) : Prowl.unit(f);
     }
 
     private void hand(float[] wrist, float[] way, float[] back, float s, float flat, int i) {
         float[] m = turned(way, back, wrist);
         box(Skin.PALM, m, 0, 0);
-        float press = Math.max(flat, cover), spread = 0.1f + 0.2f * press;
+        float press = Math.max(flat, cover), spread = 0.1f + 0.2f * press * (1 - 0.8f * thin[0]);
         for (int k = 0; k < 4; k++) { // пальці перебирають по черзі, наче він чогось чекає
             float drum = press * Math.max(0, sin(time * 0.35f - k * 0.9f + i)) * smooth((sin(time * 0.043f + i * 2 + seed) - 0.55f) * 4) * (speed < 0.03f ? 1 : 0);
             float bow = -0.25f * press - 0.35f * drum, fall = 0.38f * press + 0.25f + 0.25f * drum;
@@ -352,7 +354,7 @@ final class Follower extends Brush {
             box(Skin.BONE, scale(b, 0.92f, 0.92f, 0.95f), 0, 0);
             box(Skin.CLAW, mul(b, place(0, 0, 3 * P, fall * 0.8f, 0, 0)), 0, 0);
         }
-        float[] a = mul(m, place(-s * 1.7f * P, 0, 1.2f * P, 0.1f, 0, -s * 0.95f));
+        float[] a = mul(m, place(-s * 1.7f * P, 0, 1.2f * P, 0.1f, 0, -s * (0.95f - 0.6f * thin[0])));
         box(Skin.BONE, a, 0, 0);
         box(Skin.CLAW, mul(a, place(0, 0, 3 * P, 0.4f, 0, s * 0.3f)), 0, 0);
     }
@@ -372,7 +374,7 @@ final class Follower extends Brush {
         float[] t = grip[i + 2] == null ? sum(floor, left, s * 2.4f * P, up, 0, fwd, 0) : grip[i + 2];
         t = add(t, n, 1.2f * P);
         if (air > 0.05f) t = blend3(t, sum(hip, fwd, -1.0f, up, -0.15f, left, s * 0.14f), air);
-        float[] way = Prowl.unit(sum(new float[3], fwd, stand + 0.75f * sit - 0.12f * crawl, up, 1.25f * crawl + 0.9f * sit + 0.08f, left, s * (0.75f * crawl + 0.35f * sit + 0.1f * stand)));
+        float[] way = Prowl.unit(sum(new float[3], fwd, stand + 0.75f * sit - 0.12f * crawl, up, 1.25f * crawl * (1 - 0.75f * low[1] * (1 - 0.6f * thin[1])) + 0.9f * sit + 0.08f, left, s * ((0.75f + 0.6f * low[1] * (1 - thin[1])) * crawl + 0.35f * sit + 0.1f * stand)));
         // Не дістає до землі: висить над тим місцем, куди ступить, а не тягнеться до нього крізь ребро блока
         float[] far = {t[0] - hip[0], t[1] - hip[1], t[2] - hip[2]};
         float drop = Prowl.dot(far, up), flat = Prowl.dot(far, far) - drop * drop, most = 25.7f * P;
@@ -401,9 +403,17 @@ final class Follower extends Brush {
             float[] p = at(head, sx * P, (9.7f - 0.5f * hash(i, 1, 1)) * P, sz * P), out = Prowl.unit(new float[]{head[0] * sx + head[2] * (sz + 3.7f), head[4] * sx + head[6] * (sz + 3.7f), head[8] * sx + head[10] * (sz + 3.7f)});
             float wave = 0.05f * sin(time * 0.06f + i * 1.7f);
             float[] q = {p[0] + out[0] * (0.09f + wave), p[1] - len * 0.45f + out[1] * 0.06f, p[2] + out[2] * (0.09f + wave)}, r = {q[0] + wave * 0.6f, q[1] - len * 0.55f, q[2] + wave * 0.4f};
+            q = lies(q, out);
+            r = lies(r, out);
             strand(p, q, 1.05f, i % 3 == 0 ? 2 : 1);
             strand(q, r, 0.7f, i % 3 == 1 ? 2 : 0);
         }
+    }
+
+    /** Довге волосся лягає на камінь, а не пірнає в нього. */
+    private float[] lies(float[] a, float[] out) {
+        float deep = 0.03f - Prowl.dot(new float[]{a[0] - ground[0], a[1] - ground[1], a[2] - ground[2]}, up);
+        return deep <= 0 || deep > 1 ? a : add(add(a, up, deep), out, deep * 0.6f);
     }
 
     private void strand(float[] a, float[] b, float wide, int tone) {

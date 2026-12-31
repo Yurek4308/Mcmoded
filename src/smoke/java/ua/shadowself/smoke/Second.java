@@ -49,7 +49,7 @@ final class Second {
 
     private void tick() throws Exception {
         if (mc.world == null) {
-            if (mc.currentScreen instanceof TitleScreen && Files.exists(HERE.resolve("open")) && ++waits % 60 == 0) {
+            if (mc.currentScreen instanceof TitleScreen && Files.exists(HERE.resolve("open")) && ++waits > 0 && waits % 60 == 0) {
                 LOG.info("GUEST knocks, try {}", ++asked);
                 String at = "localhost:" + PORT;
                 ConnectScreen.connect(mc.currentScreen, mc, ServerAddress.parse(at), new ServerInfo("duo", at, ServerInfo.ServerType.OTHER), false, null);

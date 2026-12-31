@@ -17,6 +17,12 @@ public class ModSounds {
             ECLIPSE = register("eclipse"), FAIR_MUSIC = register("fair_music"), COIN = register("coin"), MEOW = register("meow"),
             HOUND = register("hound"), HOWL = register("howl"), EEL = register("eel"), CROWD = register("crowd"), CHEER = register("cheer"), POP = register("pop"), TOY = register("toy"),
             BARK = register("bark"), WHINE = register("whine"), PANT = register("pant"), CHIME = register("chime"), GIGGLE = register("giggle");
+    /** Голос Назирця. Не шепіт: каже вголос. */
+    public static final java.util.Map<String, SoundEvent> VOICE = new java.util.HashMap<>();
+
+    static {
+        for (String s : new String[]{"run", "hear", "look", "mine", "hole", "mob", "warm", "now", "behind", "open", "guess"}) VOICE.put(s, register("follower_" + s));
+    }
 
     private static SoundEvent register(String name) {
         Identifier id = ShadowSelf.id(name);

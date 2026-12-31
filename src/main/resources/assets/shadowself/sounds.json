@@ -1313,5 +1313,104 @@
         "volume": 0.35
       }
     ]
+  },
+  "follower_run": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_run",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_hear": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_hear",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_look": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_look",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_mine": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_mine",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_hole": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_hole",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_mob": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_mob",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_warm": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_warm",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_now": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_now",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_behind": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_behind",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_open": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_open",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
+  },
+  "follower_guess": {
+    "sounds": [
+      {
+        "name": "shadowself:follower_guess",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.shadowself.follower"
   }
 }

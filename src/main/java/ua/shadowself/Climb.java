@@ -60,6 +60,7 @@ final class Climb {
         PriorityQueue<Node> next = new PriorityQueue<>((a, b) -> Double.compare(a.all, b.all));
         next.add(new Node(from, 0, 0));
         best.put(from, 0.0);
+        Map<BlockPos, Boolean> gripped = new HashMap<>();
         BlockPos close = from;
         double near = far(from, to);
         for (int n = 0; n < limit && !next.isEmpty(); n++) {
@@ -71,12 +72,12 @@ final class Climb {
                 close = c.at;
             }
             if (c.at.equals(to)) return walk(back, to);
-            boolean flies = !grips(w, c.at);
+            boolean flies = !gripped.computeIfAbsent(c.at, k -> grips(w, k));
             for (Direction d : ORDER) {
                 if (flies && d != Direction.DOWN) continue; // падає
                 BlockPos b = c.at.offset(d);
                 if (bans != null && bans.test(b) || !open(w, b)) continue;
-                boolean held = grips(w, b);
+                boolean held = gripped.computeIfAbsent(b, k -> grips(w, k));
                 if (!held && d != Direction.DOWN && d.getAxis() == Direction.Axis.Y) continue;
                 if (!held && c.at.getY() - 12 > to.getY() + 24) continue;
                 double cost = c.cost + 1 + price.applyAsDouble(b) + (held ? 0 : 0.4) + (solid(w, b.down()) ? 0 : 0.12);
@@ -106,6 +107,7 @@ final class Climb {
             BlockPos a = all.get(i - 1), b = all.get(i), c = all.get(i + 1);
             if (Math.abs(a.getY() - c.getY()) != 1 || a.getX() == c.getX() && a.getZ() == c.getZ()) continue;
             if (Math.abs(a.getX() - c.getX()) + Math.abs(a.getZ() - c.getZ()) != 1) continue;
+            if (solid(w, a.up()) || solid(w, c.up())) continue; // в отвір заходить рівно, а не навскоси крізь його край
             if (solid(w, a.down()) && solid(w, c.down()) && !solid(w, b.down())) all.remove(i--);
         }
         return all;

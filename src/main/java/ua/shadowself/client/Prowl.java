@@ -38,6 +38,8 @@ final class Prowl {
     /** Скільки кроків ступлено (дробом) і наскільки він зараз іде: 0 - стоїть, 1 - іде. */
     float phase, lastPhase, go, lastGo;
     private float lift;
+    /** Чи тисне зверху й з боків: спереду, ззаду. Крізь отвір в один блок лізе пласко, з витягнутими руками й ногами. */
+    final float[] low = new float[2], thin = new float[2], lastLow = new float[2], lastThin = new float[2];
     /** Лікті, коліна й шия: куди відвернулися від каменю. Плавно, тік за тіком. */
     private final float[] swivel = new float[4], lastSwivel = new float[4];
     private float neck = 1, lastNeck = 1;
@@ -104,13 +106,14 @@ final class Prowl {
         lastHigh = high;
         lastSpeed = speed;
         lastBend = bend;
+        squeeze(g);
         for (Limb l : limbs) {
             copy(l.at, l.last);
             l.lastHeld = l.held;
             l.tapped = false;
         }
         // Рачки через сходинку: груди піднімаються перед ребром блока, а черево не опускається, доки над ним
-        lift += ((posture == CRAWL ? over(g, center) : 0) - lift) * 0.36f;
+        lift += ((posture == CRAWL ? Math.min(over(g, center), 1.05f * (1 - Math.max(low[0], low[1]))) : 0) - lift) * 0.36f;
         double k = posture == LEAP ? 1 : 0.55;
         for (int i = 0; i < 3; i++) c[i] += (center[i] + up[i] * lift - c[i]) * k;
         float[] v = {(float) (c[0] - lastC[0]), (float) (c[1] - lastC[1]), (float) (c[2] - lastC[2])};
@@ -172,9 +175,12 @@ final class Prowl {
     private float[] rest(int i, float ahead) {
         boolean hand = i < 2;
         float s = i % 2 == 0 ? 1 : -1, crawl = Math.max(0, 1 - stand - sit);
+        int e = hand ? 0 : 1;
+        float tight = low[e] * thin[e] * crawl;
         float x = hand ? 0.50f * crawl + 0.17f * sit + 0.3f * stand : 0.46f * crawl + 0.26f * sit + 0.12f * stand;
         float z = hand ? (0.66f + 0.32f * reach) * crawl + 0.46f * sit + 0.1f * stand : -0.62f * crawl + 0.14f * sit - 0.02f * stand;
-        return new float[]{s * x, z + ahead};
+        // У вузькому лікті нема куди дітися: руки далеко попереду, ноги волочаться позаду
+        return new float[]{s * mix(x, Math.min(x, hand ? 0.21f : 0.24f), thin[e]), mix(z, hand ? 1.44f : -1.14f, tight) + ahead};
     }
 
     /** Наскільки середина тіла вища за найвищий камінь просто під тазом. */
@@ -204,6 +210,22 @@ final class Prowl {
         return top != null && top[3] * up[0] + top[4] * up[1] + top[5] * up[2] > 0.6 ? top : null;
     }
 
+    /** Чи нема поруч отвору: тоді рука лізе в нього, а не впирається в стіну над ним чи збоку. */
+    private double[] mouth(Ground g, double[] wall, float[] n, int i) {
+        float[] l = left(up, fwd), in = flat(new float[]{-n[0], -n[1], -n[2]}, up);
+        if (dot(in, in) < 0.1f) return null;
+        in = unit(in);
+        double deep = (wall[0] - c[0]) * in[0] + (wall[1] - c[1]) * in[1] + (wall[2] - c[2]) * in[2] + 0.3, s = i == 0 ? 0.25 : -0.25;
+        for (double k : new double[]{0, 0.4, 0.8}) {
+            double[] q = new double[3];
+            for (int j = 0; j < 3; j++) q[j] = c[j] + in[j] * deep + l[j] * s - up[j] * k;
+            if (g.cast(c[0], c[1], c[2], q[0] - c[0], q[1] - c[1], q[2] - c[2]) != null) continue;
+            double[] low = g.cast(q[0], q[1], q[2], -up[0] * 1.2, -up[1] * 1.2, -up[2] * 1.2);
+            if (low != null && low[3] * up[0] + low[4] * up[1] + low[5] * up[2] > 0.6) return low;
+        }
+        return null;
+    }
+
     private double[] hold(Ground g, int i, float ahead, int posture) {
         return tuck(g, find(g, i, ahead, posture), i);
     }
@@ -211,7 +233,7 @@ final class Prowl {
     /** Знайти опору: униз від зручного місця, а якщо там край, то за ним, під ребро. */
     private double[] find(Ground g, int i, float ahead, int posture) {
         float[] r = rest(i, ahead), l = left(up, fwd);
-        float lift = 0.45f;
+        float lift = 0.45f - 0.2f * low[i < 2 ? 0 : 1];
         double[] p = v(c[0] + l[0] * r[0] + fwd[0] * r[1], c[1] + l[1] * r[0] + fwd[1] * r[1], c[2] + l[2] * r[0] + fwd[2] * r[1]);
         if (i > 1 && stand > 0.55f) { // нога шукає, куди ступити: хоч на блок вище, хоч на блок нижче
             double[] top = g.cast(p[0] + up[0] * 0.8, p[1] + up[1] * 0.8, p[2] + up[2] * 0.8, -up[0] * 2.7, -up[1] * 2.7, -up[2] * 2.7);
@@ -223,7 +245,11 @@ final class Prowl {
         if (wall != null) {
             float[] n = {(float) wall[3], (float) wall[4], (float) wall[5]};
             float face = dot(n, fwd);
-            if (posture == CRAWL && dot(n, up) < 0.5f && Math.abs(face) > 0.5f) { // не стіна, а сходинка: на неї згори, а ні - то на землю перед нею
+            if (posture == CRAWL && dot(n, up) < -0.3f) { // стеля щілини: спирається не на неї, а на те, що під нею
+                double[] low = g.cast(wall[0] + n[0] * 0.05, wall[1] + n[1] * 0.05, wall[2] + n[2] * 0.05, n[0] * 1.3, n[1] * 1.3, n[2] * 1.3);
+                if (low != null) return low;
+            }
+            if (posture == CRAWL && dot(n, up) < (i > 1 && face > 0 ? 0.75f : 0.5f) && Math.abs(face) > 0.5f) { // не стіна, а сходинка: на неї згори, а ні - то на землю перед нею
                 double[] top = ledge(g, wall, new float[]{-n[0], -n[1], -n[2]});
                 if (top != null && (i < 2 == face < 0 || far(top, c) < 0.95)) return top;
                 if (i > 1 && face > 0) {
@@ -231,7 +257,8 @@ final class Prowl {
                     if (low != null) return low;
                 }
             }
-            return wall;
+            double[] in = i < 2 && posture == CRAWL && face < -0.25f && dot(n, up) < 0.85f ? mouth(g, wall, n, i) : null;
+            return in != null ? in : wall;
         }
         double[] down = g.cast(p[0] + up[0] * lift, p[1] + up[1] * lift, p[2] + up[2] * lift, -up[0] * 1.75, -up[1] * 1.75, -up[2] * 1.75);
         if (down != null) return down;
@@ -250,7 +277,33 @@ final class Prowl {
     /** Скільки проходить за повний крок обома ногами. */
     private float stride(float went) {
         float up = Math.max(1.25f, Math.min(2.35f, 1.15f + went * 4.6f)), low = Math.max(0.95f, Math.min(2.3f, 0.86f + went * 3.7f));
-        return low + (up - low) * stand;
+        return (low + (up - low) * stand) * (1 - 0.55f * tight());
+    }
+
+    /** Наскільки він зараз у щілині. */
+    float tight() {
+        return Math.max(low[0] * thin[0], low[1] * thin[1]) * Math.max(0, 1 - stand - sit);
+    }
+
+    /** Промацати стелю й стіни біля плечей і біля таза. */
+    private void squeeze(Ground g) {
+        float[] l = left(up, fwd);
+        for (int e = 0; e < 2; e++) {
+            lastLow[e] = low[e];
+            lastThin[e] = thin[e];
+            float top = 0, side = 0;
+            for (double o : e == 0 ? new double[]{0.5, 1.1, 1.9} : new double[]{0.3, -0.85}) {
+                double[] hit = g.cast(c[0], c[1], c[2], fwd[0] * o, fwd[1] * o, fwd[2] * o);
+                if (hit != null) continue;
+                double[] q = v(c[0] + fwd[0] * o, c[1] + fwd[1] * o, c[2] + fwd[2] * o);
+                if (stand > 0.5f || g.cast(q[0], q[1], q[2], up[0] * 0.75, up[1] * 0.75, up[2] * 0.75) == null) continue;
+                top = 1;
+                boolean a = g.cast(q[0], q[1], q[2], l[0] * 0.66, l[1] * 0.66, l[2] * 0.66) != null, b = g.cast(q[0], q[1], q[2], -l[0] * 0.66, -l[1] * 0.66, -l[2] * 0.66) != null;
+                side = Math.max(side, a && b ? 1 : a || b ? 0.5f : 0);
+            }
+            low[e] += (top - low[e]) * 0.4f;
+            thin[e] += (side - thin[e]) * 0.4f;
+        }
     }
 
     /** Яку частку кроку нога стоїть. */
@@ -312,7 +365,7 @@ final class Prowl {
             if (p < duty) { // опора
                 if (l.t < 1) land(l);
                 if (rest == null) for (int j = 0; j < 3; j++) l.at[j] += v[j];
-                else if (strays(l.at, rest, whole * duty * 0.5 + 0.42) || stretched(l.at, i)) begin(l, rest, true); // завернув чи зіскочив: переступити, не чекаючи черги
+                else if (strays(l.at, rest, whole * duty * 0.5 + 0.42) || stretched(l.at, i) || hand && shut(g, l, i)) begin(l, rest, true); // завернув чи зіскочив: переступити, не чекаючи черги
                 continue;
             }
             float s = (p - duty) / (1 - duty);
@@ -359,6 +412,13 @@ final class Prowl {
         return shoulder[i] != null && far(at, shoulder[i]) > (i < 2 ? 25.8f : 25.2f) / 16 * size && far(shoulder[i], c) < 2.5;
     }
 
+    /** Плече вже зайшло в отвір, а долоня лишилася на стіні зовні: між ними камінь, тож пора відпускати. */
+    private boolean shut(Ground g, Limb l, int i) {
+        if (shoulder[i] == null || dot(l.n, up) > 0.6f && low[0] < 0.3f || far(shoulder[i], c) > 2.5) return false;
+        double[] p = shoulder[i], q = v(l.at[0] + l.n[0] * 0.1, l.at[1] + l.n[1] * 0.1, l.at[2] + l.n[2] * 0.1);
+        return g.cast(p[0], p[1], p[2], q[0] - p[0], q[1] - p[1], q[2] - p[2]) != null;
+    }
+
     /** Наскільки вище прямої між from і to стирчить камінь: стільки треба перенести ногу. */
     private float bump(Ground g, Limb l) {
         double most = 0;
@@ -377,7 +437,7 @@ final class Prowl {
         if (at == null || at.length < 6) return at;
         boolean hand = i < 2;
         float[] n = {(float) at[3], (float) at[4], (float) at[5]}, l = left(up, fwd), d = flat(new float[]{fwd[0] + up[0] * 0.2f, fwd[1] + up[1] * 0.2f, fwd[2] + up[2] * 0.2f}, n);
-        float side = (i % 2 == 0 ? 1 : -1) * (hand ? 0.35f : 0.15f);
+        float side = (i % 2 == 0 ? 1 : -1) * (hand ? 0.35f : 0.15f) * (1 - thin[hand ? 0 : 1]);
         if (dot(d, d) < 0.02f) return at;
         d = unit(new float[]{d[0] + l[0] * side, d[1] + l[1] * side, d[2] + l[2] * side});
         double room = hand ? 0.54 : 0.27;
@@ -516,6 +576,10 @@ final class Prowl {
         f.go = mix(lastGo, go, delta);
         for (int i = 0; i < 4; i++) f.swivel[i] = mix(lastSwivel[i], swivel[i], delta);
         f.neck = mix(lastNeck, neck, delta);
+        for (int i = 0; i < 2; i++) {
+            f.low[i] = mix(lastLow[i], low[i], delta);
+            f.thin[i] = mix(lastThin[i], thin[i], delta);
+        }
         for (int i = 0; i < 4; i++) {
             Limb l = limbs[i];
             f.grip[i] = new float[3];

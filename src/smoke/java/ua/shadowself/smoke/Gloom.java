@@ -48,6 +48,7 @@ public class Gloom extends Rivals {
         blind();
         mercy();
         stalker();
+        rage();
         lure();
         changeling();
         swarm();
@@ -442,6 +443,157 @@ public class Gloom extends Rivals {
         }).photo();
     }
 
+    // ---- Лють ----
+
+    private static final int[] SHAFT = {-4, 4};
+
+    /** Коридор із перешкодами: сходинка, стіна на два блоки, яма, паркан, стіна з отвором один на один. */
+    private static void course(ServerPlayerEntity p, boolean open) {
+        ServerWorld w = p.getServerWorld();
+        int x = (int) FX, z = (int) FZ;
+        for (BlockPos b : BlockPos.iterate(x - 5, GROUND - 3, z - 16, x + 5, GROUND - 1, z + 20)) w.setBlockState(b, Blocks.DEEPSLATE_TILES.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 5, GROUND, z - 16, x + 5, GROUND + 4, z + 20)) w.setBlockState(b, (b.getX() == x + 5 || !open && b.getX() == x - 5) ? Blocks.DEEPSLATE_BRICKS.getDefaultState() : Blocks.AIR.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z - 9, x + 4, GROUND, z - 9)) w.setBlockState(b, Blocks.POLISHED_DEEPSLATE.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z - 5, x + 4, GROUND + 1, z - 5)) w.setBlockState(b, Blocks.POLISHED_DEEPSLATE.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 4, GROUND - 3, z, x + 4, GROUND - 1, z + 3)) w.setBlockState(b, Blocks.AIR.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z + 7, x + 4, GROUND, z + 7)) w.setBlockState(b, Blocks.DARK_OAK_FENCE.getDefaultState().with(net.minecraft.block.FenceBlock.EAST, true).with(net.minecraft.block.FenceBlock.WEST, true), 2);
+        for (BlockPos b : BlockPos.iterate(x - 4, GROUND, z + 12, x + 4, GROUND + 4, z + 13)) if (!(b.getX() == x && b.getY() == GROUND + 1)) w.setBlockState(b, Blocks.DEEPSLATE_BRICKS.getDefaultState(), 2);
+        for (BlockPos b : BlockPos.iterate(x - 5, GROUND + 5, z + 10, x + 5, GROUND + 5, z + 14)) w.setBlockState(b, Blocks.DEEPSLATE_BRICKS.getDefaultState(), 2);
+        for (int[] l : new int[][]{{4, -13}, {4, -2}, {4, 5}, {4, 10}, {4, 17}}) w.setBlockState(new BlockPos(x + l[0], GROUND, z + l[1]), Blocks.SOUL_LANTERN.getDefaultState(), 2);
+    }
+
+    private static void flatten(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        for (BlockPos b : BlockPos.iterate((int) FX - 8, GROUND - 3, (int) FZ - 18, (int) FX + 8, GROUND + 6, (int) FZ + 24)) w.setBlockState(b, (b.getY() >= GROUND ? Blocks.AIR : b.getY() == GROUND - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).getDefaultState(), 2);
+    }
+
+    volatile int leapt, squeezed, near;
+    volatile String last = "";
+
+    private void watch(ServerPlayerEntity p) {
+        Stalker s = Stalker.of(p);
+        if (s == null) return;
+        if (s.posture() == Stalker.LEAP) leapt++;
+        if (Math.abs(s.getZ() - FZ - 13) < 0.9 && s.getY() < GROUND + 2) squeezed++;
+        if (s.distanceTo(p) < 3) near++;
+        if (now() % 20 == 0) LOG.info("SMOKE chase {} at {} {} {}: {}", now(), Math.round(s.getX() - FX), Math.round((s.getY() - GROUND) * 10) / 10f, Math.round((s.getZ() - FZ) * 10) / 10f, last = Stalker.chase(p));
+    }
+
+    private void rage() {
+        scene("he remembers every blow", 20, 18000, p -> {
+            Stalker.forget(p);
+            go(p, FX, GROUND, FZ - 16, 0, 0);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
+            Stalker.begin(p);
+            Stalker.obsession(p, 1);
+        });
+        step("he walks behind").ticks(130).client(() -> {
+            mc.player.setYaw(0);
+            hold("w");
+        }).at(60, () -> remote(p -> Stalker.hurry(p, 9))).check(p -> Stalker.of(p) != null);
+        step("four blows").ticks(100).client(() -> hold()).each(p -> {
+            if (now() % 16 == 0 && Stalker.of(p) != null && Stalker.raging(p) == 0) Stalker.of(p).damage(p.getDamageSources().playerAttack(p), 6);
+        }, () -> {
+        }).until(p -> Stalker.raging(p) > 0).check(p -> {
+            LOG.info("SMOKE rage: {}, wrath {}", Stalker.chase(p), Stalker.wrath(p));
+            it = Stalker.of(p);
+            return Stalker.raging(p) > 0 && it.distanceTo(p) > 6;
+        });
+        step("he drops on all fours").ticks(26).each(p -> {
+        }, () -> {
+            if (it != null) look(it.getX(), it.getY() + 0.8, it.getZ());
+        }).check(p -> it.posture() == Stalker.CRAWL).photo();
+        step("now it can be hurt").ticks(6).server(p -> {
+            hp = it.getHealth();
+            it.timeUntilRegen = 0;
+            it.damage(p.getDamageSources().playerAttack(p), 10);
+        }).check(p -> {
+            LOG.info("SMOKE hurt in rage: {} of {}", it.getHealth(), hp);
+            return it.getHealth() < hp - 4 && Stalker.raging(p) > 0;
+        });
+        step("he bites").ticks(200).server(p -> hp = p.getHealth()).each(this::watch, () -> {
+            if (it != null) look(it.getX(), it.getY() + 0.5, it.getZ());
+        }).until(p -> p.getHealth() < hp - 1).check(p -> {
+            LOG.info("SMOKE bitten: {} of {}, {}", p.getHealth(), hp, Stalker.chase(p));
+            return p.getHealth() < hp - 1;
+        }).photo();
+        step("he backs off when it hurts").ticks(12).server(p -> {
+            p.setHealth(20);
+            it.timeUntilRegen = 0;
+            for (int i = 0; i < 6; i++) {
+                it.timeUntilRegen = 0;
+                it.damage(p.getDamageSources().playerAttack(p), 14);
+            }
+        }).check(p -> {
+            LOG.info("SMOKE fled: {}, {} hp, {} away", Stalker.chase(p), it.getHealth(), it.distanceTo(p));
+            return Stalker.raging(p) == 0 && it.isAlive() && it.posture() == Stalker.WALK;
+        });
+        scene("over everything", 20, 18000, p -> {
+            course(p, false);
+            Stalker.forget(p);
+            leapt = squeezed = near = 0;
+            go(p, FX, GROUND, FZ + 18, 180, 0);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));
+            Stalker.begin(p);
+        });
+        step("he comes for me").ticks(300).server(p -> it = Stalker.loose(p, at(-1, 0, -14), 6)).each(this::watch, () -> {
+        }).until(p -> near > 0).check(p -> {
+            LOG.info("SMOKE course: {} ticks, leapt {}, in the hole {}, {}", now(), leapt, squeezed, last);
+            return near > 0 && leapt > 8 && squeezed > 5;
+        });
+        scene("he will not swim", 20, 18000, p -> {
+            flatten(p);
+            for (BlockPos b : BlockPos.iterate((int) FX - 4, GROUND - 3, (int) FZ - 4, (int) FX + 4, GROUND - 1, (int) FZ + 4)) p.getServerWorld().setBlockState(b, b.getY() == GROUND - 3 ? Blocks.STONE.getDefaultState() : Blocks.WATER.getDefaultState(), 2);
+            Stalker.forget(p);
+            go(p, FX, GROUND - 1, FZ, 0, 0);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING, 900, 0, false, false));
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
+            Stalker.begin(p);
+        });
+        step("only the shore").ticks(170).server(p -> {
+            hp = p.getHealth();
+            near = 0;
+            it = Stalker.loose(p, at(0, 0, 13), 6);
+        }).each(p -> {
+            watch(p);
+            if (it != null && it.isTouchingWater()) near += 100;
+        }, () -> {
+            if (it != null) look(it.getX(), it.getY() + 0.5, it.getZ());
+        }).check(p -> {
+            LOG.info("SMOKE water: {} of {}, near {}, {}", p.getHealth(), hp, near, Stalker.chase(p));
+            return p.getHealth() >= hp && near < 100;
+        }).photo();
+        scene("somebody else", 20, 18000, p -> {
+            flatten(p);
+            Stalker.forget(p);
+            go(p, FX, GROUND, FZ - 6, 0, 0);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
+            Stalker.begin(p);
+            cow = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());
+            cow.refreshPositionAndAngles(FX + 3, GROUND, FZ + 8, 90, 0);
+            p.getServerWorld().spawnEntity(cow);
+        });
+        step("he runs it down").ticks(200).server(p -> {
+            it = Stalker.loose(p, at(-6, 0, 12), 1);
+            Stalker.feed(p, cow);
+        }).each(this::watch, () -> {
+            if (cow != null) look(cow.getX(), cow.getY() + 0.7, cow.getZ());
+        }).until(p -> Stalker.chase(p).endsWith("carried")).check(p -> {
+            LOG.info("SMOKE cow: {}", Stalker.chase(p));
+            return Stalker.chase(p).endsWith("carried") && it.prey() == p;
+        });
+        step("and drags it away").ticks(24).photo().check(p -> cow.distanceTo(it) < 2 && cow.isAlive());
+        step("it was not me").ticks(160).each(this::watch, () -> {
+        }).until(p -> !cow.isAlive()).check(p -> !cow.isAlive() && p.getHealth() >= 19);
+        step("the ground is whole").ticks(6).server(p -> {
+            Stalker.forget(p);
+            flatten(p);
+        }).check(p -> true);
+    }
+
+    volatile net.minecraft.entity.passive.CowEntity cow;
+
     volatile Vec3d was = Vec3d.ZERO;
     volatile net.fabricmc.fabric.api.entity.FakePlayer friend;
 
@@ -719,8 +871,51 @@ public class Gloom extends Rivals {
     }
 
     void gloomFilms() {
-        only = List.of("fg-climb", "fg-stairs", "fg-down", "fg-run", "fg-corner"); // TMP
+        only = List.of("fg-course", "fg-rage", "fg-hole", "fg-cow", "fg-leap"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
+        film("fg-course", 230, new double[]{-9.5, 2.6, -12, 0, 1, -8, -9.5, 2.6, 12, 0, 1, 12, 58}, 18000, p -> {
+            course(p, true);
+            glim(p, 14);
+            haunt(p, FX, FZ + 18, 180);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));
+        }, after(() -> it, 0.8)).at(6, () -> remote(p -> it = Stalker.loose(p, at(-1, 0, -14), 8)));
+        film("fg-hole", 120, new double[]{2.6, 1.7, 17, 0, 1.4, 13, 1.4, 1.5, 17.4, 0, 1.4, 13, 56}, 18000, p -> {
+            course(p, false);
+            glim(p, 14);
+            haunt(p, FX - 3, FZ + 19, 180);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));
+        }, () -> {
+        }).at(6, () -> remote(p -> it = Stalker.loose(p, at(1, 0, 9), 2)));
+        film("fg-rage", 330, null, DUSK, p -> {
+            flatten(p);
+            haunt(p, FX, FZ - 16, 0);
+            p.setHealth(20);
+        }, () -> {
+            int t = now();
+            if (t < 60 && it != null) stare(it, 0.9, 0.2f);
+            else {
+                mc.player.setPitch(0);
+                float to = t > 118 && t < 142 || t > 178 && t < 196 || t > 236 && t < 262 ? 180 : 0;
+                mc.player.setYaw(MathHelper.lerp(0.35f, mc.player.getYaw(), to));
+            }
+            hold(t < 60 ? "" : t > 270 ? "" : Math.abs(mc.player.getYaw()) < 30 ? "wr" : "s");
+        }).at(2, () -> remote(p -> it = Stalker.loose(p, at(0, 0, -29), 34)));
+        film("fg-leap", 130, new double[]{8, 1.6, -3, 0, 1, 0, 7, 1.4, 5, 0, 1, 2, 54}, DUSK, p -> {
+            flatten(p);
+            for (int[] b : new int[][]{{-1, 0, -4}, {0, 0, -4}, {1, 0, -4}, {-1, 1, -4}, {0, 1, -4}, {1, 1, -4}, {0, 0, 3}, {-1, 0, 3}, {1, 0, 3}}) p.getServerWorld().setBlockState(at(b[0], b[1], b[2]), Blocks.MOSSY_COBBLESTONE.getDefaultState(), 2);
+            haunt(p, FX, FZ + 9, 180);
+            p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 4, false, false));
+        }, after(() -> it, 0.7)).at(6, () -> remote(p -> it = Stalker.loose(p, at(0, 0, -13), 4)));
+        film("fg-cow", 230, new double[]{7, 2, 1, 2, 0.8, 8, 8, 2.2, 6, 0, 0.8, 12, 56}, DUSK, p -> {
+            flatten(p);
+            haunt(p, FX, FZ - 6, 0);
+            cow = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());
+            cow.refreshPositionAndAngles(FX + 3, GROUND, FZ + 8, 90, 0);
+            p.getServerWorld().spawnEntity(cow);
+        }, after(() -> now() < 40 ? cow : it, 0.8)).at(14, () -> remote(p -> {
+            it = Stalker.loose(p, at(-8, 0, 13), 1);
+            Stalker.feed(p, cow);
+        }));
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);
             glim(p, 13);
