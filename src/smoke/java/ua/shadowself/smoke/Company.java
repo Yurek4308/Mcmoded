@@ -517,7 +517,7 @@ public class Company extends Kith {
     void pairFilms() {
         doors();
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fk-veil", 330, new double[]{-7.8, 3.8, -2.2, 0.6, 0.9, 3, -6.6, 3, -1.2, 0.8, 0.9, 3, 60}, 18000, p -> {
+        film("fk-veil", 330, new double[]{-5.4, 3.3, -2.4, 1.2, 0.9, 3, -4.4, 2.6, -1.6, 1.4, 0.9, 3, 58}, 18000, p -> {
             rooted(p);
             wipe(p, 60);
             glim(p, 8);
@@ -552,7 +552,7 @@ public class Company extends Kith {
             if (ua.shadowself.Siege.now() == null) return;
             Vec3d at = side().at(), in = new Vec3d(FX, GROUND, FZ).subtract(at).multiply(1, 0, 1).normalize(), aside = new Vec3d(-in.z, 0, in.x);
             double k = Math.min(1, now() / 420.0);
-            Vec3d eye = at.subtract(in.multiply(8.4 - 2 * k)).add(aside.multiply(6.4 - 3.4 * k)).add(0, 3.6 + 1.2 * k, 0), look = at.add(in.multiply(2)).add(0, 1.5, 0);
+            Vec3d eye = at.subtract(in.multiply(6.6 - 1.4 * k)).add(aside.multiply(4.6 - 2.4 * k)).add(0, 2.6 + 1.4 * k, 0), look = at.add(in.multiply(2)).add(0, 1.7, 0);
             dolly = new double[]{eye.x, eye.y, eye.z, look.x, look.y, look.z};
             remote(p -> {
                 ache(p);

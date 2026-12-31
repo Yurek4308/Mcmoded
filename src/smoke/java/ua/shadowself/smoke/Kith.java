@@ -376,13 +376,14 @@ public class Kith extends Cunning {
             sniffer(p, 2.8, 180, true);
             flag = false;
         }).client(this::hold).each(p -> {
-            if (beatsOf(p) == 20) {
+            if (beatsOf(p) > 18 && !flag) {
                 Vec3d to = nose.nose().subtract(p.getEyePos());
                 p.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
                 p.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
                 p.setHeadYaw(p.getYaw());
                 nose.damage(p.getDamageSources().playerAttack(p), 3);
                 flag = nose.stage() == Tracker.STUNNED;
+                LOG.info("SMOKE nose at {}, eyes {}, look {}, {}", nose.nose(), p.getEyePos(), p.getRotationVec(1), nose.plot());
             }
         }, () -> {
         }).check(p -> flag);
@@ -392,6 +393,7 @@ public class Kith extends Cunning {
         }).check(p -> did(p, Path.TRACKER) && holds(p, Tracker.TAIL));
         scene("sweeping behind", 30, 18000, p -> {
             soil(p, Blocks.SAND);
+            Tracks.of(p.getServerWorld()).clear();
             Tracks.fake(p, new Vec3d(FX, GROUND, FZ - 2), 0, 0);
             sniffer(p, 20, 180, true);
         });

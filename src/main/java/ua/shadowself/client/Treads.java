@@ -147,16 +147,23 @@ public final class Treads {
             for (int i = 0; i < n; i++) {
                 float t = i / (float) n, u = (i + 1) / (float) n;
                 o.smoke(mid[i], mid[i + 1], wide(t), wide(u), 0x07060F, 0.86f * k, 0.86f * k);
-                if (i % 2 == 0) for (int s = -1; s <= 1; s += 2) o.beam(off(mid[i], sx, sz, wide(t) * 0.8f * s), off(mid[i + 1], sx, sz, wide(u) * 0.8f * s), 0.05f, hue, (0.25f + 0.25f * MathHelper.sin(time * 0.2f - i * 0.7f)) * k);
+                if (i % 2 == 0) for (int s = -1; s <= 1; s += 2) o.beam(off(mid[i], sx, sz, wide(t) * 0.8f * s), off(mid[i + 1], sx, sz, wide(u) * 0.8f * s), 0.075f, hue, (0.5f + 0.3f * MathHelper.sin(time * 0.2f - i * 0.7f)) * k);
             }
             float[] tip = mid[n], palm = mid[n - 3];
             for (int i = -1; i <= 2; i++) { // решта пальців підібгані
                 if (i == 0) continue;
-                float w = i * 0.13f;
-                float[] a = off(palm, sx, sz, w), e = {a[0] + wx * 0.2f + sx * w * 0.3f, a[1], a[2] + wz * 0.2f + sz * w * 0.3f};
-                o.smoke(a, e, 0.075f, 0.05f, 0x07060F, 0.86f * k, 0.8f * k);
+                float w = i * 0.2f;
+                float[] a = off(palm, sx, sz, w), e = {a[0] + wx * 0.34f + sx * w * 0.3f, a[1], a[2] + wz * 0.34f + sz * w * 0.3f};
+                o.smoke(a, e, 0.12f, 0.08f, 0x07060F, 0.86f * k, 0.8f * k);
+                o.beam(a, e, 0.06f, hue, 0.3f * k);
             }
-            o.spot(tip, 0.3f + 0.1f * MathHelper.sin(time * 0.3f), hue, 0.55f * k);
+            o.spot(tip, 0.5f + 0.14f * MathHelper.sin(time * 0.3f), hue, 0.75f * k);
+            for (int q = 0; q < 5; q++) o.beam(new float[]{tip[0], tip[1] + q * 0.34f, tip[2]}, new float[]{tip[0], tip[1] + (q + 1) * 0.34f, tip[2]}, 0.16f - q * 0.022f, hue, (0.42f - q * 0.08f) * k); // видно й здалеку, крізь траву
+            float ring = (time * 0.045f) % 1;
+            for (int q = 0; q < 20; q++) { // по землі розходиться кільце: бий сюди
+                float a = q * MathHelper.TAU / 20, e = a + MathHelper.TAU / 20, r = 0.3f + 0.9f * ring;
+                o.beam(new float[]{tip[0] + MathHelper.cos(a) * r, tip[1] + 0.01f, tip[2] + MathHelper.sin(a) * r}, new float[]{tip[0] + MathHelper.cos(e) * r, tip[1] + 0.01f, tip[2] + MathHelper.sin(e) * r}, 0.07f, hue, 0.55f * (1 - ring) * k);
+            }
             if (held > 0) for (int q = 0; q < 24; q++) { // коло стискається: ще трохи, і спійманий
                 float a = q * MathHelper.TAU / 24, e = a + MathHelper.TAU / 24, r = 1.9f - 1.1f * held;
                 if (q / 24f > held) break;
@@ -167,7 +174,7 @@ public final class Treads {
     }
 
     private static float wide(float t) {
-        return t < 0.72f ? MathHelper.lerp(t / 0.72f, 0.24f, 0.1f) : t < 0.86f ? 0.1f + 0.1f * MathHelper.sin((t - 0.72f) / 0.14f * MathHelper.PI * 0.5f) : MathHelper.lerp((t - 0.86f) / 0.14f, 0.075f, 0.035f);
+        return t < 0.72f ? MathHelper.lerp(t / 0.72f, 0.4f, 0.19f) : t < 0.86f ? 0.19f + 0.17f * MathHelper.sin((t - 0.72f) / 0.14f * MathHelper.PI * 0.5f) : MathHelper.lerp((t - 0.86f) / 0.14f, 0.13f, 0.06f);
     }
 
     private static float[] off(float[] p, float x, float z, float by) {
