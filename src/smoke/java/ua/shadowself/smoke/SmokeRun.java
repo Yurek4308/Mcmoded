@@ -911,11 +911,17 @@ public class SmokeRun extends Company implements ClientModInitializer {
             }
             case "duel" -> { // чи можна цих ворогів перемогти: б'ється проста машина, що лише йде й клацає
                 site();
-                for (int i = 0; i < 2; i++) {
+                for (int wits : new int[]{0, 100, 200}) { // однаковий боєць у залізі проти простих, кмітливих і нещадних
+                    step("wits " + wits).ticks(10).server(p -> {
+                        wits(p, wits);
+                        int k = 0;
+                        for (var i : new net.minecraft.item.Item[]{Items.IRON_BOOTS, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE, Items.IRON_HELMET}) p.getInventory().armor.set(k++, new ItemStack(i));
+                    });
                     rift("duel rift level 8", 8, ShadowWeapon.SWORD);
                     rift("duel rift level 15", 15, ShadowWeapon.SWORD);
                     rift("duel rift level 30", 30, ShadowWeapon.SCYTHE);
                     duel("duel rebel level 25", 25, ShadowWeapon.SWORD, 0, 2400);
+                    duel("duel rebel level 25 again", 25, ShadowWeapon.SWORD, 0, 2400);
                 }
                 return;
             }

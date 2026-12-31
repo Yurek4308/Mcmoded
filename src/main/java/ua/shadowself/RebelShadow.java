@@ -637,7 +637,8 @@ public class RebelShadow extends HostileEntity {
             if (mash > 4 - Wits.level(this) && busy <= 0 && windup <= 0 && !mind.spent()) { // четвертий удар поспіль ловить на клинок і відповідає
                 mash = 0;
                 busy = 15;
-                ShadowLogic.fx(this, Net.Fx.on(Net.FX_PARRY, this, 1, 1, 10));
+                Vec3d f = p.getPos().subtract(getPos()).multiply(1, 0, 1).normalize();
+                ShadowLogic.fx(this, new Net.Fx(Net.FX_PARRY, 0, getX() + f.x * 0.8, getEyeY() - 0.2, getZ() + f.z * 0.8, 0, 1, 10));
                 ShadowLogic.sound(this, ModSounds.PARRY, 0.8f);
                 ShadowTasks.run(t -> {
                     if (!isAlive() || p.getWorld() != w) return false;
