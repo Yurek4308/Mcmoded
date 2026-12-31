@@ -1407,7 +1407,7 @@ public class Stalker extends HostileEntity {
         if (!Climb.open(w, b)) return t.getPos();
         for (int i = 0; i < 3 && Climb.open(w, b.down()); i++) b = b.down();
         Vec3d way = at.subtract(getPos()).multiply(1, 0, 1);
-        if (way.length() > 2) at = at.subtract(way.normalize()); // падає перед ним, а не на нього
+        if (way.length() > 2.6) at = at.subtract(way.normalize().multiply(1.6)); // падає перед ним, а не на нього
         return new Vec3d(at.x, b.getY(), at.z);
     }
 
@@ -1470,7 +1470,7 @@ public class Stalker extends HostileEntity {
             next = null;
         }
         long began = System.nanoTime();
-        List<BlockPos> path = Climb.path(w, from, to, limit, b -> 0, null, true);
+        List<BlockPos> path = Climb.path(w, from, to, limit, b -> Climb.solid(w, b.down()) ? 0 : 0.7, null, true); // стіною лише там, де землею довше
         dearest = Math.max(dearest, System.nanoTime() - began);
         spent += System.nanoTime() - began;
         plans++;
@@ -1563,6 +1563,7 @@ public class Stalker extends HostileEntity {
             walk += way.get(j - 1).distanceTo(b) / pace(w, b, hold == null ? Direction.NORTH : hold);
             rough |= Math.abs(b.y - a.y) > 0.6 || hold != Direction.UP;
             double far = a.distanceTo(b);
+            if (hold != Direction.UP && grips.get(i) == Direction.UP) continue; // із землі на землю, а на стіну вилазить
             if (hold == null || !rough || far < 2.2 || far > 8.5 || b.y - a.y > 3.2 || tight(w, b)) continue;
             // Найнижча дуга, якою встигне долетіти, не розігнавшись понад міру; зачепить щось, то вище
             double least = Math.max(0.35, FALL * far * far / (8 * 0.75 * 0.75));

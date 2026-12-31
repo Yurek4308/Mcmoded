@@ -361,13 +361,18 @@ final class Prowl {
                 Limb l = limbs[i];
                 if (i < 2 && l.fly < 0.5f) continue;
                 int took = i < 2 ? 2 : 3;
-                double[] at = hold(g, i, Math.min(1.2f, (i < 2 ? 0.2f : 0.3f) + went * took), posture);
-                if (at == null) continue;
+                double[] at = null;
+                for (float ahead : new float[]{Math.min(1.2f, 0.3f + went * took), 0.3f, 0.05f}) if (at == null) at = hold(g, i, ahead, posture); // на вузькому далеко не ступиш
                 if (touch[i] != null && far(touch[i], c) < 3) copy(touch[i], l.at);
                 copy(l.at, l.last);
                 l.fly = l.lastFly = 0;
                 l.held = l.lastHeld = 1;
                 l.n = l.was = up;
+                if (at == null) { // нема куди: лишається підібганою
+                    l.t = 1;
+                    l.own = false;
+                    continue;
+                }
                 begin(l, at, true);
                 l.took = took;
                 if (i == 2 && moves) { // цю веде сам крок
