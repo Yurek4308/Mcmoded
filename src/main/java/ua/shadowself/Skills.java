@@ -79,7 +79,7 @@ public class Skills {
         Net.Cast shown = new Net.Cast(p.getId(), s.ordinal());
         for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p) ServerPlayNetworking.send(other, shown);
         ServerPlayNetworking.send(p, shown);
-        Duet.cast(p, cast, now);
+        Duet.cast(p, s, now);
         if (combo != null) reward(p, d, combo);
         if (s.twin() > 0 && d.level >= s.twin()) twin(p, d, s);
         // Прокачана тінь перезаряджається швидше, до -35%

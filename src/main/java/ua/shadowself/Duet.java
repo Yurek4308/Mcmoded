@@ -171,7 +171,7 @@ public final class Duet {
             merge(with, p, l.skill, s, now - l.at <= PERFECT, now);
             return;
         }
-        LAST.put(p.getUuid(), new Last(s, now));
+        LAST.put(p.getUuid(), new Last(s, now, w));
         for (ServerPlayerEntity o : w.getPlayers()) if (o != p && !o.isSpectator() && o.squaredDistanceTo(p) <= REACH * REACH && friends(p, o) && rested(o, now)) ServerPlayNetworking.send(o, new Net.Duo(Net.Duo.OFFER, p.getId(), s.ordinal(), 0, WINDOW));
     }
 

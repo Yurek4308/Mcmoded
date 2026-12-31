@@ -334,13 +334,13 @@ public class Net {
         }
     }
 
-    /** Чиясь тінь робить не те, що тіло. wait більше нуля - попередження самому підміненому, що от-от. */
-    public record Tell(int who, int what, int wait, int ticks) implements CustomPayload {
+    /** Чиясь тінь робить не те, що тіло. soon більше нуля - попередження самому підміненому, що от-от. */
+    public record Tell(int who, int what, int soon, int ticks) implements CustomPayload {
         public static final Id<Tell> ID = new Id<>(ShadowSelf.id("tell"));
         public static final PacketCodec<RegistryByteBuf, Tell> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeVarInt(v.who);
             b.writeVarInt(v.what);
-            b.writeVarInt(v.wait);
+            b.writeVarInt(v.soon);
             b.writeVarInt(v.ticks);
         }, b -> new Tell(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
 

@@ -63,8 +63,8 @@ public final class Tells {
     }
 
     static void receive(Net.Tell m) {
-        if (m.wait() > 0) {
-            soon = soonTotal = m.wait();
+        if (m.soon() > 0) {
+            soon = soonTotal = m.soon();
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player != null) mc.player.playSound(ua.shadowself.ModSounds.HEARTBEAT, 0.8f, 0.8f);
             return;
