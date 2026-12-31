@@ -74,9 +74,10 @@ public final class Cue {
                 now = want;
                 since = clock;
                 leaves = false;
-            } else if (now != null && !leaves && (want == null || want.step != now.step || clock - since > SHOWN)) {
+            } else if (now != null && !leaves && (want == null || !want.text.equals(now.text) || clock - since > SHOWN)) {
                 leaves = true;
-                if (clock - since > 30) QUIET.put(now.step, clock + REST);
+                boolean turned = want != null && want.step == now.step && !want.text.equals(now.text); // про того самого, але вже інша порада
+                if (clock - since > 30 && !turned) QUIET.put(now.step, clock + REST);
             }
         }
         shown = MathHelper.clamp(shown + (now == null || leaves ? -0.14f : 0.12f), 0, 1);
