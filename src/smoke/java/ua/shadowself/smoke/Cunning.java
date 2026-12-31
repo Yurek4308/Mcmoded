@@ -457,7 +457,10 @@ public class Cunning extends Gloom {
             h.rouse(p);
             foe = h;
             rooted(p);
-        }, () -> mc.player.setPitch(24)).at(3, () -> remote(p -> ((Hollow) foe).wish(Hollow.Trick.SHADE))).at(104, () -> remote(p -> {
+        }, () -> mc.player.setPitch(24)).at(1, () -> remote(p -> {
+            foe.refreshPositionAndAngles(FX, GROUND, FZ + 8.5, 180, 0);
+            ((Hollow) foe).wish(Hollow.Trick.SHADE);
+        })).at(104, () -> remote(p -> {
             Hollow h = (Hollow) foe;
             if (h.loose() && h.heartAt() != null) h.strike(p, 6, true, h.heartAt());
         }));
