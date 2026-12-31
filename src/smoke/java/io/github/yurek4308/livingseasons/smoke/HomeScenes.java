@@ -123,12 +123,13 @@ final class HomeScenes {
 		awayWithThePigs(stage);
 	}
 
-	/** The pigs of the valley wander off somewhere else for the picture. */
+	/** The animals of the valley wander off somewhere else for the picture, and the line of the fishing scene is reeled in. */
 	private static void awayWithThePigs(Stage stage) {
 		BlockPos here = stage.at(0, 1, -30);
 		BlockPos away = stage.at(70, 6, -27);
-		stage.command("execute positioned %d %d %d run tp @e[type=minecraft:pig,distance=..40] %d %d %d".formatted(here.getX(), here.getY(), here.getZ(),
-				away.getX(), away.getY(), away.getZ()));
+		stage.command("execute positioned %d %d %d run tp @e[type=!minecraft:player,type=!minecraft:villager,distance=..40] %d %d %d".formatted(here.getX(),
+				here.getY(), here.getZ(), away.getX(), away.getY(), away.getZ()));
+		stage.command("kill @e[type=minecraft:fishing_bobber]");
 	}
 
 	/** A house front with a door and lights over it, a fir with lights in it, snowmen, and snow on the ground. */
@@ -183,9 +184,15 @@ final class HomeScenes {
 				}
 			}
 		}
-		// Two snowmen looking towards the camera.
-		set(stage, stage.at(-1, 1, -31), HomeThings.SNOWMAN.defaultBlockState().setValue(SnowmanBlock.FACING, Direction.SOUTH));
-		set(stage, stage.at(2, 1, -33), HomeThings.SNOWMAN.defaultBlockState().setValue(SnowmanBlock.FACING, Direction.SOUTH));
+		// Two snowmen looking towards the camera, standing on the ground wherever it is, in place of the snow there.
+		for (BlockPos at : new BlockPos[] {stage.at(-1, 0, -31), stage.at(2, 0, -33)}) {
+			BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+			if (level.getBlockState(top.below()).is(Blocks.SNOW)) {
+				top = top.below();
+			}
+			set(stage, top, HomeThings.SNOWMAN.defaultBlockState().setValue(SnowmanBlock.FACING, Direction.SOUTH));
+			set(stage, top.above(), Blocks.AIR.defaultBlockState());
+		}
 		awayWithThePigs(stage);
 		BlockPos villager = stage.at(4, 1, -34);
 		stage.command("summon minecraft:villager %d %d %d {Tags:[\"outdoor\"],NoAI:1b,Rotation:[160f,0f],VillagerData:{type:\"minecraft:snow\",profession:\"minecraft:none\",level:1}}"

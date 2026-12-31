@@ -44,13 +44,15 @@ WIRE = 0x23361F
 FRAMES = 4
 
 
-def bulb(px, x, y, color, lit, tall=2):
+def bulb(px, x, y, color, lit, tall=2, wide=1):
     bright, dim = BULBS[color]
     c = rgb(bright if lit else dim)
-    for dy in range(tall):
-        px[x, y + dy] = c
+    for dx in range(wide):
+        for dy in range(tall):
+            if 0 <= x + dx < 16:
+                px[x + dx, y + dy] = c
     if lit:
-        px[x, y] = mix(rgb(bright), rgb(0xFFFFFF), 0.55)
+        px[x, y] = mix(rgb(bright), rgb(0xFFFFFF), 0.6)
     px[x, y - 1] = rgb(0x3A3A2E)                    # the socket
 
 
@@ -78,8 +80,9 @@ def garland():
     strip = Image.new('RGBA', (16, 16 * FRAMES), (0, 0, 0, 0))
     px = strip.load()
     r = random.Random(12)
-    spots = [(2, 3), (9, 2), (13, 7), (5, 8), (10, 12), (3, 13)]
-    colors = [r.randrange(4) for _ in spots]
+    spots = [(2, 3), (8, 1), (13, 4), (6, 7), (11, 9), (2, 10), (8, 13), (14, 13)]
+    colors = [i % 4 for i in range(len(spots))]
+    r.shuffle(colors)
     for f in range(FRAMES):
         top = 16 * f
         for x in range(16):
@@ -87,8 +90,8 @@ def garland():
             if (x * 5 + y) % 4:
                 px[x, top + y] = rgb(WIRE)
         for i, (x, y) in enumerate(spots):
-            lit = (i + f) % 3 != 0
-            bulb(px, x, top + y + 1, colors[i], lit)
+            lit = (i + f) % 4 != 0
+            bulb(px, x, top + y + 1, colors[i], lit, wide=2)
     return strip
 
 
