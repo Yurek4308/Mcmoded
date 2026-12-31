@@ -407,6 +407,46 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/voice_fool"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/blind"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/blind_fool"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/mercy"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/friend"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/lure"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/changeling"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/swarm"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/snail"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/stalker"
+    },
+    {
+      "type": "single",
+      "resource": "shadowself:gui/stalker_dead"
     }
   ]
 }

@@ -67,7 +67,7 @@ public class Stalker extends HostileEntity {
     /** Посмішка, відкритий рот і нахил голови. */
     private static final TrackedData<Float> SMILE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FLOAT), GAPE = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FLOAT), ROLL = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FLOAT);
     /** Чи носить обличчя того, за ким ходить; чи визирнув. */
-    private static final TrackedData<Boolean> WEARS = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN), OUT = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Boolean> WEARS = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN), OUT = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN), LURKS = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** Куди верх опори, за яку тримається, і в який бік визирає. */
     private static final TrackedData<Direction> NORMAL = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING), TOWARD = DataTracker.registerData(Stalker.class, TrackedDataHandlerRegistry.FACING);
     /** На повен зріст, пригнувшись, рачки, навпочіпки, визирає лежачи, визирає стоячи, летить. Ті самі номери, що й у ході на екрані. */
@@ -201,6 +201,7 @@ public class Stalker extends HostileEntity {
         b.add(ROLL, 0f);
         b.add(WEARS, false);
         b.add(OUT, false);
+        b.add(LURKS, false);
         b.add(NORMAL, Direction.UP);
         b.add(TOWARD, Direction.NORTH);
     }
@@ -239,6 +240,11 @@ public class Stalker extends HostileEntity {
 
     public float smile() {
         return dataTracker.get(SMILE);
+    }
+
+    /** Ще лише спостерігає з укриття, а не йде слідом. */
+    public boolean hides() {
+        return dataTracker.get(LURKS);
     }
 
     public boolean wears() {
@@ -852,6 +858,7 @@ public class Stalker extends HostileEntity {
         Rules.harden(s, w);
         s.setNoGravity(true);
         s.dataTracker.set(TARGET, p.getId());
+        s.dataTracker.set(LURKS, h.phase == WATCH);
         s.dataTracker.set(WEARS, k.beaten > 0 || k.nights > 2);
         return s;
     }

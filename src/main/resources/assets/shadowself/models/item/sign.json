@@ -597,6 +597,66 @@
         "custom_model_data": 126
       },
       "model": "shadowself:item/path/hollow"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 127
+      },
+      "model": "shadowself:item/path/blind"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 128
+      },
+      "model": "shadowself:item/path/blind_fool"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 129
+      },
+      "model": "shadowself:item/path/mercy"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 130
+      },
+      "model": "shadowself:item/path/friend"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 131
+      },
+      "model": "shadowself:item/path/lure"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 132
+      },
+      "model": "shadowself:item/path/changeling"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 133
+      },
+      "model": "shadowself:item/path/swarm"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 134
+      },
+      "model": "shadowself:item/path/snail"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 135
+      },
+      "model": "shadowself:item/path/stalker"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 136
+      },
+      "model": "shadowself:item/path/stalker_dead"
     }
   ]
 }

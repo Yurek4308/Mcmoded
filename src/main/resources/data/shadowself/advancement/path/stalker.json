@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/hollow",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 135
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.stalker"
+    },
+    "description": {
+      "translate": "path.shadowself.stalker.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

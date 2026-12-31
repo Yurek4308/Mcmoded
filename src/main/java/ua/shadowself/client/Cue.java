@@ -6,6 +6,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.decoration.painting.PaintingEntity;
 import net.minecraft.entity.mob.MobEntity;
@@ -99,6 +100,14 @@ public final class Cue {
             if (!v.isBaby() && hour > 12000 && hour < 22000 && job != VillagerProfession.NONE && job != VillagerProfession.NITWIT && can(Path.LENT, level)) return new Said(Path.LENT, "lend", "key.sneak", "key.shadowself.skill5");
         }
         if (can(Path.HOLLOW, level)) for (ua.shadowself.Hollow h : p.getWorld().getEntitiesByClass(ua.shadowself.Hollow.class, p.getBoundingBox().expand(11), h -> h.isAlive() && h.stage() == ua.shadowself.Hollow.FIGHTS)) return h.lit() ? new Said(Path.HOLLOW, "hollow", "key.attack") : new Said(Path.HOLLOW, "hollow_dark");
+        for (LivingEntity o : p.getWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(18, 9, 18), o -> o.isAlive() && (o instanceof ua.shadowself.Sightless || o instanceof ua.shadowself.FalseLight || o instanceof ua.shadowself.Stalker || o instanceof ua.shadowself.Swarm || o instanceof ua.shadowself.HutSnail || Moods.mood(o.getId()) == 3))) {
+            if (Moods.mood(o.getId()) == 3 && can(Path.MERCY, level) && o.squaredDistanceTo(p) < 25) return new Said(Path.MERCY, "kneels", "key.use");
+            if (o instanceof ua.shadowself.Sightless g && g.stage() != ua.shadowself.Sightless.SITS && g.stage() != ua.shadowself.Sightless.HOLDS && can(Path.BLIND, level)) return new Said(Path.BLIND, "blind", "key.sneak");
+            if (o instanceof ua.shadowself.FalseLight f && f.stage() == ua.shadowself.FalseLight.LURES && f.squaredDistanceTo(p) < 11 * 11 && can(Path.LURE, level) && p.canSee(f)) return new Said(Path.LURE, "lure", "key.attack");
+            if (o instanceof ua.shadowself.Stalker f && f.state() == ua.shadowself.Stalker.WATCHES && !f.hides() && can(Path.STALKER_DEAD, level) && Guide.isDone(Path.STALKER)) return new Said(Path.STALKER_DEAD, "stalker");
+            if (o instanceof ua.shadowself.Swarm && can(Path.SWARM, level)) return new Said(Path.SWARM, "swarm");
+            if (o instanceof ua.shadowself.HutSnail && e == o && can(Path.SNAIL, level)) return new Said(Path.SNAIL, "snail", "key.use");
+        }
         if ((s.flags() & ShadowData.SIGHT) == 0 && can(Path.SIGHT, level) && p.getWorld().getLightLevel(BlockPos.ofFloored(p.getEyePos())) < 4 && !p.isSleeping() && !p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION)) return new Said(Path.SIGHT, "sight", "key.sneak", "key.shadowself.voice");
         if ((s.flags() & (ShadowData.FORM | ShadowData.PUDDLE)) == ShadowData.FORM && can(Path.SLIT, level) && mc.crosshairTarget instanceof BlockHitResult b && b.getType() != net.minecraft.util.hit.HitResult.Type.MISS && ua.shadowself.Seep.kind(p.getWorld().getBlockState(b.getBlockPos())) > 0) return new Said(Path.SLIT, "slit", "key.sneak");
         EntityType<?> shape = Morph.of(p);
