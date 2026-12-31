@@ -604,7 +604,8 @@ public class Gloom extends Rivals {
             LOG.info("SMOKE door: {}, planning {} us at most, {} us on average of {}", Stalker.chase(p), Stalker.dearest / 1000, Stalker.spent / Math.max(1, Stalker.plans) / 1000, Stalker.plans);
             return p.getServerWorld().getBlockState(at(0, 0, 2)).get(net.minecraft.block.DoorBlock.OPEN) && p.getHealth() >= hp;
         }).photo();
-        step("he is inside").ticks(80).until(p -> p.getHealth() < hp).check(p -> p.getHealth() < hp).photo();
+        step("he is inside").ticks(100).each(this::watch, () -> {
+        }).until(p -> p.getHealth() < hp).check(p -> p.getHealth() < hp).photo();
         step("the ground is whole").ticks(6).server(p -> {
             Stalker.forget(p);
             flatten(p);

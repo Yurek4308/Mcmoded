@@ -26,11 +26,17 @@ final class Climb {
 
     static boolean open(ServerWorld w, BlockPos b) {
         BlockState s = w.getBlockState(b);
-        return s.getCollisionShape(w, b).isEmpty() && s.getFluidState().isEmpty() && !s.isOf(net.minecraft.block.Blocks.FIRE);
+        return (ajar(s) || s.getCollisionShape(w, b).isEmpty()) && s.getFluidState().isEmpty() && !s.isOf(net.minecraft.block.Blocks.FIRE);
     }
 
     static boolean solid(ServerWorld w, BlockPos b) {
-        return !w.getBlockState(b).getCollisionShape(w, b).isEmpty();
+        BlockState s = w.getBlockState(b);
+        return !ajar(s) && !s.getCollisionShape(w, b).isEmpty();
+    }
+
+    /** Відчинені двері: полотно збоку, а прохід вільний. */
+    private static boolean ajar(BlockState s) {
+        return s.getBlock() instanceof net.minecraft.block.DoorBlock && s.get(net.minecraft.block.DoorBlock.OPEN);
     }
 
     /** Куди верх, якщо триматися в цій клітинці. was - як тримався щойно. null - нема за що. */

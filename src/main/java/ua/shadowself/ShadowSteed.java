@@ -747,7 +747,7 @@ public class ShadowSteed extends LivingEntity implements JumpingMount {
             ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.35f, tone(), mire));
         }
         if (mire % 5 != 0) return;
-        for (Vec3d at : puddles) for (LivingEntity e : ShadowLogic.enemies(p, at, 1.5)) {
+        for (Vec3d at : puddles) for (LivingEntity e : ShadowLogic.enemies(p, at, 1.8)) {
             if (e.hasStatusEffect(ModEffects.BOUND)) continue;
             int ticks = e.getMaxHealth() >= 100 ? 15 : 50;
             e.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(ModEffects.BOUND, ticks), p);
