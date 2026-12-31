@@ -1,0 +1,85 @@
+{
+  "id": "atmosphere",
+  "order": 52,
+  "title": "Atmosphere",
+  "icon": "minecraft:note_block",
+  "pages": [
+    {
+      "id": "light_pillars",
+      "title": "Light pillars",
+      "icon": "minecraft:lantern",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "On a **still night of hard frost**, below twelve degrees, flat ice crystals hang in the air and catch the light: above each lamp and fire in the distance stands a tall, faint **column of light** of its colour. A lit village looks like a row of candles. Wind, cloud or snow and they are gone."
+        }
+      ]
+    },
+    {
+      "id": "winter_stars",
+      "title": "Winter stars",
+      "icon": "minecraft:glowstone_dust",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "The dry cold air of a **clear frosty night** lets through stars too faint to see on other nights. They **twinkle**, more so low over the horizon, and the pale band of the **Milky Way** crosses the sky, turning with the stars."
+        }
+      ]
+    },
+    {
+      "id": "seasonal_music",
+      "title": "Music of the seasons",
+      "icon": "minecraft:jukebox",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "blossom",
+        "early_summer",
+        "high_summer",
+        "late_summer",
+        "indian_summer",
+        "golden_autumn",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "Each season has its own quiet piece: a harp and a flute in **spring**, a warm marimba in **summer**, a lonely piano in **autumn**, a music box over soft chords in **winter**. Now and then one plays instead of the usual music."
+        }
+      ]
+    },
+    {
+      "id": "sounds_of_weather",
+      "title": "Thaw and chimney",
+      "icon": "minecraft:campfire",
+      "phases": [
+        "first_thaw",
+        "spring",
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "In the **thaw** water drips from snowy eaves and branches, each drop with its own note. In a **strong wind** or a blizzard, the wind **moans in the chimney** of a house with a fireplace, stove or hearth."
+        },
+        {
+          "tip": "Leaves rustle in the wind and patter in the rain already: under a tree the rain sounds different."
+        }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -119,9 +118,9 @@ final class PhaseDetails {
 				double px = x + random.nextDouble();
 				double pz = z + random.nextDouble();
 				level.addParticle(ParticleTypes.FALLING_WATER, px, edge.getY() + 0.95, pz, 0.0, 0.0, 0.0);
-				if (random.nextInt(6) == 0) {
-					level.playLocalSound(px, edge.getY(), pz, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.WEATHER, 0.35F,
-							0.9F + random.nextFloat() * 0.4F, false);
+				if (random.nextInt(4) == 0) {
+					level.playLocalSound(px, edge.getY(), pz, io.github.yurek4308.livingseasons.SeasonSounds.DRIP, SoundSource.WEATHER, 0.5F,
+							0.85F + random.nextFloat() * 0.35F, false);
 				}
 			}
 		}

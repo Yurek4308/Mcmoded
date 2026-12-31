@@ -113,6 +113,8 @@ final class Outdoors {
 	static void reset() {
 		io.github.yurek4308.livingseasons.Rooms.forget();
 		WinterSky.reset();
+		WinterStars.reset();
+		LightPillars.reset();
 		Frosting.reset();
 		Muffle.reset();
 		LensFog.reset();
@@ -132,6 +134,8 @@ final class Outdoors {
 		}
 		RandomSource random = level.getRandom();
 		WinterSky.tick(level, eye, outside);
+		WinterStars.tick(level, eye);
+		LightPillars.tick(level, eye);
 		Frosting.tick(level, eye);
 		LensFog.tick(client, level, eye);
 		DryStorm.tick(client, level, eye);

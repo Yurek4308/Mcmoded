@@ -71,6 +71,8 @@ final class SkyRenderer {
 		// Near enough that the fog at the edge of the view does not swallow it.
 		float distance = Mth.clamp(client.options.getEffectiveRenderDistance() * 16 * 0.74F, 40.0F, 260.0F);
 		MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
+		WinterStars.render(buffers, level, partialTick, distance * 0.98F, 1.0F - ClientWeather.fog(partialTick));
+		LightPillars.render(buffers, client.gameRenderer.getMainCamera().getPosition(), partialTick, 1.0F - ClientWeather.fog(partialTick));
 		if (bow > 0.0F) {
 			drawRainbow(buffers.getBuffer(RAINBOW), level.getSunAngle(partialTick), distance, bow);
 			buffers.endBatch(RAINBOW);

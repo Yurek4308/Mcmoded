@@ -61,8 +61,20 @@ public final class SeasonSounds {
 	/** 1.14: a cold. */
 	public static final SoundEvent SNEEZE = register("entity.player.sneeze");
 	public static final SoundEvent COUGH = register("entity.player.cough");
+	/** 1.16: the thaw dripping from the eaves, the wind in a chimney, and a piece of music for each season. */
+	public static final SoundEvent DRIP = register("weather.drip");
+	public static final SoundEvent CHIMNEY = register("weather.chimney");
+	public static final net.minecraft.core.Holder.Reference<SoundEvent> MUSIC_SPRING = music("spring");
+	public static final net.minecraft.core.Holder.Reference<SoundEvent> MUSIC_SUMMER = music("summer");
+	public static final net.minecraft.core.Holder.Reference<SoundEvent> MUSIC_AUTUMN = music("autumn");
+	public static final net.minecraft.core.Holder.Reference<SoundEvent> MUSIC_WINTER = music("winter");
 
 	private SeasonSounds() {
+	}
+
+	private static net.minecraft.core.Holder.Reference<SoundEvent> music(String season) {
+		ResourceLocation id = LivingSeasons.id("music." + season);
+		return Registry.registerForHolder(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
 	}
 
 	private static SoundEvent register(String name) {

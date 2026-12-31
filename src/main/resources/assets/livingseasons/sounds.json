@@ -378,6 +378,63 @@
       }
     ]
   },
+  "weather.drip": {
+    "subtitle": "livingseasons.subtitle.weather.drip",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/drip_0"
+      },
+      {
+        "name": "livingseasons:weather/drip_1"
+      },
+      {
+        "name": "livingseasons:weather/drip_2"
+      },
+      {
+        "name": "livingseasons:weather/drip_3"
+      }
+    ]
+  },
+  "weather.chimney": {
+    "subtitle": "livingseasons.subtitle.weather.chimney",
+    "sounds": [
+      {
+        "name": "livingseasons:weather/chimney"
+      }
+    ]
+  },
+  "music.spring": {
+    "sounds": [
+      {
+        "name": "livingseasons:music/spring",
+        "stream": true
+      }
+    ]
+  },
+  "music.summer": {
+    "sounds": [
+      {
+        "name": "livingseasons:music/summer",
+        "stream": true
+      }
+    ]
+  },
+  "music.autumn": {
+    "sounds": [
+      {
+        "name": "livingseasons:music/autumn",
+        "stream": true
+      }
+    ]
+  },
+  "music.winter": {
+    "sounds": [
+      {
+        "name": "livingseasons:music/winter",
+        "stream": true
+      }
+    ]
+  },
   "entity.player.sneeze": {
     "subtitle": "livingseasons.subtitle.entity.player.sneeze",
     "sounds": [

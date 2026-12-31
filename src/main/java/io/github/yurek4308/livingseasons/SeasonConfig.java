@@ -165,6 +165,12 @@ public final class SeasonConfig {
 	public boolean adventures = true;
 	/** Food dearer in winter and cheaper in summer, and the wandering trader brings wares of the season. */
 	public boolean seasonalPrices = true;
+	/** Columns of light above far lamps and fires on still nights of hard frost. */
+	public boolean lightPillars = true;
+	/** More stars and the Milky Way on clear frosty nights. */
+	public boolean winterStars = true;
+	/** Now and then a quiet piece of the season instead of the usual music. */
+	public boolean seasonalMusic = true;
 	/** In the heat raw meat and fish in the inventory go off, unless ice keeps them cool. Off by default, for those who like it harder. */
 	public boolean foodSpoils = false;
 	/** Freezing rain now and then, before and after the winter: slippery glaze on everything. */

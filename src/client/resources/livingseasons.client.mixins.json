@@ -18,6 +18,7 @@
     "PlayerModelMixin",
     "PlayerPlaceMixin",
     "PlayerRendererMixin",
+    "SeasonMusicMixin",
     "SoundVolumeMixin",
     "WeatherReachMixin"
   ],

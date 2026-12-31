@@ -104,6 +104,8 @@ public final class Setting {
 		choice(Page.LOOKS, false, "footprintStyle", 0, 1);
 		toggle(Page.LOOKS, false, "bareFeet");
 		toggle(Page.LOOKS, false, "dirtyFeet");
+		toggle(Page.LOOKS, false, "lightPillars");
+		toggle(Page.LOOKS, false, "winterStars");
 		number(Page.LOOKS, false, "particles", 0.25, 1, 0.25);
 		toggle(Page.LOOKS, false, "autoParticles");
 		toggle(Page.WINDOWS, false, "windowEffects");
@@ -111,6 +113,7 @@ public final class Setting {
 		toggle(Page.WINDOWS, true, "drawing");
 		toggle(Page.SOUNDS, false, "weatherSounds");
 		toggle(Page.SOUNDS, false, "crickets");
+		toggle(Page.SOUNDS, false, "seasonalMusic");
 		number(Page.SOUNDS, false, "weatherVolume", 0, 2, 0.1);
 		number(Page.SOUNDS, false, "stepVolume", 0, 2, 0.1);
 		number(Page.WONDERS, true, "rareEvents", 0, 5, 0.25);

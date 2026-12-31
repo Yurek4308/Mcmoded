@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /** Sounds that go on for a while and swell with the weather: wind, storms, cicadas, crickets, a gliding sled. */
-final class AmbientSounds {
+public final class AmbientSounds {
 	/** One endless sound around the listener. It starts when it is wanted and stops when it has faded. */
 	private static final class Channel {
 		final SoundEvent sound;
@@ -58,6 +58,9 @@ final class AmbientSounds {
 	private static float open = 1.0F;
 	private static float leaves;
 	private static float roof;
+	/** The wind moaning in a chimney: indoors, with a hearth near, when the wind is strong. */
+	private static float chimney;
+	private static boolean nearHearth;
 
 	static {
 		CHANNELS.add(new Channel(SeasonSounds.WIND, SoundSource.WEATHER, () -> {
@@ -81,9 +84,15 @@ final class AmbientSounds {
 		CHANNELS.add(new Channel(SeasonSounds.CRICKETS, SoundSource.AMBIENT, () -> crickets * 0.34F * exposure, () -> cricketTempo));
 		CHANNELS.add(new Channel(SeasonSounds.ASH_STORM, SoundSource.WEATHER, NetherAir::wind, () -> 0.9F + 0.15F * NetherAir.wind()));
 		CHANNELS.add(new Channel(SeasonSounds.AURORA, SoundSource.AMBIENT, () -> aurora * 0.35F * exposure, () -> 1.0F));
+		CHANNELS.add(new Channel(SeasonSounds.CHIMNEY, SoundSource.WEATHER, () -> chimney * 0.7F, () -> 0.85F + 0.3F * SeasonClock.windStrength()));
 	}
 
 	private AmbientSounds() {
+	}
+
+	/** How loud the wind in the chimney is now, for the photographs to tell. */
+	public static float chimney() {
+		return chimney;
 	}
 
 	static void reset() {
@@ -96,6 +105,8 @@ final class AmbientSounds {
 		cicadas = 0.0F;
 		crickets = 0.0F;
 		aurora = 0.0F;
+		chimney = 0.0F;
+		nearHearth = false;
 	}
 
 	static void tick(Minecraft client, ClientLevel level, BlockPos ear, boolean outside) {
@@ -110,6 +121,11 @@ final class AmbientSounds {
 		cricketTempo = here && crickets > 0.0F ? SummerLife.tempo(level, ear) : 1.0F;
 		aurora = Mth.approach(aurora, here && SeasonClock.sky() == SkyShow.AURORA ? 1.0F : 0.0F, 0.01F);
 		listenToRain(level, ear, outside);
+		if (level.getGameTime() % 20L == 0L) {
+			nearHearth = !outside && hearthNear(level, ear);
+		}
+		float gale = SeasonClock.weather() == Weather.BLIZZARD ? Math.max(0.75F, SeasonClock.windStrength()) : SeasonClock.windStrength();
+		chimney = Mth.approach(chimney, here && nearHearth && !outside ? Mth.clamp((gale - 0.4F) * 1.8F, 0.0F, 1.0F) : 0.0F, 0.02F);
 		sand = Mth.approach(sand, here ? Sandstorm.strengthAt(level, ear) : 0.0F, 0.01F);
 		for (Channel channel : CHANNELS) {
 			float wanted = here || channel.sound == SeasonSounds.ASH_STORM ? channel.loudness.get() * (float) SeasonConfig.get().weatherVolume : 0.0F;
@@ -124,6 +140,17 @@ final class AmbientSounds {
 				channel.playing.wanted = wanted;
 			}
 		}
+	}
+
+	/** A fireplace, stove or campfire, burning or not, a few blocks away: a chimney goes up from it. */
+	private static boolean hearthNear(ClientLevel level, BlockPos ear) {
+		for (BlockPos pos : BlockPos.betweenClosed(ear.offset(-6, -3, -6), ear.offset(6, 3, 6))) {
+			net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+			if (state.getBlock() instanceof io.github.yurek4308.livingseasons.FireplaceBlock || state.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Rain sounds different in the open, under a tree and in a house. High ceilings swallow it. */
