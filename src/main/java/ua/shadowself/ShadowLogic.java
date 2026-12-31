@@ -1009,7 +1009,7 @@ public class ShadowLogic {
         if (d.level >= ShadowData.MAX_LEVEL) d.xp = 0;
         if (up) {
             d.energy = d.maxEnergy();
-            sound(p, SoundEvents.ENTITY_PLAYER_LEVELUP, 0.5f);
+            p.getWorld().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 0.7f, 0.5f); // повз sound: тінь росте мовчки, Сліпому цього не чути
             puddle(p, 1.7f, 44);
             fx(p, Net.Fx.on(Net.FX_TORNADO, p, 0.8f, 0, 26)); // тінь підводиться навколо й осідає більшою
         }

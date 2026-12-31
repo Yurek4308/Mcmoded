@@ -523,7 +523,9 @@ public class Marvel extends Gala {
         }, () -> face(1, "", 0)).server(p -> {
             began = -1;
             was = man.getPos();
-        }).at(8, () -> remote(p -> use(p, Skill.DREAM))).check(p -> {
+        }).at(8, () -> remote(p -> use(p, Skill.DREAM))).at(28, () -> remote(p -> {
+            if (!did(p, Path.SCARE)) use(p, Skill.DREAM); // відійшов саме тоді, як на нього глянули
+        })).check(p -> {
             LOG.info("SMOKE scared: ran {}", man.getPos().distanceTo(was));
             return man.getPos().distanceTo(was) > 2 && did(p, Path.SCARE);
         }).photo();
