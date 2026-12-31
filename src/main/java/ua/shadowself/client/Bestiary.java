@@ -167,6 +167,10 @@ public final class Bestiary {
             float[] y = tape.up.toFloatArray(), r = tape.out.toFloatArray();
             java.util.Arrays.sort(y);
             java.util.Arrays.sort(r);
+            if (k == Beast.FIRST) { // промені й ореол довкола неї не рахуються
+                float mid = y[n / 2], half = Math.max(mid - y[n / 8], y[n - 1 - n / 8] - mid) * 1.45f;
+                return new float[]{2 * half, mid, r[n * 3 / 4] * 1.3f};
+            }
             float low = y[n / 80], top = y[n - 1 - n / 80];
             return new float[]{Math.max(0.3f, top - low), (top + low) / 2, r[n - 1 - n / 40]};
         });

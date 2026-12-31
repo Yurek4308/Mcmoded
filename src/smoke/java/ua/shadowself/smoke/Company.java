@@ -258,7 +258,10 @@ public class Company extends Gloom {
             Plea.forget();
             offer(p);
         }).check(p -> Plea.pending(other(p)) == Plea.Kind.JOIN);
-        step("he says yes").ticks(40).server(p -> tell("press " + ENTER)).until(p -> Commune.of(p) != null).check(p -> Commune.same(p, other(p)) && Commune.of(p).members.size() == 2 && did(p, Path.COMMUNE) && did(other(p), Path.COMMUNE)).photo();
+        step("he says yes").ticks(260).server(p -> tell("press " + ENTER)).each(p -> {
+            if (beatsOf(p) % 50 == 49 && Commune.of(p) == null) tell("press " + ENTER);
+        }, () -> {
+        }).until(p -> Commune.of(p) != null).check(p -> Commune.same(p, other(p)) && Commune.of(p).members.size() == 2 && did(p, Path.COMMUNE) && did(other(p), Path.COMMUNE)).photo();
         step("down to the common fire").ticks(160).server(p -> {
             strong(p, 50);
             strong(other(p), 50);
@@ -404,7 +407,7 @@ public class Company extends Gloom {
         }).clientCheck(() -> Tells.plays() && !Tells.mine()).photo();
         for (int i = 0; i < Impostor.TELLS; i++) {
             int k = i;
-            step("his shadow slips: " + what[i]).ticks(26).server(p -> {
+            step("his shadow slips " + what[i]).ticks(26).server(p -> {
                 if (k == Impostor.STUCK) tell("hold a");
                 Impostor.show(List.of(p, other(p)), other(p), k);
             }).each(p -> {
@@ -498,7 +501,10 @@ public class Company extends Gloom {
         }).clientCheck(() -> mc.currentScreen instanceof ShadowScreen && Bestiary.open() == Beast.values().length).photo();
         for (int i = 1; i < Beast.values().length; i++) {
             int k = i;
-            step("beast " + Beast.values()[i].id()).ticks(8).client(() -> Bestiary.choose(k)).clientCheck(() -> Bestiary.broken() == 0).photo();
+            step("beast " + Beast.values()[i].id()).ticks(8).client(() -> Bestiary.choose(k)).clientCheck(() -> {
+                LOG.info("SMOKE beast {}: {}", Beast.values()[k], java.util.Arrays.toString(Bestiary.size(k)));
+                return Bestiary.broken() == 0;
+            }).photo();
         }
         step("nobody known yet").ticks(14).server(p -> Beast.all(p, false)).client(() -> Bestiary.choose(7)).clientCheck(() -> Bestiary.open() == 0).photo();
         step("the options").ticks(14).client(() -> mc.currentScreen.keyPressed(GLFW.GLFW_KEY_0, 0, 0)).photo();
@@ -544,6 +550,8 @@ public class Company extends Gloom {
     }
 
     /** Удар удвох на плівці: юрба посередині, камера збоку. */
+    private double aside;
+
     private void both(String clip, int ticks, Skill a, Skill b, double far, double crowdAt, double r, double[] way) {
         film(clip, ticks, way, 6000, p -> {
             ServerPlayerEntity o = other(p);
@@ -552,11 +560,19 @@ public class Company extends Gloom {
             strong(o, 50);
             go(p, FX, GROUND, FZ, 0, 4);
             o.teleport(p.getServerWorld(), FX, GROUND, FZ + far, 180, 4);
-            crowd(p, FZ + crowdAt, 6, r);
+            for (int i = 0; i < 6; i++) crowd.add(husk(p, FX + aside + Math.cos(i * Math.PI / 3) * r, FZ + crowdAt + Math.sin(i * Math.PI / 3) * r));
             Duet.fresh();
-            tell("stare", "look 180 4");
+            tell("stare", "hold", "look 180 4");
         }, () -> {
-        }).at(30, () -> remote(p -> {
+        }).at(8, () -> remote(p -> {
+            ServerPlayerEntity o = other(p);
+            LOG.info("SMOKE film {}: he is at {} alive {} health {} mode {} vehicle {}", clip, o.getPos(), o.isAlive(), o.getHealth(), o.interactionManager.getGameMode(), o.getVehicle());
+            if (o.squaredDistanceTo(FX, GROUND, FZ + far) > 1) {
+                o.setVelocity(Vec3d.ZERO);
+                o.teleport(p.getServerWorld(), FX, GROUND, FZ + far, 180, 4);
+            }
+        })).at(30, () -> remote(p -> {
+            LOG.info("SMOKE film {}: then at {} alive {}", clip, other(p).getPos(), other(p).isAlive());
             data(p).energy = data(p).maxEnergy();
             Duet.press(p, a);
             Duet.press(other(p), b);
@@ -567,13 +583,15 @@ public class Company extends Gloom {
         doors();
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.6)).check(p -> true);
         both("fh-carousel", 150, Skill.BIND, Skill.SLAM, 4, 0, 4.3, new double[]{9.5, 4.2, -5, 0, 1.2, 1, 9.5, 3.4, 5, 0, 1.2, 1, 62});
-        both("fh-giant", 150, Skill.FEAR, Skill.WHIRL, 5, 2.5, 3.2, new double[]{12, 3, -4, 0, 2.6, 2.5, 11, 2.2, 5, 0, 2.8, 2.5, 62});
-        both("fh-storm", 160, Skill.GUST, Skill.WHIRL, 5, 6, 1.9, new double[]{12, 3.4, -3, 0, 2.4, 6, 12, 2.6, 7, 0, 2.6, 9, 62});
-        both("fh-string", 140, Skill.BIND, Skill.FEAR, 9, 4.5, 1.7, new double[]{10, 3.4, 0, 0, 1, 4.5, 9, 2.6, 8, 0, 1, 4.5, 60});
-        both("fh-sun", 130, Skill.BURST, Skill.METEOR, 8, 4, 2.2, new double[]{12, 3.4, 0, 0, 2, 4, 13, 3, 6, 0, 2, 4, 62});
+        aside = 4;
+        both("fh-giant", 130, Skill.FEAR, Skill.WHIRL, 5, 2.5, 1.7, new double[]{11, 2.6, -3, 0, 2.6, 2.5, 11.5, 2, 6, 0, 2.8, 2.5, 62});
+        aside = 0;
+        both("fh-storm", 140, Skill.GUST, Skill.WHIRL, 5, 6, 1.9, new double[]{9.5, 2.6, 0, 0, 2.8, 5, 9.5, 2.2, 7, 0, 2.8, 9, 64});
+        both("fh-string", 120, Skill.BIND, Skill.FEAR, 9, 4.5, 1.7, new double[]{8.5, 3.2, 1, 0, 1, 4.5, 8, 2.4, 7.5, 0, 1, 4.5, 62});
+        both("fh-sun", 120, Skill.BURST, Skill.METEOR, 8, 4, 2.2, new double[]{10, 2.6, 0, 0, 2.6, 4, 11, 2.4, 6, 0, 2.8, 4, 64});
         both("fh-hammer", 90, Skill.SLAM, Skill.STOMP, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
         both("fh-cross", 90, Skill.DASH, Skill.WHIRL, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
-        film("fh-fake", 190, new double[]{3.6, 2.6, -1.6, 0.4, 0.3, 4.6, 3.8, 2.2, 1.4, 0.4, 0.2, 4.6, 50}, 3200, p -> {
+        film("fh-fake", 190, new double[]{3.4, 3.2, 0.6, -0.6, 0.3, 4.4, 3, 2.8, 2, -0.6, 0.2, 4.4, 56}, 3200, p -> {
             ServerPlayerEntity o = other(p);
             strong(p, 50);
             strong(o, 50);

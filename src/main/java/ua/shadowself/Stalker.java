@@ -1347,13 +1347,13 @@ public class Stalker extends HostileEntity {
             playSound(SoundEvents.ENTITY_FOX_SCREECH, 1.3f, 0.45f);
             return;
         }
-        if (way.isEmpty() && age % 4 == 0 || !way.isEmpty() && h.lost < 2 && age % 7 == 0 || age % 25 == 0) {
+        if (way.isEmpty() && age % (h.lost > 3 ? 10 : 4) == 0 || !way.isEmpty() && h.lost < 2 && age % 7 == 0 || age % 25 == 0) {
             boolean there = seeks(w, t);
             if (h.quarry == null) {
                 h.lost = there ? Math.max(0, h.lost - 1) : h.lost + (way.isEmpty() ? 1 : 2);
                 if (there) h.slams = 0;
-                if (h.lost > 14 && !breaches(h, w)) { // не дістати: у воді, за залізом, у глухій кімнаті
-                    h.lost = 6;
+                if (h.lost > 7 && !breaches(h, w)) { // не дістати: у воді, за залізом, у глухій кімнаті
+                    h.lost = 3;
                     if (!hungry(h, w)) voice(h, p.isTouchingWater() ? "hear" : "open");
                 }
             } else if (!there) h.hidden -= 10;
@@ -1424,12 +1424,14 @@ public class Stalker extends HostileEntity {
 
     /** Скільки коштує шукати дорогу: для перевірки. */
     public static long spent, dearest, plans;
+    /** Чи прокладена дорога доводить аж до самої цілі, а не лише до стіни перед нею. */
+    private boolean whole;
 
     /** Прокласти дорогу до нього просто з місця. Чи вона справді туди доводить. */
     private boolean seeks(ServerWorld w, LivingEntity t) {
         BlockPos to = BlockPos.ofFloored(t.getX(), t.getY() + 0.4, t.getZ());
         for (int i = 0; i < 6 && !(Climb.open(w, to) && Climb.grips(w, to)); i++) to = Climb.open(w, to) ? to.down() : to.up();
-        return seeks(w, to, 900) && way.get(way.size() - 1).squaredDistanceTo(t.getPos()) < 9;
+        return seeks(w, to, 900) && whole;
     }
 
     private boolean seeks(ServerWorld w, BlockPos to, int limit) {
@@ -1448,6 +1450,7 @@ public class Stalker extends HostileEntity {
             way = List.of();
             return false;
         }
+        whole = path.get(path.size() - 1).equals(to);
         path = Climb.stairs(w, path);
         List<Vec3d> all = new ArrayList<>();
         List<Direction> up = new ArrayList<>();
@@ -1576,7 +1579,7 @@ public class Stalker extends HostileEntity {
             BlockState s = w.getBlockState(b);
             if (!(s.getBlock() instanceof DoorBlock d) || s.get(DoorBlock.OPEN) || s.isOf(net.minecraft.block.Blocks.IRON_DOOR)) continue;
             face(Vec3d.ofCenter(b));
-            h.lost = 13;
+            h.lost = 7;
             w.playSound(null, b, SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, SoundCategory.HOSTILE, 1.6f, 0.55f);
             if (h.slams++ == 1) voice(h, "open");
             if (h.slams > 5) {

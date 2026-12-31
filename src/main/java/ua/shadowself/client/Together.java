@@ -230,10 +230,11 @@ public final class Together {
             path[i] = new float[]{d.x * t * grown, d.y * t * grown - k * (0.25f + 0.9f * gone), d.z * t * grown};
         }
         if (gone < 0.95f) Metal.draw(m, buffers, WorldRenderer.getLightmapCoordinates(mc.world, BlockPos.ofFloored(from)), 1, q -> Forge.links(q, 2, new Forge.State(time, 1 - gone, 0, 0, 0, 0, 0, 0, 0, true, null), path, 2.1f * (1 - gone) + 0.1f));
-        List<Vector3f> trail = new ArrayList<>();
-        trail.add(d);
-        for (Vec3d v : o.path) trail.add(v.subtract(from).toVector3f());
-        if (trail.size() < 4) return;
+        List<Vector3f> raw = new ArrayList<>();
+        raw.add(d);
+        for (Vec3d v : o.path) raw.add(v.subtract(from).toVector3f());
+        if (raw.size() < 4) return;
+        List<Vector3f> trail = round(raw, 4);
         int bits = trail.size();
         Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.1f, 1, q -> {
             q.sheet(3, 24, 2.4f, 0.7f, 0.06f, (s, t, out) -> {
@@ -248,12 +249,26 @@ public final class Together {
                 float[] r = new float[bits];
                 for (int i = 0; i < bits; i++) {
                     float t = i / (bits - 1f);
-                    p[i] = new Vector3f(trail.get(i)).add(0.1f * sin(i + j * 2.2f), (j - 2) * 0.3f * (1 - 0.4f * t) + 0.12f * sin(i * 0.9f + time * 0.4f + j), 0.1f * cos(i + j * 1.7f));
+                    p[i] = new Vector3f(trail.get(i)).add(0.1f * sin(i * 0.25f + j * 2.2f), (j - 2) * 0.3f * (1 - 0.4f * t) + 0.12f * sin(i * 0.22f + time * 0.4f + j), 0.1f * cos(i * 0.25f + j * 1.7f));
                     r[i] = 0.05f * (1 - t) + 0.002f;
                 }
                 q.tube(p, r, 5, 0.97f, 0.3f, 0.2f);
             }
         });
+    }
+
+    /** Між місцями, де був щотік, - плавна крива, а не ламана. */
+    private static List<Vector3f> round(List<Vector3f> p, int times) {
+        List<Vector3f> all = new ArrayList<>();
+        for (int i = 0; i + 1 < p.size(); i++) {
+            Vector3f a = p.get(Math.max(0, i - 1)), b = p.get(i), c = p.get(i + 1), e = p.get(Math.min(p.size() - 1, i + 2));
+            for (int k = 0; k < times; k++) {
+                float t = k / (float) times, t2 = t * t, t3 = t2 * t;
+                all.add(new Vector3f(a).mul(-0.5f * t3 + t2 - 0.5f * t).add(new Vector3f(b).mul(1.5f * t3 - 2.5f * t2 + 1)).add(new Vector3f(c).mul(-1.5f * t3 + 2 * t2 + 0.5f * t)).add(new Vector3f(e).mul(0.5f * t3 - 0.5f * t2)));
+            }
+        }
+        all.add(p.get(p.size() - 1));
+        return all;
     }
 
     /** У кого в руках не наша зброя, у того горять самі кулаки. */
@@ -431,11 +446,11 @@ public final class Together {
         Liquid.draw(m, buffers, light, time, 1, fire ? Forge.skin(2).glow() : Liquid.VIOLET, 1, q -> {
             q.puddle(0, 0.04f, 0, 2.3f * grow, 0.95f);
             for (int j = 0; j < 11; j++) {
-                int n = 22;
+                int n = 30;
                 Vector3f[] p = new Vector3f[n];
                 float[] r = new float[n];
                 for (int i = 0; i < n; i++) {
-                    float t = i / (n - 1f), w = j * 0.571f + t * 7.5f + time * (0.42f - 0.1f * t);
+                    float t = i / (n - 1f), w = j * 0.571f - t * 8.6f + time * 0.46f + 0.35f * sin(time * 0.11f + t * 5); // закрут сталий, крутиться все разом
                     float wide = (0.42f + 2.5f * t * t + 0.16f * sin(time * 0.23f + t * 7 + j)) * grow, lean = 0.5f * sin(time * 0.06f + t * 2.6f) * t;
                     p[i] = new Vector3f(cos(w) * wide + lean, t * high * grow * (1 - 0.12f * (j % 3)), sin(w) * wide + 0.4f * cos(time * 0.05f + t * 2) * t);
                     r[i] = (0.17f * sin(0.35f + t * 2.6f) + 0.03f) * grow * (j % 2 == 0 ? 1 : 0.6f);

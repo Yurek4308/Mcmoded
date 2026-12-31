@@ -190,7 +190,7 @@ public class BonfireRenderer extends EntityRenderer<Bonfire> {
         m.translate(x, y, z);
         m.multiply(dispatcher.getRotation());
         m.scale(0.022f, -0.022f, 0.022f);
-        font.draw(who, -font.getWidth(who) / 2f, 0, 0xFFD9C8FF, false, m.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.NORMAL, 0x500A0418, light);
+        font.draw(who, -font.getWidth(who) / 2f, 0, 0xFFD9C8FF, false, m.peek().getPositionMatrix(), buffers, TextRenderer.TextLayerType.POLYGON_OFFSET, 0x500A0418, light);
         m.pop();
     }
 }
