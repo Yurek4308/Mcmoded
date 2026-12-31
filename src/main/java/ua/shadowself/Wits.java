@@ -82,6 +82,12 @@ public final class Wits {
         return l == 0 ? 0 : MathHelper.clamp((l == 1 ? 0.34f : 0.55f) + more + 0.06f * (Math.min(4, party(e, 40).size()) - 1), 0, 0.85f);
     }
 
+    /** Найбільше, що може забрати один удар ворога з цього мода: хоч як слабко ти вбраний, з повного здоров'я одним махом не вбивають. 0 - не наша справа. */
+    public static float most(LivingEntity t, net.minecraft.entity.damage.DamageSource source) {
+        if (!(t instanceof ServerPlayerEntity p) || !(source.getAttacker() instanceof net.minecraft.entity.mob.HostileEntity h) || !h.getClass().getPackageName().equals("ua.shadowself")) return 0;
+        return p.getMaxHealth() * (h instanceof RiftLord || h instanceof FirstLight ? 0.85f : level(h) > 1 ? 0.72f : 0.58f);
+    }
+
     /** Їсть чи п'є просто в бою: таке не прощають. */
     static boolean eats(LivingEntity t) {
         return t.isUsingItem() && (t.getActiveItem().contains(DataComponentTypes.FOOD) || t.getActiveItem().getItem() instanceof PotionItem);

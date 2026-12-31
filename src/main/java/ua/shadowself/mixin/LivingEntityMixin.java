@@ -59,4 +59,11 @@ public abstract class LivingEntityMixin {
     private void shadowself$legless(CallbackInfo ci) {
         if ((Object) this instanceof MobEntity m && Limbs.crawls(m)) ci.cancel();
     }
+
+    /** Один удар чужої тіні не забирає все здоров'я відразу. */
+    @Inject(method = "modifyAppliedDamage", at = @At("RETURN"), cancellable = true)
+    private void shadowself$fair(net.minecraft.entity.damage.DamageSource source, float amount, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        float most = ua.shadowself.Wits.most((LivingEntity) (Object) this, source);
+        if (most > 0 && cir.getReturnValueF() > most) cir.setReturnValue(most);
+    }
 }

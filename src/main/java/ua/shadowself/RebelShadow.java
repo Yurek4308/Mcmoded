@@ -79,6 +79,8 @@ public class RebelShadow extends HostileEntity {
             {Trick.DIVE, Trick.WAVES, Trick.DASH}, {Trick.CLONES, Trick.DIVE}, {Trick.HARVEST, Trick.SKY}, {Trick.RAIN, Trick.STEP, Trick.SERIES}, {Trick.SKY, Trick.SERIES, Trick.DASH, Trick.HARVEST}};
     private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
     private boolean winded;
+    /** Скільки ударів зв'язки вже позаду: кожен наступний слабший за перший. */
+    private int run;
     private final Wits.Mind mind = new Wits.Mind(this);
 
     public RebelShadow(EntityType<? extends RebelShadow> type, World world) {
@@ -266,10 +268,12 @@ public class RebelShadow extends HostileEntity {
         }
         if (!plan.isEmpty()) {
             begin(plan.poll(), p, 0.7f);
+            run++;
             return;
         }
         if (winded) { // вихлюпалась уся: стоїть і збирає себе докупи
             winded = false;
+            run = 0;
             mind.tires(Wits.BREATH);
             busy = 30;
             timer = Math.max(timer, 34);
@@ -335,6 +339,7 @@ public class RebelShadow extends HostileEntity {
 
     private void plays(Trick[] c) {
         plan.clear();
+        run = 0;
         mind.opens(c.length);
         for (int i = 1; i < c.length; i++) plan.add(c[i]);
         winded = true;
@@ -615,7 +620,7 @@ public class RebelShadow extends HostileEntity {
     /** Дістає кожного, хто поруч, а не лише господаря. */
     private void strike(double radius, float damage, double knock) {
         for (ServerPlayerEntity p : Wits.party(this, radius)) {
-            p.damage(getDamageSources().mobAttack(this), damage);
+            p.damage(getDamageSources().mobAttack(this), damage * (run > 0 ? 0.7f : 1));
             p.takeKnockback(knock, getX() - p.getX(), getZ() - p.getZ());
         }
     }

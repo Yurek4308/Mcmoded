@@ -111,6 +111,8 @@ public class RiftShade extends HostileEntity {
     /** Решта зв'язки; чи треба після неї віддихатись. */
     private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
     private boolean winded;
+    /** Скільки ударів зв'язки вже позаду: кожен наступний слабший за перший. */
+    private int run;
     final Wits.Mind mind = new Wits.Mind(this);
 
     /** Зв'язки кожного роду: перший удар обирає відстань, решта йде слідом. */
@@ -219,6 +221,7 @@ public class RiftShade extends HostileEntity {
         bluff = false;
         plan.clear();
         winded = false;
+        run = 0;
         mind.breaks();
         guard(false);
         clearActiveItem();
@@ -323,6 +326,7 @@ public class RiftShade extends HostileEntity {
         }
         if (winded) { // остання крапля впала: стоїть і хапає повітря
             winded = false;
+            run = 0;
             mind.tires(Wits.BREATH);
             dazed = kind() == Kind.GUARDIAN ? 22 : 32;
             rest = Math.max(rest, 20);
@@ -479,6 +483,7 @@ public class RiftShade extends HostileEntity {
 
     private void plays(Trick[] c) {
         plan.clear();
+        run = 0;
         mind.opens(c.length);
         for (int i = 1; i < c.length; i++) plan.add(c[i]);
         begin(c[0]);
@@ -526,10 +531,12 @@ public class RiftShade extends HostileEntity {
                 plan.clear();
                 mind.breaks();
                 winded = false;
+                run = 0;
                 return;
             }
         }
         begin(n);
+        run++;
         bluff = false;
         dataTracker.set(WINDUP, Math.max(9, Math.round(n.warn * (Wits.level(this) > 1 ? 0.6f : 0.72f))));
         if (kind() == Kind.ARCHER) setCurrentHand(Hand.MAIN_HAND);
@@ -643,7 +650,7 @@ public class RiftShade extends HostileEntity {
     }
 
     private float power() {
-        return (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        return (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * (run > 0 ? 0.65f : 1);
     }
 
     /** Поранений вартовий лютішає: перепочиває вдвічі менше. */
@@ -1077,7 +1084,7 @@ public class RiftShade extends HostileEntity {
         Vec3d to = t.getPos().subtract(getPos()).multiply(1, 0, 1);
         if (to.length() > radius || Math.abs(t.getY() - getY()) > 2.8) return;
         if (to.lengthSquared() > 0.3 && to.normalize().dotProduct(Vec3d.fromPolar(0, getYaw())) < dot) return;
-        if (t.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * power)) t.takeKnockback(knock, getX() - t.getX(), getZ() - t.getZ());
+        if (t.damage(getDamageSources().mobAttack(this), power() * power)) t.takeKnockback(knock, getX() - t.getX(), getZ() - t.getZ());
     }
 
     @Override
