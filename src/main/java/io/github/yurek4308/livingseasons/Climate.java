@@ -54,6 +54,8 @@ public final class Climate {
 	private static final float WARM = 20.0F;
 	/** Lava is everywhere down there, so it does not make it much hotter. */
 	private static final float MOST_NETHER_HEAT = 8.0F;
+	/** Above this a closed room heats up more slowly. */
+	public static final float ROOM_WARM = 26.0F;
 	private static final int CHILL_REACH = 4;
 	private static final int CHILL_REACH_UP = 3;
 	private static final int REACH = 5;
@@ -81,6 +83,9 @@ public final class Climate {
 			return Math.max(0.0F, ruled);
 		}
 		Block block = state.getBlock();
+		if (block instanceof FireplaceBlock) {
+			return FireplaceBlock.HEAT;
+		}
 		if (state.getFluidState().is(FluidTags.LAVA) || state.is(SeasonTags.HEAT_STRONG)
 				|| block instanceof BaseFireBlock || block instanceof CampfireBlock) {
 			return 14.0F;
@@ -247,7 +252,7 @@ public final class Climate {
 		// Whoever is up to the neck in a snowdrift is not in a cave.
 		if (sky == 0 && !Snow.isSnow(level.getBlockState(pos))) {
 			// Deep below the ground it is always the same.
-			return 9.0F + heat + Math.max(0, 20 - pos.getY()) * 0.12F;
+			return roomWarmth(room, 9.0F + heat + Math.max(0, 20 - pos.getY()) * 0.12F);
 		}
 		float outside = outdoorTemperature(level, biome, pos);
 		if (isOutside(level, pos)) {
@@ -258,7 +263,12 @@ public final class Climate {
 			return heat + Mth.lerp(0.8F, outside, 10.0F);
 		}
 		// Other walls keep out half of the cold and of the heat, a closed room a little more.
-		return heat + Mth.lerp(room != null ? room.shelter() : 0.45F, outside, 15.0F);
+		return roomWarmth(room, heat + Mth.lerp(room != null ? room.shelter() : 0.45F, outside, 15.0F));
+	}
+
+	/** A closed room warms up quickly to begin with, but the hotter it gets, the more of its heat goes out through the walls. */
+	private static float roomWarmth(@Nullable Rooms.Room room, float warmth) {
+		return room != null && warmth > ROOM_WARM ? ROOM_WARM + (warmth - ROOM_WARM) * 0.35F : warmth;
 	}
 
 	/** The temperature out in the open at this place, whatever burns nearby. */

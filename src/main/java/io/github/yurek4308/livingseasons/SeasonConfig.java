@@ -32,8 +32,11 @@ public final class SeasonConfig {
 	public boolean freezeWater = true;
 	/** Newly loaded land, and land too far away for the weather to be worked out, gets the snow of the land around. */
 	public boolean distantSnow = true;
-	/** How far around falling snow and rain are drawn, in blocks: 10 as in the game itself, up to 15. */
-	public int snowfallReach = 15;
+	/**
+	 * How far around falling snow and rain are drawn, in blocks: 10 as in the game itself, up to 64. The game itself draws
+	 * them up to 15 blocks around; the mod draws them further. It had another name while 15 was as far as it went.
+	 */
+	public int snowfallDistance = 64;
 	/** How long the weather lasts: 1 is as short as before 1.11, 2.5 two and a half times as long. */
 	public double weatherLength = 2.5;
 	/** Heat fills a closed room and stays in it, instead of only warming the blocks next to a fire. */
@@ -152,6 +155,8 @@ public final class SeasonConfig {
 	public boolean stormDamage = true;
 	/** Villagers sweep the snow off their paths and stack firewood by their houses. */
 	public boolean villageChores = true;
+	/** In the New Year winter villagers hang lights on fir trees and over doors, and build snowmen by the bell. */
+	public boolean festive = true;
 	/** Still, shallow water on flat ground freezes into a smooth rink. */
 	public boolean rinks = true;
 	/** A small picture beside the hotbar that shows how warm one is. */
@@ -273,7 +278,7 @@ public final class SeasonConfig {
 		instance.thirst = Math.clamp(instance.thirst, 0, 2);
 		instance.textureDetail = instance.textureDetail <= 0 ? 0 : instance.textureDetail < 32 ? 16 : instance.textureDetail < 64 ? 32 : 64;
 		instance.weatherVolume = Math.clamp(instance.weatherVolume, 0.0, 2.0);
-		instance.snowfallReach = Math.clamp(instance.snowfallReach, 5, 15);
+		instance.snowfallDistance = Math.clamp(instance.snowfallDistance, 5, 64);
 		instance.weatherLength = Math.clamp(instance.weatherLength, 0.25, 10.0);
 		instance.stepVolume = Math.clamp(instance.stepVolume, 0.0, 2.0);
 		instance.particles = Math.clamp(instance.particles, 0.25, 1.0);

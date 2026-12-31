@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "livingseasons:leaf_pile"
+    "livingseasons:leaf_pile",
+    "livingseasons:garland_spruce_leaves"
   ]
 }

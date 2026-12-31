@@ -5,6 +5,7 @@
     "minecraft:jungle_leaves",
     "minecraft:mangrove_leaves",
     "minecraft:azalea_leaves",
-    "minecraft:flowering_azalea_leaves"
+    "minecraft:flowering_azalea_leaves",
+    "livingseasons:garland_spruce_leaves"
   ]
 }

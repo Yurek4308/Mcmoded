@@ -1,0 +1,74 @@
+{
+  "id": "cozy_home",
+  "order": 48,
+  "title": "A Cosy Winter",
+  "icon": "livingseasons:fireplace",
+  "pages": [
+    {
+      "id": "fireplace",
+      "title": "A fireplace",
+      "icon": "livingseasons:fireplace",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:fireplace"
+          ]
+        },
+        {
+          "text": "A **fireplace** warms a room more than a campfire, but it burns only the wood put into it. Use logs, planks or coal on it, then light it with flint and steel or a fire charge. A log burns for about four minutes, coal twice as long; a full fireplace lasts a whole day. Put it out with a shovel; what wood is left stays in."
+        },
+        {
+          "tip": "Smoke rises from the roof over a burning fireplace, or from the top of the chimney built over it."
+        }
+      ]
+    },
+    {
+      "id": "lined_rooms",
+      "title": "A lined room",
+      "icon": "minecraft:white_wool",
+      "phases": [
+        "first_frosts",
+        "early_winter",
+        "deep_winter",
+        "winter_thaw"
+      ],
+      "content": [
+        {
+          "text": "What a room is lined with matters. **Wool**, carpets and hay on the walls, floor and ceiling keep the heat in best, snow nearly as well, wood a little, stone and glass not at all. A lined room keeps out more of the frost and gets more out of its fire, so even a torch or a candle makes it snug."
+        },
+        {
+          "tip": "A very hot room loses its heat faster through the walls, so it does not grow unbearable."
+        }
+      ]
+    },
+    {
+      "id": "new_year",
+      "title": "The New Year winter",
+      "icon": "livingseasons:string_lights",
+      "phases": [
+        "early_winter",
+        "deep_winter"
+      ],
+      "content": [
+        {
+          "recipe": [
+            "livingseasons:string_lights",
+            "livingseasons:snowman"
+          ]
+        },
+        {
+          "text": "In the depth of winter villagers get ready for the holidays: they wind **lights** through the fir trees of the village, hang them over their doors and build **snowmen** by the bell. When New Year is near in the real world too, they start as soon as winter comes."
+        },
+        {
+          "tip": "After the holidays the lights come down by themselves; the snowmen stay until the thaw melts them."
+        }
+      ]
+    }
+  ]
+}

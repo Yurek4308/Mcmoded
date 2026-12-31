@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "livingseasons:block/string_lights",
+    "lights": "livingseasons:block/string_lights"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        8,
+        15.3
+      ],
+      "to": [
+        16,
+        16,
+        15.3
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#lights",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#lights",
+          "uv": [
+            16,
+            0,
+            0,
+            8
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "livingseasons:block/snowman"
+    },
+    "facing=east": {
+      "model": "livingseasons:block/snowman",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "livingseasons:block/snowman",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "livingseasons:block/snowman",
+      "y": 270
+    }
+  }
+}

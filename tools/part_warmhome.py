@@ -115,9 +115,9 @@ def words(k):
     setting(k, 'distantSnow', 'Snow on Distant Land', 'Сніг на далекій землі',
             'Newly loaded land, and land too far away for the weather to be worked out, gets as much snow as the land around you, and thaws with it.',
             'Щойно завантажена земля й та, що надто далеко, щоб гра рахувала там погоду, вкривається стільки ж снігом, як земля довкола тебе, і разом з нею тане.')
-    setting(k, 'snowfallReach', 'Snowfall Reach', 'Дальність снігопаду',
-            'How many blocks around falling snow and rain are drawn with fancy graphics: 10 as in the game itself, up to 15.',
-            'На скільки блоків довкола видно, як падає сніг і дощ із гарною графікою: 10, як у самій грі, і до 15.')
+    setting(k, 'snowfallDistance', 'Snowfall Reach', 'Дальність снігопаду',
+            'How many blocks around falling snow and rain are drawn: 10 as in the game itself, up to 64. Further off they are drawn more coarsely; lower it if the game lags in a snowfall.',
+            'На скільки блоків довкола видно, як падає сніг і дощ: 10, як у самій грі, і до 64. Далі вони малюються грубше; зменш, якщо в снігопад гра гальмує.')
     setting(k, 'weatherLength', 'Weather Length', 'Тривалість погоди',
             'How long the weather lasts: 1 is as short as before, 2.5 two and a half times as long.',
             'Скільки триває погода: 1 так коротко, як було раніше, 2,5 удвічі з половиною довше.')

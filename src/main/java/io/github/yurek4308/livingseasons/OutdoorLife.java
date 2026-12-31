@@ -26,6 +26,7 @@ public final class OutdoorLife {
 		Gear.init();
 		Orchard.init();
 		ColdThings.init();
+		HomeThings.init();
 		UseBlockCallback.EVENT.register(SnowBricks::cut);
 		ServerTickEvents.END_SERVER_TICK.register(Speed.timed(OutdoorLife::tick));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

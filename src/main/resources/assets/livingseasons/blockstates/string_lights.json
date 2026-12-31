@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,festive=false": {
+      "model": "livingseasons:block/string_lights"
+    },
+    "facing=north,festive=true": {
+      "model": "livingseasons:block/string_lights"
+    },
+    "facing=east,festive=false": {
+      "model": "livingseasons:block/string_lights",
+      "y": 90
+    },
+    "facing=east,festive=true": {
+      "model": "livingseasons:block/string_lights",
+      "y": 90
+    },
+    "facing=south,festive=false": {
+      "model": "livingseasons:block/string_lights",
+      "y": 180
+    },
+    "facing=south,festive=true": {
+      "model": "livingseasons:block/string_lights",
+      "y": 180
+    },
+    "facing=west,festive=false": {
+      "model": "livingseasons:block/string_lights",
+      "y": 270
+    },
+    "facing=west,festive=true": {
+      "model": "livingseasons:block/string_lights",
+      "y": 270
+    }
+  }
+}

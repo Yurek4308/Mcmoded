@@ -41,11 +41,12 @@ public final class Setting {
 		toggle(Page.SEASONS, true, "rinks");
 		toggle(Page.SEASONS, true, "stormDamage");
 		toggle(Page.SEASONS, true, "villageChores");
+		toggle(Page.SEASONS, true, "festive");
 		toggle(Page.SEASONS, true, "giveGuide");
 		number(Page.SNOW, true, "maxSnowLayers", 1, 8, 1);
 		number(Page.SNOW, true, "changeSpeed", 0, 5, 0.25);
 		toggle(Page.SNOW, true, "distantSnow");
-		number(Page.SNOW, false, "snowfallReach", 10, 15, 1);
+		number(Page.SNOW, false, "snowfallDistance", 10, 64, 2);
 		toggle(Page.SNOW, true, "freezeWater");
 		toggle(Page.SNOW, true, "wind");
 		toggle(Page.SNOW, true, "snowPaths");

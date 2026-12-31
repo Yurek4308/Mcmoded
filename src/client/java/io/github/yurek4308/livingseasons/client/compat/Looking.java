@@ -26,7 +26,9 @@ import java.util.Locale;
 public final class Looking {
 	/** Things that are made or used in a way no recipe can show, with the key of their explanation. */
 	public static final List<ItemLike> EXPLAINED = List.of(WinterThings.SNOW_BRICKS_ITEM, WinterThings.SKATES, WinterThings.PERCH, WinterThings.BURBOT,
-			WinterThings.HOT_SPRING_STONE_ITEM, Gear.THERMOS, Gear.SLEEPING_BAG_ITEM, Gear.WEATHER_VANE_ITEM, Gear.ICE_CREAM, Items.APPLE, Items.ICE, ColdThings.SKIS, ColdThings.FISHING_NET_ITEM);
+			WinterThings.HOT_SPRING_STONE_ITEM, Gear.THERMOS, Gear.SLEEPING_BAG_ITEM, Gear.WEATHER_VANE_ITEM, Gear.ICE_CREAM, Items.APPLE, Items.ICE, ColdThings.SKIS, ColdThings.FISHING_NET_ITEM,
+			io.github.yurek4308.livingseasons.HomeThings.FIREPLACE_ITEM, io.github.yurek4308.livingseasons.HomeThings.STRING_LIGHTS_ITEM,
+			io.github.yurek4308.livingseasons.HomeThings.SNOWMAN_ITEM);
 
 	private Looking() {
 	}
@@ -59,6 +61,9 @@ public final class Looking {
 		} else if (state.is(ColdThings.FISHING_NET)) {
 			int caught = state.getValue(io.github.yurek4308.livingseasons.FishingNetBlock.CATCH);
 			lines.add(Component.translatable(caught == 0 ? "livingseasons.look.net_empty" : "livingseasons.look.net", caught).withStyle(ChatFormatting.AQUA));
+		} else if (state.is(io.github.yurek4308.livingseasons.HomeThings.FIREPLACE)) {
+			int left = io.github.yurek4308.livingseasons.FireplaceBlock.minutesLeft(state);
+			lines.add(Component.translatable(left == 0 ? "livingseasons.look.fireplace_empty" : "livingseasons.look.fireplace", left).withStyle(ChatFormatting.GOLD));
 		} else if (state.is(ColdThings.RINK_ICE)) {
 			lines.add(Component.translatable("livingseasons.look.rink").withStyle(ChatFormatting.AQUA));
 		} else if (state.is(WinterThings.GLAZE)) {

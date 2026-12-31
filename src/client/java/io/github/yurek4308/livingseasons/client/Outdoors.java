@@ -1,6 +1,7 @@
 package io.github.yurek4308.livingseasons.client;
 
 import io.github.yurek4308.livingseasons.ColdThings;
+import io.github.yurek4308.livingseasons.HomeThings;
 import io.github.yurek4308.livingseasons.CaveFrost;
 import io.github.yurek4308.livingseasons.SeasonConfig;
 import io.github.yurek4308.livingseasons.Phase;
@@ -35,6 +36,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.entity.npc.Villager;
@@ -85,6 +87,13 @@ final class Outdoors {
 		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FROZEN_FALL, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FALLEN_BRANCH, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(ColdThings.FISHING_NET, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(HomeThings.FIREPLACE, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(HomeThings.GARLAND, RenderType.cutoutMipped());
+		BlockRenderLayerMap.INSTANCE.putBlock(HomeThings.STRING_LIGHTS, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(HomeThings.SNOWMAN, RenderType.cutout());
+		// The needles of a spruce with lights in them are coloured as the needles of any spruce; the lights keep their own colours.
+		ColorProviderRegistry.BLOCK.register((state, view, pos, tint) -> tint == 0
+				? Minecraft.getInstance().getBlockColors().getColor(Blocks.SPRUCE_LEAVES.defaultBlockState(), view, pos, 0) : -1, HomeThings.GARLAND);
 		BlockRenderLayerMap.INSTANCE.putBlock(WinterThings.MELTWATER, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlock(Orchard.HANGING_APPLE, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(Orchard.FALLEN_APPLE, RenderType.cutout());
@@ -113,6 +122,7 @@ final class Outdoors {
 		VENTS.clear();
 		CHIMNEYS.clear();
 		chimneyCountdown = 0;
+		Hearths.reset();
 	}
 
 	static void tick(Minecraft client, ClientLevel level, BlockPos eye, boolean outside, boolean here) {
@@ -131,6 +141,7 @@ final class Outdoors {
 		leap(level, eye, random);
 		steam(level, eye, random);
 		chimneys(level, eye, random);
+		Hearths.tick(level, eye, random);
 		caveDrips(level, eye, random, outside);
 	}
 

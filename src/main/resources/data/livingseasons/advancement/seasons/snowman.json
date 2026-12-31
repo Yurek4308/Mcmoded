@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "livingseasons:snowman"
+    },
+    "title": {
+      "translate": "advancements.livingseasons.snowman.title"
+    },
+    "description": {
+      "translate": "advancements.livingseasons.snowman.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "snowman": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "livingseasons:snowman"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "snowman"
+    ]
+  ],
+  "parent": "livingseasons:seasons/root"
+}

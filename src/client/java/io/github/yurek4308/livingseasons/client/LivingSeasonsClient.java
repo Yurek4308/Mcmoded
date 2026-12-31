@@ -162,6 +162,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			float partialTick = context.tickCounter().getGameTimeDeltaPartialTick(false);
 			SkyRenderer.render(Minecraft.getInstance(), context.world(), partialTick);
 			MistLights.render(Minecraft.getInstance(), context.world(), context.camera(), partialTick);
+			FarSnowfall.render(Minecraft.getInstance(), context.world(), context.camera(), partialTick);
 		});
 		ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> AmbientSounds.follow(entity));
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeasonColors.adoptOtherMods());
@@ -181,6 +182,7 @@ public final class LivingSeasonsClient implements ClientModInitializer {
 			ClientWeather.reset();
 			SeasonColors.show(SeasonClock.OFF);
 			Outdoors.reset();
+			FarSnowfall.reset();
 			REDRAW.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(LivingSeasonsClient::tick);

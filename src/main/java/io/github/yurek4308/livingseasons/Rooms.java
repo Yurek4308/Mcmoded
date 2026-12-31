@@ -2,7 +2,9 @@ package io.github.yurek4308.livingseasons;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -24,6 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>A room is the air that can be reached from a place without going through anything solid or out under the open sky. It is
  * worked out once for all of its air, and remembered for a couple of seconds.
+ *
+ * <p>What the room is lined with matters too: wool, carpets and hay keep the heat in best, snow nearly as well, wood a little,
+ * stone and glass not at all. A room hung with wool gets more out of its fire and keeps more of the cold outside.
  */
 public final class Rooms {
 	/** Air beyond this is not a room but a hall, a barn or a cave: heat is only felt near the fire there. */
@@ -34,13 +39,21 @@ public final class Rooms {
 	private static final float MOST_HEATING = 30.0F;
 	/** How much of the cold outside the walls of a closed room keep out. */
 	private static final float WALLS = 0.55F;
+	/** How much more of it a room lined all over with wool keeps out, and how much more it gets out of its fires. */
+	private static final float LINED_WALLS = 0.3F;
+	private static final float LINED_HEATING = 0.35F;
 
 	/**
 	 * @param air how many blocks of air the room holds
 	 * @param leaks how many of them are open to the sky
 	 * @param sources the heat sources of the room, each as its place and the heat it gives
+	 * @param lining how well its walls, floor and ceiling keep the heat in: 0 for bare stone, 1 for wool all over
 	 */
-	public record Room(int air, int leaks, List<Source> sources, long when) {
+	public record Room(int air, int leaks, List<Source> sources, long when, float lining) {
+		public Room(int air, int leaks, List<Source> sources, long when) {
+			this(air, leaks, sources, when, 0.0F);
+		}
+
 		/**
 		 * How many degrees the fires of the room add to all of it: a campfire about 20 in a room of five by five by three, a torch
 		 * only a few. A big room needs more fires.
@@ -50,12 +63,12 @@ public final class Rooms {
 			for (Source source : sources) {
 				heat += Math.max(0.0F, source.heat() - 6.0F);
 			}
-			return Math.min(MOST_HEATING, SPREAD * heat / (float) Math.sqrt(Math.max(air, 8)) / (1.0F + 0.2F * leaks));
+			return Math.min(MOST_HEATING, SPREAD * heat * (1.0F + LINED_HEATING * lining) / (float) Math.sqrt(Math.max(air, 8)) / (1.0F + 0.2F * leaks));
 		}
 
 		/** How much of the cold outside the walls keep out, less with every opening. */
 		public float shelter() {
-			return WALLS / (1.0F + 0.15F * leaks);
+			return (WALLS + LINED_WALLS * lining) / (1.0F + 0.15F * leaks);
 		}
 
 		/** The heat of the nearest fire of the room, fading with distance as out in the open. */
@@ -106,6 +119,8 @@ public final class Rooms {
 		seen.add(start);
 		next.add(start);
 		int leaks = 0;
+		int faces = 0;
+		float lined = 0.0F;
 		boolean hall = false;
 		List<BlockPos> inside = new ArrayList<>();
 		while (!next.isEmpty()) {
@@ -119,7 +134,12 @@ public final class Rooms {
 			for (Direction side : Direction.values()) {
 				BlockPos near = air.relative(side);
 				heatOf(level, near, burning, sources);
-				if (seen.contains(near) || !level.isLoaded(near) || !isAir(level, near)) {
+				if (seen.contains(near) || !level.isLoaded(near)) {
+					continue;
+				}
+				if (!isAir(level, near)) {
+					faces++;
+					lined += lining(level.getBlockState(near));
 					continue;
 				}
 				seen.add(near);
@@ -131,7 +151,7 @@ public final class Rooms {
 				}
 			}
 		}
-		Room room = hall ? new Room(0, 0, List.of(), now) : new Room(inside.size(), leaks, List.copyOf(sources), now);
+		Room room = hall ? new Room(0, 0, List.of(), now) : new Room(inside.size(), leaks, List.copyOf(sources), now, faces == 0 ? 0.0F : lined / faces);
 		if (KNOWN.size() > 20000) {
 			KNOWN.clear();
 		}
@@ -152,6 +172,20 @@ public final class Rooms {
 			burning.add(pos.immutable());
 			sources.add(new Source(pos.immutable(), heat));
 		}
+	}
+
+	/** How well a block keeps the heat of a room in: 1 for wool, carpets and hay, less for snow and wood, nothing for stone or glass. */
+	public static float lining(BlockState state) {
+		if (state.is(BlockTags.WOOL) || state.is(BlockTags.WOOL_CARPETS) || state.is(Blocks.HAY_BLOCK)) {
+			return 1.0F;
+		}
+		if (state.is(Blocks.SNOW_BLOCK) || state.is(WinterThings.SNOW_BRICKS) || state.is(Blocks.SNOW)) {
+			return 0.8F;
+		}
+		if (state.is(BlockTags.PLANKS) || state.is(BlockTags.LOGS) || state.is(BlockTags.WOODEN_SLABS) || state.is(BlockTags.WOODEN_STAIRS)) {
+			return 0.4F;
+		}
+		return 0.0F;
 	}
 
 	/** Whether air goes through here: nothing to bump into, or a door, a trapdoor or a gate standing open. */
