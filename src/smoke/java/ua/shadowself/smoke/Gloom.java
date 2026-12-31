@@ -570,29 +570,29 @@ public class Gloom extends Rivals {
             go(p, FX, GROUND, FZ - 6, 0, 0);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 9000, 0, false, false));
             Stalker.begin(p);
-            cow = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());
-            cow.refreshPositionAndAngles(FX + 3, GROUND, FZ + 8, 90, 0);
-            p.getServerWorld().spawnEntity(cow);
+            prey = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());
+            prey.refreshPositionAndAngles(FX + 3, GROUND, FZ + 8, 90, 0);
+            p.getServerWorld().spawnEntity(prey);
         });
         step("he runs it down").ticks(200).server(p -> {
             it = Stalker.loose(p, at(-6, 0, 12), 1);
-            Stalker.feed(p, cow);
+            Stalker.feed(p, prey);
         }).each(this::watch, () -> {
-            if (cow != null) look(cow.getX(), cow.getY() + 0.7, cow.getZ());
+            if (prey != null) look(prey.getX(), prey.getY() + 0.7, prey.getZ());
         }).until(p -> Stalker.chase(p).endsWith("carried")).check(p -> {
             LOG.info("SMOKE cow: {}", Stalker.chase(p));
             return Stalker.chase(p).endsWith("carried") && it.prey() == p;
         });
-        step("and drags it away").ticks(24).photo().check(p -> cow.distanceTo(it) < 2 && cow.isAlive());
+        step("and drags it away").ticks(24).photo().check(p -> prey.distanceTo(it) < 2 && prey.isAlive());
         step("it was not me").ticks(160).each(this::watch, () -> {
-        }).until(p -> !cow.isAlive()).check(p -> !cow.isAlive() && p.getHealth() >= 19);
+        }).until(p -> !prey.isAlive()).check(p -> !prey.isAlive() && p.getHealth() >= 19);
         step("the ground is whole").ticks(6).server(p -> {
             Stalker.forget(p);
             flatten(p);
         }).check(p -> true);
     }
 
-    volatile net.minecraft.entity.passive.CowEntity cow;
+    volatile net.minecraft.entity.passive.CowEntity prey;
 
     volatile Vec3d was = Vec3d.ZERO;
     volatile net.fabricmc.fabric.api.entity.FakePlayer friend;
@@ -909,12 +909,12 @@ public class Gloom extends Rivals {
         film("fg-cow", 230, new double[]{7, 2, 1, 2, 0.8, 8, 8, 2.2, 6, 0, 0.8, 12, 56}, DUSK, p -> {
             flatten(p);
             haunt(p, FX, FZ - 6, 0);
-            cow = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());
-            cow.refreshPositionAndAngles(FX + 3, GROUND, FZ + 8, 90, 0);
-            p.getServerWorld().spawnEntity(cow);
-        }, after(() -> now() < 40 ? cow : it, 0.8)).at(14, () -> remote(p -> {
+            prey = net.minecraft.entity.EntityType.COW.create(p.getServerWorld());
+            prey.refreshPositionAndAngles(FX + 3, GROUND, FZ + 8, 90, 0);
+            p.getServerWorld().spawnEntity(prey);
+        }, after(() -> now() < 40 ? prey : it, 0.8)).at(14, () -> remote(p -> {
             it = Stalker.loose(p, at(-8, 0, 13), 1);
-            Stalker.feed(p, cow);
+            Stalker.feed(p, prey);
         }));
         film("fg-corner", 230, new double[]{0.4, 1.6, 4.4, 2.8, 1.7, 9.4, 0.9, 1.7, 5.6, 2.6, 1.9, 9.4, 46}, 18000, p -> {
             crypt(p);
