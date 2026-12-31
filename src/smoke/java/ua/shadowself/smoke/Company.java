@@ -581,7 +581,7 @@ public class Company extends Gloom {
 
     void duoFilms() {
         doors();
-        only = List.of("fh-keeper", "fh-fake"); // TMP
+        only = List.of("fh-fake"); // TMP
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(0.6)).check(p -> true);
         both("fh-carousel", 150, Skill.BIND, Skill.SLAM, 4, 0, 4.3, new double[]{9.5, 4.2, -5, 0, 1.2, 1, 9.5, 3.4, 5, 0, 1.2, 1, 62});
         aside = 4;
@@ -592,11 +592,11 @@ public class Company extends Gloom {
         both("fh-sun", 120, Skill.BURST, Skill.METEOR, 8, 4, 2.2, new double[]{10, 2.6, 0, 0, 2.6, 4, 11, 2.4, 6, 0, 2.8, 4, 64});
         both("fh-hammer", 90, Skill.SLAM, Skill.STOMP, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
         both("fh-cross", 90, Skill.DASH, Skill.WHIRL, 9, 4.5, 1.8, new double[]{10, 3, 1, 0, 1, 4.5, 9, 2.4, 7, 0, 1, 4.5, 60});
-        film("fh-fake", 190, new double[]{1.5, 4.2, -0.6, 1.2, 0.3, 4.2, 0.9, 3.7, 0.1, 1.2, 0.3, 4.2, 56}, 3200, p -> {
+        film("fh-fake", 190, new double[]{0.6, 4.4, 8.8, -0.8, 0.4, 4.5, -0.2, 4, 8.4, -0.8, 0.4, 4.5, 40}, 3200, p -> {
             ServerPlayerEntity o = other(p);
             strong(p, 50);
             strong(o, 50);
-            go(p, FX + 1, GROUND, FZ - 4, 0, 10);
+            go(p, FX + 1, GROUND, FZ + 12, 180, 10);
             o.teleport(p.getServerWorld(), FX, GROUND, FZ + 4, 180, 10);
             Impostor.begin(List.of(p, o), o, Impostor.LASTS);
             Impostor.hurry(p.getServer(), 9000, 9000);
