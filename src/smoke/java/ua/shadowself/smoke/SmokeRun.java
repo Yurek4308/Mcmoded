@@ -72,7 +72,7 @@ import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
 public class SmokeRun extends Company implements ClientModInitializer {
-    private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
+    static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
 
@@ -83,6 +83,7 @@ public class SmokeRun extends Company implements ClientModInitializer {
             return;
         }
         ua.shadowself.Carry.off = ua.shadowself.Odd.off = ua.shadowself.Dreams.off = ua.shadowself.Witness.off = ua.shadowself.Visits.off = ua.shadowself.Wonder.off = ua.shadowself.client.Apart.off = true; // старі сценарії про них не знають
+        Slow.watch();
         script();
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((e, source, base, taken, blocked) -> {
             if (e instanceof ServerPlayerEntity) pain = source.getName() + " by " + source.getAttacker() + " at " + e.getServer().getTicks();
@@ -220,6 +221,7 @@ public class SmokeRun extends Company implements ClientModInitializer {
 
     private void remember(String what, ServerPlayerEntity p) {
         recent.add(what + "@" + Math.round(p.getY()));
+        Slow.during = what;
         if (recent.size() > 25) recent.poll();
     }
 
@@ -707,6 +709,7 @@ public class SmokeRun extends Company implements ClientModInitializer {
             rnd.setSeed(seed + n);
             fallen = 0;
             slowest = 0;
+            Slow.worst = 0;
             LOG.info("SMOKE chaos seed {}", seed + n);
             p.getServer().getTickManager().setTickRate(50);
             p.getServer().getGameRules().get(GameRules.DO_MOB_GRIEFING).set(false, p.getServer());
@@ -753,7 +756,7 @@ public class SmokeRun extends Company implements ClientModInitializer {
                     LOG.error("SMOKE left over: {}", m);
                 }
             }
-            LOG.info("SMOKE after chaos: flags {}, weapon {}, shadows {}, entities {}, fell out {} times, slowest tick {} ms, in a wall {}", d.flags, d.weapon, d.shadows.size(), left, fallen, slowest, p.isInsideWall());
+            LOG.info("SMOKE after chaos: flags {}, weapon {}, shadows {}, entities {}, fell out {} times, slowest average tick {} ms, single {} ms, in a wall {}", d.flags, d.weapon, d.shadows.size(), left, fallen, slowest, Slow.worst, p.isInsideWall());
             return !d.active() && d.weapon < 0 && d.shadows.isEmpty() && left == 0 && clean && !p.isInsideWall() && fallen == 0 && !Abyss.within(p) && ua.shadowself.Memories.current(p) == -1;
         }).clientCheck(() -> mc.getCameraEntity() == mc.player && mc.player.getHeight() > 1.7f).photo();
     }
@@ -1871,6 +1874,7 @@ public class SmokeRun extends Company implements ClientModInitializer {
             ScreenshotRecorder.saveScreenshot(mc.runDirectory, file, mc.getFramebuffer(), t -> {
             });
         }
+        Slow.during = "after " + s.name;
         if (ok) LOG.info("SMOKE pass: {}", s.name);
         else {
             failures++;
