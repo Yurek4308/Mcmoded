@@ -266,37 +266,48 @@ final class CozyHomeTests {
 
 	private static void villagersBuildSnowmenByTheBell(GameTestHelper helper, ServerLevel level) {
 		LivingSeasons.changeYear(level.getServer(), WINTER);
-		SeasonTests.clear(helper, Blocks.SNOW_BLOCK);
-		helper.setBlock(new BlockPos(3, 2, 3), Blocks.BELL);
-		Villager villager = villager(helper, new BlockPos(1, 2, 6));
+		// Untouched land, flattened and covered with snow, with a bell in the middle.
+		BlockPos bell = SeasonTests.openGround(helper, level, 960);
+		for (int dx = -8; dx <= 8; dx++) {
+			for (int dz = -8; dz <= 8; dz++) {
+				level.setBlockAndUpdate(bell.offset(dx, -1, dz), Blocks.SNOW_BLOCK.defaultBlockState());
+				for (int dy = 0; dy <= 8; dy++) {
+					level.setBlockAndUpdate(bell.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+				}
+			}
+		}
+		level.setBlockAndUpdate(bell, Blocks.BELL.defaultBlockState());
+		Villager villager = EntityType.VILLAGER.create(level);
+		villager.setNoAi(true);
+		villager.moveTo(bell.getX() - 1.5, bell.getY(), bell.getZ() + 4.5);
+		level.addFreshEntity(villager);
 		for (int i = 0; i < 30; i++) {
 			VillageChores.buildSnowman(level, villager, level.getRandom());
 		}
 		int snowmen = 0;
 		BlockPos one = null;
-		BlockPos bell = helper.absolutePos(new BlockPos(3, 2, 3));
 		for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-9, -3, -9), bell.offset(9, 3, 9))) {
 			if (level.getBlockState(pos).is(HomeThings.SNOWMAN)) {
 				snowmen++;
 				one = pos.immutable();
 			}
 		}
-		helper.assertTrue(snowmen >= 1 && snowmen <= VillageChores.MOST_SNOWMEN, "villagers should build one or two snowmen by the bell, but built " + snowmen);
+		helper.assertTrue(snowmen >= 1 && snowmen <= VillageChores.MOST_SNOWMEN, "villagers should build one or two snowmen by the bell, but built " + snowmen
+				+ "; it is " + Climate.temperature(level, bell.north(4)) + " degrees there");
+		helper.assertTrue(level.getBlockState(one).getValue(SnowmanBlock.FACING).getAxis().isHorizontal(), "a snowman should stand upright");
 		// In the warmth of a fire it melts.
 		level.setBlockAndUpdate(one.east(), Blocks.CAMPFIRE.defaultBlockState());
 		level.setBlockAndUpdate(one.west(), Blocks.CAMPFIRE.defaultBlockState());
 		helper.assertTrue(SnowmanBlock.isTooWarm(level, one), "by a fire it should be too warm for a snowman");
 		level.getBlockState(one).randomTick(level, one, level.getRandom());
 		helper.assertTrue(!level.getBlockState(one).is(HomeThings.SNOWMAN), "a snowman by a fire should melt");
-		level.setBlockAndUpdate(one.east(), Blocks.AIR.defaultBlockState());
-		level.setBlockAndUpdate(one.west(), Blocks.AIR.defaultBlockState());
-		for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-9, -3, -9), bell.offset(9, 3, 9))) {
-			if (level.getBlockState(pos).is(HomeThings.SNOWMAN)) {
+		for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-9, -1, -9), bell.offset(9, 3, 9))) {
+			BlockState state = level.getBlockState(pos);
+			if (state.is(HomeThings.SNOWMAN) || state.is(Blocks.CAMPFIRE) || state.is(Blocks.BELL)) {
 				level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 			}
 		}
 		villager.discard();
-		SeasonTests.clear(helper, Blocks.GRASS_BLOCK);
 	}
 
 	private static void snowfallIsDrawnFar(GameTestHelper helper) {

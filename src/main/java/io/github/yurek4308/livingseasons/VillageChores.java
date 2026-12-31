@@ -226,7 +226,7 @@ public final class VillageChores {
 			Direction facing = door.getValue(DoorBlock.FACING);
 			for (Direction out : new Direction[] {facing, facing.getOpposite()}) {
 				// The outer side is the one under the open sky.
-				if (!level.canSeeSky(pos.relative(out)) && !level.canSeeSky(pos.relative(out, 2))) {
+				if (!Climate.isOutside(level, pos.relative(out)) && !Climate.isOutside(level, pos.relative(out, 2))) {
 					continue;
 				}
 				BlockPos front = over.relative(out);
