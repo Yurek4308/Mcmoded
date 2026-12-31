@@ -100,6 +100,7 @@ public class Gloom extends Rivals {
             blind = Sightless.create(p.getServerWorld(), new Vec3d(FX + 4, GROUND, FZ + 5), 90, 20);
             blind.wake();
             hp = p.getHealth();
+            p.setInvulnerable(true); // від спраги сусіднього мода зойкаєш, а він це чує
         });
         step("on tiptoe").ticks(112).client(() -> {
             mc.player.setYaw(0);
@@ -110,6 +111,7 @@ public class Gloom extends Rivals {
             if (mc.player.getZ() < FZ + 1) mc.player.setYaw(0);
         }).check(p -> {
             LOG.info("SMOKE past: stage {}, alert {}, {}", blind.stage(), blind.alert(), p.getHealth());
+            p.setInvulnerable(false);
             return blind.stage() == Sightless.LISTENS && p.getHealth() == hp && did(p, Path.BLIND);
         }).photo();
         step("one loud step").ticks(60).client(() -> {
