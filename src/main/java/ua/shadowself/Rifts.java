@@ -18,7 +18,7 @@ public final class Rifts {
         if (d.rift != null && d.rift.isRemoved()) d.rift = null;
         if (p.age % 20 != 0 || d.rift != null || d.level < ShadowData.LV_RIFT || p.isCreative() || d.fighting() || d.dueling()) return;
         ServerWorld w = p.getServerWorld();
-        if (w.getRegistryKey() != World.OVERWORLD || w.getDifficulty() == Difficulty.PEACEFUL || !night(w) || d.riftDay == day(w)) return;
+        if (w.getRegistryKey() != World.OVERWORLD || w.getDifficulty() == Difficulty.PEACEFUL || !night(w) || d.riftDay == day(w) || Stalker.near(p)) return;
         float often = Rules.part(w, Rules.Rule.RIFTS);
         if (often < 1 && AbyssLand.rnd((int) day(w), 71, p.getUuid().hashCode()) >= often) return; // цієї ночі тихо
         if (p.getRandom().nextInt(45) != 0) return; // у середньому за хвилину після настання темряви

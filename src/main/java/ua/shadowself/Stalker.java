@@ -1368,6 +1368,12 @@ public class Stalker extends HostileEntity {
         if (windup() == 1) shut = 1;
     }
 
+    /** Уже йде слідом: нехай ніщо інше не лізе між ними. */
+    static boolean near(ServerPlayerEntity p) {
+        Hunt h = HUNTS.get(p.getUuid());
+        return h != null && h.phase != WATCH;
+    }
+
     // ---- Для перевірки ----
 
     public static Stalker of(ServerPlayerEntity p) {

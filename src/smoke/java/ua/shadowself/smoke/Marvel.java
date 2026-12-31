@@ -156,6 +156,8 @@ public class Marvel extends Gala {
             d.energy = d.maxEnergy();
             p.getServerWorld().setTimeOfDay(time);
             p.getServerWorld().setWeather(90000, 0, false, false);
+            d.riftDay = time / 24000; // нічний розлом не вломиться посеред перевірки
+            if (d.rift != null) d.rift.discard();
             more.accept(p);
         }).client(() -> {
             own();
