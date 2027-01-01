@@ -445,7 +445,8 @@ public class Wayfarer extends Skyward {
         all.put("hush", (w, at) -> ua.shadowself.Hush.create(w, at, 30));
         all.put("snout", (w, at) -> ua.shadowself.Tracker.create(w, at, 180, 30));
         all.put("stilter", (w, at) -> Stilter.create(w, at, 30));
-        all.forEach((name, made) -> film("fy-face-" + name, 110, name.equals("stilter") ? new double[]{2.6, 10.2, -1.6, 0, 9.6, 4, 1.2, 9.8, 1.6, 0, 9.7, 4, 56} : new double[]{1.9, 1.9, -1.2, 0, 1.3, 4, 0.7, 1.7, 1.8, 0, 1.55, 4, 56}, 18000, p -> {
+        java.util.Map<String, Double> high = java.util.Map.of("clerk", 2.35, "dauber", 1.8, "straw", 2.1, "hush", 2.1, "snout", 0.75, "stilter", 9.9);
+        all.forEach((name, made) -> film("fy-face-" + name, 110, new double[]{2.2, high.get(name) + 0.25, -1, 0, high.get(name) - 0.45, 4, 0.9, high.get(name) + 0.1, 1.2, 0, high.get(name) - 0.1, 4, 56}, 18000, p -> {
             firm(p);
             glim(p, 9);
             if (name.equals("stilter")) for (int x = -2; x <= 2; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x * 2, GROUND + 11, (int) FZ + 1), Blocks.LIGHT.getDefaultState());
@@ -456,7 +457,14 @@ public class Wayfarer extends Skyward {
             ((MobEntity) foe).setAiDisabled(!name.equals("stilter"));
             if (foe instanceof Stilter t) t.still(4000);
             go(p, FX + 7, GROUND, FZ - 7, 0, 0);
-        }, () -> remote(this::bleed)));
+        }, () -> remote(p -> {
+            bleed(p);
+            if (foe instanceof Stilter) { // сам він весь час кудись іде
+                foe.setPosition(FX, foe.getY(), FZ + 4);
+                foe.setYaw(180);
+                foe.bodyYaw = foe.headYaw = 180;
+            }
+        })));
     }
 
     void wayfarerFilms() {
