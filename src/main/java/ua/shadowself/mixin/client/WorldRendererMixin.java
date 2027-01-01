@@ -24,6 +24,13 @@ public class WorldRendererMixin {
         ua.shadowself.client.Heavens.sky(view, delta);
     }
 
+    /** Коли місяць розплющує око, хмари розступаються: ніщо його не затуляє. */
+    @Inject(method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
+    private void shadowself$clear(CallbackInfo ci) {
+        net.minecraft.client.world.ClientWorld w = net.minecraft.client.MinecraftClient.getInstance().world;
+        if (w != null && ua.shadowself.Omen.MOON.depth(w, 0) > 0.15f) ci.cancel();
+    }
+
     /** Зупинена мить: дощ не падає, хмари не пливуть. */
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void shadowself$still(CallbackInfo ci) {

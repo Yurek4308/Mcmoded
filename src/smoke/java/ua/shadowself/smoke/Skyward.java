@@ -576,7 +576,7 @@ public class Skyward extends Winter {
             }
         }, () -> mc.player.setPitch(-6)).at(150, () -> hold("j")).at(214, this::hold);
         step("dry").ticks(10).server(p -> Omen.RAIN.stop(p.getServer())).check(p -> true);
-        film("fo-moon", 260, new double[]{-5, 1.3, 0.7, 4, 5.2, 0, -5.6, 1.1, 0.7, 4, 5.6, 0, 70}, 15400, p -> {
+        film("fo-moon", 300, new double[]{-5, 1.3, 0.7, 4, 5.2, 0, -5.6, 1.1, 0.7, 4, 5.6, 0, 70}, 15400, p -> {
             firm(p);
             Omen.MOON.begin(p.getServer());
         }, () -> {
