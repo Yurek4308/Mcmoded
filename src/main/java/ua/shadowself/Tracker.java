@@ -42,7 +42,7 @@ import java.util.Set;
 public class Tracker extends HostileEntity {
     public static final int ROAMS = 0, TRAILS = 1, LOST = 2, STUNNED = 3;
     /** Прийоми: загрібає лапами, стрибає на слід, рве землю борозною, підриває твої власні сліди, змітає хвостом по колу. */
-    public static final int RAKE = 1, POUNCE = 2, RIP = 3, PRINTS = 4, TAIL = 5;
+    public static final int RAKE = 1, POUNCE = 2, RIP = 3, PRINTS = 4, WHISK = 5;
     private static final int[] WARN = {0, 19, 15, 22, 25, 15};
     private static final TrackedData<Integer> STAGE = DataTracker.registerData(Tracker.class, TrackedDataHandlerRegistry.INTEGER), WINDUP = DataTracker.registerData(Tracker.class, TrackedDataHandlerRegistry.INTEGER), TRICK = DataTracker.registerData(Tracker.class, TrackedDataHandlerRegistry.INTEGER);
     private static AttachmentType<Long> last;
@@ -458,7 +458,7 @@ public class Tracker extends HostileEntity {
         if (far < 3.6) can.add(RAKE);
         if (far > 2.6) can.add(POUNCE);
         if (far > 2.2) can.add(RIP);
-        if (far < 3.4 && Wits.level(this) > 0) can.add(TAIL);
+        if (far < 3.4 && Wits.level(this) > 0) can.add(WHISK);
         if (far > 2.2 && warm(w, p).size() > 3) can.add(PRINTS);
         if (can.isEmpty()) can.add(RAKE);
         int t = Sense.taste(mind, can, random);
@@ -560,7 +560,7 @@ public class Tracker extends HostileEntity {
                 prints(w);
                 dug = 14;
             }
-            case TAIL -> { // хвіст мете низько: перестрибнути
+            case WHISK -> { // хвіст мете низько: перестрибнути
                 ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 3.5f, 0, 10));
                 ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
                 playSound(SoundEvents.ITEM_BRUSH_BRUSHING_SAND, 1.6f, 0.6f);
@@ -674,14 +674,14 @@ public class Tracker extends HostileEntity {
         ease(1, up || strikes > 0 ? 1 : 0, up ? 0.24f : 0.2f);
         if (was > 0 && left == 0 && t == RAKE) strikes = 9;
         else if (strikes > 0) strikes--;
-        if (was > 0 && left == 0 && t == TAIL) whirl = 11;
+        if (was > 0 && left == 0 && t == WHISK) whirl = 11;
         else if (whirl > 0) whirl--;
         was = left;
         ease(2, strikes > 0 ? 1 : up ? left > 6 ? 0 : -1 : 0, strikes > 0 ? 0.62f : 0.3f);
         ease(3, digs ? 1 : 0, 0.3f);
         ease(4, !isOnGround() && getVelocity().y > -0.9 && t == POUNCE ? getVelocity().y > 0 ? 1 : -1 : left > 0 && t == POUNCE ? -0.12f : 0, 0.35f);
         ease(5, s == LOST || s == STUNNED ? 1 : 0, 0.12f);
-        ease(6, left > 0 && t == TAIL || whirl > 0 ? 1.6f : s == TRAILS ? 1 : 0.35f, 0.2f);
+        ease(6, left > 0 && t == WHISK || whirl > 0 ? 1.6f : s == TRAILS ? 1 : 0.35f, 0.2f);
         lastTurn = turn;
         turn = whirl > 0 ? turn + 360f / 11 : 0;
         if (turn == 0) lastTurn = 0;

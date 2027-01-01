@@ -177,7 +177,7 @@ public class Winter extends Silent {
                     for (int i = 0; i < 9; i++) Tracks.fake(p, new Vec3d(FX + (i % 2 == 0 ? 0.13 : -0.13), GROUND, FZ - 6 + i * 0.75), 0, (9 - i) * 5);
                     ((Tracker) foe).wish(Tracker.PRINTS, p.getPos());
                 }),
-                new Hit("tail", 2.6, p -> Tracker.create(p.getServerWorld(), ahead(2.6), 180, 30), p -> ((Tracker) foe).wish(Tracker.TAIL, p.getPos())),
+                new Hit("tail", 2.6, p -> Tracker.create(p.getServerWorld(), ahead(2.6), 180, 30), p -> ((Tracker) foe).wish(Tracker.WHISK, p.getPos())),
                 new Hit("fan", 6, p -> Veiled.create(p.getServerWorld(), ahead(6), 30), p -> ((Veiled) foe).wish(Veiled.FAN)),
                 new Hit("thrice", 6, p -> Veiled.create(p.getServerWorld(), ahead(6), 30), p -> ((Veiled) foe).wish(Veiled.THRICE)),
                 new Hit("hush", 7, p -> Hush.create(p.getServerWorld(), ahead(7), 30), p -> ((Hush) foe).wish(Hush.NOOSE)),
