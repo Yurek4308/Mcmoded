@@ -336,7 +336,7 @@ public class Silent extends Kith {
 
     void muteFilms() {
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fm-quiet", 360, new double[]{-6.4, 5.4, -3.6, 0.6, 0.2, 3.2, -5, 4.6, -3.4, 0.8, 0.2, 3, 62}, 18000, p -> {
+        film("fm-quiet", 360, new double[]{-5, 4.5, -3, 0.5, 0.2, 2.6, -4.2, 3.9, -2.8, 0.6, 0.2, 2.6, 62}, 18000, p -> {
             glim(p, 8);
             firm(p);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -387,7 +387,7 @@ public class Silent extends Kith {
                 }
             });
         }).at(12, () -> remote(p -> mum().wish(Hush.SNATCH)));
-        film("fm-throat", 110, new double[]{-5.2, 3, -3.6, 0, 0.9, 1.4, -4.4, 2.5, -2.6, 0, 0.9, 2, 62}, 18000, p -> {
+        film("fm-throat", 110, new double[]{-6, 5.6, -5, 0, 0.4, 0.4, -5, 5, -4.4, 0, 0.4, 0.5, 62}, 18000, p -> {
             glim(p, 8);
             firm(p);
             herd.clear();
@@ -398,7 +398,7 @@ public class Silent extends Kith {
         for (int i = 0; i < 3; i++) {
             Fighter[][] duel = {{Fighter.HUSH, Fighter.BLIND}, {Fighter.STALKER, Fighter.LORD}, {Fighter.VEILED, Fighter.REBEL}};
             int k = i;
-            film("fm-bout" + i, 300, new double[]{6.6, 3.8, 2.6, 0, 1, 10.5, 4.4, 3, 1.4, 0, 1.1, 10.5, 64}, i == 2 ? 18000 : 10300, p -> {
+            film("fm-bout" + i, 300, new double[]{7.2, 3.6, 5.6, 0, 1, 10.5, 5.6, 2.6, 4.6, 0, 1.1, 10.5, 64}, i == 2 ? 18000 : 10300, p -> {
                 if (k == 2) glim(p, 9);
                 firm(p);
                 Bout.leave(p);

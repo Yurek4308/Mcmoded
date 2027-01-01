@@ -124,10 +124,11 @@ public final class Ripples {
             int c = 0xFF000000 | (int) (Math.min(1, edge) * (hue >> 16 & 255)) << 16 | (int) (Math.min(1, edge) * (hue >> 8 & 255)) << 8 | (int) (Math.min(1, edge) * (hue & 255));
             float ax = vx - sx * half, ay = vy - sy * half, az = vz - sz * half, bx = vx + sx * half, by = vy + sy * half, bz = vz + sz * half;
             if (was) {
+                // Лицем до ока: шар світіння зворотного боку не малює
                 point(out, m, px, py, pz, last, 0);
-                point(out, m, qx, qy, qz, last, 0.5f);
-                point(out, m, bx, by, bz, c, 0.5f);
                 point(out, m, ax, ay, az, c, 0);
+                point(out, m, bx, by, bz, c, 0.5f);
+                point(out, m, qx, qy, qz, last, 0.5f);
             }
             px = ax;
             py = ay;

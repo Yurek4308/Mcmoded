@@ -1019,7 +1019,7 @@ public final class Bout {
             ShadowLogic.task(p, friend ? "bout" : "bout_shadow", mine ? friend ? 0.14f : 0.07f : 0.04f);
             if (!mine) continue;
             p.setAttached(wins, p.getAttachedOrElse(wins, 0) + 1);
-            if (friend) {
+            if (friend && (why == null || why.equals("bout_time"))) { // хто просто вийшов, той нічого не дарує
                 Path.done(p, Path.BOUT_WIN);
                 p.getInventory().offerOrDrop(new ItemStack(ModItems.ESSENCE, 2));
             }

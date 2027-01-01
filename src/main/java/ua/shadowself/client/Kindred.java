@@ -200,7 +200,7 @@ public final class Kindred {
 
         @Override
         public void render(Hush e, float yaw, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
-            float choke = e.mood(2, delta), full = e.mood(4, delta), k = e.shown() ? 1 : e.isGlowing() ? 0.9f : choke;
+            float choke = e.mood(2, delta), full = e.mood(4, delta), k = e.shown() ? 1 : Math.max(Math.max(choke, e.isGlowing() ? 0.9f : 0), Math.max(0.94f * e.mood(5, delta), 0.8f * e.mood(1, delta))); // видно, коли б'є й коли тримає
             boolean umbra = buffers instanceof Umbra;
             if (umbra && k < 0.5f) return;
             Mum u = new Mum(e.age + delta);
