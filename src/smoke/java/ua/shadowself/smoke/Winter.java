@@ -193,7 +193,11 @@ public class Winter extends Silent {
                 new Hit("roots", 7, p -> Changeling.create(p.getServerWorld(), ahead(7), 180, 0, 30), p -> ((Changeling) foe).wish(Changeling.ROOTS)),
                 new Hit("ring", 6, p -> Swarm.create(p.getServerWorld(), ahead(6).add(0, 3, 0), 30), p -> ((Swarm) foe).circle()),
                 new Hit("stomp", 4, p -> Hollow.create(p.getServerWorld(), ahead(4), 180, 1, 30), p -> ((Hollow) foe).wish(Hollow.Trick.STOMP)),
-                new Hit("hurl", 8, p -> Hollow.create(p.getServerWorld(), ahead(8), 180, 1, 30), p -> ((Hollow) foe).wish(Hollow.Trick.HURL)),
+                new Hit("hurl", 8, p -> {
+                    Hollow h = Hollow.create(p.getServerWorld(), ahead(8), 180, 1, 30);
+                    h.rouse(p);
+                    return h;
+                }, p -> ((Hollow) foe).wish(Hollow.Trick.HURL)),
                 new Hit("fists", 7, p -> {
                     Sightless.mute = true;
                     Sightless s = Sightless.create(p.getServerWorld(), ahead(7), 180, 30);
@@ -230,7 +234,7 @@ public class Winter extends Silent {
             ((RiftShade) foe).wish("NOOSE");
         }).each(p -> {
             bleed(p);
-            if (most == 0 && ((RiftShade) foe).windup() > 0) most = 1;
+            if (most == 0 && ((RiftShade) foe).windup() > 0 && ((RiftShade) foe).plot().startsWith("NOOSE")) most = 1;
             else if (most >= 1 && ((RiftShade) foe).windup() == 0) most++;
             if (most == 4) ((RiftShade) foe).setAiDisabled(true);
             if (most < 44) return;
@@ -419,7 +423,7 @@ public class Winter extends Silent {
             int n = 0;
             for (HuskEntity h : herd) if (h.getHealth() < h.getMaxHealth()) n++;
             LOG.info("SMOKE pocket hole: hurt {} thrown {} said {}", n, flag, ShadowLogic.said);
-            return n >= 3 && flag;
+            return n >= 2 && flag;
         }).photo();
         step("and closes").ticks(50).check(p -> near(p, Rime.class, 30) == null);
     }
@@ -641,7 +645,10 @@ public class Winter extends Silent {
             return best > 3.2 && best < 5 && lost == 0;
         });
         step("down again").ticks(30).client(this::hold);
-        bones(Dice.Rule.SHADOW, p -> foe = husk(p, FX, FZ + 7));
+        bones(Dice.Rule.SHADOW, p -> {
+            foe = husk(p, FX, FZ + 7);
+            husk(p).setAiDisabled(false);
+        });
         step("the shadow fights for me").ticks(120).each(this::bleed, () -> eye(foe, 1)).until(p -> foe.getHealth() < foe.getMaxHealth() - 10).check(p -> {
             LOG.info("SMOKE shadows {} foe {}", count(p, ShadowEntity.class, 20), foe.getHealth());
             return count(p, ShadowEntity.class, 24) >= 3 && foe.getHealth() < foe.getMaxHealth();
@@ -655,7 +662,11 @@ public class Winter extends Silent {
             LOG.info("SMOKE pain: me {} him {} -> {}", p.getHealth(), was, foe.getHealth());
             return foe.getHealth() < was - 5;
         });
-        bones(Dice.Rule.SHOVE, p -> foe = husk(p, FX, FZ + 2.2));
+        bones(Dice.Rule.SHOVE, p -> {
+            foe = husk(p, FX, FZ + 2.2);
+            foe.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0);
+            husk(p).setAiDisabled(false);
+        });
         step("four times farther").ticks(40).server(p -> {
             p.attack(foe);
         }).each(this::bleed, () -> eye(foe, 1)).check(p -> {

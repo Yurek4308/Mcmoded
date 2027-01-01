@@ -358,7 +358,7 @@ public class Straw extends HostileEntity {
         ServerPlayerEntity p = near(30);
         long tod = w.getTimeOfDay() % 24000, now = day(w);
         boolean night = w.isNight();
-        if (eyes && p != null && !told && p.squaredDistanceTo(this) < 13 * 13 && seen(p, getPos())) {
+        if (eyes && p != null && !told && p.squaredDistanceTo(this) < 20 * 20 && seen(p, getPos())) {
             told = true;
             ShadowLogic.say(p, row() == 0 ? "straw_seen" : row() >= ROWS ? "straw_door" : "straw_closer");
             Lore.open(p, Lore.Page.STRAW);
