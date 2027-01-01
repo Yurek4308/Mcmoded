@@ -27,8 +27,8 @@ public class BackgroundRendererMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private static void shadowself$eclipse(Camera camera, float delta, ClientWorld world, int viewDistance, float skyDarkness, CallbackInfo ci) {
         float k = ua.shadowself.Eclipse.depth(world, delta);
-        if (k <= 0 || camera.getSubmersionType() != CameraSubmersionType.NONE) return;
-        net.minecraft.util.math.Vec3d c = ua.shadowself.client.EclipseSky.dim(new net.minecraft.util.math.Vec3d(red, green, blue), k, 0x43254F);
+        if (camera.getSubmersionType() != CameraSubmersionType.NONE || k <= 0 && !ua.shadowself.Omen.RAIN.on(world) && !ua.shadowself.Omen.MOON.on(world)) return;
+        net.minecraft.util.math.Vec3d c = ua.shadowself.client.Heavens.tone(world, ua.shadowself.client.EclipseSky.dim(new net.minecraft.util.math.Vec3d(red, green, blue), k, 0x43254F), delta, 2);
         red = (float) c.x;
         green = (float) c.y;
         blue = (float) c.z;

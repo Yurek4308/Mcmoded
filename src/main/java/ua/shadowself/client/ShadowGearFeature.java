@@ -59,6 +59,7 @@ public class ShadowGearFeature extends FeatureRenderer<AbstractClientPlayerEntit
     @Override
     public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, AbstractClientPlayerEntity player,
                        float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
+        if (!player.isInvisible()) Parasol.worn(getContextModel(), matrices, buffers, light, player, tickDelta);
         Net.Sync s = Net.CLIENT.get(player.getId());
         if (s == null || player.isInvisible()) return;
         int id = player.getId();

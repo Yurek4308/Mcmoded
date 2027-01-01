@@ -105,6 +105,10 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.HUSH, Kindred.OfHush::new);
         EntityRendererRegistry.register(ModEntities.RIME, RimeRenderer::new);
         EntityRendererRegistry.register(ModEntities.STRAW, Kindred.OfStraw::new);
+        EntityRendererRegistry.register(ModEntities.RECKONER, Scribes.OfReckoner::new);
+        EntityRendererRegistry.register(ModEntities.LIMNER, Scribes.OfLimner::new);
+        EntityRendererRegistry.register(ModEntities.PAINTED_DOOR, Scribes.OfDoor::new);
+        Parasol.register();
         net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer.register((m, buffers, stack, e, slot, light, body) -> Kindred.OfStraw.worn(m, buffers, e, light, body), ua.shadowself.Straw.BRIM);
         EntityRendererRegistry.register(ModEntities.FALLEN_HEART, Bearer.OfHeart::new);
         EntityRendererRegistry.register(ModEntities.STANDARD, Kindred.OfStandard::new);
@@ -195,11 +199,15 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beads::render);
-        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = 0);
+        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = Parasol.drawn = Scribes.doors = Figures.drawn = 0);
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Frost::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Roll::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Heavens::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Parasol::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Figures::render);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(Heavens::rain);
         WorldRenderEvents.AFTER_ENTITIES.register(Ring::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
@@ -217,6 +225,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Beam.hud(ctx, counter.getTickDelta(false));
             Bearer.hud(ctx, counter.getTickDelta(false));
             Roll.hud(ctx, counter.getTickDelta(false));
+            Heavens.hud(ctx, counter.getTickDelta(false));
             Ring.hud(ctx, counter.getTickDelta(false));
             Together.hud(ctx, counter.getTickDelta(false));
             Pleas.hud(ctx, counter.getTickDelta(false));
@@ -339,6 +348,9 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Crack.ID, (m, ctx) -> Frost.add(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Roll.ID, (m, ctx) -> Roll.add(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rule.ID, (m, ctx) -> Roll.set(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Omened.ID, (m, ctx) -> Heavens.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Moonbeam.ID, (m, ctx) -> Heavens.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Legs.ID, (m, ctx) -> Heavens.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Bout.ID, (m, ctx) -> Ring.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
@@ -424,6 +436,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Ripples.clear();
             Frost.clear();
             Roll.clear();
+            Heavens.clear();
+            Parasol.clear();
             Muffle.clear();
             Near.clear();
             Bestiary.clear();
@@ -549,6 +563,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         Ripples.tick(client);
         Frost.tick(client);
         Roll.tick(client);
+        Heavens.tick(client);
+        Parasol.tick(client);
         Muffle.tick(client);
         Skies.tick(client);
         Halt.tick(client);

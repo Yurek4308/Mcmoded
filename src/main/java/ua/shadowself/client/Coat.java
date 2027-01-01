@@ -32,7 +32,7 @@ final class Coat {
         coat = new NativeImageBackedTexture(Hide.SIZE, Hide.SIZE, false);
         glow = new NativeImageBackedTexture(Hide.SIZE, Hide.SIZE, false);
         NativeImageBackedTexture sheet = new NativeImageBackedTexture(Hide.DROP * 4, Hide.DROP, false);
-        fill(sheet, Hide.drops(kind), Hide.DROP * 4);
+        fill(sheet, Hide.drops(skin.fur, skin.light), Hide.DROP * 4);
         upload();
         body = RenderLayer.getEntityCutoutNoCull(register(name + "_coat", coat));
         shine = RenderLayer.getEyes(register(name + "_glow", glow));

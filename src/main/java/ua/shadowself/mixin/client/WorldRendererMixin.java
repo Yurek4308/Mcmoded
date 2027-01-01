@@ -19,7 +19,9 @@ import ua.shadowself.client.Halt;
 public class WorldRendererMixin {
     @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("TAIL"))
     private void shadowself$eclipse(Matrix4f view, Matrix4f projection, float delta, Camera camera, boolean thick, Runnable fog, CallbackInfo ci) {
-        if (!thick) EclipseSky.render(view, delta);
+        if (thick) return;
+        EclipseSky.render(view, delta);
+        ua.shadowself.client.Heavens.sky(view, delta);
     }
 
     /** Зупинена мить: дощ не падає, хмари не пливуть. */

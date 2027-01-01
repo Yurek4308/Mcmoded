@@ -75,6 +75,11 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.pop();
             return;
         }
+        if (e.isBead()) {
+            Heavens.bead(matrices, buffers, dir, time + e.getId() * 3, light);
+            matrices.pop();
+            return;
+        }
         if (e.isLump() && e.getOwner() instanceof ua.shadowself.Rime) {
             Metal.draw(matrices, buffers, light, 1, o -> Frost.chunk(o, time + e.getId()));
             matrices.pop();

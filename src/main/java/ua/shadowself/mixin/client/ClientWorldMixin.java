@@ -23,12 +23,14 @@ public class ClientWorldMixin {
     private void shadowself$sky(Vec3d at, float delta, CallbackInfoReturnable<Vec3d> cir) {
         float k = Eclipse.depth((ClientWorld) (Object) this, delta);
         if (k > 0) cir.setReturnValue(EclipseSky.dim(cir.getReturnValue(), k, 0x140A33));
+        cir.setReturnValue(ua.shadowself.client.Heavens.tone((ClientWorld) (Object) this, cir.getReturnValue(), delta, 0));
     }
 
     @Inject(method = "getCloudsColor", at = @At("RETURN"), cancellable = true)
     private void shadowself$clouds(float delta, CallbackInfoReturnable<Vec3d> cir) {
         float k = Eclipse.depth((ClientWorld) (Object) this, delta);
         if (k > 0) cir.setReturnValue(EclipseSky.dim(cir.getReturnValue(), k, 0x3A2450));
+        cir.setReturnValue(ua.shadowself.client.Heavens.tone((ClientWorld) (Object) this, cir.getReturnValue(), delta, 1));
     }
 
     @Inject(method = "method_23787", at = @At("RETURN"), cancellable = true)
