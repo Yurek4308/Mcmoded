@@ -209,7 +209,24 @@ public enum Path {
     STILTS("item/stilts", 8, STILTER, "key.use"),
     GLOAM("item/gloam_bucket", 6, CURIOS, "key.use"),
     VANE("item/grudge_compass", 4, CURIOS),
-    VANE_PAID("gui/vane_paid", 4, VANE, "key.attack");
+    VANE_PAID("gui/vane_paid", 4, VANE, "key.attack"),
+    DIVER("gui/diver", 7, HOLLOW, "key.attack"),
+    DIVER_WALK("item/diver_helmet", 7, DIVER),
+    ISLE("gui/isle", 5, CURIOS),
+    ISLE_FED("gui/isle_fed", 5, ISLE, "key.use"),
+    ISLE_DIVE("gui/isle_dive", 5, ISLE),
+    ISLE_CALL("gui/isle_call", 5, ISLE_FED, "key.drop"),
+    ISLE_SPOUT("gui/isle_spout", 5, ISLE),
+    TWAIN("gui/twain", 9, HOLLOW, "key.attack"),
+    TWAIN_BICKER("gui/twain_bicker", 9, TWAIN, "key.drop"),
+    TWAIN_SULK("gui/twain_sulk", 9, TWAIN, "key.drop"),
+    APPLE("item/discord_apple", 9, TWAIN, "key.use"),
+    SMITHY("gui/smithy", 8, HOLLOW, "key.attack"),
+    SMITHY_CRACK("gui/smithy_crack", 8, SMITHY, "key.attack"),
+    SMITHY_WATER("gui/smithy_water", 8, SMITHY, "key.use"),
+    SMITHY_GEAR("gui/smithy_gear", 8, SMITHY, "key.drop"),
+    MALLET("item/traveling_hammer", 8, SMITHY, "key.use"),
+    MALLET_FRIEND("gui/mallet_friend", 8, MALLET, "key.sneak", "key.use");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -235,7 +252,7 @@ public enum Path {
 
     /** Самому не зробити: потрібен ще хтось. У підказках таких немає. */
     public boolean together() {
-        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW || this == BURDEN || this == BURDEN_PASS || this == BOUT_WIN;
+        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW || this == BURDEN || this == BURDEN_PASS || this == BOUT_WIN || this == MALLET_FRIEND;
     }
 
     /** Для тих, хто хоче все: у підказках їх немає. */

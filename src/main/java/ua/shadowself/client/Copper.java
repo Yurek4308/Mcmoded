@@ -142,6 +142,19 @@ final class Copper extends Brush {
     private void helm(float[] yoke, float shake) {
         float peer = 0.16f * sin(time * 0.037f + seed), wide = Math.max(wind, 0.6f * empty);
         float[] h = mul(yoke, place(0, 1.6f * P, 0.4f * P, -0.28f + pitch + 0.35f * gasp + 0.1f * wind, peer + shake * 1.6f, yaw + 0.5f * blow * sin(time * 0.9f)));
+        lives(h, shell(h), wide);
+    }
+
+    /** Самий шолом на чиїйсь голові: у віконце видно лице. Нуль - верх шиї, вісь угору. */
+    void worn(Cast cast) {
+        c = cast;
+        float[] m = place(0, -0.9f * P, 0, 0, 0, 0);
+        shell(m);
+        plain(m, -5.6f, -0.8f, -5.2f, 5.6f, 0.4f, 5.2f, Hide.PLATE);
+    }
+
+    /** Мідь, ґратки й кільце віконця; повертає осі віконця. */
+    private float[] shell(float[] h) {
         box(Skin.HELM, h, 0, THIN);
         box(Skin.CAP, mul(h, place(0, 9.9f * P, 0, 0, 0, 0)), 0.1f, 0);
         plain(h, -2.4f, 10.8f, -2.4f, 2.4f, 11.5f, 2.4f, Hide.PLATE + 2);
@@ -155,6 +168,10 @@ final class Copper extends Brush {
             plain(q, -1, -0.5f, -0.9f, 1, 0.6f, 0.9f, i % 5 == 2 ? 5 : Hide.PLATE + 1 + (i < 3 || i > 9 ? 1 : 0));
             if (i % 3 == 0) plain(q, -0.35f, -0.2f, 0.9f, 0.35f, 0.5f, 1.3f, Hide.PLATE + 3);
         }
+        return w;
+    }
+
+    private void lives(float[] h, float[] w, float wide) {
         float[] in = mul(h, place(0, 4.8f * P, 0.4f * P, 0, 0, 0));
         box(Skin.DEEP, in, 0, THIN | VEINS);
         plain(in, -3.7f, -3.7f, -3.7f, 3.7f, 3.7f, -3.1f, Hide.GLOW);
