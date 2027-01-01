@@ -762,10 +762,8 @@ public class Winter extends Silent {
                 herd.clear();
                 for (int n = 0; n < 4; n++) herd.add(husk(p, FX + 5 * Math.cos(n * 1.5), FZ + 5 * Math.sin(n * 1.5)));
                 for (HuskEntity h : herd) h.setAiDisabled(false);
-                if (k == 3) {
-                    p.setHealth(40);
-                    for (HuskEntity h : herd) h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
-                }
+                if (k == 3) p.setHealth(40);
+                if (k > 2) for (HuskEntity h : herd) h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(k == 3 ? 300 : 100); // боси не міняються й не танцюють
                 lost = 0;
                 was = p.getHealth();
             });

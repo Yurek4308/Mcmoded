@@ -21,6 +21,10 @@ public final class Brolly {
     private Brolly() {
     }
 
+    /** Річ має зареєструватися, поки світ ще не почався. */
+    static void init() {
+    }
+
     static void clear() {
         FROM.clear();
     }

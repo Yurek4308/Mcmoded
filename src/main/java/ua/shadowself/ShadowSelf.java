@@ -73,6 +73,8 @@ public class ShadowSelf implements ModInitializer {
         Limner.init();
         Uprain.init();
         Whistle.init();
+        Lune.init();
+        Brolly.init();
         Burden.init();
         Bout.init();
         Siege.init();

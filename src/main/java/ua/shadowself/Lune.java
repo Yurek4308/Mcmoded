@@ -59,6 +59,10 @@ public final class Lune {
     private Lune() {
     }
 
+    /** Річ має зареєструватися, поки світ ще не почався. */
+    static void init() {
+    }
+
     static void clear() {
         WATCHED.clear();
         TEARS.clear();
