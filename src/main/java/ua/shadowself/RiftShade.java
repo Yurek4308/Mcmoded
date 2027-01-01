@@ -182,6 +182,12 @@ public class RiftShade extends HostileEntity {
         if (i != null) i.setBaseValue(v);
     }
 
+    /** Обвід, коли її видно крізь стіни, у барві розлому, а не білий. */
+    @Override
+    public int getTeamColorValue() {
+        return getScoreboardTeam() == null ? 0x2CE8B4 : super.getTeamColorValue();
+    }
+
     @Override
     protected void initDataTracker(DataTracker.Builder b) {
         super.initDataTracker(b);

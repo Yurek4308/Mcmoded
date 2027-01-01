@@ -428,7 +428,7 @@ public final class Burden {
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 30, 0, false, false));
             if (kind() == DARK) p.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 60, 0, false, false));
             // Серце чує своїх: ворогів видно крізь камінь
-            for (RiftShade f : foes) if (f.squaredDistanceTo(p) < 28 * 28) f.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0, false, false));
+            for (RiftShade f : foes) if (f.squaredDistanceTo(p) < 28 * 28 && !p.canSee(f)) f.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0, false, false));
             if (guard != null && guard.squaredDistanceTo(p) < 10 * 10) { // удвох легше
                 guard.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 40, 0, false, false));
                 guard.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 40, 0, false, false));
@@ -559,7 +559,7 @@ public final class Burden {
         if (clock % 20 == 0) {
             if (by != null) by.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 30, 0, false, false));
             for (ServerPlayerEntity o : all) if (o != by) o.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 40, 0, false, false));
-            for (RiftShade f : foes) if (f.squaredDistanceTo(heart) < 28 * 28) f.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0, false, false));
+            if (by != null) for (RiftShade f : foes) if (f.squaredDistanceTo(heart) < 28 * 28 && !by.canSee(f)) f.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0, false, false));
         }
         if (clock % 8 == 0) for (RiftShade f : foes) if (by == null && f.squaredDistanceTo(heart) < 9) health -= 0.9f; // ніхто не тримає, то вони його гризуть
         if (roots >= ROOTS) ends(true, null);

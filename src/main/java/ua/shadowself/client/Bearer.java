@@ -141,6 +141,11 @@ public final class Bearer {
                 q.puddle(0, low + 0.02f, 0, 0.5f + 1.5f * deep + 0.05f * thump, 0.9f * (1 - done));
                 if (deep > 0.05f) q.tendrils(0, low + 0.02f, 0, 1.1f + 0.7f * deep, 0.9f * deep, 7, 1.4f, 0.06f, deep * (1 - done)); // вростає корінням
             });
+            int hue = hurt > 0.2f || whole < 0.3f && MathHelper.fractionalPart(time * 0.05f) < 0.5f ? HURT : GLOW;
+            if (e.state() == FallenHeart.LIES || deep > 0.1f) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> { // промінь угору рівний, хоч саме серце й похилене
+                o.beam(new float[]{0, 0.3f, 0}, new float[]{0, 14 + 26 * done, 0}, 0.3f + 0.5f * done, hue, 0.22f + 0.15f * thump + 0.6f * done * (1 - done));
+                o.beam(new float[]{0, 0.3f, 0}, new float[]{0, 11 + 20 * done, 0}, 0.09f + 0.2f * done, 0xFFFFFF, 0.4f * (1 - 0.5f * done));
+            });
             m.multiply(RotationAxis.POSITIVE_Y.rotation(turn));
             m.multiply(RotationAxis.POSITIVE_Z.rotation(-0.16f));
             Liquid.draw(m, buffers, Math.max(light, 0x60), time, 1.1f, hurt > 0.2f ? HURT : GLOW, 1, q -> {
@@ -152,7 +157,6 @@ public final class Bearer {
                     q.tube(p, new float[]{0.2f * size, 0.17f * size, 0.12f * size, 0.03f * size}, 6, 1, 0.9f, 0.05f);
                 }
             });
-            int hue = hurt > 0.2f || whole < 0.3f && MathHelper.fractionalPart(time * 0.05f) < 0.5f ? HURT : GLOW;
             Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
                 Vector3f a = new Vector3f(), b = new Vector3f();
                 float power = (0.3f + 0.75f * thump) * (0.4f + 0.6f * whole);
@@ -168,10 +172,6 @@ public final class Bearer {
                     }
                 }
                 o.spot(new float[]{0, 0, 0}, 0.55f + 0.35f * thump + 0.5f * deep, hue, 0.3f + 0.35f * thump);
-                if (e.state() == FallenHeart.LIES || deep > 0.1f) {
-                    o.beam(new float[]{0, 0.4f, 0}, new float[]{0, 14 + 26 * done, 0}, 0.3f + 0.5f * done, hue, 0.22f + 0.15f * thump + 0.6f * done * (1 - done));
-                    o.beam(new float[]{0, 0.4f, 0}, new float[]{0, 11 + 20 * done, 0}, 0.09f + 0.2f * done, 0xFFFFFF, 0.4f * (1 - 0.5f * done));
-                }
             });
             m.pop();
             super.render(e, yaw, delta, m, buffers, light);

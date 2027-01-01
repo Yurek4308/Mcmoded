@@ -186,7 +186,7 @@ public class Yoke extends Company {
     void yokeFilms() {
         doors();
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fm-heart", 200, new double[]{-4.6, 2.1, -1.4, 0.4, 0.9, 2.6, -3.6, 1.8, -0.4, 0.3, 0.9, 2.8, 58}, 13600, p -> {
+        film("fm-heart", 200, new double[]{-4.2, 2, 6.2, 0.3, 0.9, 2.6, -2.9, 1.6, 5.9, 0.5, 1, 3.2, 58}, 13600, p -> {
             ready(p, 0, 0, 2, 6.4);
             load = Burden.begin(p, other(p), new Vec3d(FX, GROUND, FZ + 3.6));
             load.still();
@@ -234,8 +234,8 @@ public class Yoke extends Company {
                 if (beatsOf(p) % 40 == 30 && beatsOf(p) < 130) shade(p, -6, 4.4);
             });
             if (now() % 11 == 0) tell("click 0");
-        });
-        film("fm-duel", 330, new double[]{7.6, 4, 3.6, 0, 1.1, 5, 7.6, 3.4, 6.4, 0, 1.1, 5, 64}, 10300, p -> {
+        }).at(8, () -> remote(p -> p.requestTeleport(FX - 0.7, GROUND, FZ + 0.5)));
+        film("fm-duel", 330, new double[]{6.6, 3.8, 2.2, 0, 1, 5, 7.2, 3.2, 5.4, 0, 1.1, 5, 68}, 10300, p -> {
             ready(p, 0, -5.6, 0, 15.6);
             Bout.leave(p);
             Beast.beaten(p, 3);
