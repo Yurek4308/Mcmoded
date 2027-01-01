@@ -23,7 +23,9 @@ public class Net {
             /** Свій рух у танці: сюди додається номер руху. */
             JIG = 440,
             /** Відповідь на запитання іншого гравця: див. {@link Plea}. */
-            YES = 30, NO = 31;
+            YES = 30, NO = 31,
+            /** Руки з серцем: поштовх і кидок; див. {@link Burden}. */
+            BURDEN_PUSH = 32, BURDEN_THROW = 33;
 
     // Види ефектів у світі
     public static final int FX_PUDDLE = 0, FX_BIND = 1, FX_BLOCK = 2, FX_RING = 3, FX_SLASH = 4,
@@ -805,7 +807,7 @@ public class Net {
      */
     public record Quest(int kind, int left, int total, int got, int need, int body, double x, double y, double z) implements CustomPayload {
         public static final int CARRY_BED = 1, CARRY_LIGHT = 2, CARRY_RAY = 3, DRAGON = 4, MAN = 5, TOWER = 6, WOLF = 7, CHILD = 8,
-                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13, NIGHTMARE = 14, WHO = 15, FAKE = 16;
+                GIANT = 9, ORES = 10, RINGS = 11, CROWD = 12, CHASE = 13, NIGHTMARE = 14, WHO = 15, FAKE = 16, BURDEN = 17, ROOTS = 18, FELL = 19;
         public static final Quest NONE = new Quest(0, 0, 0, 0, 0, 0, 0, 0, 0);
         public static final Id<Quest> ID = new Id<>(ShadowSelf.id("quest"));
         public static final PacketCodec<RegistryByteBuf, Quest> CODEC = CustomPayload.codecOf((v, b) -> {

@@ -125,6 +125,7 @@ public class ShadowLogic {
             Hollow.clear();
             Sightless.clear();
             Hush.clear();
+            Burden.clear();
             Stalker.clear();
             Sight.clear();
             Witness.clear();
@@ -406,6 +407,7 @@ public class ShadowLogic {
         Brood.tick(p, d);
         Veiled.tick(p, d);
         Hush.tick(p, d);
+        Burden.tick(p, d);
         Siege.tick(p, d);
         Pals.tick(p, d);
         Hollow.tick(p, d);
@@ -608,6 +610,15 @@ public class ShadowLogic {
             return;
         }
         if (!p.isAlive() || p.isSpectator()) return;
+        if (a == Net.BURDEN_PUSH || a == Net.BURDEN_THROW) {
+            if (a == Net.BURDEN_PUSH) Burden.push(p);
+            else Burden.toss(p);
+            return;
+        }
+        if (Burden.carries(p) && a != Net.YES && a != Net.NO) { // руки зайняті серцем
+            if (a >= Net.SKILL || a >= Net.WEAPON && a < Net.YES || a == Net.FORM || a == Net.WINGS || a == Net.STEED) say(p, "burden_hands");
+            return;
+        }
         ShadowData d = ShadowData.get(p);
         if (a == Net.WRIGGLE) {
             Palsy.wriggle(p);

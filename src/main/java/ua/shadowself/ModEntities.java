@@ -223,6 +223,10 @@ public class ModEntities {
             EntityType.Builder.<Hush>create(Hush::new, SpawnGroup.MONSTER)
                     .dimensions(0.85f, 2.3f).eyeHeight(1.9f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("hush"));
 
+    public static final EntityType<FallenHeart> FALLEN_HEART = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_heart"),
+            EntityType.Builder.<FallenHeart>create(FallenHeart::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_heart"));
+
     public static final EntityType<Standard> STANDARD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("standard"),
             EntityType.Builder.<Standard>create(Standard::new, SpawnGroup.MISC)
                     .dimensions(0.5f, 3.6f).maxTrackingRange(12).trackingTickInterval(20).makeFireImmune().disableSaving().build("standard"));

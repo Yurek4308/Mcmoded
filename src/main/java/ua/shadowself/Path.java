@@ -175,7 +175,9 @@ public enum Path {
     VEILED("gui/veiled", 5, DUET, "key.attack"),
     VEILED_SHOW("gui/veiled_show", 5, VEILED),
     HUSH("gui/hush", 7, HOLLOW, "key.attack"),
-    HUSH_BURST("gui/hush_burst", 7, HUSH);
+    HUSH_BURST("gui/hush_burst", 7, HUSH),
+    BURDEN("gui/burden", 5, DUET, "key.attack", "key.use"),
+    BURDEN_PASS("gui/burden_pass", 5, BURDEN, "key.use");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -201,7 +203,7 @@ public enum Path {
 
     /** Самому не зробити: потрібен ще хтось. У підказках таких немає. */
     public boolean together() {
-        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW;
+        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW || this == BURDEN || this == BURDEN_PASS;
     }
 
     /** Для тих, хто хоче все: у підказках їх немає. */

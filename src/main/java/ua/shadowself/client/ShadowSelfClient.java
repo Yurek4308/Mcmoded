@@ -79,6 +79,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         momentKey = key("moment", GLFW.GLFW_KEY_K);
         Pleas.init();
         Ripples.init();
+        Bearer.init();
         Masks.bind();
         Choir.bind();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(Apart::settle);
@@ -102,6 +103,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.CHICK, Kindred.OfChick::new);
         EntityRendererRegistry.register(ModEntities.VEILED, Kindred.OfVeiled::new);
         EntityRendererRegistry.register(ModEntities.HUSH, Kindred.OfHush::new);
+        EntityRendererRegistry.register(ModEntities.FALLEN_HEART, Bearer.OfHeart::new);
         EntityRendererRegistry.register(ModEntities.STANDARD, Kindred.OfStandard::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
@@ -190,7 +192,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beads::render);
-        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = 0);
+        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = 0);
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
@@ -207,6 +209,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Paw.render(ctx, counter.getTickDelta(false));
             Vision.overlay(ctx, counter.getTickDelta(false));
             Beam.hud(ctx, counter.getTickDelta(false));
+            Bearer.hud(ctx, counter.getTickDelta(false));
             Together.hud(ctx, counter.getTickDelta(false));
             Pleas.hud(ctx, counter.getTickDelta(false));
             Tells.hud(ctx, counter.getTickDelta(false));
@@ -237,7 +240,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             SetWheel.before(client, sets);
             if (!sets) Disco.digits(client);
             // Поки дивишся на шахівницю чи живу мапу, права кнопка належить їм
-            if (controlled != null) while (client.options.useKey.wasPressed()) send(Net.POKE); // руками тіні
+            if (Bearer.carrying()) while (client.options.useKey.wasPressed()) send(Net.BURDEN_THROW);
+            else if (controlled != null) while (client.options.useKey.wasPressed()) send(Net.POKE); // руками тіні
             else if (ChessHand.busy()) while (client.options.useKey.wasPressed()) ChessHand.click(client);
             else if (Terrain.aims()) while (client.options.useKey.wasPressed()) send(Net.PING);
             // Середня кнопка командує зграєю, якщо не цілиться в блок із чимось іншим у руці
@@ -252,6 +256,10 @@ public class ShadowSelfClient implements ClientModInitializer {
 
         // Очима тіні ліва кнопка - це її пазурі. Без цього гра била б власне тіло, а за таке сервер викидає зі світу
         ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
+            if (Bearer.carrying()) { // руки зайняті серцем: можна хіба відштовхнути
+                if (clicks > 0) send(Net.BURDEN_PUSH);
+                return true;
+            }
             if (Booth.shooting()) { // у тирі ліва кнопка кидає краплю
                 if (clicks > 0) {
                     send(Net.FAIR_SHOT);
@@ -399,6 +407,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Tells.clear();
             Beads.clear();
             Treads.clear();
+            Bearer.clear();
             Ripples.clear();
             Muffle.clear();
             Near.clear();
@@ -520,6 +529,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Tells.tick(client);
         Beads.tick(client);
         Treads.tick(client);
+        Bearer.tick(client);
         Ripples.tick(client);
         Muffle.tick(client);
         Skies.tick(client);

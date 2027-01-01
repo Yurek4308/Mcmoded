@@ -114,7 +114,7 @@ public final class Wits {
         double least = 1e9;
         int l = level(e);
         for (ServerPlayerEntity p : party(e, r)) {
-            double d = p.distanceTo(e) + (l == 0 ? 0 : 5 * chased.applyAsInt(p)) - (l == 2 ? 6 * (1 - p.getHealth() / p.getMaxHealth()) : 0) - (l > 0 && eats(p) ? 4 : 0);
+            double d = p.distanceTo(e) + (l == 0 ? 0 : 5 * chased.applyAsInt(p)) - (l == 2 ? 6 * (1 - p.getHealth() / p.getMaxHealth()) : 0) - (l > 0 && eats(p) ? 4 : 0) - Burden.lures(p);
             if (d < least) {
                 least = d;
                 best = p;
