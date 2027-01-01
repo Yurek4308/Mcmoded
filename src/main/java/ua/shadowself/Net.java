@@ -484,13 +484,14 @@ public class Net {
         }
     }
 
-    /** Яке правило діє й на скільки; -1 - знову все як завжди. */
-    public record Rule(int rule, int ticks) implements CustomPayload {
+    /** Що випало на білій і на чорній і на скільки; -1 - знову все як завжди. */
+    public record Rule(int rule, int twist, int ticks) implements CustomPayload {
         public static final Id<Rule> ID = new Id<>(ShadowSelf.id("rule"));
         public static final PacketCodec<RegistryByteBuf, Rule> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeByte(v.rule);
+            b.writeByte(v.twist);
             b.writeVarInt(v.ticks);
-        }, b -> new Rule(b.readByte(), b.readVarInt()));
+        }, b -> new Rule(b.readByte(), b.readByte(), b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {

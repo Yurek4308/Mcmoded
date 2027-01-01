@@ -34,9 +34,9 @@ public final class Roll {
     }
 
     private static final List<Cast> ALL = new ArrayList<>();
-    private static int rule = -1, left, whole;
+    private static int rule = -1, twist = -1, left, whole;
     private static float shown, lastShown;
-    private static int keep = -1;
+    private static int keep = -1, keepDark;
     /** Що зараз на екрані: для перевірки. */
     public static int drawn;
 
@@ -47,9 +47,13 @@ public final class Roll {
         return rule;
     }
 
+    public static int twist() {
+        return twist;
+    }
+
     static void clear() {
         ALL.clear();
-        rule = keep = -1;
+        rule = twist = keep = -1;
         shown = lastShown = 0;
     }
 
@@ -62,6 +66,8 @@ public final class Roll {
 
     static void set(Net.Rule m) {
         rule = m.rule();
+        twist = m.twist();
+        if (twist >= 0) keepDark = twist;
         left = whole = m.ticks();
         if (rule >= 0) keep = rule;
     }
@@ -110,15 +116,15 @@ public final class Roll {
         Quaternionf q = new Quaternionf().rotationY(seed).mul(new Quaternionf().rotationTo(FACES[face], FACES[0]));
         float spin = (1 - ease) * (13 + 3 * MathHelper.sin(seed * 3));
         q.premul(new Quaternionf().rotationAxis(spin, new Vector3f(rx, 0.35f * MathHelper.sin(seed), rz).normalize()));
-        boolean done = t >= 1, main = i == 0 || c.m.a() == c.m.b();
-        int hue = Dice.Rule.values()[c.m.a()].hue;
+        boolean done = t >= 1;
+        int hue = i == 0 ? Dice.Rule.values()[c.m.a()].hue : Dice.Twist.values()[c.m.b()].hue;
         m.push();
         m.translate(px - cam.x, y - cam.y - gone * 0.34f, pz - cam.z);
-        body(ctx.consumers().getBuffer(BONE), m, light, q, size);
+        body(ctx.consumers().getBuffer(BONE), m, light, q, size, i == 1);
         Metal.draw(m, ctx.consumers(), light, 1, o -> {
-            for (int f = 0; f < 6; f++) pips(o, q, size, f, done && main && f == face ? hue : 0x1A1220, done && main && f == face);
+            for (int f = 0; f < 6; f++) pips(o, q, size, f, done && f == face ? hue : i == 0 ? 0x1A1220 : 0xEDE2FF, done && f == face);
         });
-        if (done && main && gone < 1) { // правило світиться з грані
+        if (done && gone < 1) { // правило світиться з грані
             float k = MathHelper.clamp((age - Dice.ROLL) / 6, 0, 1) * (1 - gone);
             Metal.draw(m, ctx.consumers(), Liquid.BRIGHT, 1, o -> {
                 o.spot(new float[]{0, size, 0}, 0.9f, hue, 0.5f * k);
@@ -146,9 +152,9 @@ public final class Roll {
     }
 
     /** Кістяний кубик зі стертими ребрами: шість граней, дванадцять фасок і вісім кутиків. */
-    private static void body(net.minecraft.client.render.VertexConsumer o, MatrixStack m, int light, Quaternionf q, float s) {
+    private static void body(net.minecraft.client.render.VertexConsumer o, MatrixStack m, int light, Quaternionf q, float s, boolean dark) {
         float n = s * 0.78f;
-        int bone = 0xF6EBD2, edge = 0xFFFAEC;
+        int bone = dark ? 0x2E2440 : 0xF6EBD2, edge = dark ? 0x57456F : 0xFFFAEC;
         for (Vector3f f : FACES) {
             Vector3f u = new Vector3f(f.y, f.z, f.x), v = new Vector3f(f.z, f.x, f.y);
             float[][] p = new float[4][];
@@ -196,24 +202,31 @@ public final class Roll {
         float a = MathHelper.lerp(delta, lastShown, shown);
         if (a < 0.02f || keep < 0 || mc.player == null || mc.options.hudHidden) return;
         a = a * a * (3 - 2 * a);
+        float part = whole == 0 ? 0 : MathHelper.clamp((left - delta) / whole, 0, 1);
+        boolean late = left < 200 && rule >= 0 && mc.player.age % 10 < 5;
         Dice.Rule r = Dice.Rule.values()[keep];
-        String name = I18n.translate("dice.shadowself." + r.id());
-        int sec = (left + 19) / 20;
-        float w = ctx.getScaledWindowWidth(), x = w - 24 + 90 * (1 - a), y = 74, part = whole == 0 ? 0 : MathHelper.clamp((left - delta) / whole, 0, 1);
-        boolean late = sec <= 10 && rule >= 0 && mc.player.age % 10 < 5;
+        Dice.Twist u = Dice.Twist.values()[MathHelper.clamp(keepDark, 0, 5)];
+        face(ctx, mc.player.age + delta, 74, a, r.hue, r.id(), keep, part, late, false);
+        face(ctx, mc.player.age + delta, 106, Math.max(0, a * 1.25f - 0.25f), u.hue, u.id(), keepDark, part, late, true);
+    }
+
+    /** Грань, назва правила й коло, що спливає. */
+    private static void face(DrawContext ctx, float time, float y, float a, int hue, String id, int face, float part, boolean late, boolean dark) {
+        if (a < 0.02f) return;
+        String name = I18n.translate("dice.shadowself." + id);
+        float x = ctx.getScaledWindowWidth() - 24 + 90 * (1 - a), wide = Type.BODY.width(name, 10);
+        int field = dark ? 0xFF2E2440 : 0xFFF1E7CF;
         ctx.draw();
-        float wide = Type.BODY.width(name, 10);
-        Shapes.pane(ctx, x - 24 - wide, y - 12, wide + 20, 24, mc.player.age + delta);
-        Type.BODY.draw(ctx, name, x - 17 - wide, y + 3.4f, 10, 0xFF000000 | r.hue);
+        Shapes.pane(ctx, x - 24 - wide, y - 12, wide + 20, 24, time);
+        Type.BODY.draw(ctx, name, x - 17 - wide, y + 3.4f, 10, 0xFF000000 | hue);
         Shapes.ring(ctx, x, y, 0, 18, 0xC0100820, 0x00100820);
         Shapes.ring(ctx, x, y, 12.6f, 15, 0xFF1C1034);
-        Shapes.arc(ctx, x, y, 12.6f, 15, part, late ? 0xFFFFFFFF : 0xFF000000 | r.hue);
-        // Грань: світле кістяне поле й вічка
-        for (int i = 0; i < 4; i++) Shapes.ring(ctx, x + (i % 2 == 0 ? -4.6f : 4.6f), y + (i < 2 ? -4.6f : 4.6f), 0, 3.4f, 0xFFF1E7CF);
-        ctx.fill(Math.round(x - 8), Math.round(y - 5), Math.round(x + 8), Math.round(y + 5), 0xFFF1E7CF);
-        ctx.fill(Math.round(x - 5), Math.round(y - 8), Math.round(x + 5), Math.round(y + 8), 0xFFF1E7CF);
+        Shapes.arc(ctx, x, y, 12.6f, 15, part, late ? 0xFFFFFFFF : 0xFF000000 | hue);
+        for (int i = 0; i < 4; i++) Shapes.ring(ctx, x + (i % 2 == 0 ? -4.6f : 4.6f), y + (i < 2 ? -4.6f : 4.6f), 0, 3.4f, field);
+        ctx.fill(Math.round(x - 8), Math.round(y - 5), Math.round(x + 8), Math.round(y + 5), field);
+        ctx.fill(Math.round(x - 5), Math.round(y - 8), Math.round(x + 5), Math.round(y + 8), field);
         ctx.draw();
-        float[] p = PIPS[keep];
-        for (int i = 0; i < p.length; i += 2) Shapes.ring(ctx, x + p[i] * 8.4f, y + p[i + 1] * 8.4f, 0, 1.75f, 0xFF2A1830);
+        float[] p = PIPS[face];
+        for (int i = 0; i < p.length; i += 2) Shapes.ring(ctx, x + p[i] * 8.4f, y + p[i + 1] * 8.4f, 0, 1.75f, dark ? 0xFFF3EAFF : 0xFF2A1830);
     }
 }

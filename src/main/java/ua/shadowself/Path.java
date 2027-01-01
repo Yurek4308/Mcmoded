@@ -185,7 +185,8 @@ public enum Path {
     STRAW("gui/straw", 4, GRUDGE, "key.attack"),
     STRAW_SPARE("gui/straw_spare", 4, STRAW, "key.use"),
     DICE("gui/dice", 5, CURIOS, "key.use"),
-    DICE_ALL("gui/dice_all", 5, DICE);
+    DICE_ALL("gui/dice_all", 5, DICE),
+    DICE_TWIN("gui/dice_twin", 5, DICE);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;

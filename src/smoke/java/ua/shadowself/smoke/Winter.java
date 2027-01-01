@@ -685,6 +685,7 @@ public class Winter extends Silent {
             LOG.info("SMOKE luck: {} said {}", p.getHealth(), ShadowLogic.said);
             return p.isAlive() && p.getHealth() > p.getMaxHealth() * 0.4f && Dice.rule(p) == null && ShadowLogic.said.equals("dice_missed");
         }).photo();
+        twists();
         step("all six were seen").ticks(4).check(p -> {
             double jump = p.getAttributeValue(EntityAttributes.GENERIC_JUMP_STRENGTH), hit = p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_KNOCKBACK);
             LOG.info("SMOKE after the dice: jump {} shove {} path {}", jump, hit, Path.DICE_ALL.in(data(p)));
@@ -698,8 +699,80 @@ public class Winter extends Silent {
         scene("the dice say " + r.id(), 30, 9000, p -> {
             sturdy(p);
             more.accept(p);
-            Dice.roll(p, r.ordinal(), false);
+            Dice.roll(p, r.ordinal(), r == Dice.Rule.ARROWS ? 4 : 0);
         }).ticks(42).check(p -> Dice.rule(p) == r).clientCheck(() -> Roll.rule() == r.ordinal());
+    }
+
+    /** Чорна кість: біла тим часом показує те, що нічому не заважає. */
+    private void dark(Dice.Twist u, Consumer<ServerPlayerEntity> more) {
+        scene("the black die says " + u.id(), 30, 9000, p -> {
+            sturdy(p);
+            more.accept(p);
+            Dice.roll(p, u.ordinal() == 5 ? 4 : 5, u.ordinal());
+        }).ticks(44).check(p -> Dice.twist(p) == u).clientCheck(() -> Roll.twist() == u.ordinal());
+    }
+
+    private void twists() {
+        dark(Dice.Twist.SLOW, p -> {
+            foe = husk(p, FX, FZ + 9);
+            husk(p).setAiDisabled(false);
+        });
+        step("they wade").ticks(20).check(p -> foe.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)).photo();
+        dark(Dice.Twist.GOLD, p -> foe = mob(p, EntityType.COW, FX, FZ + 3));
+        step("twice the loot").ticks(12).server(p -> foe.damage(p.getDamageSources().playerAttack(p), 900)).check(p -> {
+            int beef = 0, gold = 0;
+            for (ItemEntity i : p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(8), e -> true)) {
+                if (i.getStack().isOf(Items.BEEF)) beef += i.getStack().getCount();
+                if (i.getStack().isOf(Items.GOLD_NUGGET)) gold++;
+            }
+            LOG.info("SMOKE gold: beef {} nuggets {}", beef, gold);
+            return beef >= 2 && beef % 2 == 0 && gold == 1;
+        });
+        dark(Dice.Twist.SMALL, p -> {
+        });
+        step("knee high").ticks(10).check(p -> {
+            LOG.info("SMOKE small: {}", p.getHeight());
+            return p.getHeight() < 0.95;
+        }).client(() -> view(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT)).photo();
+        dark(Dice.Twist.GIANT, p -> {
+        });
+        step("big as a house").ticks(10).check(p -> {
+            LOG.info("SMOKE giant: {}", p.getHeight());
+            return p.getHeight() > 2.8;
+        }).client(() -> view(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT)).photo();
+        dark(Dice.Twist.PULL, p -> {
+        });
+        step("everything to me").ticks(50).server(p -> {
+            for (int i = 0; i < 5; i++) p.getServerWorld().spawnEntity(new ItemEntity(p.getServerWorld(), FX + 7 * Math.cos(i), GROUND + 0.3, FZ + 7 * Math.sin(i), new ItemStack(Items.APPLE)));
+        }).check(p -> p.getInventory().count(Items.APPLE) == 5);
+        dark(Dice.Twist.BLOOM, p -> p.setHealth(60));
+        step("flowers after me").ticks(60).client(() -> hold("w")).check(p -> {
+            int n = 0;
+            for (BlockPos b : BlockPos.iterate((int) FX - 2, GROUND, (int) FZ - 1, (int) FX + 2, GROUND, (int) FZ + 14)) if (p.getServerWorld().getBlockState(b).isIn(net.minecraft.registry.tag.BlockTags.SMALL_FLOWERS)) n++;
+            LOG.info("SMOKE bloom: {} flowers, health {}", n, p.getHealth());
+            return n >= 4 && p.getHealth() > 62;
+        }).photo();
+        step("enough walking").ticks(4).client(this::hold);
+        scene("size comes back", 30, 9000, p -> Dice.roll(p, 4, 4)).ticks(44).check(p -> Math.abs(p.getHeight() - 1.8) < 0.1);
+        String[] names = {"arrows", "up", "six", "trade", "dance", "jackpot"};
+        for (int i = 0; i < 6; i++) {
+            int k = i;
+            scene("doubles: " + names[k], 30, 9000, p -> {
+                sturdy(p);
+                herd.clear();
+                for (int n = 0; n < 4; n++) herd.add(husk(p, FX + 5 * Math.cos(n * 1.5), FZ + 5 * Math.sin(n * 1.5)));
+                for (HuskEntity h : herd) h.setAiDisabled(false);
+                if (k == 3) p.setHealth(40);
+            });
+            step("it happens: " + names[k]).ticks(k == 1 ? 14 : 60).server(p -> Dice.event(p, k)).check(p -> switch (k) {
+                case 0 -> herd.stream().allMatch(h -> h.getHealth() < h.getMaxHealth());
+                case 1 -> herd.stream().allMatch(h -> h.getY() > GROUND + 2);
+                case 2 -> count(p, ShadowEntity.class, 24) >= 6;
+                case 3 -> p.getHealth() > 150 && herd.stream().anyMatch(h -> h.getHealth() < h.getMaxHealth() * 0.5f);
+                case 4 -> herd.stream().allMatch(h -> h.getTarget() == null);
+                default -> p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(8), e -> true).size() + p.getInventory().size() > 8;
+            }).photo();
+        }
     }
 
     // ---- Плівки ----
@@ -847,8 +920,38 @@ public class Winter extends Silent {
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Dice.BONES));
         }, () -> mc.player.setPitch(32)).at(14, () -> remote(p -> {
             p.swingHand(Hand.MAIN_HAND, true);
-            Dice.roll(p, 1, true);
+            Dice.roll(p, 1, 5);
         }));
+        film("fr-giant", 110, new double[]{6.4, 2.6, 5.6, 0, 1.3, 0, 5.6, 2.2, 6.2, 0, 1.4, 0, 60}, 10300, p -> {
+            firm(p);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            herd.clear();
+            for (int i = 0; i < 2; i++) herd.add(husk(p, FX - 2.5 + 5 * i, FZ + 1.5));
+            Dice.roll(p, 5, 3);
+        }, () -> mc.player.setPitch(4));
+        film("fr-small", 110, new double[]{3.4, 1.4, 3, 0, 0.5, 0, 3, 1.1, 3.2, 0, 0.5, 0, 56}, 10300, p -> {
+            firm(p);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            herd.clear();
+            herd.add(husk(p, FX - 1.6, FZ + 0.6));
+            Dice.roll(p, 5, 2);
+        }, () -> mc.player.setPitch(4));
+        film("fr-dance", 150, new double[]{6.4, 3, 6.2, 0, 0.9, 0, 5.4, 2.6, 6.6, 0, 1, 0, 62}, 10300, p -> {
+            firm(p);
+            herd.clear();
+            net.minecraft.entity.EntityType<?>[] who = {EntityType.ZOMBIE, EntityType.SKELETON, EntityType.CREEPER, EntityType.COW, EntityType.SPIDER, EntityType.PIG};
+            for (int i = 0; i < 6; i++) {
+                net.minecraft.entity.mob.MobEntity m = (net.minecraft.entity.mob.MobEntity) who[i].create(p.getServerWorld());
+                m.refreshPositionAndAngles(FX + 3.4 * Math.cos(i * 1.047), GROUND, FZ + 3.4 * Math.sin(i * 1.047), i * 60, 0);
+                m.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                p.getServerWorld().spawnEntity(m);
+            }
+        }, () -> mc.player.setPitch(4)).at(14, () -> remote(p -> Dice.event(p, 4)));
+        film("fr-jackpot", 110, new double[]{3.6, 2.2, 3.4, 0, 0.7, 1, 3, 1.9, 3.8, 0, 0.8, 1, 58}, 10300, p -> firm(p), () -> mc.player.setPitch(20)).at(10, () -> remote(p -> Dice.event(p, 5)));
+        film("fr-bloom", 130, new double[]{5.4, 2.6, 1, 0, 0.5, 4, 4.6, 2.2, 3, 0, 0.5, 7, 60}, 10300, p -> {
+            firm(p);
+            Dice.roll(p, 4, 5);
+        }, () -> mc.player.setPitch(6)).at(34, () -> hold("w")).at(124, this::hold);
         film("fr-jump", 130, new double[]{7, 2.2, 1, 0, 2, 4, 6.4, 2, 2, 0, 2.2, 5, 64}, 10300, p -> {
             firm(p);
             Dice.roll(p, 1, false);

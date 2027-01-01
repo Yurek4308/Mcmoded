@@ -843,6 +843,12 @@
         "custom_model_data": 169
       },
       "model": "shadowself:item/path/dice_all"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 170
+      },
+      "model": "shadowself:item/path/dice_twin"
     }
   ]
 }
