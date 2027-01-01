@@ -43,9 +43,9 @@ import java.util.UUID;
  * хто дістане, той не бачить. Тінь того, хто бачить, витягується землею туди, куди він дивиться, і показує другові, куди бити.
  */
 public class Veiled extends HostileEntity {
-    /** Навхрест, згори, випад: ті самі числа, що й у client/Unseen. */
-    public static final int SWEEP = 0, CHOP = 1, THRUST = 2;
-    private static final int[] WARN = {23, 27, 21};
+    /** Навхрест, згори, випад - ті самі числа, що й у client/Unseen; віяло серпів і три випади з трьох боків. */
+    public static final int SWEEP = 0, CHOP = 1, THRUST = 2, FAN = 3, THRICE = 4;
+    private static final int[] WARN = {23, 27, 21, 26, 21};
     /** Скільки треба тримати на ньому тінь і скільки він потім стоїть спійманий. */
     public static final int HOLD = 14, PINNED = 84;
     private static final TrackedData<Optional<UUID>> SEER = DataTracker.registerData(Veiled.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
@@ -68,7 +68,7 @@ public class Veiled extends HostileEntity {
     private final Wits.Mind mind = new Wits.Mind(this);
     private final Set<UUID> fought = new HashSet<>();
     private final Set<LivingEntity> touched = new HashSet<>();
-    private int rest = 60, alone, phase, cool, busy, turn = 1, chain, idle;
+    private int rest = 60, again, alone, phase, cool, busy, turn = 1, chain, idle;
     private boolean winded;
     private ServerPlayerEntity prey;
     private Vec3d course = Vec3d.ZERO;
@@ -322,6 +322,8 @@ public class Veiled extends HostileEntity {
             if (far < 3.4) can.add(SWEEP);
             if (far < 5) can.add(CHOP);
             if (far > 3) can.add(THRUST);
+            if (far > 2.4) can.add(FAN);
+            if (phase > 0 && Wits.level(this) > 0) can.add(THRICE);
             int t = Sense.taste(mind, can, random);
             if (chain == 0 && random.nextFloat() < Wits.eager(this, 0.08f * phase)) {
                 chain = 1 + random.nextInt(1 + phase);
@@ -403,7 +405,7 @@ public class Veiled extends HostileEntity {
     }
 
     public void wish(int t) {
-        chain = 0;
+        chain = again = 0;
         winded = false;
         rest = 0;
         start(t);
@@ -441,7 +443,14 @@ public class Veiled extends HostileEntity {
                     if (along > -0.4 && along < 5.6 && side < 1.15 && Math.abs(p.getY() - getY()) < 2.4) hit(p, 1.35f, 0.4);
                 }
             }
+            case FAN -> { // три серпи, а між ними місце для одного
+                Vec3d at = Skills.ground(w, getPos().add(0, 0.5, 0));
+                for (int i = -1; i <= 1; i++) Blows.crescent(this, at, bodyYaw + i * 33, 1.5f, 20, 0, e -> {
+                    if (e instanceof ServerPlayerEntity p) hit(p, 0.85f, 0.4);
+                });
+            }
             default -> {
+                if (trick() == THRICE && again == 0) again = 3;
                 course = (prey == null ? getPos().add(look) : mind.aim(prey, 6)).subtract(getPos()).multiply(1, 0, 1).normalize();
                 busy = 9;
                 touched.clear();
@@ -455,6 +464,23 @@ public class Veiled extends HostileEntity {
         setVelocity(course.multiply(0.82));
         for (ServerPlayerEntity p : Blows.prey(w, getPos(), 1.9)) if (Math.abs(p.getY() - getY()) < 2.4 && touched.add(p)) hit(p, 1.1f, 0.8);
         if (horizontalCollision) busy = 0;
+        if (busy > 0 || trick() != THRICE || --again <= 0 || prey == null || !prey.isAlive()) {
+            if (busy == 0) again = 0;
+            return;
+        }
+        // Зникає й випадає вже з іншого боку. Дзвенить за мить до того
+        double a = Math.atan2(getZ() - prey.getZ(), getX() - prey.getX()) + 2.1;
+        for (int i = 0; i < 8; i++) {
+            Vec3d at = Skills.ground(w, prey.getPos().add(Math.cos(a + i * 0.5) * 4.6, 1.2, Math.sin(a + i * 0.5) * 4.6));
+            if (Math.abs(at.y - prey.getY()) > 3 || !w.isSpaceEmpty(this, getDimensions(getPose()).getBoxAt(at.add(0, 0.2, 0)))) continue;
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 1.4f, 0, 10));
+            refreshPositionAndAngles(at.x, at.y + 0.2, at.z, getYaw(), 0);
+            setVelocity(Vec3d.ZERO);
+            face(prey.getPos(), 360);
+            w.playSound(null, at.x, at.y + 1, at.z, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, net.minecraft.sound.SoundCategory.HOSTILE, 1.6f, 1.7f);
+            break;
+        }
+        dataTracker.set(WINDUP, 13);
     }
 
     private void hit(ServerPlayerEntity p, float part, double knock) {

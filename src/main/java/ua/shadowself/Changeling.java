@@ -48,8 +48,10 @@ public class Changeling extends HostileEntity {
     private boolean spring, air;
     /** Порожня шкура: ходить і скубе, а торкнешся - лопне. */
     private static final TrackedData<Boolean> HUSK = DataTracker.registerData(Changeling.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final int JAB = 0, LEAP = 1, BACK = 2;
-    private static final int[][] COMBOS = {{JAB, JAB, BACK, LEAP}, {LEAP, JAB, JAB}, {JAB, BACK, LEAP}, {JAB, JAB}};
+    /** Штрикає, стрибає, відскакує; крутиться на всіх ногах; втикає ноги в землю, і вони лізуть із неї в тебе під п'ятами. */
+    public static final int JAB = 0, LEAP = 1, BACK = 2, SWIRL = 3, ROOTS = 4;
+    private static final int[][] COMBOS = {{JAB, JAB, BACK, LEAP}, {LEAP, JAB, JAB}, {JAB, BACK, LEAP}, {JAB, JAB}, {JAB, SWIRL, BACK, LEAP}};
+    private static final TrackedData<Integer> MOVE = DataTracker.registerData(Changeling.class, TrackedDataHandlerRegistry.INTEGER);
     private final java.util.Deque<Integer> plan = new java.util.ArrayDeque<>();
     private final Wits.Mind mind = new Wits.Mind(this);
     private final java.util.List<Changeling> husks = new java.util.ArrayList<>();
@@ -98,6 +100,7 @@ public class Changeling extends HostileEntity {
         b.add(SHAPE, 0);
         b.add(HUSK, false);
         b.add(WINDUP, 0);
+        b.add(MOVE, 0);
     }
 
     @Override
@@ -121,6 +124,46 @@ public class Changeling extends HostileEntity {
 
     public EntityType<? extends AnimalEntity> shape() {
         return SHAPES.get(MathHelper.clamp(dataTracker.get(SHAPE), 0, SHAPES.size() - 1));
+    }
+
+    /** Чим саме замахнувся: {@link #SWIRL}, {@link #ROOTS} або нуль. */
+    public int move() {
+        return dataTracker.get(MOVE);
+    }
+
+    public void wish(int move) {
+        plan.clear();
+        winded = spring = false;
+        rest = feint = 0;
+        dataTracker.set(STAGE, FIGHTS);
+        special(move);
+    }
+
+    private void special(int move) {
+        spring = false;
+        feint = 0;
+        mind.tries(move);
+        dataTracker.set(MOVE, move);
+        dataTracker.set(WINDUP, move == SWIRL ? 16 : 20);
+        playSound(SoundEvents.ENTITY_SPIDER_AMBIENT, 1.2f, move == SWIRL ? 0.8f : 0.45f);
+    }
+
+    /** Колом по низу: перестрибнути. Із землі: бігти й міняти бік. */
+    private void special(ServerWorld w, ServerPlayerEntity p) {
+        boolean swirl = move() == SWIRL;
+        rest = plan.isEmpty() ? Wits.rest(this, swirl ? 26 : 44) : 4;
+        if (swirl) {
+            playSound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.3f, 0.8f);
+            ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 3.8f, 1, 10));
+            for (ServerPlayerEntity e : Blows.prey(w, getPos(), 4.6)) {
+                double high = e.getY() - getY();
+                if (e.getPos().subtract(getPos()).horizontalLength() < 3.7 && high < 0.55 && high > -1.6 && e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.95f)) e.takeKnockback(1, getX() - e.getX(), getZ() - e.getZ());
+            }
+            return;
+        }
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_SPIKES, getPos(), 1.2f, 1, 14));
+        playSound(SoundEvents.ENTITY_SPIDER_HURT, 1, 0.5f);
+        Blows.heels(this, p, 5, 8, 1.15f, 1, e -> e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.75f));
     }
 
     public boolean husk() {
@@ -360,6 +403,11 @@ public class Changeling extends HostileEntity {
             if (left > 0) return;
             mind.next();
             mind.learns();
+            if (move() != 0) {
+                special(w, p);
+                dataTracker.set(MOVE, 0);
+                return;
+            }
             if (spring) {
                 Vec3d to = mind.aim(p, 8).subtract(getPos());
                 setVelocity(to.multiply(1, 0, 1).multiply(0.125).add(0, 0.46, 0));
@@ -399,6 +447,10 @@ public class Changeling extends HostileEntity {
                 rest = 9;
                 return;
             }
+            if (k == SWIRL) {
+                special(k);
+                return;
+            }
             spring = k == LEAP;
             feint = 0;
             dataTracker.set(WINDUP, spring ? 8 : 7);
@@ -419,7 +471,8 @@ public class Changeling extends HostileEntity {
             spring = false;
             mind.eyes(p);
             feint = random.nextFloat() < 0.2f * Wits.level(this) ? 6 + random.nextInt(6) : 0;
-            if (random.nextFloat() < Wits.eager(this, 0)) combo(new int[]{0, 2, 3}[random.nextInt(3)]);
+            if (random.nextFloat() < Wits.eager(this, 0)) combo(new int[]{0, 2, 3, 4}[random.nextInt(4)]);
+            else if (Wits.level(this) > 0 && random.nextInt(4) == 0) special(SWIRL);
             else dataTracker.set(WINDUP, STAB);
         } else if (rest == 0 && isOnGround() && far > 4 && far < 9 && canSee(p) && random.nextInt(12) == 0) {
             spring = true;
@@ -427,6 +480,9 @@ public class Changeling extends HostileEntity {
             if (random.nextFloat() < Wits.eager(this, 0)) combo(1);
             else dataTracker.set(WINDUP, SPRING);
             playSound(SoundEvents.ENTITY_SPIDER_AMBIENT, 1.2f, 0.5f);
+        } else if (rest == 0 && isOnGround() && Wits.level(this) > 0 && far > 3 && far < 13 && canSee(p) && random.nextInt(26) == 0) {
+            mind.eyes(p);
+            special(ROOTS);
         } else if (far > 2.1 && age % 5 == 0) getNavigation().startMovingTo(p, rest > 12 ? 0.7 : 1);
         else if (far <= 2.1) getNavigation().stop();
     }
@@ -507,6 +563,9 @@ public class Changeling extends HostileEntity {
     // ---- Вигляд ----
 
     private float turned, lastTurned, stab, lastStab;
+    private int whirl, had, hadWarn;
+    /** Скільки вже обкрутився. */
+    public float turn, lastTurn;
 
     /** 0 - тварина, 1 - перекинулась. */
     public float turned(float delta) {
@@ -524,6 +583,14 @@ public class Changeling extends HostileEntity {
         lastTurned = turned;
         turned = MathHelper.clamp(turned + (stage() == HIDES ? -0.1f : 0.075f), 0, 1);
         lastStab = stab;
+        int m = move();
+        if (had == SWIRL && m == 0 && hadWarn <= 2) whirl = 10;
+        else if (whirl > 0) whirl--;
+        had = m;
+        hadWarn = windup();
+        lastTurn = whirl > 0 || turn > 0 ? turn : 0;
+        turn = whirl > 0 ? turn + 36 : 0;
+        if (turn == 0) lastTurn = 0;
         stab += ((windup() > 0 ? windup() > 3 ? -1 : 1 : 0) - stab) * (windup() > 3 ? 0.3f : 0.6f);
     }
 }

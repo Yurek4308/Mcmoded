@@ -66,10 +66,10 @@ public class RiftShade extends HostileEntity {
      * перепочинку, near і far - з якої відстані він має сенс, level - з якого рівня розлому його знають.
      */
     private enum Trick {
-        CLAW(Kind.STALKER, 13, 2, 28, 0, 2.5, 0, 3), DART(Kind.STALKER, 11, 0, 34, 3, 9.5, 7, 2), FLURRY(Kind.STALKER, 15, 0, 40, 0, 3, 10, 2), POUNCE(Kind.STALKER, 15, 0, 34, 4, 9.5, 0, 3), VAULT(Kind.STALKER, 12, 0, 30, 2, 6, 6, 2),
-        FIST(Kind.BRUTE, 22, 3, 42, 0, 3.1, 0, 3), CLAP(Kind.BRUTE, 19, 2, 44, 0, 4.4, 7, 1), QUAKE(Kind.BRUTE, 27, 3, 48, 0, 6.5, 8, 2), CHARGE(Kind.BRUTE, 21, 0, 44, 5, 15, 0, 3), ROCK(Kind.BRUTE, 24, 4, 52, 7, 22, 14, 2), TOSS(Kind.BRUTE, 20, 4, 40, 4, 17, 5, 4), GRAB(Kind.BRUTE, 20, 2, 50, 0, 3.2, 10, 2),
-        SHOT(Kind.ARCHER, 28, 0, 40, 0, 24, 0, 3), PIN(Kind.ARCHER, 24, 0, 40, 4, 22, 10, 2), FAN(Kind.ARCHER, 33, 0, 48, 0, 15, 12, 2), RAIN(Kind.ARCHER, 30, 0, 58, 5, 24, 18, 2), SNIPE(Kind.ARCHER, 46, 0, 56, 9, 26, 25, 1), GLIDE(Kind.ARCHER, 16, 0, 34, 3, 14, 6, 3),
-        REAP(Kind.GUARDIAN, 19, 4, 32, 0, 4.3, 0, 3), SPIN(Kind.GUARDIAN, 22, 1, 44, 0, 5, 10, 2), FURROW(Kind.GUARDIAN, 24, 3, 40, 3, 15, 0, 2), LEAP(Kind.GUARDIAN, 16, 0, 30, 6, 18, 0, 2), GRASP(Kind.GUARDIAN, 20, 2, 46, 4, 16, 18, 1), HURL(Kind.GUARDIAN, 21, 3, 46, 4, 17, 0, 3), FADE(Kind.GUARDIAN, 13, 0, 20, 3, 17, 8, 3);
+        CLAW(Kind.STALKER, 13, 2, 28, 0, 2.5, 0, 3), DART(Kind.STALKER, 11, 0, 34, 3, 9.5, 7, 2), FLURRY(Kind.STALKER, 15, 0, 40, 0, 3, 10, 2), POUNCE(Kind.STALKER, 15, 0, 34, 4, 9.5, 0, 3), VAULT(Kind.STALKER, 12, 0, 30, 2, 6, 6, 2), HEELS(Kind.STALKER, 16, 3, 46, 4, 15, 9, 2),
+        FIST(Kind.BRUTE, 22, 3, 42, 0, 3.1, 0, 3), CLAP(Kind.BRUTE, 19, 2, 44, 0, 4.4, 7, 1), QUAKE(Kind.BRUTE, 27, 3, 48, 0, 6.5, 8, 2), CHARGE(Kind.BRUTE, 21, 0, 44, 5, 15, 0, 3), ROCK(Kind.BRUTE, 24, 4, 52, 7, 22, 14, 2), TOSS(Kind.BRUTE, 20, 4, 40, 4, 17, 5, 4), GRAB(Kind.BRUTE, 20, 2, 50, 0, 3.2, 10, 2), RAKE(Kind.BRUTE, 25, 3, 48, 3, 12, 9, 2),
+        SHOT(Kind.ARCHER, 28, 0, 40, 0, 24, 0, 3), PIN(Kind.ARCHER, 24, 0, 40, 4, 22, 10, 2), FAN(Kind.ARCHER, 33, 0, 48, 0, 15, 12, 2), RAIN(Kind.ARCHER, 30, 0, 58, 5, 24, 18, 2), SNIPE(Kind.ARCHER, 46, 0, 56, 9, 26, 25, 1), GLIDE(Kind.ARCHER, 16, 0, 34, 3, 14, 6, 3), CROSS(Kind.ARCHER, 31, 0, 54, 4, 23, 13, 2),
+        REAP(Kind.GUARDIAN, 19, 4, 32, 0, 4.3, 0, 3), SPIN(Kind.GUARDIAN, 22, 1, 44, 0, 5, 10, 2), FURROW(Kind.GUARDIAN, 24, 3, 40, 3, 15, 0, 2), LEAP(Kind.GUARDIAN, 16, 0, 30, 6, 18, 0, 2), GRASP(Kind.GUARDIAN, 20, 2, 46, 4, 16, 18, 1), HURL(Kind.GUARDIAN, 21, 3, 46, 4, 17, 0, 3), FADE(Kind.GUARDIAN, 13, 0, 20, 3, 17, 8, 3), NOOSE(Kind.GUARDIAN, 23, 2, 50, 2, 13, 11, 2);
 
         final Kind kind;
         final int warn, lead, rest, level, often;
@@ -117,10 +117,10 @@ public class RiftShade extends HostileEntity {
 
     /** Зв'язки кожного роду: перший удар обирає відстань, решта йде слідом. */
     private static final Trick[][] COMBOS = {
-            {Trick.CLAW, Trick.FLURRY, Trick.VAULT}, {Trick.POUNCE, Trick.CLAW, Trick.VAULT}, {Trick.DART, Trick.DART, Trick.DART}, {Trick.VAULT, Trick.CLAW, Trick.DART},
-            {Trick.FIST, Trick.FIST, Trick.QUAKE}, {Trick.CHARGE, Trick.FIST}, {Trick.CLAP, Trick.GRAB}, {Trick.ROCK, Trick.CHARGE, Trick.QUAKE},
-            {Trick.SHOT, Trick.SHOT, Trick.FAN}, {Trick.PIN, Trick.RAIN}, {Trick.GLIDE, Trick.SNIPE}, {Trick.PIN, Trick.SHOT, Trick.SHOT},
-            {Trick.REAP, Trick.REAP, Trick.LEAP}, {Trick.FURROW, Trick.LEAP, Trick.SPIN}, {Trick.GRASP, Trick.REAP, Trick.SPIN}, {Trick.HURL, Trick.FADE, Trick.FURROW}};
+            {Trick.CLAW, Trick.FLURRY, Trick.VAULT}, {Trick.POUNCE, Trick.CLAW, Trick.VAULT}, {Trick.DART, Trick.DART, Trick.DART}, {Trick.VAULT, Trick.CLAW, Trick.DART}, {Trick.HEELS, Trick.POUNCE, Trick.CLAW},
+            {Trick.FIST, Trick.FIST, Trick.QUAKE}, {Trick.CHARGE, Trick.FIST}, {Trick.CLAP, Trick.GRAB}, {Trick.ROCK, Trick.CHARGE, Trick.QUAKE}, {Trick.RAKE, Trick.CHARGE, Trick.FIST},
+            {Trick.SHOT, Trick.SHOT, Trick.FAN}, {Trick.PIN, Trick.RAIN}, {Trick.GLIDE, Trick.SNIPE}, {Trick.PIN, Trick.SHOT, Trick.SHOT}, {Trick.CROSS, Trick.SHOT, Trick.GLIDE},
+            {Trick.REAP, Trick.REAP, Trick.LEAP}, {Trick.FURROW, Trick.LEAP, Trick.SPIN}, {Trick.GRASP, Trick.REAP, Trick.SPIN}, {Trick.HURL, Trick.FADE, Trick.FURROW}, {Trick.NOOSE, Trick.LEAP, Trick.REAP}};
     /** Чужа воля: у спогадах тінню керує саме випробування. Повертає true, якщо власний розум цього разу мовчить. */
     public interface Will {
         boolean rule(RiftShade s, ServerWorld w);
@@ -773,7 +773,9 @@ public class RiftShade extends HostileEntity {
             case PIN -> {
             }
             case TOSS -> pose(Skill.THROW);
-            case HURL -> pose(Skill.HARVEST);
+            case HURL, NOOSE -> pose(Skill.HARVEST);
+            case HEELS -> pose(Skill.MIRE);
+            case RAKE -> pose(Skill.SLAM);
             default -> {
             }
         }
@@ -923,6 +925,29 @@ public class RiftShade extends HostileEntity {
                 Vec3d at = Skills.ground(w, mind.aim(t, 12));
                 Blows.lump(this, at, 2.2f, 2, e -> blow(e, 1.05f, at, 0.8));
             }
+            case HEELS -> { // калюжа біжить слідом за здобиччю
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_PUDDLE, getPos(), 1.5f, 2, 30));
+                if (t instanceof ServerPlayerEntity p) Blows.heels(this, p, 4 + (level > 20 ? 2 : 0), 8, 1.2f, 2, e -> blow(e, 0.7f, e.getPos(), 0));
+            }
+            case RAKE -> {
+                Vec3d at = getPos();
+                hurt(t, 2.6, 0, 1, 1);
+                ShadowLogic.sound(this, ModSounds.SLAM, 0.8f);
+                Blows.rake(this, at, getYaw(), level > 20 ? 5 : 3, level > 20 ? 24 : 30, 8, 2, e -> blow(e, 0.9f, at, 0.7));
+            }
+            case CROSS -> { // стріли лягають хрестом, а він ще й повертається
+                clearActiveItem();
+                Vec3d mid = Skills.ground(w, mind.aim(t, 12));
+                double turned = random.nextDouble() * Math.PI;
+                List<Vec3d> spots = new ArrayList<>();
+                for (int i = 0; i <= 3; i++) for (int k = 0; k < (i == 0 ? 1 : 4); k++) {
+                    double a = turned + k * Math.PI / 2 + i * 0.13;
+                    spots.add(Skills.ground(w, mid.add(Math.cos(a) * i * 1.9, 0.6, Math.sin(a) * i * 1.9)));
+                }
+                ShadowLogic.sound(this, SoundEvents.ENTITY_ARROW_SHOOT, 0.6f);
+                Blows.rain(this, spots, 20, power() * 0.8f, 2, null);
+            }
+            case NOOSE -> Blows.noose(this, Skills.ground(w, t.getPos().add(0, 0.5, 0)), 7.5f, random.nextInt(360), 140, 10, 26, 0xC48CFF, e -> blow(e, 0.95f, getPos(), 0.3));
             case SHOT -> shoot(w, t, 0, 1.9f, 1);
             case FAN -> {
                 for (int i = -2; i <= 2; i++) shoot(w, t, i * 9, 1.8f, 0.7f);

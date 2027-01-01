@@ -30,7 +30,7 @@ public class ShadowBolt extends ThrownItemEntity {
     private static final TrackedData<Integer> KIND = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> HOST = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Vector3f> FACING = DataTracker.registerData(ShadowBolt.class, TrackedDataHandlerRegistry.VECTOR3F);
-    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8, LUMP = 16, FLASK = 32, CROW = 64;
+    private static final int SOUL = 1, HEAVY = 2, STUCK = 4, SKULL = 8, LUMP = 16, FLASK = 32, CROW = 64, BLADE = 128;
     /** Скільки застрягле копйо чекає на господаря. */
     private static final int WAITS = 170;
     private float damage = 4;
@@ -105,6 +105,18 @@ public class ShadowBolt extends ThrownItemEntity {
     void becomeLump() {
         kind(LUMP);
         through = true;
+    }
+
+    /** Чужий клинок, що летить і крутиться млином. */
+    public boolean isBlade() {
+        return (dataTracker.get(KIND) & BLADE) != 0;
+    }
+
+    void becomeBlade(ItemStack s) {
+        kind(BLADE);
+        through = true;
+        setItem(s.copy());
+        setNoGravity(true);
     }
 
     public boolean isCrow() {

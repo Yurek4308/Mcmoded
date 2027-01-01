@@ -41,9 +41,9 @@ import java.util.Set;
  */
 public class Tracker extends HostileEntity {
     public static final int ROAMS = 0, TRAILS = 1, LOST = 2, STUNNED = 3;
-    /** Прийоми: загрібає лапами, стрибає на слід, рве землю борозною. */
-    public static final int RAKE = 1, POUNCE = 2, RIP = 3;
-    private static final int[] WARN = {0, 19, 15, 22};
+    /** Прийоми: загрібає лапами, стрибає на слід, рве землю борозною, підриває твої власні сліди, змітає хвостом по колу. */
+    public static final int RAKE = 1, POUNCE = 2, RIP = 3, PRINTS = 4, TAIL = 5;
+    private static final int[] WARN = {0, 19, 15, 22, 25, 15};
     private static final TrackedData<Integer> STAGE = DataTracker.registerData(Tracker.class, TrackedDataHandlerRegistry.INTEGER), WINDUP = DataTracker.registerData(Tracker.class, TrackedDataHandlerRegistry.INTEGER), TRICK = DataTracker.registerData(Tracker.class, TrackedDataHandlerRegistry.INTEGER);
     private static AttachmentType<Long> last;
     private static final List<Tracker> ALL = new ArrayList<>();
@@ -458,6 +458,8 @@ public class Tracker extends HostileEntity {
         if (far < 3.6) can.add(RAKE);
         if (far > 2.6) can.add(POUNCE);
         if (far > 2.2) can.add(RIP);
+        if (far < 3.4 && Wits.level(this) > 0) can.add(TAIL);
+        if (far > 2.2 && warm(w, p).size() > 3) can.add(PRINTS);
         if (can.isEmpty()) can.add(RAKE);
         int t = Sense.taste(mind, can, random);
         int n = 1;
@@ -469,6 +471,25 @@ public class Tracker extends HostileEntity {
         chain = n - 1;
         if (struck++ == 0) for (ServerPlayerEntity q : Wits.party(this, 24)) ShadowLogic.say(q, "tracker_here");
         begin(w, t, p, 1);
+    }
+
+    /** Ще теплі сліди того самого, від найстарішого до найсвіжішого. */
+    private List<Tracks.Print> warm(ServerWorld w, Tracks.Print p) {
+        List<Tracks.Print> all = new ArrayList<>();
+        for (Tracks.Print q : Tracks.of(w)) if (q.prey && (p == null || q.who.equals(p.who)) && w.getTime() - q.when < 130 && q.at.squaredDistanceTo(getPos()) < 13 * 13) all.add(q);
+        all.sort(java.util.Comparator.comparingLong(q -> q.when));
+        return all.size() > 10 ? all.subList(all.size() - 10, all.size()) : all;
+    }
+
+    /** Гупає лапами, і сліди вибухають один за одним, від старих до найсвіжішого. Зійди зі своєї стежки. */
+    private void prints(ServerWorld w) {
+        List<Tracks.Print> all = warm(w, null);
+        ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 2.4f, 0, 12));
+        ShadowLogic.sound(this, ModSounds.SLAM, 0.7f);
+        Set<LivingEntity> done = new HashSet<>();
+        for (int i = 0; i < all.size(); i++) Blows.burst(this, all.get(i).at, 0.95f, 12 + i * 4, 0, e -> {
+            if (done.add(e)) hit(e, 0.95f, 0.1);
+        });
     }
 
     /** Цілить туди, куди веде слід: ще крок уперед від останнього відбитка. */
@@ -534,6 +555,17 @@ public class Tracker extends HostileEntity {
                 velocityModified = true;
                 air = 30;
                 ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
+            }
+            case PRINTS -> {
+                prints(w);
+                dug = 14;
+            }
+            case TAIL -> { // хвіст мете низько: перестрибнути
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 3.5f, 0, 10));
+                ShadowLogic.sound(this, ModSounds.WHOOSH, 0.6f);
+                playSound(SoundEvents.ITEM_BRUSH_BRUSHING_SAND, 1.6f, 0.6f);
+                for (ServerPlayerEntity q : Blows.prey(w, getPos(), 4.4)) if (q.getPos().subtract(getPos()).horizontalLength() < 3.5 && q.getY() - getY() < 0.55 && q.getY() - getY() > -1.6) hit(q, 0.9f, 1.1);
+                dug = 8;
             }
             default -> {
                 Blows.furrow(this, getPos(), bodyYaw, 7, 1.4, 1.05f, 0, new HashSet<>(), e -> hit(e, 0.9f, 0.5));
@@ -637,21 +669,28 @@ public class Tracker extends HostileEntity {
         if (!getWorld().isClient) return;
         System.arraycopy(mood, 0, lastMood, 0, mood.length);
         int s = stage(), left = windup(), t = trick();
-        boolean up = left > 0 && t == RAKE, digs = left > 0 && t == RIP;
+        boolean up = left > 0 && t == RAKE, digs = left > 0 && (t == RIP || t == PRINTS);
         ease(0, s == TRAILS || s == ROAMS || s == LOST && age % 90 < 50 ? 1 : 0.25f, 0.14f);
         ease(1, up || strikes > 0 ? 1 : 0, up ? 0.24f : 0.2f);
         if (was > 0 && left == 0 && t == RAKE) strikes = 9;
         else if (strikes > 0) strikes--;
+        if (was > 0 && left == 0 && t == TAIL) whirl = 11;
+        else if (whirl > 0) whirl--;
         was = left;
         ease(2, strikes > 0 ? 1 : up ? left > 6 ? 0 : -1 : 0, strikes > 0 ? 0.62f : 0.3f);
         ease(3, digs ? 1 : 0, 0.3f);
         ease(4, !isOnGround() && getVelocity().y > -0.9 && t == POUNCE ? getVelocity().y > 0 ? 1 : -1 : left > 0 && t == POUNCE ? -0.12f : 0, 0.35f);
         ease(5, s == LOST || s == STUNNED ? 1 : 0, 0.12f);
-        ease(6, s == TRAILS ? 1 : 0.35f, 0.1f);
+        ease(6, left > 0 && t == TAIL || whirl > 0 ? 1.6f : s == TRAILS ? 1 : 0.35f, 0.2f);
+        lastTurn = turn;
+        turn = whirl > 0 ? turn + 360f / 11 : 0;
+        if (turn == 0) lastTurn = 0;
         ease(7, s == STUNNED ? 1 : 0, 0.15f);
     }
 
-    private int was, strikes;
+    private int was, strikes, whirl;
+    /** Скільки вже обкрутився, поки мете хвостом. */
+    public float turn, lastTurn;
 
     private void ease(int i, float to, float k) {
         mood[i] += (to - mood[i]) * k;

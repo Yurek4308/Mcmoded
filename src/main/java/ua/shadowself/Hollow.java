@@ -60,7 +60,8 @@ public class Hollow extends HostileEntity {
     /** warn - скільки видно замах, rest - перепочинок потім, near і far - з якої відстані. */
     public enum Trick {
         SLASH(15, 30, 0, 3.0, 1), SMASH(23, 44, 0, 3.7, 1.4f), CHARGE(18, 40, 4.6, 12, 1.2f), SNUFF(11, 16, 0, 2.6, 0),
-        THRUST(11, 28, 0, 4.4, 1.1f), SHADE(16, 24, 3, 14, 0.9f);
+        THRUST(11, 28, 0, 4.4, 1.1f), SHADE(16, 24, 3, 14, 0.9f),
+        STOMP(20, 34, 0, 5.5, 0.9f), HURL(18, 40, 4.5, 14, 1);
 
         public final int warn;
         final int rest;
@@ -84,7 +85,7 @@ public class Hollow extends HostileEntity {
     private static final TrackedData<org.joml.Vector3f> AWAY = DataTracker.registerData(Hollow.class, TrackedDataHandlerRegistry.VECTOR3F);
     /** Зв'язки: меч важкий, але вести його далі легше, ніж спинити. */
     private static final Trick[][] COMBOS = {{Trick.SLASH, Trick.THRUST}, {Trick.SLASH, Trick.SLASH, Trick.SMASH}, {Trick.THRUST, Trick.SLASH, Trick.SMASH}, {Trick.CHARGE, Trick.SLASH}, {Trick.SMASH, Trick.THRUST, Trick.SHADE},
-            {Trick.THRUST, Trick.SHADE}};
+            {Trick.THRUST, Trick.SHADE}, {Trick.STOMP, Trick.SLASH, Trick.SMASH}, {Trick.HURL, Trick.STOMP}};
     /** У якому порядку відвалюється, коли болить тіні. */
     private static final EquipmentSlot[] FALLS = {EquipmentSlot.FEET, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.CHEST};
     private static final Item[][] SETS = {
@@ -568,8 +569,9 @@ public class Hollow extends HostileEntity {
 
     private Trick pick(double far) {
         if (lit() && stray == null && far > Trick.SHADE.near && far < Trick.SHADE.far && getWorld().getTime() - loosed > (Wits.level(this) > 1 ? 180 : 300) && Wits.level(this) > 0 && random.nextInt(22) == 0) return Trick.SHADE;
-        if (far < Trick.SLASH.far) return Sense.taste(mind, getTarget() != null && Wits.level(this) > 0 && Wits.hides(getTarget()) ? List.of(Trick.SMASH, Trick.SMASH, Trick.SLASH) : List.of(Trick.SMASH, Trick.SMASH, Trick.THRUST, Trick.SLASH, Trick.SLASH, Trick.SLASH), random);
+        if (far < Trick.SLASH.far) return Sense.taste(mind, getTarget() != null && Wits.level(this) > 0 && Wits.hides(getTarget()) ? List.of(Trick.SMASH, Trick.SMASH, Trick.SLASH) : Wits.level(this) > 0 ? List.of(Trick.SMASH, Trick.SMASH, Trick.THRUST, Trick.SLASH, Trick.SLASH, Trick.SLASH, Trick.STOMP) : List.of(Trick.SMASH, Trick.SMASH, Trick.THRUST, Trick.SLASH, Trick.SLASH, Trick.SLASH), random);
         if (far < Trick.THRUST.far && random.nextInt(9) == 0) return Trick.THRUST;
+        if (Wits.level(this) > 0 && far > Trick.HURL.near && far < Trick.HURL.far && flung.isEmpty() && getTarget() != null && canSee(getTarget()) && random.nextInt(24) == 0) return Trick.HURL;
         return far > Trick.CHARGE.near && far < Trick.CHARGE.far && random.nextInt(14) == 0 && isOnGround() ? Trick.CHARGE : null;
     }
 
@@ -663,6 +665,59 @@ public class Hollow extends HostileEntity {
         playSound(t == Trick.SMASH ? SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE.value() : SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), 1, t == Trick.SMASH ? 0.6f : 0.8f);
     }
 
+    private ItemStack flung = ItemStack.EMPTY;
+
+    /** Збереглося, поки меч летів: у світ іде вже з мечем у руці. */
+    @Override
+    public net.minecraft.nbt.NbtCompound writeNbt(net.minecraft.nbt.NbtCompound n) {
+        if (flung.isEmpty()) return super.writeNbt(n);
+        equipStack(EquipmentSlot.MAINHAND, flung);
+        super.writeNbt(n);
+        equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        return n;
+    }
+
+    /** Кидає меча млином: летить туди й назад. Поки його нема в руці, битися нічим. */
+    private void hurl(ServerWorld w, LivingEntity t) {
+        if (getMainHandStack().isEmpty()) return;
+        flung = getMainHandStack().copy();
+        equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        Vec3d from = getPos().add(0, 1.15, 0), to = mind.aim(t, 9).subtract(getPos()).multiply(1, 0, 1), way = to.lengthSquared() < 0.1 ? Vec3d.fromPolar(0, bodyYaw) : to.normalize();
+        double far = Math.min(13, to.length() + 3.5);
+        int out = 15;
+        ShadowBolt b = new ShadowBolt(this, w, 0, 0);
+        b.becomeBlade(flung);
+        b.setPosition(from);
+        w.spawnEntity(b);
+        playSound(SoundEvents.ITEM_TRIDENT_THROW.value(), 1, 0.6f);
+        rest = Math.max(rest, 44);
+        java.util.Set<LivingEntity> there = new java.util.HashSet<>(), back = new java.util.HashSet<>();
+        ShadowTasks.run(i -> {
+            if (b.isRemoved() || isRemoved() || !isAlive()) {
+                b.discard();
+                return false;
+            }
+            boolean away = i < out;
+            Vec3d hand = getPos().add(0, 1.15, 0), at = away ? from.add(way.multiply(far * MathHelper.sin((i + 1f) / out * MathHelper.HALF_PI))) : b.getPos().add(hand.subtract(b.getPos()).normalize().multiply(Math.min(0.95, 0.3 + (i - out) * 0.06)));
+            b.setVelocity(at.subtract(b.getPos()));
+            if (i % 5 == 0) w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.HOSTILE, 0.5f, 0.6f);
+            for (ServerPlayerEntity p : Blows.prey(w, at.add(0, -1, 0), 2.6)) {
+                java.util.Set<LivingEntity> done = away ? there : back;
+                if (done.contains(p) || p.getPos().subtract(at).horizontalLength() > 1.15 || Math.abs(p.getY() + 0.9 - at.y) > 1.25) continue;
+                done.add(p);
+                if (p.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * (away ? 1 : 0.7f) * Trick.HURL.power)) p.takeKnockback(0.4, -(away ? way.x : -way.x), -(away ? way.z : -way.z));
+            }
+            if (!away && hand.squaredDistanceTo(at) < 1.3 || i > 80) {
+                equipStack(EquipmentSlot.MAINHAND, flung);
+                flung = ItemStack.EMPTY;
+                b.discard();
+                playSound(SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), 1, 0.9f);
+                return false;
+            }
+            return true;
+        });
+    }
+
     private void face(LivingEntity t) {
         float yaw = (float) Math.toDegrees(MathHelper.atan2(-(t.getX() - getX()), t.getZ() - getZ()));
         setYaw(yaw);
@@ -691,6 +746,14 @@ public class Hollow extends HostileEntity {
                 playSound(SoundEvents.ENTITY_RAVAGER_STEP, 1, 0.9f);
             }
             case SNUFF -> snuff(w);
+            case STOMP -> { // порожні лати важкі: хвилю перестрибнути
+                Vec3d at = getPos().add(Vec3d.fromPolar(0, bodyYaw).multiply(0.5));
+                playSound(SoundEvents.BLOCK_ANVIL_LAND, 0.8f, 0.5f);
+                Blows.quake(this, at, 7.5f, 19, 0, e -> {
+                    if (e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * trick.power)) e.takeKnockback(0.7, at.x - e.getX(), at.z - e.getZ());
+                });
+            }
+            case HURL -> hurl(w, t);
             case THRUST -> { // довгий випад: дістає далі, ніж здається, зате вузько
                 Vec3d to = mind.aim(t, 3).subtract(getPos()).multiply(1, 0, 1);
                 float yaw = (float) Math.toDegrees(MathHelper.atan2(-to.x, to.z));

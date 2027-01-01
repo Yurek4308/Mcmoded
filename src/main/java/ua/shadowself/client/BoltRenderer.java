@@ -57,6 +57,23 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.pop();
             return;
         }
+        if (e.isBlade() || e.getStack().isOf(net.minecraft.item.Items.FEATHER)) { // справжня річ: меч крутиться млином, пір'їна летить вістрям уперед
+            float size = e.isBlade() ? 1.7f : 0.75f;
+            matrices.push();
+            if (e.isBlade()) {
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation(-time * 0.95f));
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(90));
+            } else {
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation((float) Math.atan2(dir.x, dir.z) - MathHelper.HALF_PI));
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotation((float) Math.asin(MathHelper.clamp(dir.y, -1, 1)) - MathHelper.PI / 4));
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(0.4f * MathHelper.sin(time * 0.9f)));
+            }
+            matrices.scale(size, size, size);
+            net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(e.getStack(), net.minecraft.client.render.model.json.ModelTransformationMode.FIXED, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, matrices, buffers, e.getWorld(), e.getId());
+            matrices.pop();
+            matrices.pop();
+            return;
+        }
         if (e.isLump()) {
             lump(matrices, buffers, dir, a, b, color, time, light);
             matrices.pop();

@@ -65,6 +65,7 @@ public final class Kindred {
             s.draw(BOXES, DROPS);
             m.push();
             turn(e, delta, m);
+            if (e.turn > 0) m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.lerp(delta, e.lastTurn, e.turn)));
             Coat coat = Coat.of("snout", Hide.SNOUT, Snout.Skin::new, e.getWorld().getTime());
             coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.95f);
             if (!(buffers instanceof Umbra)) {
@@ -165,7 +166,7 @@ public final class Kindred {
             veiled++;
             Unseen u = new Unseen(e.age + delta);
             u.seed = e.getId() % 90;
-            u.kind = e.trick();
+            u.kind = e.trick() == Veiled.FAN ? Veiled.SWEEP : e.trick() == Veiled.THRICE ? Veiled.THRUST : e.trick();
             u.wind = e.mood(0, delta);
             u.cut = e.mood(1, delta);
             u.caught = e.mood(2, delta);

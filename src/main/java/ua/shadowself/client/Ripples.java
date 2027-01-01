@@ -80,7 +80,7 @@ public final class Ripples {
             Net.Ripple f = r.m;
             float t = (r.age + delta) / f.life();
             if (t >= 1) continue;
-            float ease = r.to != null ? t : 1 - (1 - t) * (1 - t), size = f.from() + (f.to() - f.from()) * ease;
+            float ease = r.to != null || f.to() == 0 ? t : 1 - (1 - t) * (1 - t), size = f.from() + (f.to() - f.from()) * ease;
             Vec3d at = new Vec3d(f.x(), f.y(), f.z());
             if (r.to != null) at = at.lerp(r.to.getLerpedPos(delta), t * t * (3 - 2 * t));
             if (at.squaredDistanceTo(cam) > 56 * 56) continue;

@@ -54,7 +54,7 @@ final class GiantRenderer extends PreyRenderer.Of<Sightless> {
         Sightless.Trick t = e.trick();
         float left = e.windup() - delta, since = e.since + delta;
         boolean warn = e.windup() > 0;
-        if (t == Sightless.Trick.SLAM || t == Sightless.Trick.PELT) {
+        if (t == Sightless.Trick.SLAM || t == Sightless.Trick.PELT || t == Sightless.Trick.RAKE) {
             g.rear = warn ? ease((t.warn - left) / (t.warn * 0.65f)) : since < 30 ? 1 - ease((since - 18) / 10) : 0;
             g.slam = warn ? ease((2.2f - left) / 2.2f) : since < 30 ? 1 - ease((since - 16) / 12) : 0;
         } else if (t == Sightless.Trick.SWEEP && (warn || since < 22)) {

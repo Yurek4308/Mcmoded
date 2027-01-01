@@ -21,6 +21,9 @@ final class Blows {
     private Blows() {
     }
 
+    /** Кому вже казали, як вийти із зашморгу: досить разу за гру. */
+    private static final Set<java.util.UUID> TAUGHT = new HashSet<>();
+
     /** Гравці, яких тут можна зачепити. */
     static List<ServerPlayerEntity> prey(ServerWorld w, Vec3d at, double r) {
         List<ServerPlayerEntity> list = new ArrayList<>();
@@ -80,6 +83,61 @@ final class Blows {
             for (ServerPlayerEntity p : prey(w, at, radius + 2)) if (p.getPos().subtract(at).horizontalLength() < radius + 0.2 && Math.abs(p.getY() - at.y) < 2) hit.accept(p);
             return false;
         });
+    }
+
+    /**
+     * Зашморг: коло довкола здобичі спершу світиться, а тоді стискається до середини. Перестрибнути його, коли добіжить,
+     * або вийти крізь розрив. gap - куди дивиться розрив, half - половина дуги в градусах (180 - без розриву).
+     */
+    static void noose(LivingEntity by, Vec3d at, float r0, float gap, float half, int warn, int ticks, int hue, Consumer<LivingEntity> hit) {
+        ServerWorld w = (ServerWorld) by.getWorld();
+        float yaw = gap + 180;
+        for (ServerPlayerEntity p : prey(w, at, r0 + 1)) if (TAUGHT.add(p.getUuid())) ShadowLogic.say(p, half < 180 ? "noose" : "noose_whole");
+        for (int i = 0; i < 2; i++) Hush.send(w, new Net.Ripple(at.x, at.y, at.z, r0 + 0.3f * i, r0 + 0.3f * i - 0.02f, yaw, half, warn + 2, hue));
+        w.playSound(null, at.x, at.y, at.z, ModSounds.CHARGE, net.minecraft.sound.SoundCategory.HOSTILE, 1, 0.7f);
+        Set<LivingEntity> done = new HashSet<>();
+        ShadowTasks.run(t -> {
+            if (by.isRemoved() || !by.isAlive()) return false;
+            if (t < warn) return true;
+            int n = t - warn;
+            if (n == 0) w.playSound(null, at.x, at.y, at.z, ModSounds.WHOOSH, net.minecraft.sound.SoundCategory.HOSTILE, 1.2f, 0.7f);
+            if (n < 5 && n % 2 == 0) Hush.send(w, new Net.Ripple(at.x, at.y, at.z, r0, 0, yaw, half, ticks, n == 0 ? hue : dim(hue, 0.55f)));
+            float r = r0 * (1 - (n + 0.5f) / ticks);
+            for (ServerPlayerEntity p : prey(w, at, r0 + 2)) {
+                Vec3d to = p.getPos().subtract(at);
+                double far = to.horizontalLength();
+                if (done.contains(p) || Math.abs(far - r) > 0.8 || to.y > 0.45 || to.y < -1.5) continue;
+                if (half < 180 && far > 0.9 && Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(Fauna.bearing(to.x, to.z) - yaw)) > half) continue;
+                done.add(p);
+                hit.accept(p);
+            }
+            if (n + 1 < ticks) return true;
+            ShadowLogic.fx(by, Net.Fx.at(Net.FX_BURST, at.add(0, 0.3, 0), 1.3f, 0, 10));
+            return false;
+        });
+    }
+
+    private static int dim(int hue, float k) {
+        return (int) ((hue >> 16 & 255) * k) << 16 | (int) ((hue >> 8 & 255) * k) << 8 | (int) ((hue & 255) * k);
+    }
+
+    /** Земля рветься просто за п'ятами: n разів, щоразу там, де здобич була мить тому, а кожен третій - там, де мала б бути. Не спинятись і міняти бік. */
+    static void heels(LivingEntity by, ServerPlayerEntity p, int n, int every, float radius, float tint, Consumer<LivingEntity> hit) {
+        ServerWorld w = (ServerWorld) by.getWorld();
+        ShadowTasks.run(t -> {
+            if (by.isRemoved() || !by.isAlive() || !p.isAlive() || p.getWorld() != w) return false;
+            if (t % every != 0) return true;
+            int i = t / every;
+            Vec3d at = Skills.ground(w, ahead(p, i % 3 == 2 ? 15 : 4).add(0, 0.6, 0));
+            burst(by, at, radius, 13, tint, hit);
+            return i + 1 < n;
+        });
+    }
+
+    /** Граблі: кілька борозен віялом, між ними можна стояти. */
+    static void rake(LivingEntity by, Vec3d from, float yaw, int n, float spread, int steps, float tint, Consumer<LivingEntity> hit) {
+        Set<LivingEntity> done = new HashSet<>();
+        for (int i = 0; i < n; i++) furrow(by, from, yaw + (i - (n - 1) / 2f) * spread, steps, 1.35, 0.8f, tint, done, hit);
     }
 
     /** Дощ: над кожною калюжею з неба падає снаряд. */

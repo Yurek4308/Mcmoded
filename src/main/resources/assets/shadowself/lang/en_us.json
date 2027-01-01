@@ -3905,5 +3905,7 @@
   "beast.shadowself.straw.fear": "Does not move while you look at it. Fire burns it twice as hard.",
   "beast.shadowself.straw.win": "When it spins into a shield it gets dizzy: strike. Among the five the real one turns its head to follow you. Or simply wrap wool around its neck.",
   "beast.shadowself.straw.where": "A sown field within sight of a house door",
-  "beast.shadowself.straw.band": "In a group: crows fall on everyone. Watch it in turns and it will not come closer."
+  "beast.shadowself.straw.band": "In a group: crows fall on everyone. Watch it in turns and it will not come closer.",
+  "msg.shadowself.noose": "The ring is closing! Jump over it or leave through the gap",
+  "msg.shadowself.noose_whole": "The ring is closing! Jump over it"
 }

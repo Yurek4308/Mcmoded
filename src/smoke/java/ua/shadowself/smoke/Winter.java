@@ -24,19 +24,30 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.shadowself.Brood;
+import ua.shadowself.Changeling;
 import ua.shadowself.Dice;
+import ua.shadowself.Hollow;
+import ua.shadowself.Hush;
 import ua.shadowself.Ice;
 import ua.shadowself.Path;
+import ua.shadowself.RiftShade;
 import ua.shadowself.Rime;
 import ua.shadowself.ShadowEntity;
 import ua.shadowself.ShadowLogic;
+import ua.shadowself.Sightless;
 import ua.shadowself.Straw;
+import ua.shadowself.Swarm;
+import ua.shadowself.Tracker;
+import ua.shadowself.Tracks;
+import ua.shadowself.Veiled;
 import ua.shadowself.client.Frost;
 import ua.shadowself.client.Roll;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /** 4.4.0: замерзле озеро й Підлідник, Опудало на полі, Гральні кості. */
 public class Winter extends Silent {
@@ -137,6 +148,96 @@ public class Winter extends Silent {
         ice();
         straws();
         dice();
+        blows();
+    }
+
+    // ---- Нові удари старих ворогів ----
+
+    private record Hit(String name, double z, Function<ServerPlayerEntity, LivingEntity> who, Consumer<ServerPlayerEntity> go) {
+    }
+
+    private static Vec3d ahead(double z) {
+        return new Vec3d(FX, GROUND, FZ + z);
+    }
+
+    private RiftShade rift(ServerPlayerEntity p, RiftShade.Kind k, double z) {
+        RiftShade s = RiftShade.create(p.getServerWorld(), k, 30, ahead(z));
+        p.getServerWorld().spawnEntity(s);
+        s.setTarget(p);
+        return s;
+    }
+
+    private List<Hit> hits() {
+        return List.of(
+                new Hit("heels", 7, p -> rift(p, RiftShade.Kind.STALKER, 7), p -> ((RiftShade) foe).wish("HEELS")),
+                new Hit("rake", 6, p -> rift(p, RiftShade.Kind.BRUTE, 6), p -> ((RiftShade) foe).wish("RAKE")),
+                new Hit("cross", 12, p -> rift(p, RiftShade.Kind.ARCHER, 12), p -> ((RiftShade) foe).wish("CROSS")),
+                new Hit("noose", 8, p -> rift(p, RiftShade.Kind.GUARDIAN, 8), p -> ((RiftShade) foe).wish("NOOSE")),
+                new Hit("prints", 6, p -> Tracker.create(p.getServerWorld(), ahead(6), 180, 30), p -> {
+                    for (int i = 0; i < 9; i++) Tracks.fake(p, new Vec3d(FX + (i % 2 == 0 ? 0.13 : -0.13), GROUND, FZ - 6 + i * 0.75), 0, (9 - i) * 5);
+                    ((Tracker) foe).wish(Tracker.PRINTS, p.getPos());
+                }),
+                new Hit("tail", 2.6, p -> Tracker.create(p.getServerWorld(), ahead(2.6), 180, 30), p -> ((Tracker) foe).wish(Tracker.TAIL, p.getPos())),
+                new Hit("fan", 6, p -> Veiled.create(p.getServerWorld(), ahead(6), 30), p -> ((Veiled) foe).wish(Veiled.FAN)),
+                new Hit("thrice", 6, p -> Veiled.create(p.getServerWorld(), ahead(6), 30), p -> ((Veiled) foe).wish(Veiled.THRICE)),
+                new Hit("hush", 7, p -> Hush.create(p.getServerWorld(), ahead(7), 30), p -> ((Hush) foe).wish(Hush.NOOSE)),
+                new Hit("feathers", 6, p -> {
+                    Brood b = Brood.create(p.getServerWorld(), ahead(6), 180, 0, 30);
+                    b.rage(p);
+                    return b;
+                }, p -> {
+                    ((Brood) foe).rage(p);
+                    ((Brood) foe).wish(Brood.FEATHERS);
+                }),
+                new Hit("swirl", 2.6, p -> Changeling.create(p.getServerWorld(), ahead(2.6), 180, 0, 30), p -> ((Changeling) foe).wish(Changeling.SWIRL)),
+                new Hit("roots", 7, p -> Changeling.create(p.getServerWorld(), ahead(7), 180, 0, 30), p -> ((Changeling) foe).wish(Changeling.ROOTS)),
+                new Hit("ring", 6, p -> Swarm.create(p.getServerWorld(), ahead(6).add(0, 3, 0), 30), p -> ((Swarm) foe).circle()),
+                new Hit("stomp", 4, p -> Hollow.create(p.getServerWorld(), ahead(4), 180, 1, 30), p -> ((Hollow) foe).wish(Hollow.Trick.STOMP)),
+                new Hit("hurl", 8, p -> Hollow.create(p.getServerWorld(), ahead(8), 180, 1, 30), p -> ((Hollow) foe).wish(Hollow.Trick.HURL)),
+                new Hit("fists", 7, p -> {
+                    Sightless.mute = true;
+                    Sightless s = Sightless.create(p.getServerWorld(), ahead(7), 180, 30);
+                    s.wake();
+                    return s;
+                }, p -> ((Sightless) foe).wish(Sightless.Trick.RAKE, p.getPos())));
+    }
+
+    void blows() {
+        for (Hit h : hits()) {
+            scene("new blow: " + h.name, 30, 18000, p -> {
+                glim(p, 9);
+                wits(p, 100);
+                foe = h.who.apply(p);
+                foe.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(900);
+                foe.setHealth(900);
+            });
+            step("it strikes: " + h.name).ticks(260).server(p -> {
+                sturdy(p);
+                h.go.accept(p);
+            }).each(this::bleed, () -> eye(foe, 1)).until(p -> lost > 0).check(p -> {
+                LOG.info("SMOKE new blow {}: hurt {}", h.name, lost);
+                return lost > 0;
+            }).photo();
+        }
+        scene("jump over the noose", 30, 18000, p -> {
+            glim(p, 9);
+            foe = rift(p, RiftShade.Kind.GUARDIAN, 9);
+        });
+        step("it closes under my feet").ticks(200).server(p -> {
+            sturdy(p);
+            most = 0;
+            ((RiftShade) foe).wish("NOOSE");
+        }).each(p -> {
+            bleed(p);
+            if (most == 0 && ((RiftShade) foe).windup() > 0) most = 1;
+            else if (most >= 1 && ((RiftShade) foe).windup() == 0) most++;
+            if (most == 4) ((RiftShade) foe).setAiDisabled(true);
+            if (most < 44) return;
+            foe.discard();
+        }, () -> hold(most > 30 && most < 34 ? "j" : "")).until(p -> most > 44).check(p -> {
+            LOG.info("SMOKE jumped the noose: hurt {}", lost);
+            return lost == 0;
+        });
     }
 
     private void pages() {
@@ -217,7 +318,7 @@ public class Winter extends Silent {
             sturdy(p);
             under(p, 2, 8);
         });
-        step("it takes me by the leg").ticks(140).server(p -> {
+        step("it takes me by the leg").ticks(260).server(p -> {
             p.getServerWorld().setBlockState(BlockPos.ofFloored(LX, TOP - 1, LZ), Blocks.WATER.getDefaultState());
             go(p, LX, TOP - 2.6, LZ, 0, 10);
             rime().still(0);
@@ -362,6 +463,7 @@ public class Winter extends Silent {
         scene("a field of wheat", 30, 9000, p -> {
             wits(p, 100);
             go(p, FX + 6.5, GROUND, FZ + 1, 180, 4);
+            p.setHeadYaw(180);
             sturdy(p);
             stands(p);
             was = foe.getPos().distanceTo(new Vec3d(FX, GROUND, FZ - 8));
@@ -393,6 +495,7 @@ public class Winter extends Silent {
         scene("night in the field", 30, 18000, p -> {
             sturdy(p);
             go(p, FX + 7, GROUND, FZ, 180, 4);
+            p.setHeadYaw(180);
             stands(p);
             straw().dawn(3);
             go(p, FX + 7, GROUND, FZ - 3, -90, 4);
@@ -405,6 +508,7 @@ public class Winter extends Silent {
         scene("I hit it by day", 30, 9000, p -> {
             sturdy(p);
             go(p, FX + 7, GROUND, FZ, 180, 4);
+            p.setHeadYaw(180);
             stands(p);
             straw().dawn(2);
             go(p, FX + 2, GROUND, FZ, 0, 20);
@@ -454,6 +558,7 @@ public class Winter extends Silent {
         scene("it is only cold", 30, 9000, p -> {
             sturdy(p);
             go(p, FX + 7, GROUND, FZ, 180, 4);
+            p.setHeadYaw(180);
             stands(p);
             straw().dawn(1);
             go(p, foe.getX() + 0.4, GROUND, foe.getZ() - 2.4, 0, 0);
@@ -746,6 +851,22 @@ public class Winter extends Silent {
                 if (!all.isEmpty()) all.get(t / 9 % all.size()).shootAt(p, 1);
             });
         });
+    }
+
+    /** Кожен новий удар окремою плівкою. Гравець іде навкіс, щоб видно було, куди він б'є. */
+    void blowFilms() {
+        for (Hit h : hits()) film("fb-" + h.name, h.name.equals("ring") ? 190 : h.name.equals("fists") || h.name.equals("thrice") ? 150 : 120, new double[]{-7.4, 5.2, -3.6, 0, 0.5, h.z * 0.45, -6.6, 4.4, -3.4, 0, 0.5, h.z * 0.45, 62}, 18000, p -> {
+            glim(p, 9);
+            firm(p);
+            wits(p, 100);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            foe = h.who.apply(p);
+            foe.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(900);
+            foe.setHealth(900);
+        }, () -> {
+            gaze(foe, 1, 0.2f);
+            remote(this::spares);
+        }).at(12, () -> remote(h.go::accept));
     }
 
     private void bash(float n) {

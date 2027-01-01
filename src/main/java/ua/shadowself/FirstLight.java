@@ -48,7 +48,7 @@ public class FirstLight extends HostileEntity {
     private static final float MOST = 46;
 
     public enum Trick {
-        FLASH(64, 34), BEAMS(28, 30), RAIN(20, 40), LANCE(20, 24), FAN(18, 30), SPARKS(20, 40), NOVA(16, 26), VERDICT(30, 30);
+        FLASH(64, 34), BEAMS(28, 30), RAIN(20, 40), LANCE(20, 24), FAN(18, 30), SPARKS(20, 40), NOVA(16, 26), VERDICT(30, 30), HALO(20, 30);
 
         public final int warn;
         final int rest;
@@ -61,7 +61,7 @@ public class FirstLight extends HostileEntity {
 
     private final ServerBossBar bar = new ServerBossBar(Text.translatable("entity.shadowself.first"), BossBar.Color.YELLOW, BossBar.Style.NOTCHED_12);
     private Trick trick = Trick.FAN, wish;
-    private static final Trick[][] COMBOS = {{Trick.LANCE, Trick.FAN}, {Trick.LANCE, Trick.LANCE, Trick.RAIN}, {Trick.FAN, Trick.LANCE, Trick.NOVA}, {Trick.RAIN, Trick.LANCE}, {Trick.SPARKS, Trick.FAN, Trick.LANCE}, {Trick.NOVA, Trick.LANCE}};
+    private static final Trick[][] COMBOS = {{Trick.LANCE, Trick.FAN}, {Trick.LANCE, Trick.LANCE, Trick.RAIN}, {Trick.FAN, Trick.LANCE, Trick.NOVA}, {Trick.RAIN, Trick.LANCE}, {Trick.SPARKS, Trick.FAN, Trick.LANCE}, {Trick.NOVA, Trick.LANCE}, {Trick.HALO, Trick.LANCE, Trick.FAN}};
     private final java.util.Deque<Trick> plan = new java.util.ArrayDeque<>();
     private final Wits.Mind mind = new Wits.Mind(this);
     private boolean winded;
@@ -343,6 +343,7 @@ public class FirstLight extends HostileEntity {
         if (distanceTo(p) < 4.5) return Trick.NOVA;
         List<Trick> can = new ArrayList<>(List.of(Trick.RAIN, Trick.LANCE, Trick.FAN));
         if (phase >= 2) can.add(Trick.SPARKS);
+        if (Wits.level(this) > 0) can.add(Trick.HALO);
         can.remove(trick);
         return Sense.taste(mind, can, random);
     }
@@ -438,6 +439,16 @@ public class FirstLight extends HostileEntity {
                         b.homing = p;
                         w.spawnEntity(b);
                         sound(ModSounds.SOUL, 0.8f, 1.5f + k * 0.06f);
+                    });
+                }
+            }
+            case HALO -> { // світле коло змикається, а за ним друге, і розрив уже з іншого боку
+                busy = 34;
+                float gap = random.nextInt(360);
+                for (ServerPlayerEntity e : all) for (int i = 0; i < (phase() > 1 ? 2 : 1); i++) {
+                    int k = i;
+                    later(1 + i * 17, () -> {
+                        if (e.isAlive() && e.getWorld() == w) Blows.noose(this, floor(e.getPos()), 8.5f, gap + 150 * k, 142, 10, 27, 0xFFE7A0, q -> hurt(q, 12 * more, 0.3));
                     });
                 }
             }

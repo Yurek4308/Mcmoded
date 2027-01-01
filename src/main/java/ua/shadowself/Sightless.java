@@ -70,7 +70,7 @@ public class Sightless extends HostileEntity {
 
     /** warn - скільки видно замах, rest - перепочинок потім. */
     public enum Trick {
-        SLAM(20, 34, 1), SWEEP(15, 26, 0.75f), GRAB(13, 18, 0), ROCK(28, 60, 0.9f), CLICK(18, 14, 0), PELT(26, 46, 0.7f);
+        SLAM(20, 34, 1), SWEEP(15, 26, 0.75f), GRAB(13, 18, 0), ROCK(28, 60, 0.9f), CLICK(18, 14, 0), PELT(26, 46, 0.7f), RAKE(23, 42, 0.85f);
 
         public final int warn;
         final int rest;
@@ -84,7 +84,7 @@ public class Sightless extends HostileEntity {
     }
 
     /** Зв'язки: почув раз - б'є кілька разів, і щоразу туди, звідки чути тепер. */
-    private static final Trick[][] COMBOS = {{Trick.SLAM, Trick.SLAM, Trick.SWEEP}, {Trick.SWEEP, Trick.SLAM}, {Trick.SLAM, Trick.PELT}, {Trick.SWEEP, Trick.GRAB}, {Trick.PELT, Trick.SLAM, Trick.SWEEP}};
+    private static final Trick[][] COMBOS = {{Trick.SLAM, Trick.SLAM, Trick.SWEEP}, {Trick.SWEEP, Trick.SLAM}, {Trick.SLAM, Trick.PELT}, {Trick.SWEEP, Trick.GRAB}, {Trick.PELT, Trick.SLAM, Trick.SWEEP}, {Trick.RAKE, Trick.SLAM}};
     /** Скільки блоків іде хвиля від цокання і за скільки тіків. */
     public static final float RING = 15;
     public static final int RING_TICKS = 18;
@@ -562,13 +562,14 @@ public class Sightless extends HostileEntity {
         double dx = heard.x - getX(), dz = heard.z - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
         getLookControl().lookAt(heard.x, heard.y + 0.6, heard.z, 20, 20);
         boolean level = Math.abs(heard.y - getY()) < 2.6;
-        if (flat < (wish == Trick.ROCK ? 14 : 2.9) && level || flat < 1.2) {
+        if (flat < (wish == Trick.ROCK || wish == Trick.RAKE ? 14 : 2.9) && level || flat < 1.2) {
             getNavigation().stop();
             if (turn(heard, 16) > 22 || rest > 0) return;
             Trick t = wish != null ? wish : lured > 0 ? null : quiet > 34 || flat < 1.5 && random.nextInt(4) == 0 ? Trick.GRAB : random.nextInt(3) == 0 ? Trick.SWEEP : Trick.SLAM;
             boolean asked = wish != null;
             wish = null;
             if (t == Trick.SLAM && !asked && Wits.level(this) > 0 && steps.size() > 2 && w.getTime() - pelted > 340 && random.nextInt(3) == 0) t = Trick.PELT;
+            else if (t == Trick.SLAM && !asked && Wits.level(this) > 0 && random.nextInt(4) == 0) t = Trick.RAKE;
             if (t == null) { // на чужий голос іде не бити, а шукати
                 stage(FEELS);
                 feel = Math.max(90, lured);
@@ -580,6 +581,10 @@ public class Sightless extends HostileEntity {
         }
         if (Wits.level(this) > 0 && flat > 5 && flat < 16 && rest <= 0 && lured == 0 && steps.size() > 2 && quiet < 10 && w.getTime() - pelted > 260 && random.nextInt(30) == 0) { // тікаєш гучно: твої ж кроки й обваляться
             begin(Trick.PELT);
+            return;
+        }
+        if (Wits.level(this) > 0 && level && flat > 3.4 && flat < 10 && rest <= 0 && lured == 0 && quiet < 24 && turn(heard, 4) < 12 && random.nextInt(34) == 0) { // ще не дійшов, але вже чує, де ти
+            begin(Trick.RAKE);
             return;
         }
         if (age % 7 == 0 || getNavigation().isIdle()) {
@@ -795,6 +800,16 @@ public class Sightless extends HostileEntity {
                 playSound(SoundEvents.BLOCK_GRAVEL_BREAK, 1.2f, 0.6f);
             }
             case PELT -> pelt(w);
+            case RAKE -> { // обидва кулаки в підлогу, і тріщини біжать віялом. Між ними можна стояти
+                Vec3d at = front(1.4);
+                float power = power();
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, at.add(0, 0.05, 0), 2.7f, 0, 12));
+                ShadowLogic.fx(this, Net.Fx.at(Net.FX_SHAKE, at, 0.6f, 0, 12));
+                dust(at, 46, 0.9);
+                playSound(SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 0.8f, 0.55f);
+                Blows.rake(this, at, bodyYaw, 5, 27, 8, 0, e -> strike(e, power, e.getPos().subtract(at), 0.8));
+                open = 22;
+            }
             case ROCK -> {
                 if (heard != null) Boulder.hurl(this, handAt(true), heard, power());
                 playSound(SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.6f, 0.5f);

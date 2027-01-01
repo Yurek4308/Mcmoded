@@ -72,7 +72,7 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
         }
 
         static float lean(Hollow e, float delta) {
-            if (e.trick() == Hollow.Trick.SLASH || e.trick() == Hollow.Trick.SNUFF || e.trick() == Hollow.Trick.THRUST || e.windup() == 0 && e.since > 60) return 0;
+            if (e.trick() == Hollow.Trick.SLASH || e.trick() == Hollow.Trick.SNUFF || e.trick() == Hollow.Trick.THRUST || e.trick() == Hollow.Trick.STOMP || e.trick() == Hollow.Trick.HURL || e.windup() == 0 && e.since > 60) return 0;
             float[] a = act(e, delta);
             if (e.trick() == Hollow.Trick.SHADE) return 0.3f * a[2] * a[1]; // спирається на меч, а не падає
             return a[2] * (e.trick() == Hollow.Trick.CHARGE ? a[0] : a[1] * 1.2f - a[0] * (1 - a[1]) * 0.6f);
@@ -113,6 +113,20 @@ public class HollowRenderer extends BipedEntityRenderer<Hollow, HollowRenderer.B
                     set(rightArm, a, -2.7f, -0.35f, 0, -0.62f, -0.5f, 0);
                     set(leftArm, a, -2.65f, 0.4f, 0, -0.62f, 0.55f, 0);
                     head.pitch = MathHelper.lerp(a[0] * a[2], head.pitch, 0.42f);
+                }
+                case STOMP -> { // нога догори, руки врозтіч, і всією вагою в землю
+                    float up = a[0] * (1 - a[1]) * a[2];
+                    rightLeg.pitch = MathHelper.lerp(a[2], rightLeg.pitch, -1.35f * up + 0.1f * a[1]);
+                    rightLeg.pivotY -= 2.5f * up;
+                    leftLeg.pitch = MathHelper.lerp(a[2], leftLeg.pitch, 0.12f * up - 0.2f * a[1]);
+                    set(rightArm, a, -0.5f, 0, 0.95f, -0.35f, 0, 0.3f);
+                    set(leftArm, a, -0.5f, 0, -0.95f, -0.35f, 0, -0.3f);
+                    head.pitch = MathHelper.lerp(a[0] * a[2], head.pitch, 0.5f);
+                }
+                case HURL -> { // заносить меча з-за спини й пускає колом
+                    set(rightArm, a, -1.5f, 1.35f, 0.2f, -1.5f, -0.75f, 0);
+                    set(leftArm, a, -1.3f, 0.2f, 0, 0.55f, 0, -0.4f);
+                    body.yaw = a[2] * MathHelper.lerp(a[1], 0.7f * a[0], -0.55f);
                 }
                 case SLASH -> {
                     set(rightArm, a, -1.75f, 0.95f, 0.35f, -1.15f, -1.05f, 0.1f);

@@ -45,7 +45,10 @@ import net.minecraft.world.World;
  */
 public class Swarm extends HostileEntity {
     /** Кружляє, складається в обличчя, кидається, летить на світло. */
-    public static final int CLOUD = 0, FACE = 1, RUSH = 2, LIGHT = 3, HAND = 4;
+    public static final int CLOUD = 0, FACE = 1, RUSH = 2, LIGHT = 3, HAND = 4, RING = 5;
+    /** Скільки кільце стоїть і скільки стискається; який завширшки розрив (у градусах від середини). */
+    public static final int HOLDS = 24, CLOSES = 28, GAP = 40;
+    public static final float WIDE = 5.4f;
     public static final int SHOWS = 46;
     private static final TrackedData<Integer> FORM = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER), PREY = DataTracker.registerData(Swarm.class, TrackedDataHandlerRegistry.INTEGER);
     private static AttachmentType<Long> last;
@@ -53,7 +56,7 @@ public class Swarm extends HostileEntity {
     private int t, rest = 60, idle, held;
     private BlockPos lamp;
     private Vec3d course = Vec3d.ZERO;
-    private boolean hit, told, wished;
+    private boolean hit, told, wished, circle;
     private final Wits.Mind mind = new Wits.Mind(this);
     /** Скільки ще разів розвернеться й кинеться; скільки висить перед розворотом. */
     private int turns, pause, flies = 24;
@@ -127,6 +130,12 @@ public class Swarm extends HostileEntity {
         form(FACE);
     }
 
+    /** Для перевірки: стати кільцем. */
+    public void circle() {
+        circle = true;
+        hand();
+    }
+
     public void rush(int n) {
         turns = n - 1;
         mind.opens(n);
@@ -187,7 +196,7 @@ public class Swarm extends HostileEntity {
         }
         dataTracker.set(PREY, p == null ? 0 : p.getId());
         if (age % 9 == 0) playSound(SoundEvents.ENTITY_BAT_TAKEOFF, 0.25f, 1.5f + random.nextFloat() * 0.4f);
-        if (age % 14 == 0 && form() != RUSH && form() != FACE && form() != HAND) seek(w);
+        if (age % 14 == 0 && form() != RUSH && form() != FACE && form() != HAND && form() != RING) seek(w);
         if (p != null && !told && p.squaredDistanceTo(this) < 20 * 20) {
             told = true;
             Lore.say(p, Lore.Line.SWARM);
@@ -205,6 +214,10 @@ public class Swarm extends HostileEntity {
             hand(w, p);
             return;
         }
+        if (form() == RING) {
+            ring(w, p);
+            return;
+        }
         if (form() == FACE) {
             steer(p == null ? getPos() : p.getPos().add(p.getRotationVec(1).multiply(1, 0, 1).normalize().multiply(5.5)).add(0, 2.2, 0), 0.05);
             if (t == 4) playSound(SoundEvents.ENTITY_PHANTOM_AMBIENT, 1.4f, 0.5f);
@@ -214,8 +227,9 @@ public class Swarm extends HostileEntity {
                 return;
             }
             if (wished || mind.left() == 0 && Wits.level(this) > 0 && random.nextInt(3) == 0) {
-                wished = false;
-                form(HAND);
+                boolean round = circle || !wished && random.nextBoolean();
+                wished = circle = false;
+                form(round ? RING : HAND);
                 playSound(SoundEvents.ENTITY_PHANTOM_AMBIENT, 1.6f, 0.4f);
                 return;
             }
@@ -272,6 +286,28 @@ public class Swarm extends HostileEntity {
         form(CLOUD);
         form(RUSH);
         playSound(SoundEvents.ENTITY_PHANTOM_SWOOP, 1.4f, 0.7f);
+    }
+
+    /** Кільце з крил довкола тебе: стоїть, тоді стискається. Вийти можна там, де крил нема, або перестрибнути низько над травою. */
+    private void ring(ServerWorld w, ServerPlayerEntity p) {
+        if (t <= 1) {
+            if (p == null) {
+                form(CLOUD);
+                return;
+            }
+            mark = Skills.ground(w, p.getPos().add(0, 0.5, 0));
+            float gap = random.nextInt(360);
+            setYaw(gap);
+            bodyYaw = headYaw = gap;
+            Blows.noose(this, mark, WIDE, gap, 180 - GAP, HOLDS, CLOSES, 0xB9A6E8, e -> {
+                if (lamp == null && e.damage(getDamageSources().mobAttack(this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 1.2f)) e.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 36, 0, false, false), this);
+            });
+        }
+        steer(mark.add(0, 0.1, 0), 0.2);
+        if (t < HOLDS + CLOSES + 4) return;
+        mind.tires(Wits.BREATH);
+        rest = Wits.rest(this, 80);
+        form(CLOUD);
     }
 
     /** Долоня з сотні крил висить над головою й падає пласко. */

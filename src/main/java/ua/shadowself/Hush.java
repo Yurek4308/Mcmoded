@@ -59,8 +59,8 @@ import java.util.function.Consumer;
  */
 public class Hush extends HostileEntity {
     /** Плескає в долоні, пускає хвилю тиші, хапає, вертає тобі твої ж звуки: ті самі числа, що й у client/Mum. */
-    public static final int CLAP = 0, WAVE = 1, SNATCH = 2, SPIT = 3;
-    private static final int[] WARN = {18, 25, 19, 23};
+    public static final int CLAP = 0, WAVE = 1, SNATCH = 2, SPIT = 3, NOOSE = 4;
+    private static final int[] WARN = {18, 25, 19, 23, 22};
     /** Скільки стоїть, вдавившись; далі цього вона вже не глушить. */
     public static final int CHOKE = 108;
     public static final double FAR = 21, NEAR = 11;
@@ -425,6 +425,7 @@ public class Hush extends HostileEntity {
         if (far < 7.5) can.add(WAVE);
         if (far > 3 && far < 8.5 && clear && !ShadowData.get(prey).has(ShadowData.PUDDLE | ShadowData.SPIRIT) && Sense.safe(this, Vec3d.fromPolar(0, yawTo(prey.getPos())), far)) can.add(SNATCH);
         if (far < 14 && clear && full >= 32) can.add(SPIT);
+        if (far < 12 && Wits.level(this) > 0) can.add(NOOSE);
         if (can.isEmpty()) {
             getNavigation().startMovingTo(prey, phase == 2 ? 1.3 : 1.08);
             if (++lurks > 160) { // не дістати: відходить і заходить інакше
@@ -559,6 +560,13 @@ public class Hush extends HostileEntity {
                     });
                 }
                 still = 8 + 13 * (n - 1);
+            }
+            case NOOSE -> { // тиша змикається довкола тебе
+                if (prey == null) return;
+                still = 20;
+                Blows.noose(this, Skills.ground(w, prey.getPos().add(0, 0.5, 0)), 7, random.nextInt(360), phase > 1 ? 180 : 146, 10, 26, 0xFFFFFF, e -> {
+                    if (e instanceof ServerPlayerEntity p && choked() == 0) hit(p, 0.95f, 0.2);
+                });
             }
             case SPIT -> {
                 full = Math.max(0, full - 30);

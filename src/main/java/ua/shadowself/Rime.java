@@ -456,7 +456,7 @@ public class Rime extends HostileEntity {
             crack(KNOCK, surface(getPos()), 1.1, 0, 26);
             sound(getPos().add(0, 1, 0), SoundEvents.BLOCK_BASALT_HIT, 1.5f, 0.5f);
         }
-        if (--rest > 0) return;
+        if (--rest > 44) return;
         for (ServerPlayerEntity p : Wits.party(this, 16)) if (p.isSubmergedInWater() || p.isTouchingWater() && p.getY() < sea - 0.35) { // хтось у воді: це вже його світ
             prey = p;
             heard = p.getPos();
@@ -466,6 +466,7 @@ public class Rime extends HostileEntity {
             mind.tries(trick);
             return;
         }
+        if (rest > 0) return;
         boolean shore = !over(prey);
         List<Integer> can = new ArrayList<>();
         double far = prey.getPos().subtract(getPos()).horizontalLength();

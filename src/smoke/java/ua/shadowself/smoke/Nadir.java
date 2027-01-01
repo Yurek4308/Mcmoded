@@ -62,7 +62,7 @@ public class Nadir extends Past {
             LOG.info("SMOKE strong blow: {} of {}, phase {}", she().getHealth(), she().getMaxHealth(), she().phase());
             return she().phase() == 1 && she().getHealth() > she().getMaxHealth() * 0.66f;
         });
-        for (FirstLight.Trick t : new FirstLight.Trick[]{FirstLight.Trick.RAIN, FirstLight.Trick.FAN, FirstLight.Trick.LANCE, FirstLight.Trick.NOVA}) {
+        for (FirstLight.Trick t : new FirstLight.Trick[]{FirstLight.Trick.RAIN, FirstLight.Trick.FAN, FirstLight.Trick.LANCE, FirstLight.Trick.NOVA, FirstLight.Trick.HALO}) {
             step("trick " + t).ticks(75).server(p -> {
                 she().wound(0.9f);
                 she().wish(t.name());

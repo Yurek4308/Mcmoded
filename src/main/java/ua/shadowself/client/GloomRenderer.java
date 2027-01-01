@@ -142,7 +142,7 @@ final class GloomRenderer {
             LivingEntity g = body(e);
             if (g == null) return;
             // На землі лежить те, чим він є насправді
-            float k = buffers instanceof Umbra ? 1 : ease(e.turned(delta)), body = MathHelper.lerpAngleDegrees(delta, e.prevBodyYaw, e.bodyYaw), gone = gone(e, delta);
+            float k = buffers instanceof Umbra ? 1 : ease(e.turned(delta)), body = MathHelper.lerpAngleDegrees(delta, e.prevBodyYaw, e.bodyYaw) + (e.turn > 0 ? MathHelper.lerp(delta, e.lastTurn, e.turn) : 0), gone = gone(e, delta);
             float shiver = k > 0 && k < 1 ? 0.05f * MathHelper.sin((e.age + delta) * 3.1f) : 0;
             m.push();
             if (gone > 0) m.scale(1 + 0.4f * gone, 1 - gone * gone, 1 + 0.4f * gone);
@@ -235,6 +235,8 @@ final class GloomRenderer {
             boolean palm;
             float tilt;
             Vec3d ahead = new Vec3d(0, 0, 1);
+            /** Скільки тіків уже стоїть кільцем. */
+            int round;
         }
 
         OfSwarm(EntityRendererFactory.Context ctx) {
@@ -258,6 +260,7 @@ final class GloomRenderer {
             float t = e.age;
             f.lastFace = f.face;
             boolean shaped = form == Swarm.FACE || form == Swarm.HAND;
+            f.round = form == Swarm.RING ? f.round + 1 : 0;
             f.face += ((shaped ? 1 : 0) - f.face) * (shaped ? 0.2f : 0.45f);
             if (form == Swarm.HAND) { // лягає долонею донизу, пальцями від себе
                 if (!f.palm) {
@@ -300,6 +303,13 @@ final class GloomRenderer {
                     z = c.z + f.side.z * s[0] * k + f.up.z * s[1] * k - f.look.z * curl * k;
                     pull = 0.34f;
                     wild = 0.012f;
+                } else if (form == Swarm.RING) { // усі по колу, а там, де розрив, нікого
+                    double a0 = Math.toRadians(e.getYaw() + Swarm.GAP + (360 - 2 * Swarm.GAP) * h) + 0.05 * MathHelper.sin(t * 0.3f + i), r = Swarm.WIDE * MathHelper.clamp(1 - (f.round - Swarm.HOLDS) / (float) Swarm.CLOSES, 0.02f, 1) + 0.16 * MathHelper.sin(i * 1.7f);
+                    x = e.getX() - Math.sin(a0) * r;
+                    z = e.getZ() + Math.cos(a0) * r;
+                    y = e.getY() + 0.25 + 0.9 * ((i * 0.377f) % 1) + 0.15 * MathHelper.sin(t * 0.25f + i * 0.9f);
+                    pull = 0.3f;
+                    wild = 0.02f;
                 } else if (form == Swarm.RUSH) {
                     double back = -h * 3.2, r = 0.28 + 0.3 * h;
                     x = c.x + go.x / 0.56 * (1 + back) + Math.cos(w * 2) * r;

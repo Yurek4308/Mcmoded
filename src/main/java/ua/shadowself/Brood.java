@@ -49,8 +49,8 @@ import java.util.UUID;
 public class Brood extends PathAwareEntity implements Calm {
     public static final int ROAMS = 0, BROODS = 1, WARNS = 2, RAGES = 3, THANKS = 4;
     /** Дзьобає, б'є крилами, мчить, падає згори. */
-    public static final int PECK = 1, BUFFET = 2, RUSH = 3, DROP = 4;
-    private static final int[] WARN = {0, 9, 15, 20, 12};
+    public static final int PECK = 1, BUFFET = 2, RUSH = 3, DROP = 4, FEATHERS = 5;
+    private static final int[] WARN = {0, 9, 15, 20, 12, 18};
     private static final TrackedData<Integer> STAGE = DataTracker.registerData(Brood.class, TrackedDataHandlerRegistry.INTEGER), WINDUP = DataTracker.registerData(Brood.class, TrackedDataHandlerRegistry.INTEGER), TRICK = DataTracker.registerData(Brood.class, TrackedDataHandlerRegistry.INTEGER), UNDER = DataTracker.registerData(Brood.class, TrackedDataHandlerRegistry.INTEGER);
     private static AttachmentType<Long> last;
     private static AttachmentType<Integer> kind;
@@ -531,6 +531,7 @@ public class Brood extends PathAwareEntity implements Calm {
             if (far < 3) can.add(PECK);
             if (far < 4) can.add(BUFFET);
             if (far > 4) can.add(RUSH);
+            if (far > 3.5) can.add(FEATHERS);
             if (far > 3 && far < 9 && w.isSpaceEmpty(this, getBoundingBox().stretch(0, 2.4, 0))) can.add(DROP);
             if (!can.isEmpty()) {
                 int k = Sense.taste(mind, can, random);
@@ -558,6 +559,24 @@ public class Brood extends PathAwareEntity implements Calm {
                 sweep(w, getPos(), 4, -0.1, 0.8f, 1.3);
                 ShadowLogic.fx(this, Net.Fx.at(Net.FX_RING, getPos(), 4, 0, 10));
                 playSound(SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1, 1.2f);
+            }
+            case FEATHERS -> { // пір'я віялом, двічі, і друге віяло лягає в проміжки першого
+                float yaw = Fauna.bearing(t.getX() - getX(), t.getZ() - getZ());
+                float by = (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.45f;
+                ShadowTasks.run(k -> {
+                    if (isRemoved() || !isAlive()) return false;
+                    if (k % 9 != 0) return true;
+                    int n = 5 - k / 9;
+                    for (int i = 0; i < n; i++) {
+                        ShadowBolt b = new ShadowBolt(this, w, by, 0);
+                        b.setItem(new ItemStack(net.minecraft.item.Items.FEATHER));
+                        b.setPosition(getX(), getY() + 1.1, getZ());
+                        b.setVelocity(Vec3d.fromPolar(-3, yaw + (i - (n - 1) / 2f) * 19).multiply(0.95));
+                        w.spawnEntity(b);
+                    }
+                    playSound(SoundEvents.ENTITY_ENDER_DRAGON_FLAP, 1, 1.5f);
+                    return k < 9;
+                });
             }
             case RUSH -> {
                 course = mind.aim(t, 9).subtract(getPos()).multiply(1, 0, 1).normalize();
@@ -705,14 +724,14 @@ public class Brood extends PathAwareEntity implements Calm {
         int s = stage(), left = windup(), t = trick();
         if (was > 0 && left == 0 && t == PECK) pecks = 5;
         else if (pecks > 0) pecks--;
-        boolean beats = was > 0 && left == 0 && t == BUFFET;
+        boolean beats = was > 0 && left == 0 && (t == BUFFET || t == FEATHERS);
         was = left;
         boolean up = !isOnGround();
         ease(0, s == BROODS ? 1 : s != RAGES && under() > 0 ? 1 : 0, 0.14f);
-        ease(1, s == BROODS || under() > 0 || s == WARNS || left > 0 && t == BUFFET ? 1 : 0, 0.2f);
+        ease(1, s == BROODS || under() > 0 || s == WARNS || left > 0 && (t == BUFFET || t == FEATHERS) ? 1 : 0, 0.2f);
         ease(2, pecks > 0 ? 1 : left > 0 && t == PECK ? -0.25f : s == ROAMS && age % 170 < 34 && age % 12 < 6 ? 0.9f : 0, pecks > 0 ? 0.8f : 0.3f);
         ease(3, s == RAGES || s == WARNS ? 1 : 0, 0.18f);
-        ease(4, beats ? 3 : up || left > 0 && (t == BUFFET || t == RUSH) ? 1 : 0, beats ? 1 : 0.2f);
+        ease(4, beats ? 3 : up || left > 0 && (t == BUFFET || t == RUSH || t == FEATHERS) ? 1 : 0, beats ? 1 : 0.2f);
         ease(5, up ? 1 : 0, 0.25f);
         ease(6, s == THANKS ? 1 : 0, 0.12f);
         ease(7, s == ROAMS && age % 230 > 190 ? 1 : 0, 0.2f);
