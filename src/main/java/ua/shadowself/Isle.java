@@ -424,15 +424,16 @@ public final class Isle {
             if (o.holds(p.getPos())) Path.done(p, Path.ISLE_DIVE);
         }
         o.went = day(w);
-        lifts(w, o);
+        packs(w, o, false);
         IsleFish f = o.fish;
         f.state(IsleFish.DIVES);
-        shows(f, o);
+        shows(f, o, 0);
         w.playSound(null, o.at.getX(), o.at.getY(), o.at.getZ(), SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.NEUTRAL, 3, 0.5f);
         w.playSound(null, o.at.getX(), o.at.getY(), o.at.getZ(), SoundEvents.ENTITY_ELDER_GUARDIAN_DEATH_LAND, SoundCategory.NEUTRAL, 3, 0.5f);
         for (ServerPlayerEntity p : near(w, o, 40)) ShadowLogic.say(p, "isle_dives");
         o.busy = 1;
         ShadowTasks.run(t -> {
+            if (t == 2) lifts(w, o);
             if (t < 26) for (ServerPlayerEntity p : near(w, o, R)) if (p.isTouchingWater() && !p.isCreative() && !p.hasVehicle()) { // тягне за собою, та не дуже
                 p.addVelocity(0, -0.035, 0);
                 p.velocityModified = true;
@@ -451,7 +452,7 @@ public final class Isle {
         if (o.fish != null) o.fish.discard();
         IsleFish f = o.fish = IsleFish.create(w, o);
         f.state(IsleFish.RISES);
-        shows(f, o);
+        shows(f, o, 2);
         w.playSound(null, at.getX(), at.getY(), at.getZ(), SoundEvents.ENTITY_ELDER_GUARDIAN_AMBIENT_LAND, SoundCategory.NEUTRAL, 4, 0.4f);
         ShadowTasks.run(t -> {
             if (t == 30) w.playSound(null, at.getX(), at.getY(), at.getZ(), SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.NEUTRAL, 4, 0.5f);
@@ -469,7 +470,7 @@ public final class Isle {
     }
 
     /** Показати всім довкола, що саме тоне чи виринає. */
-    private static void shows(IsleFish f, One o) {
+    private static void shows(IsleFish f, One o, int wait) {
         if (o.cargo == null) return;
         int[] cells = o.cargo.getIntArray("cells"), ids = o.cargo.getIntArray("ids");
         List<BlockState> all = palette((ServerWorld) f.getWorld(), o.cargo);
@@ -477,7 +478,7 @@ public final class Isle {
         for (int i = 0; i < raw.length; i++) raw[i] = Block.getRawIdFromState(all.get(i));
         Net.Cargo m = new Net.Cargo(f.getId(), raw, cells, ids);
         ShadowTasks.run(t -> { // спершу клієнт має дізнатися про саму рибу
-            if (t < 2) return true;
+            if (t < wait) return true;
             for (ServerPlayerEntity p : PlayerLookup.tracking(f)) if (ServerPlayNetworking.canSend(p, Net.Cargo.ID)) ServerPlayNetworking.send(p, m);
             return false;
         });
@@ -511,6 +512,14 @@ public final class Isle {
 
     /** Знімає острів із моря: блоки, скрині, картини, овець. */
     private static void lifts(ServerWorld w, One o) {
+        packs(w, o, true);
+        clear(w, o.at);
+        o.up = false;
+        kept(w.getServer()).markDirty();
+    }
+
+    /** Записує все, що на острові; take - заразом забирає овець і картини. */
+    private static void packs(ServerWorld w, One o, boolean take) {
         BlockPos c = o.at;
         Map<BlockState, Integer> palette = new LinkedHashMap<>();
         IntArrayList cells = new IntArrayList(), ids = new IntArrayList();
@@ -524,7 +533,7 @@ public final class Isle {
             n.putDouble("isle_y", e.getY() - c.getY());
             n.putDouble("isle_z", e.getZ() - c.getZ());
             beasts.add(n);
-            e.discard();
+            if (take) e.discard();
         }
         BlockPos.Mutable b = new BlockPos.Mutable();
         for (int y = -DOWN; y <= UP; y++) for (int z = -R; z <= R; z++) for (int x = -R; x <= R; x++) {
@@ -547,9 +556,6 @@ public final class Isle {
         cargo.put("tiles", tiles);
         cargo.put("beasts", beasts);
         o.cargo = cargo;
-        clear(w, c);
-        o.up = false;
-        kept(w.getServer()).markDirty();
     }
 
     /** Вертає море на місце. */

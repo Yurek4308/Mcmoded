@@ -500,6 +500,22 @@ public class Net {
     }
 
     /** Кого шукає компас і де той зараз; порожнє ім'я - нікого. */
+    /** Що саме тоне чи виринає на спині Риби-острова: стани блоків, клітинки й номери станів. */
+    public record Cargo(int fish, int[] states, int[] cells, int[] ids) implements CustomPayload {
+        public static final Id<Cargo> ID = new Id<>(ShadowSelf.id("isle_cargo"));
+        public static final PacketCodec<RegistryByteBuf, Cargo> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.fish);
+            b.writeIntArray(v.states);
+            b.writeIntArray(v.cells);
+            b.writeIntArray(v.ids);
+        }, b -> new Cargo(b.readVarInt(), b.readIntArray(), b.readIntArray(), b.readIntArray()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public record Grudge(String name, double x, double y, double z, boolean here) implements CustomPayload {
         public static final Id<Grudge> ID = new Id<>(ShadowSelf.id("grudge_foe"));
         public static final PacketCodec<RegistryByteBuf, Grudge> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -1468,6 +1484,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Rule.ID, Rule.CODEC);
         PayloadTypeRegistry.playS2C().register(Omened.ID, Omened.CODEC);
         PayloadTypeRegistry.playS2C().register(Grudge.ID, Grudge.CODEC);
+        PayloadTypeRegistry.playS2C().register(Cargo.ID, Cargo.CODEC);
         PayloadTypeRegistry.playS2C().register(Moonbeam.ID, Moonbeam.CODEC);
         PayloadTypeRegistry.playS2C().register(Legs.ID, Legs.CODEC);
         PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);

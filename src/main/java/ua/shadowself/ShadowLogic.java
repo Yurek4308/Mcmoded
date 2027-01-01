@@ -435,6 +435,10 @@ public class ShadowLogic {
         Gloam.tick(p, d);
         Vane.tick(p);
         Stilter.tick(p, d);
+        Diver.tick(p, d);
+        Isle.tick(p, d);
+        Twain.tick(p, d);
+        Smithy.tick(p, d);
         Balloon.tick(p, d);
         Burden.tick(p, d);
         Siege.tick(p, d);

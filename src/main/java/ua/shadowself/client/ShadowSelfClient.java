@@ -110,6 +110,12 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.PAINTED_DOOR, Scribes.OfDoor::new);
         EntityRendererRegistry.register(ModEntities.NAMELESS, Travelers.OfNameless::new);
         EntityRendererRegistry.register(ModEntities.STILTER, Travelers.OfStilter::new);
+        EntityRendererRegistry.register(ModEntities.DIVER, Seafolk.OfDiver::new);
+        EntityRendererRegistry.register(ModEntities.HOSE_LINK, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ISLE_FISH, Seafolk.OfIsle::new);
+        EntityRendererRegistry.register(ModEntities.TWAIN, Giants.OfTwain::new);
+        EntityRendererRegistry.register(ModEntities.SMITHY, Giants.OfSmithy::new);
+        net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer.register((m, buffers, stack, e, slot, light, body) -> Seafolk.worn(m, buffers, e, light, body), ua.shadowself.Diver.HELMET);
         EntityRendererRegistry.register(ModEntities.STILT_LEG, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.STILT_RIDE, Travelers.OfRide::new);
         EntityRendererRegistry.register(ModEntities.BALLOON, Travelers.OfBalloon::new);
@@ -361,6 +367,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Rule.ID, (m, ctx) -> Roll.set(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Omened.ID, (m, ctx) -> Heavens.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Grudge.ID, (m, ctx) -> Needle.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Cargo.ID, (m, ctx) -> Seafolk.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Moonbeam.ID, (m, ctx) -> Heavens.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Legs.ID, (m, ctx) -> Heavens.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Bout.ID, (m, ctx) -> Ring.receive(ctx.client(), m));

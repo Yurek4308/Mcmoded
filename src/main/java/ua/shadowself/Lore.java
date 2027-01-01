@@ -57,7 +57,7 @@ public final class Lore {
         SIGHT(Part.ABYSS), DREAD(Part.LIFE), GRUDGE(Part.LIFE), HOLLOW(Part.LIFE),
         MERCY(Part.LIFE), BLIND(Part.LIFE), LURE(Part.LIFE), CHANGELING(Part.LIFE), SWARM(Part.LIFE), SNAIL(Part.LIFE), STALKER(Part.LIFE),
         DUET(Part.ABYSS), COMMUNE(Part.LIFE), IMPOSTOR(Part.ABYSS), KEEPER(Part.ABYSS),
-        FEUD(Part.LIFE), TRACKER(Part.LIFE), BROOD(Part.LIFE), VEILED(Part.LIFE), SIEGE(Part.LIFE), HUSH(Part.LIFE), BURDEN(Part.LIFE), BOUT(Part.LIFE), RIME(Part.LIFE), STRAW(Part.LIFE), DICE(Part.LIFE), BROLLY(Part.LIFE), WHISTLE(Part.LIFE), RECKONER(Part.LIFE), LIMNER(Part.LIFE), LUNE(Part.LIFE), UPRAIN(Part.LIFE), NAMELESS(Part.LIFE), BALLOON(Part.LIFE), STILTER(Part.LIFE), GLOAM(Part.LIFE), VANE(Part.LIFE);
+        FEUD(Part.LIFE), TRACKER(Part.LIFE), BROOD(Part.LIFE), VEILED(Part.LIFE), SIEGE(Part.LIFE), HUSH(Part.LIFE), BURDEN(Part.LIFE), BOUT(Part.LIFE), RIME(Part.LIFE), STRAW(Part.LIFE), DICE(Part.LIFE), BROLLY(Part.LIFE), WHISTLE(Part.LIFE), RECKONER(Part.LIFE), LIMNER(Part.LIFE), LUNE(Part.LIFE), UPRAIN(Part.LIFE), NAMELESS(Part.LIFE), BALLOON(Part.LIFE), STILTER(Part.LIFE), GLOAM(Part.LIFE), VANE(Part.LIFE), DIVER(Part.LIFE), ISLE(Part.LIFE), TWAIN(Part.LIFE), SMITHY(Part.LIFE);
 
         public final Part part;
         /** Рівень або крок шляху, що відкриває; якщо немає ні того, ні того - відкриває подія чи знайдена сторінка. */
@@ -175,7 +175,7 @@ public final class Lore {
         MASTER(3, 20 * 60 * 4), PALSY(3, 20 * 60), DEBT(3, 20 * 60), HIDE(3, 20 * 60),
         SIGHT(3, 20 * 60 * 5), DREAD(3, 20 * 60), MERCY(3, 20 * 60), GRUDGE(3, 20 * 60), GRUDGE_DEAD(3, 20 * 60), HOLLOW(3, 20 * 60),
         BLIND(3, 20 * 60), KNEELS(2, 20 * 20), PARDON(3, 20 * 20), PAL(3, 20 * 20), PAL_EVEN, PAL_FALLEN(2, 20 * 20), LURE(3, 20 * 60), CHANGELING(3, 20 * 60), SWARM(3, 20 * 60), SNAIL(3, 20 * 60), STEPS(3, 20 * 40), STALKER(4, 20 * 60), STALKER_DEAD,
-        HALL(3, 20 * 60 * 2), FEUD(3, 20 * 60), TRACKER(3, 20 * 60), BROOD(3, 20 * 60), VEILED(3, 20 * 60), SIEGE(3, 20 * 60), HUSH(3, 20 * 60), BURDEN(3, 20 * 60), BOUT(3, 20 * 60), RIME(3, 20 * 60), STRAW(3, 20 * 60), DICE(3, 20 * 60), BROLLY(3, 20 * 60), WHISTLE(3, 20 * 60), RECKONER(3, 20 * 60), LIMNER(3, 20 * 60), LUNE(3, 20 * 60), UPRAIN(3, 20 * 60), NAMELESS(3, 20 * 60), BALLOON(3, 20 * 60), STILTER(3, 20 * 60), GLOAM(3, 20 * 60), VANE(3, 20 * 60);
+        HALL(3, 20 * 60 * 2), FEUD(3, 20 * 60), TRACKER(3, 20 * 60), BROOD(3, 20 * 60), VEILED(3, 20 * 60), SIEGE(3, 20 * 60), HUSH(3, 20 * 60), BURDEN(3, 20 * 60), BOUT(3, 20 * 60), RIME(3, 20 * 60), STRAW(3, 20 * 60), DICE(3, 20 * 60), BROLLY(3, 20 * 60), WHISTLE(3, 20 * 60), RECKONER(3, 20 * 60), LIMNER(3, 20 * 60), LUNE(3, 20 * 60), UPRAIN(3, 20 * 60), NAMELESS(3, 20 * 60), BALLOON(3, 20 * 60), STILTER(3, 20 * 60), GLOAM(3, 20 * 60), VANE(3, 20 * 60), DIVER(3, 20 * 60), ISLE(3, 20 * 60), TWAIN(3, 20 * 60), SMITHY(3, 20 * 60);
 
         public final Who who;
         final Path step;
