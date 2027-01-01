@@ -443,6 +443,10 @@ public class Stilter extends HostileEntity {
             double reach = Math.min(2.6, tall() * 0.34);
             if (off.length() < reach || off.length() < hip(1 - i, 1).subtract(other.getPos()).multiply(1, 0, 1).length()) continue;
             Vec3d at = hip.add(go.multiply(1, 0, 1).multiply(Math.min(13, 2.2 / Math.max(0.05, go.horizontalLength())))).add(off.lengthSquared() > 0 ? off.normalize().multiply(0.5) : Vec3d.ZERO);
+            if (rush > 0 && prey != null) { // мчить, але ступити норовить таки на тебе
+                Vec3d you = Blows.ahead(prey, 6).subtract(at).multiply(1, 0, 1);
+                if (you.length() < 3.2) at = at.add(you);
+            }
             leg.step(new Vec3d(at.x, floor(getWorld(), at.x, at.z), at.z), go.horizontalLength() > 0.3 ? 7 : 12);
         }
     }
