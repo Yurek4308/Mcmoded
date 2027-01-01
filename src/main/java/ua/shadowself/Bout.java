@@ -596,6 +596,7 @@ public final class Bout {
             case WIND -> {
                 c.left--;
                 if (foe && c.left > 3) face(c, f.at, 24);
+                if (foe && c.left > 2 && c.blow.how() == Fighter.How.HIT && far > c.blow.reach() * 0.7) c.at = c.at.add(to.multiply(me.pace * 0.55 / far)); // замахуючись, ще підступає, а не б'є повітря
                 me.show(c.body, c.blow, c.left, him, false);
                 if (c.left == c.blow.warn() / 2 && foe) slips(f, c);
                 if (c.left <= 0) strike(c, f);
