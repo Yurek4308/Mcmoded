@@ -119,7 +119,7 @@ public final class Ice {
     }
 
     /** Ламає кригу колом. Скільки стовпчиків відкрилося. Кожен згодом замерзне знову: крайні раніше, середина наостанок. */
-    static int shatter(ServerWorld w, Vec3d at, double r, int ticks) {
+    public static int shatter(ServerWorld w, Vec3d at, double r, int ticks) {
         if (!w.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) return 0;
         Map<BlockPos, Lost> lost = HOLES.computeIfAbsent(w, k -> new HashMap<>());
         BlockPos.Mutable b = new BlockPos.Mutable();
