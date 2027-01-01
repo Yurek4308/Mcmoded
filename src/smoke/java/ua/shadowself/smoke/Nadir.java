@@ -114,7 +114,7 @@ public class Nadir extends Past {
             p.setHealth(p.getMaxHealth());
             return burned && p.isAlive();
         }).photo();
-        step("the flash in the open").ticks(110).server(p -> {
+        step("the flash in the open").ticks(190).server(p -> {
             p.setHealth(p.getMaxHealth());
             put(p, 0.5, 14.5);
             she().wish("FLASH");
