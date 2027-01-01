@@ -77,6 +77,9 @@ public class ShadowSelf implements ModInitializer {
         Isle.init();
         Twain.init();
         Smithy.init();
+        Squall.init();
+        Curator.init();
+        Tug.init();
         Gloam.init();
         Vane.init();
         Islet.init();

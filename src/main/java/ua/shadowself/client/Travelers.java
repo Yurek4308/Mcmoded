@@ -243,11 +243,12 @@ public final class Travelers {
 
     /** На ходулях і в кошику стоять, а не сидять. */
     public static boolean stands(Entity e) {
-        return e.getVehicle() instanceof StiltRide || e.getVehicle() instanceof Balloon;
+        return e.getVehicle() instanceof StiltRide || e.getVehicle() instanceof Balloon || e.getVehicle() instanceof ua.shadowself.Rope.Sling;
     }
 
     /** Ноги йдуть разом із ходулями. */
     public static void pose(EntityModel<?> model, Entity e, float delta) {
+        Skyfolk.pose(model, e, delta);
         if (!(e.getVehicle() instanceof StiltRide r) || !(model instanceof BipedEntityModel<?> b)) return;
         Strider s = pace(r, delta);
         b.leftLeg.pitch = -s.swing(0);

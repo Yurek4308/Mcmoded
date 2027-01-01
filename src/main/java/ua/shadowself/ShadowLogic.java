@@ -92,6 +92,7 @@ public class ShadowLogic {
             Commune.clear();
             Duet.clear();
             Plea.clear();
+            Rope.clear();
             Impostor.clear();
             Wits.clear();
             Pit.clear();
@@ -439,6 +440,9 @@ public class ShadowLogic {
         Isle.tick(p, d);
         Twain.tick(p, d);
         Smithy.tick(p, d);
+        Squall.tick(p, d);
+        Curator.tick(p, d);
+        Tug.tick(p, d);
         Balloon.tick(p, d);
         Burden.tick(p, d);
         Siege.tick(p, d);

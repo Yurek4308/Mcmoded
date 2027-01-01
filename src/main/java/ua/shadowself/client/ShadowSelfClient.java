@@ -115,6 +115,11 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.ISLE_FISH, Seafolk.OfIsle::new);
         EntityRendererRegistry.register(ModEntities.TWAIN, Giants.OfTwain::new);
         EntityRendererRegistry.register(ModEntities.SMITHY, Giants.OfSmithy::new);
+        EntityRendererRegistry.register(ModEntities.SQUALL, Skyfolk.OfSquall::new);
+        EntityRendererRegistry.register(ModEntities.CURATOR, Skyfolk.OfCurator::new);
+        EntityRendererRegistry.register(ModEntities.TUG, Skyfolk.OfTug::new);
+        EntityRendererRegistry.register(ModEntities.ROPE, Skyfolk.OfRope::new);
+        EntityRendererRegistry.register(ModEntities.SLING, Skyfolk.OfSling::new);
         net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer.register((m, buffers, stack, e, slot, light, body) -> Seafolk.worn(m, buffers, e, light, body), ua.shadowself.Diver.HELMET);
         EntityRendererRegistry.register(ModEntities.STILT_LEG, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
         EntityRendererRegistry.register(ModEntities.STILT_RIDE, Travelers.OfRide::new);

@@ -275,6 +275,22 @@ public class ModEntities {
             EntityType.Builder.<Smithy>create(Smithy::new, SpawnGroup.MONSTER)
                     .dimensions(1.8f, 2.5f).eyeHeight(1.9f).maxTrackingRange(10).trackingTickInterval(2).makeFireImmune().disableSaving().build("smithy"));
 
+    public static final EntityType<Squall> SQUALL = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("squall"),
+            EntityType.Builder.<Squall>create(Squall::new, SpawnGroup.MONSTER)
+                    .dimensions(5.4f, 3.4f).eyeHeight(0.8f).maxTrackingRange(12).trackingTickInterval(1).makeFireImmune().disableSaving().build("squall"));
+    public static final EntityType<Curator> CURATOR = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("curator"),
+            EntityType.Builder.<Curator>create(Curator::new, SpawnGroup.MONSTER)
+                    .dimensions(1.1f, 3.1f).eyeHeight(2.7f).maxTrackingRange(10).trackingTickInterval(2).disableSaving().build("curator"));
+    public static final EntityType<Tug> TUG = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("tug"),
+            EntityType.Builder.<Tug>create(Tug::new, SpawnGroup.MISC)
+                    .dimensions(1.5f, 1.3f).maxTrackingRange(10).trackingTickInterval(10).makeFireImmune().disableSaving().build("tug"));
+    public static final EntityType<Rope> ROPE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rope"),
+            EntityType.Builder.<Rope>create(Rope::new, SpawnGroup.MISC)
+                    .dimensions(0.7f, 0.7f).maxTrackingRange(12).trackingTickInterval(40).makeFireImmune().build("rope"));
+    public static final EntityType<Rope.Sling> SLING = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("sling"),
+            EntityType.Builder.<Rope.Sling>create(Rope.Sling::new, SpawnGroup.MISC)
+                    .dimensions(0.4f, 0.4f).maxTrackingRange(12).trackingTickInterval(1).makeFireImmune().disableSaving().build("sling"));
+
     public static final EntityType<FallenHeart> FALLEN_HEART = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_heart"),
             EntityType.Builder.<FallenHeart>create(FallenHeart::new, SpawnGroup.MISC)
                     .dimensions(0.6f, 0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_heart"));
@@ -299,6 +315,8 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(DIVER, Diver.createAttributes());
         FabricDefaultAttributeRegistry.register(TWAIN, Twain.createAttributes());
         FabricDefaultAttributeRegistry.register(SMITHY, Smithy.createAttributes());
+        FabricDefaultAttributeRegistry.register(SQUALL, Squall.createAttributes());
+        FabricDefaultAttributeRegistry.register(CURATOR, Curator.createAttributes());
         FabricDefaultAttributeRegistry.register(STILT_RIDE, StiltRide.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());

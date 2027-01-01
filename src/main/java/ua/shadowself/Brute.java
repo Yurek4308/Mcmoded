@@ -105,8 +105,27 @@ public abstract class Brute extends HostileEntity {
         return 0;
     }
 
+    /** Чи не надто високо чи низько здобич. */
+    protected boolean level(ServerPlayerEntity p) {
+        return Math.abs(p.getY() - getY()) < 6;
+    }
+
+    /** Що показує смуга вгорі: звичайно здоров'я. */
+    protected float shown() {
+        return getHealth() / getMaxHealth();
+    }
+
+    protected void bars(BossBar.Color color) {
+        bar.setColor(color);
+    }
+
     protected int hold(int trick) {
         return 8;
+    }
+
+    /** Іде геть, щойно розвидниться. */
+    protected boolean nocturnal() {
+        return true;
     }
 
     protected String leaves() {
@@ -191,7 +210,7 @@ public abstract class Brute extends HostileEntity {
         inState++;
         List<ServerPlayerEntity> all = Wits.party(this, 44);
         if (age % 10 == 0) {
-            bar.setPercent(getHealth() / getMaxHealth());
+            bar.setPercent(MathHelper.clamp(shown(), 0, 1));
             for (ServerPlayerEntity p : List.copyOf(bar.getPlayers())) if (p.squaredDistanceTo(this) > 50 * 50 || p.getWorld() != w) bar.removePlayer(p);
             for (ServerPlayerEntity p : all) {
                 if (distanceTo(p) < 20 && fought.add(p.getUuid())) meets(p);
@@ -199,7 +218,7 @@ public abstract class Brute extends HostileEntity {
             }
         }
         idle = all.isEmpty() ? idle + 1 : 0;
-        if (idle > 400 || w.isDay() && age > 2400 && state() == 0 && windup() == 0 && age % 20 == 0 && random.nextInt(16) == 0) {
+        if (idle > 400 || nocturnal() && w.isDay() && age > 2400 && state() == 0 && windup() == 0 && age % 20 == 0 && random.nextInt(16) == 0) {
             if (leaves() != null) for (ServerPlayerEntity p : all) ShadowLogic.say(p, leaves());
             ShadowLogic.puff(this, 24);
             discard();
@@ -227,7 +246,7 @@ public abstract class Brute extends HostileEntity {
             mind.tires(Wits.BREATH);
             rest = Math.max(rest, 48);
         }
-        if (rest <= 0 && far < reach() && fought.contains(prey.getUuid()) && Math.abs(prey.getY() - getY()) < 6) {
+        if (rest <= 0 && far < reach() && fought.contains(prey.getUuid()) && level(prey)) {
             List<Integer> can = new ArrayList<>();
             can(w, can, far);
             if (!can.isEmpty()) {

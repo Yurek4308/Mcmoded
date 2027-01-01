@@ -226,7 +226,20 @@ public enum Path {
     SMITHY_WATER("gui/smithy_water", 8, SMITHY, "key.use"),
     SMITHY_GEAR("gui/smithy_gear", 8, SMITHY, "key.drop"),
     MALLET("item/traveling_hammer", 8, SMITHY, "key.use"),
-    MALLET_FRIEND("gui/mallet_friend", 8, MALLET, "key.sneak", "key.use");
+    MALLET_FRIEND("gui/mallet_friend", 8, MALLET, "key.sneak", "key.use"),
+    SQUALL("gui/squall", 9, HOLLOW, "key.forward"),
+    SQUALL_ROD("gui/squall_rod", 9, SQUALL, "key.use"),
+    SQUALL_RIDE("gui/squall_ride", 9, SQUALL, "key.use"),
+    SQUALL_BOLT("gui/squall_bolt", 9, SQUALL_RIDE, "key.attack"),
+    LASH("item/thunder_lash", 9, SQUALL, "key.use"),
+    CURATOR("gui/curator", 10, HOLLOW, "key.attack"),
+    CURATOR_HEAD("gui/curator_head", 10, CURATOR, "key.attack"),
+    CURATOR_MINE("gui/curator_mine", 10, CURATOR, "key.attack"),
+    LENS("item/collector_lens", 10, CURATOR, "key.use"),
+    TUG("gui/tug", 8, HOLLOW, "key.use", "key.attack"),
+    TUG_BEAT("gui/tug_beat", 8, TUG, "key.attack"),
+    ROPE("item/chasm_rope", 8, TUG, "key.use"),
+    ROPE_RIDE("gui/rope_ride", 8, ROPE, "key.use");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -252,7 +265,7 @@ public enum Path {
 
     /** Самому не зробити: потрібен ще хтось. У підказках таких немає. */
     public boolean together() {
-        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW || this == BURDEN || this == BURDEN_PASS || this == BOUT_WIN || this == MALLET_FRIEND;
+        return ordinal() >= DUET.ordinal() && ordinal() <= KEEPER.ordinal() || this == VEILED || this == VEILED_SHOW || this == BURDEN || this == BURDEN_PASS || this == BOUT_WIN || this == MALLET_FRIEND || this == TUG || this == TUG_BEAT;
     }
 
     /** Для тих, хто хоче все: у підказках їх немає. */
