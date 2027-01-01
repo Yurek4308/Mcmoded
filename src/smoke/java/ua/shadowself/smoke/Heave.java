@@ -56,8 +56,8 @@ public class Heave extends Yoke {
             other(p).teleport(p.getServerWorld(), FX + 1.2, GROUND, FZ + 0.4, 20, 20);
             pull = Tug.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2), 0);
             tell("stare", "look 37 22");
-        }).each(this::ache, () -> {
-            if (now() < 90) eye(pull, 0.5);
+        }).client(() -> count = 0).each(this::ache, () -> {
+            if (++count < 90) eye(pull, 0.5);
             else {
                 look(new Vec3d(FX, GROUND + 1, FZ + 12));
                 heaves();
@@ -72,6 +72,7 @@ public class Heave extends Yoke {
     }
 
     private volatile boolean low;
+    private int count;
 
     /** Обоє в такт. */
     private void both() {
