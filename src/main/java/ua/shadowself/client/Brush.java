@@ -175,6 +175,15 @@ abstract class Brush {
         return new float[]{a[0] + ey * along + py * off, a[1] + ez * along + pz * off};
     }
 
+    /** Лікоть між плечем і долонею: half - довжина кожної половини руки, pole - куди він випирає. */
+    static float[] elbow(float[] a, float[] b, float half, float px, float py, float pz) {
+        float[] way = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, pole = {px, py, pz};
+        float d = (float) Math.sqrt(sq(way[0]) + sq(way[1]) + sq(way[2])), off = (float) Math.sqrt(Math.max(0.0006f, sq(half) - sq(d / 2))), dot = (px * way[0] + py * way[1] + pz * way[2]) / (d * d + 1e-6f);
+        for (int j = 0; j < 3; j++) pole[j] -= way[j] * dot;
+        norm(pole);
+        return new float[]{(a[0] + b[0]) / 2 + pole[0] * off, (a[1] + b[1]) / 2 + pole[1] * off, (a[2] + b[2]) / 2 + pole[2] * off};
+    }
+
     /** Осі кістки від a до b: точка на глибині from від свого початку лягає в at; довша кістка тягнеться й тоншає. */
     static float[] rod(float[] a, float[] b, float[] at, float whole, float from) {
         float[] m = frames(new float[][]{a, b})[0];
