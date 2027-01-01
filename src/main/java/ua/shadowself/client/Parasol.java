@@ -82,7 +82,7 @@ public final class Parasol {
         if (!Brolly.open(p) || p.isOnGround() || p.isTouchingWater() || p.isClimbing() || p.hasVehicle() || p.getAbilities().flying) return;
         Vec3d v = p.getVelocity();
         double y = v.y, sink = p.isSneaking() ? -0.36 : -0.115;
-        if (hot(p)) y = Math.min(0.34, y + 0.1);
+        if (hot(p)) y += (0.44 - y) * 0.36;
         else if (y < sink) y += (sink - y) * 0.85;
         else if (y > 0) return;
         Vec3d go = Vec3d.fromPolar(0, p.getYaw()).multiply(p.input.movementForward > 0 ? 0.03 : p.input.movementForward < 0 ? 0 : 0.014);

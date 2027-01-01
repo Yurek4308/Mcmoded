@@ -219,7 +219,7 @@ public class Skyward extends Winter {
             clerk().wish(Reckoner.RULER);
         }).each(this::bleed, () -> {
             eye(foe, 1.6);
-            if (clerk().windup() == 5) hold("space");
+            if (clerk().windup() == 5) hold("j");
         }).check(p -> {
             LOG.info("SMOKE over the ruler: hurt {}", lost);
             return lost == 0;
@@ -367,7 +367,7 @@ public class Skyward extends Winter {
             LOG.info("SMOKE uprain: gravity {} cow {}", p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY), foe.getY() - GROUND);
             return p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY) < 0.04 && foe.getY() > GROUND + 0.8 && ShadowLogic.said.equals("uprain");
         }).clientCheck(() -> Heavens.streaks > 40).photo();
-        step("higher than a house").ticks(60).server(p -> peak = -999).each(p -> peak = Math.max(peak, p.getY()), null).client(() -> hold("space")).check(p -> {
+        step("higher than a house").ticks(60).server(p -> peak = -999).each(p -> peak = Math.max(peak, p.getY()), null).client(() -> hold("j")).check(p -> {
             LOG.info("SMOKE leap: {} path {}", peak - GROUND, Path.UPRAIN.in(data(p)));
             return peak > GROUND + 2.6 && Path.UPRAIN.in(data(p)) && p.getHealth() == 20;
         });
@@ -557,7 +557,7 @@ public class Skyward extends Winter {
                 else mob(p, EntityType.COW, x, z);
                 p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(20), MobEntity::isAiDisabled).forEach(m -> m.setAiDisabled(false));
             }
-        }, () -> mc.player.setPitch(-6)).at(150, () -> hold("space")).at(210, this::hold);
+        }, () -> mc.player.setPitch(-6)).at(150, () -> hold("j")).at(210, this::hold);
         step("dry").ticks(10).server(p -> Omen.RAIN.stop(p.getServer())).check(p -> true);
         film("fo-moon", 260, new double[]{0.6, 1.2, -5, 0, 7.4, 6, 0.6, 1, -5.6, 0, 8, 6, 72}, 15400, p -> {
             firm(p);
