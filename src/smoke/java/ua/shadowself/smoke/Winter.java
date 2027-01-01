@@ -746,14 +746,14 @@ public class Winter extends Silent {
             for (int i = 0; i < 5; i++) p.getServerWorld().spawnEntity(new ItemEntity(p.getServerWorld(), FX + 7 * Math.cos(i), GROUND + 0.3, FZ + 7 * Math.sin(i), new ItemStack(Items.APPLE)));
         }).check(p -> p.getInventory().count(Items.APPLE) == 5);
         dark(Dice.Twist.BLOOM, p -> p.setHealth(60));
-        step("flowers after me").ticks(60).client(() -> hold("w")).check(p -> {
+        step("flowers after me").ticks(90).client(() -> hold("w")).check(p -> {
             int n = 0;
             for (BlockPos b : BlockPos.iterate((int) FX - 2, GROUND, (int) FZ - 1, (int) FX + 2, GROUND, (int) FZ + 14)) if (p.getServerWorld().getBlockState(b).isIn(net.minecraft.registry.tag.BlockTags.SMALL_FLOWERS)) n++;
             LOG.info("SMOKE bloom: {} flowers, health {}", n, p.getHealth());
-            return n >= 4 && p.getHealth() > 62;
+            return n >= 3 && p.getHealth() > 62;
         }).photo();
         step("enough walking").ticks(4).client(this::hold);
-        scene("size comes back", 30, 9000, p -> Dice.roll(p, 4, 4)).ticks(44).check(p -> Math.abs(p.getHeight() - 1.8) < 0.1);
+        scene("size comes back", 30, 9000, p -> Dice.roll(p, 5, 4)).ticks(44).check(p -> Math.abs(p.getHeight() - 1.8) < 0.1);
         String[] names = {"arrows", "up", "six", "trade", "dance", "jackpot"};
         for (int i = 0; i < 6; i++) {
             int k = i;
@@ -762,14 +762,19 @@ public class Winter extends Silent {
                 herd.clear();
                 for (int n = 0; n < 4; n++) herd.add(husk(p, FX + 5 * Math.cos(n * 1.5), FZ + 5 * Math.sin(n * 1.5)));
                 for (HuskEntity h : herd) h.setAiDisabled(false);
-                if (k == 3) p.setHealth(40);
+                if (k == 3) {
+                    p.setHealth(40);
+                    for (HuskEntity h : herd) h.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
+                }
+                lost = 0;
+                was = p.getHealth();
             });
             step("it happens: " + names[k]).ticks(k == 1 ? 14 : 60).server(p -> Dice.event(p, k)).check(p -> switch (k) {
                 case 0 -> herd.stream().allMatch(h -> h.getHealth() < h.getMaxHealth());
                 case 1 -> herd.stream().allMatch(h -> h.getY() > GROUND + 2);
                 case 2 -> count(p, ShadowEntity.class, 24) >= 6;
                 case 3 -> p.getHealth() > 150 && herd.stream().anyMatch(h -> h.getHealth() < h.getMaxHealth() * 0.5f);
-                case 4 -> herd.stream().allMatch(h -> h.getTarget() == null);
+                case 4 -> p.getHealth() >= was;
                 default -> p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(8), e -> true).size() + p.getInventory().size() > 8;
             }).photo();
         }

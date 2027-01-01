@@ -92,6 +92,8 @@ public final class Dice {
     public static final int ROLL = 26, LASTS = 20 * 60, WAIT = 20 * 105;
     private static final Map<UUID, Now> ON = new HashMap<>();
     private static final Map<UUID, Rule> BEFORE = new HashMap<>();
+    /** Хто зараз кружляє. */
+    private static final java.util.Set<UUID> DANCES = new java.util.HashSet<>();
     private static AttachmentType<Integer> seen, seenDark;
     private static boolean busy;
     private static final Identifier JUMP = ShadowSelf.id("dice_jump"), FALL = ShadowSelf.id("dice_fall"), SHOVE = ShadowSelf.id("dice_shove"), WEAK = ShadowSelf.id("dice_weak"), SIZE = ShadowSelf.id("dice_size"), FAR = ShadowSelf.id("dice_far");
@@ -116,6 +118,7 @@ public final class Dice {
                 return false;
             });
         });
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, source, amount) -> DANCES.isEmpty() || !(source.getAttacker() instanceof net.minecraft.entity.mob.MobEntity by) || !DANCES.contains(by.getUuid())); // хто танцює, той не б'є
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> !(e instanceof ServerPlayerEntity p) || !misses(p));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((e, source, base, taken, blocked) -> {
             if (busy || taken <= 0 || !(e instanceof ServerPlayerEntity p)) return;
@@ -140,6 +143,7 @@ public final class Dice {
 
     static void clear() {
         ON.clear();
+        DANCES.clear();
         BEFORE.clear();
     }
 
@@ -366,7 +370,7 @@ public final class Dice {
             }
         }
         net.minecraft.block.BlockState flower = FLOWERS[r.nextInt(FLOWERS.length)].getDefaultState();
-        if (w.getBlockState(at).isAir() && flower.canPlaceAt(w, at) && r.nextInt(3) > 0) {
+        if (w.getBlockState(at).isAir() && flower.canPlaceAt(w, at) && r.nextInt(6) > 0) {
             w.setBlockState(at, flower);
             w.syncWorldEvent(net.minecraft.world.WorldEvents.BONE_MEAL_USED, at, 4);
         }
@@ -425,9 +429,13 @@ public final class Dice {
     /** Усі довкола забувають про бійку й кружляють. */
     private static void dance(ServerPlayerEntity p, ServerWorld w) {
         List<net.minecraft.entity.mob.MobEntity> all = w.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, p.getBoundingBox().expand(16), e -> e.isAlive() && e.getMaxHealth() < 150 && !(e instanceof ShadowEntity));
+        for (net.minecraft.entity.mob.MobEntity e : all) DANCES.add(e.getUuid());
         int[] tune = {0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5};
         ShadowTasks.run(t -> {
-            if (p.isRemoved() || p.getWorld() != w) return false;
+            if (p.isRemoved() || p.getWorld() != w || t >= 200) {
+                for (net.minecraft.entity.mob.MobEntity e : all) DANCES.remove(e.getUuid());
+                return false;
+            }
             if (t % 4 == 0) w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BLOCK_NOTE_BLOCK_BIT.value(), SoundCategory.RECORDS, 1, (float) Math.pow(2, (tune[t / 4 % tune.length] - 6) / 12.0));
             for (net.minecraft.entity.mob.MobEntity e : all) {
                 if (!e.isAlive() || e.isRemoved()) continue;
@@ -442,7 +450,7 @@ public final class Dice {
                 }
                 if (t % 10 == e.getId() % 10) w.spawnParticles(net.minecraft.particle.ParticleTypes.NOTE, e.getX(), e.getY() + e.getHeight() + 0.3, e.getZ(), 1, 0.2, 0.1, 0.2, 1);
             }
-            return t < 200;
+            return true;
         });
     }
 
