@@ -616,11 +616,6 @@ public class Diver extends HostileEntity {
     }
 
     @Override
-    public boolean canBreatheInWater() {
-        return true;
-    }
-
-    @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
         playSound(SoundEvents.ENTITY_IRON_GOLEM_STEP, 0.7f, 0.6f);
     }
