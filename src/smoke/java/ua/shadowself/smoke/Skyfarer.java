@@ -188,7 +188,7 @@ public class Skyfarer extends Seafarer {
             return Skyfolk.shown == 5;
         }).photo();
         step("what is behind him").ticks(24).server(p -> {
-            foe.setAiDisabled(true);
+            sir().setAiDisabled(true);
             foe.setYaw(0);
             foe.bodyYaw = foe.headYaw = 0;
             p.requestTeleport(FX, GROUND, FZ + 1.6);
