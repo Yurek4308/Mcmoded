@@ -160,7 +160,7 @@ public class Living extends Nadir {
             int x = s.x() + 24, z = s.z();
             go(p, x + 0.5, s.top() + 1, z + 0.5, 0, 0);
             p.getServerWorld().setBlockState(new BlockPos(x + 1, s.top() + 2, z), AbyssBlocks.BLOOM.getDefaultState());
-        }).until(p -> Fauna.friend(p, Fauna.Species.MOTH)).check(p -> {
+        }).until(p -> Fauna.friend(p, Fauna.Species.MOTH) && Wild.moths() > 0).check(p -> {
             LOG.info("SMOKE moths: {} around, friend {}", Wild.moths(), Fauna.friend(p, Fauna.Species.MOTH));
             return Fauna.friend(p, Fauna.Species.MOTH) && Wild.moths() > 0;
         }).photo();
