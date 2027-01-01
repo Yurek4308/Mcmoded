@@ -141,6 +141,18 @@ public class Silent extends Kith {
             LOG.info("SMOKE out of her hands: {} {}", mum().plot(), ShadowLogic.said);
             return !p.hasVehicle() && ShadowLogic.said.equals("hush_free");
         }).photo();
+        scene("one that came back with the world", 24, 18000, p -> p.setHealth(20));
+        step("she still swallows").ticks(40).server(p -> {
+            sturdy(p);
+            Hush h = new Hush(ua.shadowself.ModEntities.HUSH, p.getServerWorld());
+            h.refreshPositionAndAngles(FX, GROUND, FZ + 6, 180, 0);
+            p.getServerWorld().spawnEntity(h);
+            h.still(4000);
+            foe = h;
+        }).each(this::bleed, () -> eye(foe, 1)).at(15, () -> remote(p -> p.getServerWorld().emitGameEvent(p, net.minecraft.world.event.GameEvent.EXPLODE, p.getPos()))).check(p -> {
+            LOG.info("SMOKE the one that came back: {}", mum().plot());
+            return mum().full() > 0.03f;
+        });
         scene("a bell in the silence", 24, 18000, p -> {
             p.setHealth(20);
             data(p).path &= ~(1L << 0);

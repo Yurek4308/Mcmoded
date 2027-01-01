@@ -327,6 +327,7 @@ public class Hush extends HostileEntity {
     @Override
     protected void mobTick() {
         super.mobTick();
+        ALL.add(this); // і та, що вернулася разом зі світом, далі ковтає звуки
         ServerWorld w = (ServerWorld) getWorld();
         List<ServerPlayerEntity> all = Wits.party(this, 34);
         idle = all.isEmpty() ? idle + 1 : 0;
