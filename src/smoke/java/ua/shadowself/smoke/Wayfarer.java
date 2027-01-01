@@ -446,7 +446,7 @@ public class Wayfarer extends Skyward {
         all.put("snout", (w, at) -> ua.shadowself.Tracker.create(w, at, 180, 30));
         all.put("stilter", (w, at) -> Stilter.create(w, at, 30));
         java.util.Map<String, Double> high = java.util.Map.of("clerk", 2.35, "dauber", 1.8, "straw", 2.1, "hush", 2.1, "snout", 0.75, "stilter", 9.9);
-        all.forEach((name, made) -> film("fy-face-" + name, 110, new double[]{2.2, high.get(name) + 0.25, -1, 0, high.get(name) - 0.45, 4, 0.9, high.get(name) + 0.1, 1.2, 0, high.get(name) - 0.1, 4, 56}, 18000, p -> {
+        all.forEach((name, made) -> film("fy-face-" + name, 110, name.equals("stilter") ? new double[]{1.6, 7.9, 0, 0, 9.5, 4, 0.5, 8.5, 2, 0, 9.9, 4, 60} : new double[]{2.2, high.get(name) + 0.25, -1, 0, high.get(name) - 0.45, 4, 0.9, high.get(name) + 0.1, 1.2, 0, high.get(name) - 0.1, 4, 56}, 18000, p -> {
             firm(p);
             glim(p, 9);
             if (name.equals("stilter")) for (int x = -2; x <= 2; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x * 2, GROUND + 11, (int) FZ + 1), Blocks.LIGHT.getDefaultState());
@@ -519,7 +519,7 @@ public class Wayfarer extends Skyward {
             h.setAiDisabled(false);
             foe = h;
         }, () -> mc.player.setPitch(40)).at(16, () -> click(1)).at(60, () -> remote(p -> ((MobEntity) foe).setTarget(p)));
-        film("fy-stilter", 200, new double[]{5.4, 1.5, -4.6, 0, 6.2, 6, 4.2, 1.3, -3, 0, 7, 5, 74}, 18000, p -> {
+        film("fy-stilter", 200, new double[]{9.6, 1.5, -7, 0, 5, 3, 8.6, 1.4, -6, 0, 5.2, 3, 80}, 18000, p -> {
             firm(p);
             lofty(p);
             stands(p, 18);
