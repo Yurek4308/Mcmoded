@@ -122,7 +122,7 @@ public final class Uprain {
         SIPPED.values().removeIf(until -> now > until);
         Set<UUID> here = new HashSet<>();
         if (k > 0) for (ServerPlayerEntity p : w.getPlayers()) {
-            if (!p.isSpectator() && open(p)) lift(p, 0.62f * k, here);
+            if (!p.isSpectator() && open(p)) lift(p, 0.78f * k, here);
             if (now % 20 == 7 && k > 0.5f && open(p)) {
                 Lore.open(p, Lore.Page.UPRAIN);
                 Lore.say(p, Lore.Line.UPRAIN);
@@ -132,7 +132,7 @@ public final class Uprain {
         }
         if (now % 5 != 0) for (LivingEntity e : LIFTED.values()) if (!(e instanceof PlayerEntity)) here.add(e.getUuid());
         for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
-            if (SIPPED.containsKey(p.getUuid())) lift(p, 0.66f, here);
+            if (SIPPED.containsKey(p.getUuid())) lift(p, 0.78f, here);
             leaps(p);
         }
         for (LivingEntity e : new ArrayList<>(LIFTED.values())) {
@@ -147,7 +147,7 @@ public final class Uprain {
         }
         if (k <= 0) return;
         for (ServerPlayerEntity p : w.getPlayers()) {
-            for (ProjectileEntity a : w.getEntitiesByClass(ProjectileEntity.class, p.getBoundingBox().expand(48), a -> !a.hasNoGravity() && a.getVelocity().lengthSquared() > 0.05)) a.addVelocity(0, 0.036 * k, 0);
+            for (ProjectileEntity a : w.getEntitiesByClass(ProjectileEntity.class, p.getBoundingBox().expand(48), a -> !a.hasNoGravity() && a.getVelocity().lengthSquared() > 0.05)) a.addVelocity(0, 0.045 * k, 0);
             if (now % 2 == 0) for (ItemEntity i : w.getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(24), ItemEntity::isAlive)) if (w.isSkyVisible(i.getBlockPos()) && high(i) < 0.9) i.addVelocity(0, 0.11 * k, 0);
         }
     }

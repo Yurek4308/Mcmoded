@@ -83,7 +83,7 @@ public final class Parasol {
         Vec3d v = p.getVelocity();
         double y = v.y, sink = p.isSneaking() ? -0.36 : -0.115;
         if (hot(p)) y = Math.min(0.34, y + 0.1);
-        else if (y < sink) y += (sink - y) * 0.4;
+        else if (y < sink) y += (sink - y) * 0.85;
         else if (y > 0) return;
         Vec3d go = Vec3d.fromPolar(0, p.getYaw()).multiply(p.input.movementForward > 0 ? 0.03 : p.input.movementForward < 0 ? 0 : 0.014);
         p.setVelocity(v.x + go.x, y, v.z + go.z);

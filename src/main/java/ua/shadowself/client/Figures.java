@@ -65,9 +65,27 @@ public final class Figures {
         m.pop();
     }
 
+    /** Сила удару того, що в руці. Сервер її не розповідає, тож рахуємо з самої речі й зілля. */
+    private static double blow(PlayerEntity p) {
+        double[] k = {p.getAttributeBaseValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), 0, 1};
+        p.getMainHandStack().applyAttributeModifiers(net.minecraft.entity.EquipmentSlot.MAINHAND, (a, m) -> {
+            if (!a.matches(EntityAttributes.GENERIC_ATTACK_DAMAGE)) return;
+            switch (m.operation()) {
+                case ADD_VALUE -> k[0] += m.value();
+                case ADD_MULTIPLIED_BASE -> k[1] += m.value();
+                case ADD_MULTIPLIED_TOTAL -> k[2] *= 1 + m.value();
+            }
+        });
+        var strong = p.getStatusEffect(net.minecraft.entity.effect.StatusEffects.STRENGTH);
+        var weak = p.getStatusEffect(net.minecraft.entity.effect.StatusEffects.WEAKNESS);
+        if (strong != null) k[0] += 3 * (strong.getAmplifier() + 1);
+        if (weak != null) k[0] -= 4 * (weak.getAmplifier() + 1);
+        return Math.max(0, k[0] * (1 + k[1]) * k[2]);
+    }
+
     /** Скільки моїх ударів лишилося йому жити: сила удару мінус те, що стримає броня. */
     static int hits(PlayerEntity p, LivingEntity e) {
-        float blow = (float) p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE), armor = e.getArmor(), tough = (float) e.getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
+        float blow = (float) blow(p), armor = e.getArmor(), tough = (float) e.getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
         float held = MathHelper.clamp(armor - blow / (2 + tough / 4), armor * 0.2f, 20);
         blow *= 1 - held / 25;
         return blow <= 0.01f ? 99 : Math.min(99, MathHelper.ceil((e.getHealth() + e.getAbsorptionAmount()) / blow - 0.001f));

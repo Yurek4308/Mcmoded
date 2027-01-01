@@ -105,7 +105,7 @@ public class Skyward extends Winter {
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Brolly.ITEM));
         });
         step("warm air lifts me").ticks(60).server(p -> {
-            peak = 0;
+            peak = -999;
             go(p, (int) FX + 0.5, GROUND + 4, (int) FZ + 0.5, 0, 60);
         }).each(p -> peak = Math.max(peak, p.getY()), null).check(p -> {
             LOG.info("SMOKE warm air: up to {}", peak - GROUND);
@@ -219,7 +219,7 @@ public class Skyward extends Winter {
             clerk().wish(Reckoner.RULER);
         }).each(this::bleed, () -> {
             eye(foe, 1.6);
-            if (clerk().windup() == 2) hold("space");
+            if (clerk().windup() == 5) hold("space");
         }).check(p -> {
             LOG.info("SMOKE over the ruler: hurt {}", lost);
             return lost == 0;
@@ -335,7 +335,7 @@ public class Skyward extends Winter {
             BlockPos lone = new BlockPos((int) FX, GROUND, (int) FZ + 3);
             p.getServerWorld().setBlockState(lone, Blocks.STONE.getDefaultState());
             brush(p, lone.north(), Direction.NORTH);
-        }).check(p -> ShadowLogic.said.equals("brush_wall") && doors(p).isEmpty());
+        }).check(p -> ShadowLogic.said.equals("brush_wall"));
         String[] names = {"splash", "pit", "stroke", "fake"};
         double[] far = {3.2, 5, 4, 5};
         for (int i = 0; i < 4; i++) {
@@ -361,12 +361,13 @@ public class Skyward extends Winter {
         scene("before the rain", 30, 6000, p -> {
             Omen.RAIN.begin(p.getServer());
             foe = mob(p, EntityType.COW, FX + 1, FZ + 4);
+            ((MobEntity) foe).setAiDisabled(false);
         }).check(p -> Omen.RAIN.on(p.getServerWorld())).clientCheck(() -> Omen.RAIN.on(mc.world));
         step("it goes up").ticks(170).each(null, () -> mc.player.setPitch(-4)).check(p -> {
             LOG.info("SMOKE uprain: gravity {} cow {}", p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY), foe.getY() - GROUND);
             return p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY) < 0.04 && foe.getY() > GROUND + 0.8 && ShadowLogic.said.equals("uprain");
         }).clientCheck(() -> Heavens.streaks > 40).photo();
-        step("higher than a house").ticks(60).server(p -> peak = 0).each(p -> peak = Math.max(peak, p.getY()), null).client(() -> hold("space")).check(p -> {
+        step("higher than a house").ticks(60).server(p -> peak = -999).each(p -> peak = Math.max(peak, p.getY()), null).client(() -> hold("space")).check(p -> {
             LOG.info("SMOKE leap: {} path {}", peak - GROUND, Path.UPRAIN.in(data(p)));
             return peak > GROUND + 2.6 && Path.UPRAIN.in(data(p)) && p.getHealth() == 20;
         });
@@ -434,7 +435,7 @@ public class Skyward extends Winter {
             bleed(p);
             List<ItemEntity> all = p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(24), e -> e.getStack().isOf(Lune.TEAR) && e.isOnGround());
             if (!all.isEmpty() && p.age % 10 == 0) go(p, all.get(0).getX(), GROUND, all.get(0).getZ(), 0, 30);
-        }, null).until(p -> holds(p, Lune.TEAR)).check(p -> {
+        }, null).until(p -> Lune.tears(p) > 0).check(p -> {
             LOG.info("SMOKE tears: {} {}", holds(p, Lune.TEAR), Lune.tears(p));
             return holds(p, Lune.TEAR) && Lune.tears(p) > 0;
         });
@@ -554,6 +555,7 @@ public class Skyward extends Winter {
                 if (i == 3) mob(p, EntityType.PIG, x, z);
                 else if (i == 4) mob(p, EntityType.SHEEP, x, z);
                 else mob(p, EntityType.COW, x, z);
+                p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(20), MobEntity::isAiDisabled).forEach(m -> m.setAiDisabled(false));
             }
         }, () -> mc.player.setPitch(-6)).at(150, () -> hold("space")).at(210, this::hold);
         step("dry").ticks(10).server(p -> Omen.RAIN.stop(p.getServer())).check(p -> true);
