@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/burden",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 161
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.burden_pass"
+    },
+    "description": {
+      "translate": "path.shadowself.burden_pass.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

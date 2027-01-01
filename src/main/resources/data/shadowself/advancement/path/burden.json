@@ -1,0 +1,37 @@
+{
+  "parent": "shadowself:path/duet",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 160
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.burden"
+    },
+    "description": {
+      "translate": "path.shadowself.burden.tip",
+      "with": [
+        {
+          "keybind": "key.attack",
+          "color": "gold"
+        },
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

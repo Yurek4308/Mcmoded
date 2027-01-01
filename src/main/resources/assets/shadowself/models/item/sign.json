@@ -771,6 +771,42 @@
         "custom_model_data": 157
       },
       "model": "shadowself:item/path/veiled_show"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 158
+      },
+      "model": "shadowself:item/path/hush"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 159
+      },
+      "model": "shadowself:item/path/hush_burst"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 160
+      },
+      "model": "shadowself:item/path/burden"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 161
+      },
+      "model": "shadowself:item/path/burden_pass"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 162
+      },
+      "model": "shadowself:item/path/bout"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 163
+      },
+      "model": "shadowself:item/path/bout_win"
     }
   ]
 }

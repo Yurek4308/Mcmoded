@@ -80,6 +80,10 @@ public enum Fighter {
         return name().toLowerCase(Locale.ROOT);
     }
 
+    public int blows() {
+        return blows.length;
+    }
+
     public Blow crown() {
         return blows[blows.length - 1];
     }

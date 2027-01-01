@@ -523,6 +523,30 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/veiled_show"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hush"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/hush_burst"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/burden"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/burden_pass"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/bout"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/bout_win"
     }
   ]
 }

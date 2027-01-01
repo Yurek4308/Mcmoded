@@ -142,7 +142,7 @@ public final class Bout {
     }
 
     public static Bout of(ServerPlayerEntity p) {
-        for (Bout b : ALL) if (b.stage != OVER && (p.getUuid().equals(b.sides[0].owner) || p.getUuid().equals(b.sides[1].owner))) return b;
+        for (Bout b : ALL) if (b.stage != OVER && (b.sides[0].owner != null || b.sides[1].owner != null) && (p.getUuid().equals(b.sides[0].owner) || p.getUuid().equals(b.sides[1].owner))) return b;
         return null;
     }
 
@@ -299,7 +299,7 @@ public final class Bout {
         b.show(true);
     }
 
-    static boolean leave(ServerPlayerEntity p) {
+    public static boolean leave(ServerPlayerEntity p) {
         Bout b = of(p);
         if (b == null) return false;
         b.ends(b.sides[b.mine(p).side ^ 1], "bout_left");
@@ -307,6 +307,20 @@ public final class Bout {
     }
 
     // ---- Для перевірки ----
+
+    /** Двоє без господарів: лише щоб звірити, чи всі однаково сильні. Повертає бій, який веде сам себе. */
+    public static Bout trial(ServerWorld w, Vec3d at, List<Fighter> a, List<Fighter> b) {
+        Bout t = new Bout(w, at, new Vec3d(1, 0, 0), new Corner(null, Text.empty(), 0), new Corner(null, Text.empty(), 1));
+        t.put(t.sides[0], a, null);
+        t.put(t.sides[1], b, null);
+        t.sides[0].ready = t.sides[1].ready = true;
+        ALL.add(t);
+        return t;
+    }
+
+    public int clock() {
+        return clock;
+    }
 
     public int stage() {
         return stage;
@@ -891,7 +905,7 @@ public final class Bout {
 
     // ---- Накази ----
 
-    static void order(ServerPlayerEntity p, int what) {
+    public static void order(ServerPlayerEntity p, int what) {
         Bout b = of(p);
         if (b != null && b.stage == FIGHT) b.does(b.mine(p), what, p);
     }

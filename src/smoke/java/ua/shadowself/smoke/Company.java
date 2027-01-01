@@ -56,7 +56,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Перевірки на двох: другий гравець - справжня окрема гра, {@link Second}. */
-public class Company extends Kith {
+public class Company extends Silent {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     static final int ENTER = GLFW.GLFW_KEY_ENTER, BACK = GLFW.GLFW_KEY_BACKSPACE;
     private final List<HuskEntity> crowd = new ArrayList<>();
@@ -123,7 +123,7 @@ public class Company extends Kith {
     }
 
     /** Обоє на полі: перший дивиться на другого, між ними far блоків. */
-    private Step pair(String name, double far, java.util.function.Consumer<ServerPlayerEntity> more) {
+    Step pair(String name, double far, java.util.function.Consumer<ServerPlayerEntity> more) {
         return step(name).ticks(24).server(p -> {
             ServerPlayerEntity o = other(p);
             p.getServer().getTickManager().setTickRate(20);
@@ -178,7 +178,7 @@ public class Company extends Kith {
     private volatile float his, hisLast;
 
     /** Обоє міцні, і рахуємо біль кожного. */
-    private void brace(ServerPlayerEntity p) {
+    void brace(ServerPlayerEntity p) {
         sturdy(p);
         ServerPlayerEntity o = other(p);
         o.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(200);
@@ -187,7 +187,7 @@ public class Company extends Kith {
         hisLast = 200;
     }
 
-    private void ache(ServerPlayerEntity p) {
+    void ache(ServerPlayerEntity p) {
         bleed(p);
         ServerPlayerEntity o = other(p);
         if (o.getHealth() < hisLast) his += hisLast - o.getHealth();

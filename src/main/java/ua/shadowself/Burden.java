@@ -242,10 +242,25 @@ public final class Burden {
         roots = Math.max(roots, ROOTS - ticks);
     }
 
+    /** Хай біда приходить негайно. */
+    public void rush() {
+        next = 1;
+    }
+
     public void still() {
         next = 20 * 600;
         foes.forEach(RiftShade::vanish);
         foes.clear();
+    }
+
+    /** Перенести того, хто несе, не впустивши серця. */
+    public void lead(ServerPlayerEntity p, Vec3d at) {
+        was = at;
+        p.requestTeleport(at.x, at.y, at.z);
+    }
+
+    public void weaken(float v) {
+        health = v;
     }
 
     public String plot() {

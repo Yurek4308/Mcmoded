@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S S",
+    "EHE",
+    "SDS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "E": {
+      "item": "shadowself:shadow_essence"
+    },
+    "D": {
+      "item": "shadowself:dark_matter"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
+    }
+  },
+  "result": {
+    "id": "shadowself:empty_cradle",
+    "count": 1
+  }
+}

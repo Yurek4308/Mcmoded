@@ -122,11 +122,11 @@ public class RiftShade extends HostileEntity {
             {Trick.SHOT, Trick.SHOT, Trick.FAN}, {Trick.PIN, Trick.RAIN}, {Trick.GLIDE, Trick.SNIPE}, {Trick.PIN, Trick.SHOT, Trick.SHOT},
             {Trick.REAP, Trick.REAP, Trick.LEAP}, {Trick.FURROW, Trick.LEAP, Trick.SPIN}, {Trick.GRASP, Trick.REAP, Trick.SPIN}, {Trick.HURL, Trick.FADE, Trick.FURROW}};
     /** Чужа воля: у спогадах тінню керує саме випробування. Повертає true, якщо власний розум цього разу мовчить. */
-    interface Will {
+    public interface Will {
         boolean rule(RiftShade s, ServerWorld w);
     }
 
-    Will will;
+    public Will will;
     /** Такого не поранити: він лише памʼять. */
     boolean eternal;
 

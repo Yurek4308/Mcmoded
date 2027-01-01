@@ -1,0 +1,310 @@
+package ua.shadowself.smoke;
+
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.HuskEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ua.shadowself.Beast;
+import ua.shadowself.Bout;
+import ua.shadowself.Fighter;
+import ua.shadowself.Hush;
+import ua.shadowself.Path;
+import ua.shadowself.ShadowLogic;
+import ua.shadowself.client.Bestiary;
+import ua.shadowself.client.BoutScreen;
+import ua.shadowself.client.Kindred;
+import ua.shadowself.client.Muffle;
+import ua.shadowself.client.Ring;
+import ua.shadowself.client.Ripples;
+import ua.shadowself.client.ShadowScreen;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** 4.3.0: Німота й бій бестіаріїв із власною тінню. */
+public class Silent extends Kith {
+    private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
+    private volatile int rings;
+    private final List<HuskEntity> herd = new ArrayList<>();
+    private final List<Bout> trials = new ArrayList<>();
+    private final List<int[]> pairs = new ArrayList<>();
+
+    Hush mum() {
+        return (Hush) foe;
+    }
+
+    void mute() {
+        field("mute", 30);
+        quiet();
+        bouts();
+        step("their new pages").ticks(16).server(p -> Beast.all(p, true)).client(() -> {
+            hold();
+            Bestiary.choose(Beast.HUSH.ordinal());
+            mc.setScreen(new ShadowScreen());
+            mc.currentScreen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_9, 0, 0);
+        }).clientCheck(() -> Bestiary.broken() == 0).photo();
+        step("closed the book").ticks(4).client(() -> mc.setScreen(null));
+        step("new pages have pictures").ticks(2).clientCheck(() -> {
+            boolean all = true;
+            for (ua.shadowself.Lore.Page q : ua.shadowself.Lore.Page.values()) if (mc.getResourceManager().getResource(net.minecraft.util.Identifier.of("shadowself", "textures/gui/lore/" + q.id() + ".png")).isEmpty()) {
+                LOG.info("SMOKE no picture for {}", q);
+                all = false;
+            }
+            return all;
+        });
+        step("new gifts").ticks(20).server(p -> {
+            p.getInventory().clear();
+            p.getInventory().insertStack(Hush.gather(70));
+            for (net.minecraft.item.Item i : new net.minecraft.item.Item[]{ua.shadowself.Burden.CRADLE, ua.shadowself.Burden.HALF}) p.getInventory().insertStack(new ItemStack(i));
+        }).client(() -> mc.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(mc.player))).photo();
+        step("the bag is shut").ticks(4).client(() -> mc.setScreen(null)).server(p -> {
+            p.getInventory().clear();
+            clean(p, 80);
+            p.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(20);
+            p.setHealth(20);
+        });
+    }
+
+    // ---- Німота ----
+
+    Hush hush(ServerPlayerEntity p, double x, double z) {
+        Hush h = Hush.create(p.getServerWorld(), new Vec3d(FX + x, GROUND, FZ + z), 30);
+        foe = h;
+        return h;
+    }
+
+    private void quiet() {
+        scene("the sounds are gone", 30, 18000, p -> wits(p, 100));
+        step("she is near").ticks(50).server(p -> {
+            sturdy(p);
+            hush(p, 0, 7).still(4000);
+        }).each(this::bleed, () -> eye(foe, 1)).check(p -> ShadowLogic.said.equals("hush_near")).clientCheck(() -> {
+            LOG.info("SMOKE hush: heard {} drawn {}", Muffle.heard(), Kindred.mute);
+            return Muffle.heard() < 0.02f && Kindred.mute == 0;
+        }).photo();
+        step("only rings on the ground").ticks(300).server(p -> {
+            sturdy(p);
+            mum().still(0);
+            rings = 0;
+        }).each(p -> {
+            bleed(p);
+            number = Math.max(number, 0);
+        }, () -> {
+            eye(foe, 0);
+            if (Ripples.drawn > 0) rings++;
+        }).until(p -> rings > 40).check(p -> {
+            LOG.info("SMOKE rings for {} frames, {}", rings, mum().plot());
+            return rings > 40;
+        }).photo();
+        String[] names = {"clap", "wave", "snatch", "spit"};
+        double[] far = {2.4, 4, 6, 8};
+        for (int t = 0; t < 4; t++) {
+            int k = t;
+            scene("the mute: " + names[t], 24, 18000, p -> p.setHealth(20));
+            step("she does " + names[t]).ticks(130).server(p -> {
+                sturdy(p);
+                hush(p, 0, far[k]);
+                if (k == 3) mum().feed(70);
+                mum().wish(k);
+            }).each(p -> {
+                bleed(p);
+                flag |= k == 2 ? mum().held() == p : lost > 0;
+            }, () -> eye(foe, 0.2)).until(p -> flag).check(p -> {
+                LOG.info("SMOKE mute {}: hurt {} {}", names[k], lost, mum().plot());
+                return flag;
+            }).photo();
+        }
+        scene("her hand over my mouth", 24, 18000, p -> p.setHealth(20));
+        step("caught").ticks(80).server(p -> {
+            sturdy(p);
+            hush(p, 0, 5).wish(Hush.SNATCH);
+        }).each(this::bleed, () -> eye(foe, 1)).until(p -> mum().held() == p).check(p -> mum().held() == p && p.getVehicle() == foe);
+        step("I make a noise").ticks(60).each(p -> {
+            bleed(p);
+            if (beatsOf(p) % 12 == 5) {
+                foe.timeUntilRegen = 0;
+                foe.damage(p.getDamageSources().playerAttack(p), 2);
+            }
+        }, () -> {
+        }).at(8, () -> {
+        }).until(p -> !p.hasVehicle()).check(p -> {
+            LOG.info("SMOKE out of her hands: {} {}", mum().plot(), ShadowLogic.said);
+            return !p.hasVehicle() && ShadowLogic.said.equals("hush_free");
+        }).photo();
+        scene("a bell in the silence", 24, 18000, p -> {
+            p.setHealth(20);
+            data(p).path &= ~(1L << 0);
+            p.getServerWorld().setBlockState(new BlockPos((int) FX + 2, GROUND, (int) FZ + 2), Blocks.BELL.getDefaultState());
+        });
+        step("ring it").ticks(170).server(p -> {
+            sturdy(p);
+            hush(p, 0, 6).still(4000);
+            number = Muffle.returned;
+        }).each(p -> {
+            bleed(p);
+            if (beatsOf(p) > 50 && beatsOf(p) % 30 == 0 && mum().choked() == 0) ((net.minecraft.block.BellBlock) Blocks.BELL).ring(p, p.getServerWorld(), new BlockPos((int) FX + 2, GROUND, (int) FZ + 2), Direction.SOUTH);
+            flag |= mum().choked() > 0;
+        }, () -> eye(foe, 1.2)).until(p -> mum().choked() > 0 && mum().choked() < 70).check(p -> {
+            LOG.info("SMOKE choked: {} stolen {} returned {}", mum().plot(), Muffle.stolen, Muffle.returned);
+            return flag && did(p, Path.HUSH_BURST);
+        }).clientCheck(() -> {
+            LOG.info("SMOKE she is seen: {} heard {}", Kindred.mute, Muffle.heard());
+            return Kindred.mute > 0 && Muffle.heard() > 0.9f && Muffle.returned > number;
+        }).photo();
+        step("she swallows from my hand").ticks(20).server(p -> p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Hush.THROAT))).at(4, () -> remote(p -> p.getServerWorld().emitGameEvent(p, net.minecraft.world.event.GameEvent.EXPLODE, p.getPos()))).check(p -> {
+            LOG.info("SMOKE gathered: {}", Hush.gathered(p.getMainHandStack()));
+            return Hush.gathered(p.getMainHandStack()) > 20;
+        });
+        step("she falls").ticks(30).server(p -> {
+            p.getInventory().clear();
+            for (int i = 0; i < 30 && foe.isAlive(); i++) {
+                foe.timeUntilRegen = 0;
+                foe.damage(p.getDamageSources().playerAttack(p), 300);
+            }
+        }).check(p -> did(p, Path.HUSH) && !p.getServerWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, p.getBoundingBox().expand(20), i -> i.getStack().isOf(Hush.THROAT)).isEmpty()).photo();
+        scene("the shriek", 24, 18000, p -> {
+            p.setHealth(20);
+            herd.clear();
+            for (int i = 0; i < 6; i++) herd.add(husk(p, FX - 4 + i * 1.6, FZ + 4));
+            p.setStackInHand(Hand.MAIN_HAND, Hush.gather(90));
+        });
+        step("all at once").ticks(20).client(() -> click(1)).at(7, () -> {
+        }).check(p -> {
+            int n = 0;
+            for (HuskEntity h : herd) if (h.getHealth() < h.getMaxHealth()) n++;
+            LOG.info("SMOKE shriek hurt {} left {}", n, Hush.gathered(p.getMainHandStack()));
+            return n == 6 && Hush.gathered(p.getMainHandStack()) < 30;
+        }).photo();
+        scene("she hunts on her own", 24, 18000, p -> p.setHealth(20));
+        step("a whole fight with her").ticks(900).server(p -> {
+            sturdy(p);
+            hush(p, 4, 9);
+        }).client(() -> hold()).each(p -> {
+            bleed(p);
+            if (beatsOf(p) % 25 == 0 && p.hasVehicle()) {
+                foe.timeUntilRegen = 0;
+                foe.damage(p.getDamageSources().playerAttack(p), 1);
+            }
+        }, () -> eye(foe, 0.4)).until(p -> lost > 40).check(p -> {
+            LOG.info("SMOKE her fight: hurt {} {}", lost, mum().plot());
+            return lost > 8;
+        }).photo();
+    }
+
+    // ---- Бій бестіаріїв ----
+
+    private void bouts() {
+        scene("a ring for two beasts", 30, 6000, p -> {
+            p.setHealth(20);
+            Beast.all(p, true);
+            Beast.beaten(p, 3);
+        });
+        step("two buttons").ticks(16).client(() -> {
+            Bestiary.choose(0);
+            mc.setScreen(new ShadowScreen());
+            mc.currentScreen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_9, 0, 0);
+        }).clientCheck(() -> mc.currentScreen instanceof ShadowScreen).photo();
+        step("whom shall I send").ticks(40).client(() -> {
+            mc.setScreen(null);
+            Ring.send(1);
+        }).until(p -> beatsOf(p) > 30).check(p -> Bout.of(p) != null && Bout.of(p).stage() == Bout.DRAFT).clientCheck(() -> mc.currentScreen instanceof BoutScreen).photo();
+        step("my team").ticks(20).at(2, () -> ((BoutScreen) mc.currentScreen).toggle(Fighter.HUSH.ordinal())).at(4, () -> ((BoutScreen) mc.currentScreen).toggle(Fighter.LORD.ordinal()))
+                .at(6, () -> ((BoutScreen) mc.currentScreen).toggle(Fighter.HOLLOW.ordinal())).at(8, () -> ((BoutScreen) mc.currentScreen).toggle(Fighter.SWARM.ordinal())).clientCheck(() -> mc.currentScreen instanceof BoutScreen).photo();
+        step("into the ring").ticks(60).client(() -> ((BoutScreen) mc.currentScreen).ready()).until(p -> Bout.of(p) != null && Bout.of(p).stage() == Bout.FIGHT && Bout.of(p).clock() > 30).check(p -> {
+            LOG.info("SMOKE bout: {}", Bout.of(p).plot());
+            return Bout.of(p).stage() == Bout.FIGHT && Bout.of(p).body(0) != null && Bout.of(p).body(1) != null;
+        }).clientCheck(() -> mc.currentScreen == null && Ring.drawn > 0 && Ring.coaching()).photo();
+        step("an order").ticks(40).server(p -> Bout.of(p).fill(0, 10, 100)).each(p -> {
+        }, () -> eye(Bout.of(mc.getServer().getPlayerManager().getPlayerList().get(0)) == null ? null : Bout.of(mc.getServer().getPlayerManager().getPlayerList().get(0)).body(0), 1)).at(6, () -> Ring.send(3, Bout.GUARD)).at(24, () -> Ring.send(3, Bout.SWAP)).check(p -> {
+            LOG.info("SMOKE ordered {}: {}", Bout.of(p).count(0, "asked"), Bout.of(p).plot());
+            return Bout.of(p).count(0, "asked") == 2;
+        }).photo();
+        step("to the end").ticks(3100).server(p -> p.getServer().getTickManager().setTickRate(200)).each(p -> {
+            Bout b = Bout.of(p);
+            if (b != null) {
+                flag |= b.count(0, "landed") + b.count(1, "landed") > 5;
+                if (beatsOf(p) % 90 == 0) b.fill(0, 10, 100);
+                if (beatsOf(p) % 90 == 30) Bout.order(p, beatsOf(p) % 180 == 30 ? Bout.CROWN : Bout.STRIKE);
+                tally = b.clock();
+            }
+        }, () -> {
+        }).until(p -> Bout.of(p) == null).check(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            LOG.info("SMOKE bout over after {}: said {}", tally, ShadowLogic.said);
+            return flag && Bout.of(p) == null && did(p, Path.BOUT);
+        }).photo();
+        for (Fighter f : Fighter.values()) for (int b : new int[]{0, f.blows() - 1}) {
+            scene(f.id() + " in the ring " + b, 10, 6000, p -> {
+                p.setHealth(20);
+                Bout.leave(p);
+            });
+            step(f.id() + " strikes " + b).ticks(150).server(p -> {
+                Bout.begin(p, null);
+                Bout.of(p).team(1, Fighter.SHADE);
+                Bout.of(p).team(0, f);
+                flag = false;
+            }).each(p -> {
+                Bout x = Bout.of(p);
+                if (x == null) return;
+                if (x.stage() == Bout.FIGHT && x.clock() == 26) x.calm(600);
+                if (x.stage() == Bout.FIGHT && x.clock() == 30) x.wish(0, b);
+                flag |= x.count(0, "landed") > 0 || x.count(1, "dodged") > 0;
+            }, () -> {
+                ServerPlayerEntity q = mc.getServer().getPlayerManager().getPlayerList().get(0);
+                Bout x = Bout.of(q);
+                if (x != null) look(x.center().add(0, 1, 0));
+            }).until(p -> flag).check(p -> {
+                LOG.info("SMOKE {} {}: {}", f, b, Bout.of(p) == null ? null : Bout.of(p).plot());
+                return flag;
+            }).photo();
+        }
+        // Хто сильніший: кожен проти кожного, без наказів людини
+        step("everyone against everyone").ticks(3300).server(p -> {
+            Bout.leave(p);
+            p.getServer().getTickManager().setTickRate(400);
+            trials.clear();
+            pairs.clear();
+            Fighter[] all = Fighter.values();
+            int n = 0;
+            for (int i = 0; i < all.length; i++) for (int j = i + 1; j < all.length; j++) {
+                trials.add(Bout.trial(p.getServerWorld(), new Vec3d(FX, GROUND, FZ), List.of(all[i]), List.of(all[j])));
+                pairs.add(new int[]{i, j});
+            }
+        }).each(p -> tally = (int) trials.stream().filter(t -> t.stage() != Bout.OVER).count(), () -> {
+        }).until(p -> trials.stream().allMatch(t -> t.stage() == Bout.OVER)).check(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            Map<String, String> sum = new TreeMap<>();
+            Fighter[] all = Fighter.values();
+            int[] won = new int[all.length], played = new int[all.length];
+            for (int i = 0; i < trials.size(); i++) {
+                int w = trials.get(i).won(), a = pairs.get(i)[0], c = pairs.get(i)[1];
+                played[a]++;
+                played[c]++;
+                if (w == 0) won[a]++;
+                if (w == 1) won[c]++;
+            }
+            for (int i = 0; i < all.length; i++) sum.put(all[i].cost + " " + all[i].id(), won[i] + "/" + played[i]);
+            LOG.info("SMOKE balance: {} left {}", sum, tally);
+            return tally == 0;
+        });
+    }
+
+    void look(Vec3d at) {
+        Vec3d to = at.subtract(mc.player.getEyePos());
+        mc.player.setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+        mc.player.setPitch((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())));
+    }
+
+    void muteFilms() {
+    }
+}
