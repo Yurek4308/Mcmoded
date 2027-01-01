@@ -288,6 +288,8 @@ public class Skyward extends Winter {
         s.useOnBlock(new net.minecraft.item.ItemUsageContext(p, Hand.MAIN_HAND, new BlockHitResult(Vec3d.ofCenter(wall).add(Vec3d.of(side.getVector()).multiply(0.5)), side, wall, false)));
     }
 
+    private boolean crossed;
+
     private void limner() {
         scene("somebody paints", 30, 18000, p -> {
             paints(p, 6.4);
@@ -296,15 +298,22 @@ public class Skyward extends Winter {
         step("a door on the wall").ticks(40).each(this::bleed, () -> eye(foe, 1.2)).until(p -> !doors(p).isEmpty()).check(p -> !doors(p).isEmpty()).photo();
         step("and it dries").ticks(30).server(p -> painter().still(4000)).each(this::bleed, () -> look(Vec3d.ofCenter(AHEAD).add(0, 0.6, 0))).clientCheck(() -> Scribes.doors > 0).photo();
         step("the other one").ticks(60).server(p -> {
+            crossed = false;
             foe.requestTeleport(FX, GROUND, FZ - 5.5);
             painter().paints(BEHIND, Direction.SOUTH);
-        }).until(p -> doors(p).size() >= 2).each(this::bleed, null).check(p -> {
+        }).until(p -> doors(p).size() >= 2).each(p -> {
+            bleed(p);
+            crossed |= foe.getZ() > FZ + 4;
+        }, null).check(p -> {
             LOG.info("SMOKE doors: {} linked {}", doors(p).size(), doors(p).stream().filter(PaintedDoor::linked).count());
             return doors(p).size() == 2 && doors(p).stream().allMatch(PaintedDoor::linked);
         });
-        step("it walks through").ticks(160).until(p -> foe.getZ() > FZ + 4).each(this::bleed, () -> eye(foe, 1.2)).check(p -> {
+        step("it walks through").ticks(160).until(p -> crossed).each(p -> {
+            bleed(p);
+            crossed |= foe.getZ() > FZ + 4;
+        }, () -> eye(foe, 1.2)).check(p -> {
             LOG.info("SMOKE through: {} at {}", painter().plot(), foe.getPos().subtract(FX, GROUND, FZ));
-            return foe.getZ() > FZ + 4;
+            return crossed;
         });
         scene("two doors of my own", 30, 6000, p -> {
             walls(p);
