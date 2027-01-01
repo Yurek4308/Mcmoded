@@ -961,6 +961,15 @@ public class SmokeRun extends Yoke implements ClientModInitializer {
                 }
                 return;
             }
+            case "omen" -> {
+                site();
+                if (reel.isEmpty()) omens();
+                else {
+                    meadow();
+                    omenFilms();
+                }
+                return;
+            }
             case "blows" -> {
                 site();
                 if (reel.isEmpty()) blows();

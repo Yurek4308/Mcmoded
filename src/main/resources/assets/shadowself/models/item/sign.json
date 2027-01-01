@@ -849,6 +849,72 @@
         "custom_model_data": 170
       },
       "model": "shadowself:item/path/dice_twin"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 171
+      },
+      "model": "shadowself:item/path/brolly"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 172
+      },
+      "model": "shadowself:item/path/brolly_fly"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 174
+      },
+      "model": "shadowself:item/path/whistle_all"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 175
+      },
+      "model": "shadowself:item/path/reckoner"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 176
+      },
+      "model": "shadowself:item/path/reckoner_exact"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 177
+      },
+      "model": "shadowself:item/path/limner"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 178
+      },
+      "model": "shadowself:item/path/limner_door"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 179
+      },
+      "model": "shadowself:item/path/lune"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 180
+      },
+      "model": "shadowself:item/path/lune_tears"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 181
+      },
+      "model": "shadowself:item/path/uprain"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 182
+      },
+      "model": "shadowself:item/path/uprain_milk"
     }
   ]
 }

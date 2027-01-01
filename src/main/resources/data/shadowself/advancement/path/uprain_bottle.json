@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/uprain",
+  "display": {
+    "icon": {
+      "id": "shadowself:rain_bottle"
+    },
+    "title": {
+      "translate": "path.shadowself.uprain_bottle"
+    },
+    "description": {
+      "translate": "path.shadowself.uprain_bottle.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/reckoner",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 176
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.reckoner_exact"
+    },
+    "description": {
+      "translate": "path.shadowself.reckoner_exact.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

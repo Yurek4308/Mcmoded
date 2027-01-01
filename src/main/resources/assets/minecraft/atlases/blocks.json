@@ -575,6 +575,50 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/dice_twin"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/brolly"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/brolly_fly"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/whistle_all"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/reckoner"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/reckoner_exact"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/limner"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/limner_door"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/lune"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/lune_tears"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/uprain"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/uprain_milk"
     }
   ]
 }

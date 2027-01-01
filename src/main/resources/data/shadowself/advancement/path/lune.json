@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/eclipse",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 179
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.lune"
+    },
+    "description": {
+      "translate": "path.shadowself.lune.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

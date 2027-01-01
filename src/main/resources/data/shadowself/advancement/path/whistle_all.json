@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/whistle",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 174
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.whistle_all"
+    },
+    "description": {
+      "translate": "path.shadowself.whistle_all.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}
