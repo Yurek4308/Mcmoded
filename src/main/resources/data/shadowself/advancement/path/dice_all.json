@@ -1,0 +1,27 @@
+{
+  "parent": "shadowself:path/dice",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 169
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.dice_all"
+    },
+    "description": {
+      "translate": "path.shadowself.dice_all.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

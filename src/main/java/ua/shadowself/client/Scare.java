@@ -137,14 +137,12 @@ final class Scare extends Brush {
         // Голова: набік, на грудях або просто на тебе
         float nod = 0.62f * stance[1] + 0.12f * stance[0] - 0.35f * stance[4] - 0.1f * stance[5] + 0.5f * flat - (kind == 2 ? 0.4f * w : 0), tilt = 0.2f * stance[0] + 0.42f * stance[2] + 0.3f * stance[5] * (0.6f + 0.4f * sin(time * 0.12f)) + 0.03f * sin(time * 0.06f + seed) + 0.16f * fight * sin(time * 0.13f);
         float[] head = mul(top, place(0, 1.4f * P, 0.3f * P, nod, tilt, yaw * (1 - whirl)));
-        box(Skin.TIE, head, 0, THIN);
-        box(Skin.HEAD, mul(head, place(0, 0, 0, 0, 0, 0)), 0, VEINS);
+        if (flat < 0.6f) box(Skin.TIE, head, 0, THIN);
+        if (flat < 0.6f) box(Skin.HEAD, head, 0, VEINS);
         eyes = at(head, 0, 5 * P, 4.4f * P);
-        float[] hat = mul(head, place(0, 7 * P, 0.2f * P, -0.1f + 0.05f * sin(time * 0.07f), 0.09f, 0.2f));
-        box(Skin.BRIM, hat, 0, THIN);
-        box(Skin.CROWN, mul(hat, place(0, 0.6f * P, 0, 0, 0, 0)), 0, 0);
-        box(Skin.TIP, mul(hat, place(0.4f * P, 5 * P, -0.6f * P, -0.28f, 0.12f, 0)), 0, 0);
-        for (int i = 0; i < 8; i++) { // солома з-під капелюха
+        float[] hat = flat < 0.6f ? mul(head, place(0, 7 * P, 0.2f * P, -0.1f + 0.05f * sin(time * 0.07f), 0.09f, 0.2f)) : place(1.5f * P, 4.6f * P, -1 * P, 0.16f, -0.14f, 0.7f); // з купи стирчить лише капелюх
+        hat(hat);
+        if (flat < 0.6f) for (int i = 0; i < 8; i++) { // солома з-під капелюха
             float a = i * TAU / 8 + 0.2f, l = 2.2f + 2.6f * hash(i, 3, seed);
             plain(mul(head, place(cos(a) * 4 * P, 7 * P, sin(a) * 4 * P, sin(a) * 0.3f, cos(a) * 0.3f, 0)), -0.25f, -l, -0.25f, 0.25f, 0.3f, 0.25f, Hide.PLATE + 1 + i % 3);
         }
@@ -159,6 +157,25 @@ final class Scare extends Brush {
         for (int i = 0; i < many(3 + Math.round(9 * Math.max(whirl, Math.max(cut, dizzy * 0.5f)))); i++) { // порохнява
             float t = wrap(time * (0.02f + 0.03f * whirl) + hash(i, 1, seed)), a = hash(i, 2, seed) * TAU + time * 0.3f * whirl, r = (6 + 16 * t * whirl) * P;
             drop(cos(a) * r, (26 - 24 * t) * P * (1 - 0.7f * flat), sin(a) * r, 0, 0.05f, 0, 0.55f * sin(t * PI), i % 2 == 0);
+        }
+    }
+
+    private void hat(float[] m) {
+        box(Skin.BRIM, m, 0, THIN);
+        box(Skin.CROWN, mul(m, place(0, 0.6f * P, 0, 0, 0, 0)), 0, 0);
+        box(Skin.TIP, mul(m, place(0.4f * P, 5 * P, -0.6f * P, -0.28f, 0.12f, 0)), 0, 0);
+    }
+
+    /** Самий капелюх на чиїйсь голові: нуль - верх шиї, вісь угору. */
+    void worn(Cast cast) {
+        c = cast;
+        float[] m = place(0, 7.1f * P, 0, -0.08f + 0.02f * sin(time * 0.07f), 0.06f, 0);
+        for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) m[i * 4 + k] *= 1.12f;
+        hat(m);
+        for (int i = 0; i < 8; i++) {
+            float a = i * TAU / 8 + 0.2f, l = 1.2f + 1.6f * hash(i, 3, 5);
+            if (sin(a) > 0.5f) l *= 0.5f; // не на очі
+            plain(place(cos(a) * 4.5f * P, 7.2f * P, sin(a) * 4.5f * P, sin(a) * 0.3f, cos(a) * 0.3f, 0), -0.25f, -l, -0.25f, 0.25f, 0.3f, 0.25f, Hide.PLATE + 1 + i % 3);
         }
     }
 

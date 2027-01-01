@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/rime",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 165
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.rime_haul"
+    },
+    "description": {
+      "translate": "path.shadowself.rime_haul.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

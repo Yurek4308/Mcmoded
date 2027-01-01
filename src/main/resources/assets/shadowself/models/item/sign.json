@@ -807,6 +807,42 @@
         "custom_model_data": 163
       },
       "model": "shadowself:item/path/bout_win"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 164
+      },
+      "model": "shadowself:item/path/rime"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 165
+      },
+      "model": "shadowself:item/path/rime_haul"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 166
+      },
+      "model": "shadowself:item/path/straw"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 167
+      },
+      "model": "shadowself:item/path/straw_spare"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 168
+      },
+      "model": "shadowself:item/path/dice"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 169
+      },
+      "model": "shadowself:item/path/dice_all"
     }
   ]
 }

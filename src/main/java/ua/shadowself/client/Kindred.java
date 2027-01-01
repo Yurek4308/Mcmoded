@@ -241,6 +241,22 @@ public final class Kindred {
 
     static final class OfStraw extends PreyRenderer.Of<Straw> {
         private static Scare.Skin skin;
+        private static final Brush.Cast WORN = new Brush.Cast();
+
+        private static Coat coat(long time) {
+            return Coat.of("straw", Hide.STRAW, () -> skin = new Scare.Skin(), time);
+        }
+
+        /** Його капелюх на чужій голові. */
+        static void worn(MatrixStack m, VertexConsumerProvider buffers, net.minecraft.entity.LivingEntity e, int light, net.minecraft.client.render.entity.model.BipedEntityModel<?> body) {
+            m.push();
+            body.head.rotate(m);
+            m.scale(1, -1, -1);
+            WORN.clear();
+            new Scare(e.age + MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).worn(WORN);
+            coat(e.getWorld().getTime()).boxes(WORN, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.97f);
+            m.pop();
+        }
 
         OfStraw(EntityRendererFactory.Context ctx) {
             super(ctx, 0.45f);
@@ -271,7 +287,7 @@ public final class Kindred {
             s.draw(BOXES, DROPS);
             m.push();
             turn(e, delta, m);
-            Coat coat = Coat.of("straw", Hide.STRAW, () -> skin = new Scare.Skin(), e.getWorld().getTime());
+            Coat coat = coat(e.getWorld().getTime());
             skin.grin = e.scarf() >= 0 ? 1 : Math.min(1, e.row() / (float) Straw.ROWS);
             skin.lit = e.mode() == Straw.FIGHTS || e.getId() < 0 ? 1 : e.getWorld().isNight() && e.row() >= 4 ? 0.3f : 0;
             coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.97f);

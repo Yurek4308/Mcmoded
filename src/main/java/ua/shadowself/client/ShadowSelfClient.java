@@ -105,6 +105,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.HUSH, Kindred.OfHush::new);
         EntityRendererRegistry.register(ModEntities.RIME, RimeRenderer::new);
         EntityRendererRegistry.register(ModEntities.STRAW, Kindred.OfStraw::new);
+        net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer.register((m, buffers, stack, e, slot, light, body) -> Kindred.OfStraw.worn(m, buffers, e, light, body), ua.shadowself.Straw.BRIM);
         EntityRendererRegistry.register(ModEntities.FALLEN_HEART, Bearer.OfHeart::new);
         EntityRendererRegistry.register(ModEntities.STANDARD, Kindred.OfStandard::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);

@@ -102,7 +102,7 @@ public class Winter extends Silent {
             if (foe != null) foe.discard();
             clean(p, 80);
             freeze(p.getServerWorld());
-            go(p, LX, TOP, LZ, 0, 30);
+            go(p, LX, TOP + 1.3, LZ, 0, 30);
             p.getInventory().clear();
             p.clearStatusEffects();
             p.setHealth(20);
@@ -196,7 +196,10 @@ public class Winter extends Silent {
             under(p, 3, 6);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         });
-        step("and it is stuck").ticks(120).server(p -> rime().wish(Rime.HIT)).each(p -> {
+        step("and it is stuck").ticks(120).server(p -> {
+            began = -1;
+            rime().wish(Rime.HIT);
+        }).each(p -> {
             bleed(p);
             if (beatsOf(p) == 24) go(p, LX, TOP, LZ - 6, 0, 10);
         }, () -> eye(foe, 0)).until(p -> rime().state() == Rime.STUCK).check(p -> {
@@ -218,12 +221,17 @@ public class Winter extends Silent {
             p.getServerWorld().setBlockState(BlockPos.ofFloored(LX, TOP - 1, LZ), Blocks.WATER.getDefaultState());
             go(p, LX, TOP - 2.6, LZ, 0, 10);
             rime().still(0);
-        }).each(this::bleed, () -> eye(foe, 0)).until(p -> rime().held() == p).check(p -> {
+            most = -1;
+        }).each(p -> {
+            bleed(p);
+            if (most != rime().state()) LOG.info("SMOKE drag: {} I am {} {} wet {} hurt {}", rime().plot(), p.getPos().subtract(LX, TOP, LZ), p.squaredDistanceTo(foe), p.isTouchingWater(), lost);
+            most = rime().state();
+        }, () -> eye(foe, 0)).until(p -> rime().held() == p).check(p -> {
             LOG.info("SMOKE dragged: {}", rime().plot());
             return rime().held() == p && p.getVehicle() == foe;
         }).photo();
         step("deeper and away").ticks(20).each(this::bleed, () -> eye(foe, 0)).check(p -> rime().held() == p).photo();
-        step("three blows and it lets go").ticks(70).each(p -> {
+        step("three blows and it lets go").ticks(70).server(p -> began = -1).each(p -> {
             bleed(p);
             if (beatsOf(p) % 9 == 3) {
                 foe.timeUntilRegen = 0;
@@ -265,6 +273,7 @@ public class Winter extends Silent {
         }).check(p -> Ice.is(p.getServerWorld().getBlockState(BlockPos.ofFloored(LX, TOP - 1, LZ + 5))));
         step("the last of it").ticks(60).server(p -> {
             sturdy(p);
+            began = -1;
             rime().still(0);
         }).each(p -> {
             bleed(p);
@@ -280,18 +289,26 @@ public class Winter extends Silent {
             p.changeGameMode(net.minecraft.world.GameMode.SURVIVAL);
             p.getServerWorld().setTimeOfDay(24000 * 40 + 6000);
         });
-        step("it comes by itself").ticks(2400).server(p -> p.getServer().getTickManager().setTickRate(100)).each(p -> {
+        step("it comes by itself").ticks(2400).server(p -> {
+            began = -1;
+            ua.shadowself.Wonder.off = false;
+            ua.shadowself.Rules.set(p, ua.shadowself.Rules.Rule.WONDERS.ordinal(), 100);
+            p.getServer().getTickManager().setTickRate(100);
+        }).each(p -> {
             foe = near(p, Rime.class, 40);
         }, () -> {
         }).until(p -> foe != null).check(p -> {
             LOG.info("SMOKE it came after {}", beatsOf(p));
             p.getServer().getTickManager().setTickRate(20);
+            ua.shadowself.Wonder.off = true;
             return foe != null;
         });
         scene("a hole in the pocket", 30, 9000, p -> {
             if (foe != null) foe.discard();
             herd.clear();
             for (int i = 0; i < 4; i++) herd.add(husk(p, FX + (i - 1.5) * 1.1, FZ + 7 + i % 2));
+            for (HuskEntity h : herd) h.setAiDisabled(false);
+            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.RESISTANCE, 600, 4));
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Rime.HOLE));
         });
         step("it opens under them").ticks(30).each(p -> {
@@ -344,7 +361,7 @@ public class Winter extends Silent {
     void straws() {
         scene("a field of wheat", 30, 9000, p -> {
             wits(p, 100);
-            go(p, FX + 6.5, GROUND, FZ + 1, 0, 4);
+            go(p, FX + 6.5, GROUND, FZ + 1, 180, 4);
             sturdy(p);
             stands(p);
             was = foe.getPos().distanceTo(new Vec3d(FX, GROUND, FZ - 8));
@@ -375,6 +392,7 @@ public class Winter extends Silent {
         });
         scene("night in the field", 30, 18000, p -> {
             sturdy(p);
+            go(p, FX + 7, GROUND, FZ, 180, 4);
             stands(p);
             straw().dawn(3);
             go(p, FX + 7, GROUND, FZ - 3, -90, 4);
@@ -386,6 +404,7 @@ public class Winter extends Silent {
         step("I turn round").ticks(16).each(this::bleed, () -> eye(foe, 1.4)).photo();
         scene("I hit it by day", 30, 9000, p -> {
             sturdy(p);
+            go(p, FX + 7, GROUND, FZ, 180, 4);
             stands(p);
             straw().dawn(2);
             go(p, FX + 2, GROUND, FZ, 0, 20);
@@ -434,6 +453,7 @@ public class Winter extends Silent {
         }).until(p -> holds(p, Straw.BRIM)).check(p -> holds(p, Straw.BRIM) && Path.STRAW.in(data(p))).photo();
         scene("it is only cold", 30, 9000, p -> {
             sturdy(p);
+            go(p, FX + 7, GROUND, FZ, 180, 4);
             stands(p);
             straw().dawn(1);
             go(p, foe.getX() + 0.4, GROUND, foe.getZ() - 2.4, 0, 0);

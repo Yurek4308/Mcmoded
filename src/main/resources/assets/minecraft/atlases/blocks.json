@@ -547,6 +547,30 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/bout_win"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/rime"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/rime_haul"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/straw"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/straw_spare"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/dice"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/dice_all"
     }
   ]
 }
