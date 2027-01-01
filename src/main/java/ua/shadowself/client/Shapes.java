@@ -35,6 +35,26 @@ class Shapes {
         RenderSystem.enableCull();
     }
 
+    /** Серце; s - пів ширини. */
+    static void heart(DrawContext ctx, float x, float y, float s, int color) {
+        ctx.draw();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        for (int side = -1; side <= 1; side += 2) { // дві половинки, кожна від середини до краю
+            BufferBuilder buf = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+            for (int i = 0; i <= 20; i++) {
+                float t = i * MathHelper.PI / 20, k = MathHelper.sin(t), px = k * k * k * s, py = -(13 * MathHelper.cos(t) - 5 * MathHelper.cos(2 * t) - 2 * MathHelper.cos(3 * t) - MathHelper.cos(4 * t)) / 16 * s;
+                buf.vertex(m, x + side * px, y + py, 0).color(color);
+                buf.vertex(m, x, y + Math.max(py, -5 / 16f * s), 0).color(color);
+            }
+            BufferRenderer.drawWithGlobalProgram(buf.end());
+        }
+        RenderSystem.enableCull();
+    }
+
     /** Темна крапля-табличка: ліворуч світна цівка, праворуч край плавно хлюпає. */
     static void pane(DrawContext ctx, float x, float y, float w, float h, float time) {
         ctx.draw();

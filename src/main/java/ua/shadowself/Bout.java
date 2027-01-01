@@ -231,6 +231,7 @@ public final class Bout {
             Beast.send(q);
             q.playSoundToPlayer(ModSounds.CHIME, SoundCategory.PLAYERS, 0.9f, 0.8f);
         }
+        if (o != null) for (ServerPlayerEntity q : List.of(p, o)) b.aside(q); // господарі стоять за колом, а не посеред нього
         if (o == null) { // тінь обирає першою, але не показує
             Corner s = b.sides[1];
             b.put(s, b.guess(p), p);
@@ -238,6 +239,21 @@ public final class Bout {
         }
         b.show(true);
         return b;
+    }
+
+    private void aside(ServerPlayerEntity p) {
+        if (p.getPos().subtract(center).horizontalLength() > R + 0.6) return;
+        Vec3d out = axis.multiply(mine(p).side == 0 ? R + 1.8 : -R - 1.8);
+        for (int i = 0; i < 9; i++) {
+            Vec3d at = Skills.ground(w, center.add(out.rotateY((i + 1) / 2 * (i % 2 == 0 ? 0.16f : -0.16f))).add(0, 2.5, 0));
+            if (Math.abs(at.y - center.y) > 3 || !Sense.safe(w, at) || !w.isSpaceEmpty(p, p.getDimensions(p.getPose()).getBoxAt(at).contract(0.01))) continue;
+            p.stopRiding();
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, p.getPos(), 1, 0, 24));
+            p.teleport(w, at.x, at.y, at.z, yaw(center.subtract(at)), 8);
+            ShadowLogic.fx(p, Net.Fx.at(Net.FX_PUDDLE, at, 1, 0, 24));
+            ShadowLogic.sound(p, ModSounds.STEP, 0.9f);
+            return;
+        }
     }
 
     private List<ServerPlayerEntity> owners() {
@@ -370,7 +386,10 @@ public final class Bout {
     public void wish(int side, int blow) {
         Corner c = sides[side];
         c.rest = 0;
-        start(c, c.now().blows[blow], false);
+        Fighter.Blow b = c.now().blows[blow];
+        Vec3d off = c.at.subtract(sides[side ^ 1].at).multiply(1, 0, 1);
+        if (b.how() == Fighter.How.HIT && off.length() > b.reach() * 0.85) c.at = c.at.subtract(off.normalize().multiply(off.length() - b.reach() * 0.85)); // здалеку не дістане
+        start(c, b, false);
     }
 
     public int won() {

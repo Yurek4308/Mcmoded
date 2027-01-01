@@ -93,7 +93,7 @@ public class Yoke extends Company {
             });
             if (leg == 4) break;
             step("trouble " + leg).ticks(140).server(p -> load.rush()).each(this::dead, () -> {
-            }).until(p -> load.foes() >= 1 && beatsOf(p) > 60).at(50, () -> tell("shot leg" + k)).check(p -> {
+            }).until(p -> load.foes() >= 1 && load.heavy() > 55).at(50, () -> tell("shot leg" + k)).check(p -> {
                 LOG.info("SMOKE trouble {}: {} dark {}", k, load.plot(), p.hasStatusEffect(StatusEffects.DARKNESS));
                 return load.foes() >= 1 && (k != 2 || p.hasStatusEffect(StatusEffects.DARKNESS) || !p.getUuid().equals(load.bearer()));
             }).photo();

@@ -50,7 +50,7 @@ public abstract class HeldItemRendererMixin {
     @Inject(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
             at = @At("HEAD"), cancellable = true)
     private void shadowself$hands(float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate buffers, ClientPlayerEntity player, int light, CallbackInfo ci) {
-        if (MinecraftClient.getInstance().getCameraEntity() instanceof ShadowEntity || (Net.flags(player) & ShadowData.PUDDLE) != 0) {
+        if (MinecraftClient.getInstance().getCameraEntity() instanceof ShadowEntity || (Net.flags(player) & ShadowData.PUDDLE) != 0 || ua.shadowself.client.Bearer.carrying()) {
             ci.cancel();
         } else if (ShadowArms.render(tickDelta, matrices, buffers, player, light)) {
             buffers.draw();

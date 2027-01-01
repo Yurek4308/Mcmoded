@@ -85,7 +85,7 @@ public final class Bearer {
         if (a <= 0.02f || near == null || mc.player == null || mc.options.hudHidden) return;
         a = a * a * (3 - 2 * a);
         float whole = MathHelper.lerp(delta, near.lastWhole, near.whole), thump = FallenHeart.thump(MathHelper.lerp(delta, near.lastBeat, near.beat)), hurt = MathHelper.lerp(delta, near.lastHurt, near.hurt);
-        float x = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() - 78 + 40 * (1 - a), r = 12 + 1.6f * thump;
+        float x = ctx.getScaledWindowWidth() / 2f, y = ctx.getScaledWindowHeight() - 94 + 40 * (1 - a), r = 12 + 1.6f * thump;
         int hue = whole < 0.3f ? HURT : GLOW;
         ctx.draw();
         Shapes.ring(ctx, x, y, 0, r + 5, 0xB0100820, 0x00100820);
@@ -93,17 +93,13 @@ public final class Bearer {
         Shapes.arc(ctx, x, y, r, r + 2.6f, whole, 0xFF000000 | hue);
         if (near.heavy() > 0.02f) Shapes.arc(ctx, x, y, r + 3.4f, r + 4.8f, near.heavy(), near.heavy() > 0.95f && mc.player.age % 10 < 5 ? 0xFFFF9AA6 : 0xFFB98CFF); // що важче, то далі замикається друге коло
         float k = (r - 3.5f) / 10, beat = 1 + 0.16f * thump;
-        for (int i = 0; i < 2; i++) { // саме серце: дві половинки й вістря
-            float s = k * beat * (i == 0 ? 1 : 0.62f);
-            int c = i == 0 ? hurt > 0.15f ? 0xFF6A1830 : 0xFF0E3A34 : 0xFF000000 | (hurt > 0.15f ? HURT : hue);
-            Shapes.ring(ctx, x - 3.1f * s, y - 1.6f * s, 0, 3.9f * s, c);
-            Shapes.ring(ctx, x + 3.1f * s, y - 1.6f * s, 0, 3.9f * s, c);
-            Shapes.stream(ctx, x, y - 1.5f * s, x, y + 7.5f * s, 0, 4.4f * s, c, 0, 0);
+        for (int i = 0; i < 2; i++) { // саме серце: темне, а в ньому світле
+            Shapes.heart(ctx, x, y, k * beat * (i == 0 ? 9.6f : 6.4f), i == 0 ? hurt > 0.15f ? 0xFF6A1830 : 0xFF0E3A34 : 0xFF000000 | (hurt > 0.15f ? HURT : hue));
         }
         if (mine) {
             String one = mc.options.attackKey.getBoundKeyLocalizedText().getString() + " · " + I18n.translate("burden.shadowself.push"), two = mc.options.useKey.getBoundKeyLocalizedText().getString() + " · " + I18n.translate("burden.shadowself.throw");
             Type.BODY.draw(ctx, one, x - r - 12 - Type.BODY.width(one, 9), y + 3, 9, 0xE0D0FFF0);
-            Type.BODY.draw(ctx, two, x + r + 12, y + 3, 9, 0xE0D0FFF0);
+            if (near.state() == FallenHeart.CARRIED) Type.BODY.draw(ctx, two, x + r + 12, y + 3, 9, 0xE0D0FFF0);
         }
     }
 
@@ -127,13 +123,17 @@ public final class Bearer {
             if (gone >= 1) return;
             Vec3d at = Vec3d.ZERO;
             float turn = time * 0.02f;
+            boolean own = false;
             if (e.getWorld().getEntityById(e.bearer()) instanceof LivingEntity p && e.state() == FallenHeart.CARRIED) { // у руках: рівно там, де груди того, хто несе
                 float body = MathHelper.lerpAngleDegrees(delta, p.prevBodyYaw, p.bodyYaw);
                 at = p.getLerpedPos(delta).subtract(e.getLerpedPos(delta)).add(Vec3d.fromPolar(0, body).multiply(0.5)).add(0, p.getHeight() * 0.58, 0);
                 turn = -body * MathHelper.RADIANS_PER_DEGREE;
+                MinecraftClient mc = MinecraftClient.getInstance();
+                own = p == mc.getCameraEntity() && mc.options.getPerspective().isFirstPerson();
+                if (own) at = at.add(Vec3d.fromPolar(0, body).multiply(0.14)).add(0, -0.16, 0); // щоб не затуляло, куди йдеш
             } else at = at.add(0, e.state() == FallenHeart.FLIES ? 1.05 : 0.42 + 0.06 * MathHelper.sin(time * 0.09f) + 0.25 * deep + 0.5 * done, 0);
             if (e.state() == FallenHeart.FLIES) turn = time * 0.5f;
-            float size = (0.27f + 0.12f * deep + 0.16f * done) * (1 + 0.14f * thump) * (1 - gone * gone) * (1 - 0.6f * done * done);
+            float size = (own ? 0.78f : 1) * (0.27f + 0.12f * deep + 0.16f * done) * (1 + 0.14f * thump) * (1 - gone * gone) * (1 - 0.6f * done * done);
             m.push();
             m.translate(at.x, at.y, at.z);
             float low = (float) -at.y;

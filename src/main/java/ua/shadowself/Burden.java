@@ -220,6 +220,10 @@ public final class Burden {
         return health;
     }
 
+    public int heavy() {
+        return heavy;
+    }
+
     public int passes() {
         return passes;
     }
