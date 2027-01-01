@@ -137,7 +137,7 @@ public final class Bout {
     }
 
     /** Ця істота зараз лише лялька в колі: її не б'ють і вона нікого не зачепить. */
-    static boolean puppet(Entity e) {
+    public static boolean puppet(Entity e) {
         return !PUPPETS.isEmpty() && PUPPETS.containsKey(e);
     }
 
@@ -493,6 +493,7 @@ public final class Bout {
         e.refreshPositionAndAngles(at.x, at.y + f.high, at.z, c.yaw, 0);
         e.bodyYaw = e.headYaw = c.yaw;
         w.spawnEntity(e);
+        e.addCommandTag(Skills.EATEN); // світ закриють посеред бою, і бійці не лишаться стояти статуями
         f.show(e, null, -1, null, false);
         e.setHealth(Math.max(1, 100 * c.hp[i] / c.most[i]));
         ShadowLogic.fx(e, Net.Fx.at(Net.FX_PUDDLE, at, 1.6f, c.side == 0 ? 4 : 2, 40));

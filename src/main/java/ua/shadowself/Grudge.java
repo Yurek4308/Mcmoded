@@ -353,6 +353,7 @@ public final class Grudge {
 
     static Vec3d place(ServerPlayerEntity p, EntityType<?> t) {
         ServerWorld w = p.getServerWorld();
+        if (w.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return null;
         boolean sky = w.getDimension().hasSkyLight() && w.isSkyVisible(p.getBlockPos().up());
         for (int i = 0; i < 40; i++) {
             double a = Math.toRadians(p.getYaw() + 90 + 180 + (p.getRandom().nextDouble() - 0.5) * (i < 20 ? 160 : 360)), r = (sky ? 15 : 9) + p.getRandom().nextInt(9);

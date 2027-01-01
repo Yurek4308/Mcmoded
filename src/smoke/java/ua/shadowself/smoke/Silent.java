@@ -243,6 +243,18 @@ public class Silent extends Kith {
             LOG.info("SMOKE bout over after {}: said {}", tally, ShadowLogic.said);
             return flag && Bout.of(p) == null && did(p, Path.BOUT);
         }).photo();
+        scene("a peaceful ring", 10, 6000, Bout::leave);
+        step("they stay on peaceful").ticks(50).server(p -> {
+            p.getServer().setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+            Bout.begin(p, null);
+            Bout.of(p).team(0, Fighter.HUSH);
+            Bout.of(p).team(1, Fighter.LORD);
+        }).check(p -> {
+            Bout b = Bout.of(p);
+            boolean ok = b != null && b.body(0) != null && !b.body(0).isRemoved() && b.body(1) != null && !b.body(1).isRemoved() && b.body(0).getCommandTags().contains("shadowself_eaten");
+            p.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+            return ok;
+        });
         for (Fighter f : Fighter.values()) for (int b : new int[]{0, f.blows() - 1}) {
             scene(f.id() + " in the ring " + b, 10, 6000, p -> {
                 p.setHealth(20);

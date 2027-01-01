@@ -59,7 +59,7 @@ public final class Burden {
     /** Порожня колиска: покладеш її вночі, і серце впаде просто сюди. */
     public static final Item CRADLE = Curios.item("empty_cradle", new Item.Settings().maxCount(4).rarity(Rarity.RARE), 60, (p, s) -> {
         ServerWorld w = p.getServerWorld();
-        String no = w.getRegistryKey() != World.OVERWORLD || !w.isSkyVisible(p.getBlockPos().up()) ? "burden_sky" : !dark(w) ? "burden_late" : of(p) != null || mate(p) == null ? "burden_two" : null;
+        String no = w.getRegistryKey() != World.OVERWORLD || !w.isSkyVisible(p.getBlockPos().up()) ? "burden_sky" : !dark(w) ? "burden_late" : w.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL ? "burden_peace" : of(p) != null || mate(p) == null ? "burden_two" : null;
         Vec3d at = no == null ? spot(w, p.getPos(), Vec3d.fromPolar(0, p.getYaw()), 7, 40) : null;
         if (no == null && at == null) no = "burden_sky";
         if (no != null) {
@@ -146,7 +146,7 @@ public final class Burden {
         if (p.age % 100 != 53 || Wonder.off || d.level < 5 || !fits(p) || p.hasVehicle()) return;
         ServerWorld w = p.getServerWorld();
         long day = w.getServer().getOverworld().getTimeOfDay() / 24000;
-        if (w.getRegistryKey() != World.OVERWORLD || !dark(w) || w.getTimeOfDay() % 24000 > 17000 || p.getAttachedOrElse(last, -9L) + 4 > day || !w.isSkyVisible(p.getBlockPos().up()) || !Wonder.may(p) || p.getRandom().nextInt(8) != 0 || of(p) != null || Siege.now() != null) return;
+        if (w.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || w.getRegistryKey() != World.OVERWORLD || !dark(w) || w.getTimeOfDay() % 24000 > 17000 || p.getAttachedOrElse(last, -9L) + 4 > day || !w.isSkyVisible(p.getBlockPos().up()) || !Wonder.may(p) || p.getRandom().nextInt(8) != 0 || of(p) != null || Siege.now() != null) return;
         ServerPlayerEntity mate = mate(p);
         if (mate == null || ShadowData.get(mate).level < 5) return;
         Vec3d at = spot(w, p.getPos(), Vec3d.fromPolar(0, p.getYaw()), 16, 70);

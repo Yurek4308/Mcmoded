@@ -3804,5 +3804,6 @@
   "beast.shadowself.hush.fear": "Fears loud noise: a bell, a horn, an explosion, note blocks.",
   "beast.shadowself.hush.win": "Make as much noise as you can. Sounds flow to her, so you can see where she is. When she is full, she chokes and becomes visible.",
   "beast.shadowself.hush.where": "Night or a deep cave, when suddenly nothing can be heard",
-  "beast.shadowself.hush.band": "In a group: she throws the echo of her steps from another side and grabs whoever has strayed. Let a friend make a racket nearby."
+  "beast.shadowself.hush.band": "In a group: she throws the echo of her steps from another side and grabs whoever has strayed. Let a friend make a racket nearby.",
+  "msg.shadowself.burden_peace": "Hearts do not fall on Peaceful"
 }
