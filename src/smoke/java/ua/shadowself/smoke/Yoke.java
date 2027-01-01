@@ -184,5 +184,99 @@ public class Yoke extends Company {
     }
 
     void yokeFilms() {
+        doors();
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
+        film("fm-heart", 200, new double[]{-4.6, 2.1, -1.4, 0.4, 0.9, 2.6, -3.6, 1.8, -0.4, 0.3, 0.9, 2.8, 58}, 13600, p -> {
+            ready(p, 0, 0, 2, 6.4);
+            load = Burden.begin(p, other(p), new Vec3d(FX, GROUND, FZ + 3.6));
+            load.still();
+            tell("look 160 10");
+        }, () -> hold(now() > 60 && !Bearer.carrying() ? "w" : "")).at(104, () -> tell("hold w")).at(116, () -> tell("hold"));
+        film("fm-carry", 330, new double[]{8.2, 4.2, 1.2, -0.4, 0.8, 4.2, 7, 3.6, 2.4, -0.4, 0.8, 4.6, 64}, 14500, p -> {
+            glim(p, 9);
+            ready(p, 0, 0, 0.6, 8);
+            load = Burden.begin(p, other(p), new Vec3d(FX, GROUND, FZ + 0.4));
+            load.still();
+            for (ServerPlayerEntity q : java.util.List.of(p, other(p))) q.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            other(p).setStackInHand(Hand.MAIN_HAND, new ItemStack(net.minecraft.item.Items.DIAMOND_SWORD));
+            tell("stare", "look 180 0");
+        }, () -> {
+            look(new Vec3d(FX + 0.6, GROUND + 1, FZ + 8));
+            remote(p -> {
+                ache(p);
+                int t = beatsOf(p);
+                if (t == 34 || t == 35) for (int i = 0; i < 3 && near(p) < 3; i++) shade(p, -1.8 + 1.8 * i, 3.4);
+                if (t > 210 && t % 15 == 0) for (RiftShade s : p.getServerWorld().getEntitiesByClass(RiftShade.class, p.getBoundingBox().expand(3.4), net.minecraft.entity.LivingEntity::isAlive)) {
+                    p.swingHand(Hand.MAIN_HAND, true);
+                    s.timeUntilRegen = 0;
+                    s.damage(p.getDamageSources().playerAttack(p), 14);
+                    break;
+                }
+            });
+        }).at(74, () -> click(0)).at(128, () -> click(1)).at(150, () -> remote(p -> {
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(net.minecraft.item.Items.DIAMOND_SWORD));
+            p.requestTeleport(FX, GROUND, FZ + 2);
+        })).at(262, () -> tell("act " + ua.shadowself.Net.BURDEN_PUSH));
+        film("fm-roots", 260, new double[]{5.6, 3, -1.4, 0, 1.2, 3, 4.8, 2.4, -0.2, 0, 1.7, 3, 62}, 18000, p -> {
+            glim(p, 8);
+            ready(p, 0, 1.6, -2.4, 4.4);
+            load = Burden.begin(p, other(p), new Vec3d(FX, GROUND, FZ + 1.6));
+            load.order(Burden.BED);
+            load.still();
+            p.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            other(p).setStackInHand(Hand.MAIN_HAND, new ItemStack(net.minecraft.item.Items.DIAMOND_SWORD));
+            tell("look -90 0");
+        }, () -> {
+            eye(load.heart(), 0.3);
+            remote(p -> {
+                ache(p);
+                if (beatsOf(p) > 20 && beatsOf(p) < 24 && load.heart().state() == FallenHeart.BEDDED) load.hurry(170);
+                if (beatsOf(p) % 40 == 30 && beatsOf(p) < 130) shade(p, -6, 4.4);
+            });
+            if (now() % 11 == 0) tell("click 0");
+        });
+        film("fm-duel", 330, new double[]{7.6, 4, 3.6, 0, 1.1, 5, 7.6, 3.4, 6.4, 0, 1.1, 5, 64}, 10300, p -> {
+            ready(p, 0, -5.6, 0, 15.6);
+            Bout.leave(p);
+            Beast.beaten(p, 3);
+            Beast.beaten(other(p), 3);
+            Bout.begin(p, other(p));
+            Bout.of(p).team(0, Fighter.TRACKER, Fighter.HOLLOW);
+            Bout.of(p).team(1, Fighter.FIRST);
+            tell("look 180 0");
+        }, () -> {
+            if (mc.currentScreen != null) mc.setScreen(null);
+            look(new Vec3d(FX, GROUND + 1, FZ + 5));
+            remote(p -> {
+                Bout b = Bout.of(p);
+                if (b == null) return;
+                if (beatsOf(p) % 60 == 0) {
+                    b.fill(0, 10, 100);
+                    b.fill(1, 10, 100);
+                }
+                if (beatsOf(p) % 60 == 30) Bout.order(p, beatsOf(p) % 120 == 30 ? Bout.CROWN : Bout.STRIKE);
+                if (beatsOf(p) % 60 == 52) Bout.order(other(p), beatsOf(p) % 120 == 52 ? Bout.GUARD : Bout.CROWN);
+            });
+        });
+        step("he goes home").ticks(60).server(p -> tell("quit")).until(p -> other(p) == null).check(p -> other(p) == null);
+    }
+
+    private void ready(ServerPlayerEntity p, double x, double z, double ox, double oz) {
+        brace(p);
+        Burden b = Burden.of(p);
+        if (b != null) b.weaken(0);
+        for (ServerPlayerEntity q : java.util.List.of(p, other(p))) q.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+        go(p, FX + x, GROUND, FZ + z, 0, 0);
+        other(p).teleport(p.getServerWorld(), FX + ox, GROUND, FZ + oz, 180, 0);
+        tell("hold");
+    }
+
+    private int near(ServerPlayerEntity p) {
+        return p.getServerWorld().getEntitiesByClass(RiftShade.class, p.getBoundingBox().expand(30), s -> s.isAlive()).size();
+    }
+
+    private void shade(ServerPlayerEntity p, double x, double z) {
+        RiftShade s = RiftShade.create(p.getServerWorld(), RiftShade.Kind.STALKER, 30, new Vec3d(FX + x, GROUND, FZ + z));
+        p.getServerWorld().spawnEntity(s);
     }
 }

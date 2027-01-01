@@ -335,5 +335,101 @@ public class Silent extends Kith {
     }
 
     void muteFilms() {
+        step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
+        film("fm-quiet", 360, new double[]{-6.4, 5.4, -3.6, 0.6, 0.2, 3.2, -5, 4.6, -3.4, 0.8, 0.2, 3, 62}, 18000, p -> {
+            glim(p, 8);
+            firm(p);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            hush(p, 5, 9);
+        }, () -> {
+            gaze(foe, 0.2, 0.12f);
+            remote(this::spared);
+        }).at(132, () -> remote(p -> beside(p, 0.4, 2.7, Hush.CLAP))).at(186, () -> remote(p -> beside(p, -0.6, 4.4, Hush.WAVE))).at(262, () -> remote(p -> {
+            beside(p, 2.5, 7.5, -1);
+            mum().feed(66);
+            mum().wish(Hush.SPIT);
+        }));
+        film("fm-bell", 250, new double[]{5.8, 2.6, -1.6, 0.4, 1.1, 3, 4.4, 2, 0.4, 0, 1.2, 4, 60}, 18000, p -> {
+            glim(p, 8);
+            firm(p);
+            p.getServerWorld().setBlockState(new BlockPos((int) FX - 2, GROUND, (int) FZ + 1), Blocks.BELL.getDefaultState());
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            hush(p, 0, 5).still(4000);
+        }, () -> {
+            gaze(foe, 1.2, 0.3f);
+            remote(p -> {
+                spared(p);
+                int t = beatsOf(p);
+                if (t % 27 == 20 && t < 120 && mum().choked() == 0) {
+                    p.swingHand(Hand.MAIN_HAND, true);
+                    ((net.minecraft.block.BellBlock) Blocks.BELL).ring(p, p.getServerWorld(), new BlockPos((int) FX - 2, GROUND, (int) FZ + 1), Direction.SOUTH);
+                }
+                if (mum().choked() > 0 && mum().choked() < 80 && t % 13 == 0) {
+                    if (p.squaredDistanceTo(foe) > 9) p.requestTeleport(FX, GROUND, FZ + 2.8);
+                    p.swingHand(Hand.MAIN_HAND, true);
+                    foe.damage(p.getDamageSources().playerAttack(p), 9);
+                }
+            });
+        });
+        film("fm-hands", 150, new double[]{4.8, 2, -0.4, 0, 1, 2.2, 4.2, 1.7, 0.4, 0, 1, 2.4, 56}, 18000, p -> {
+            glim(p, 8);
+            firm(p);
+            p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            hush(p, 0, 6).still(400);
+        }, () -> {
+            gaze(foe, 1.2, 0.3f);
+            remote(p -> {
+                spared(p);
+                if (p.hasVehicle() && beatsOf(p) > 76 && beatsOf(p) % 9 == 0) {
+                    p.swingHand(Hand.MAIN_HAND, true);
+                    foe.timeUntilRegen = 0;
+                    foe.damage(p.getDamageSources().playerAttack(p), 4);
+                }
+            });
+        }).at(12, () -> remote(p -> mum().wish(Hush.SNATCH)));
+        film("fm-throat", 110, new double[]{-5.2, 3, -3.6, 0, 0.9, 1.4, -4.4, 2.5, -2.6, 0, 0.9, 2, 62}, 18000, p -> {
+            glim(p, 8);
+            firm(p);
+            herd.clear();
+            for (int i = 0; i < 7; i++) herd.add(husk(p, FX + 4.4 * Math.sin(i * 0.9), FZ + 4.4 * Math.cos(i * 0.9)));
+            p.setStackInHand(Hand.MAIN_HAND, Hush.gather(95));
+        }, () -> {
+        }).at(30, () -> click(1));
+        for (int i = 0; i < 3; i++) {
+            Fighter[][] duel = {{Fighter.HUSH, Fighter.BLIND}, {Fighter.STALKER, Fighter.LORD}, {Fighter.VEILED, Fighter.REBEL}};
+            int k = i;
+            film("fm-bout" + i, 300, new double[]{6.6, 3.8, 2.6, 0, 1, 10.5, 4.4, 3, 1.4, 0, 1.1, 10.5, 64}, i == 2 ? 18000 : 10300, p -> {
+                if (k == 2) glim(p, 9);
+                firm(p);
+                Bout.leave(p);
+                Beast.beaten(p, 3);
+                Bout.begin(p, null);
+                Bout.of(p).team(0, duel[k][0]);
+                Bout.of(p).team(1, duel[k][1]);
+            }, () -> {
+                if (mc.currentScreen != null) mc.setScreen(null);
+                remote(p -> {
+                    Bout b = Bout.of(p);
+                    if (b == null) return;
+                    if (beatsOf(p) % 70 == 0) b.fill(0, 10, 100);
+                    if (beatsOf(p) % 70 == 35) Bout.order(p, beatsOf(p) % 140 == 35 ? Bout.CROWN : Bout.STRIKE);
+                    if (beatsOf(p) == 200) b.fill(1, 10, 100);
+                });
+            });
+        }
+    }
+
+    private void spared(ServerPlayerEntity p) {
+        bleed(p);
+        p.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
+    }
+
+    /** Поставити її сюди й замовити удар. */
+    private void beside(ServerPlayerEntity p, double x, double z, int trick) {
+        if (p.hasVehicle()) p.stopRiding();
+        p.requestTeleport(FX, GROUND, FZ);
+        foe.refreshPositionAndAngles(FX + x, GROUND, FZ + z, 180, 0);
+        mum().still(300);
+        if (trick >= 0) mum().wish(trick);
     }
 }
