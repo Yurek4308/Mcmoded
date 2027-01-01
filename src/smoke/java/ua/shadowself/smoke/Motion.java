@@ -103,8 +103,10 @@ public class Motion {
         Predicate<ServerPlayerEntity> until;
 
         Step each(Consumer<ServerPlayerEntity> server, Runnable client) {
-            each = server;
-            clientEach = client;
+            each = server == null ? p -> {
+            } : server;
+            clientEach = client == null ? () -> {
+            } : client;
             return this;
         }
 

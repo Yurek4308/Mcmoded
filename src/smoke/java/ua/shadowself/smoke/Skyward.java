@@ -390,7 +390,6 @@ public class Skyward extends Winter {
             a.setVelocity(0, 0, 1.2);
             p.getServerWorld().spawnEntity(a);
             mark = a.getPos();
-            herd.clear();
             start = a.getId();
         }).check(p -> {
             net.minecraft.entity.Entity a = p.getServerWorld().getEntityById((int) start);
@@ -550,7 +549,12 @@ public class Skyward extends Winter {
         film("fo-uprain", 220, new double[]{6.4, 1.8, -3.4, 0, 1.6, 2, 5.4, 2.4, -4.4, 0, 2, 2, 68}, 6000, p -> {
             firm(p);
             Omen.RAIN.begin(p.getServer());
-            for (int i = 0; i < 5; i++) mob(p, i == 3 ? EntityType.PIG : i == 4 ? EntityType.SHEEP : EntityType.COW, FX - 5 + i * 2.3, FZ + 4 + 2 * Math.sin(i * 2.4));
+            for (int i = 0; i < 5; i++) {
+                double x = FX - 5 + i * 2.3, z = FZ + 4 + 2 * Math.sin(i * 2.4);
+                if (i == 3) mob(p, EntityType.PIG, x, z);
+                else if (i == 4) mob(p, EntityType.SHEEP, x, z);
+                else mob(p, EntityType.COW, x, z);
+            }
         }, () -> mc.player.setPitch(-6)).at(150, () -> hold("space")).at(210, this::hold);
         step("dry").ticks(10).server(p -> Omen.RAIN.stop(p.getServer())).check(p -> true);
         film("fo-moon", 260, new double[]{0.6, 1.2, -5, 0, 7.4, 6, 0.6, 1, -5.6, 0, 8, 6, 72}, 15400, p -> {
