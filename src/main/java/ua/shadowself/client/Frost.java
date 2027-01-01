@@ -160,9 +160,21 @@ public final class Frost {
 
     static void render(WorldRenderContext ctx) {
         drawn = 0;
-        if (ALL.isEmpty() || ctx.matrixStack() == null || ctx.consumers() == null || MinecraftClient.getInstance().world == null) return;
+        if (ALL.isEmpty() && LATER.isEmpty() || ctx.matrixStack() == null || MinecraftClient.getInstance().world == null) {
+            LATER.clear();
+            return;
+        }
         Vec3d cam = ctx.camera().getPos();
         MatrixStack m = ctx.matrixStack();
+        var own = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+        ink = own;
+        for (Later k : LATER) {
+            m.push();
+            m.translate(k.at.x - cam.x, k.at.y - cam.y, k.at.z - cam.z);
+            k.draw.accept(m, own);
+            m.pop();
+        }
+        LATER.clear();
         float delta = ctx.tickCounter().getTickDelta(false);
         for (Mark k : ALL) {
             if (cam.squaredDistanceTo(k.m.x(), k.m.y(), k.m.z()) > 60 * 60) continue;
@@ -175,6 +187,18 @@ public final class Frost {
             m.pop();
             drawn++;
         }
+        own.draw();
+    }
+
+    /** Те, що лежить на самій кризі, малюється вже після неї: інакше крізь темну пляму видно дно, а не лід. */
+    private record Later(Vec3d at, java.util.function.BiConsumer<MatrixStack, net.minecraft.client.render.VertexConsumerProvider> draw) {
+    }
+
+    private static final List<Later> LATER = new ArrayList<>();
+    private static net.minecraft.client.render.VertexConsumerProvider ink;
+
+    static void later(Vec3d at, java.util.function.BiConsumer<MatrixStack, net.minecraft.client.render.VertexConsumerProvider> draw) {
+        if (LATER.size() < 40) LATER.add(new Later(at, draw));
     }
 
     private static void cracks(Mark k, float age, MatrixStack m, WorldRenderContext ctx) {
@@ -189,13 +213,13 @@ public final class Frost {
         if (!knock && !loop && !fake && k.m.kind() == Rime.SPOT) { // під справжнім темніє: там уже хтось є
             float dark = smooth(MathHelper.clamp(p * 1.25f, 0, 1));
             float wide = k.m.r() * (0.25f + 0.7f * dark), deep = 0.8f * dark * live;
-            dark(m, ctx.consumers(), 0xF000F0, 6, 28, (s, t, out) -> {
+            dark(m, ink, 0xF000F0, 6, 28, (s, t, out) -> {
                 float a = t * MathHelper.TAU, r = wide * s * (1 + 0.05f * MathHelper.sin(a * 3 + age * 0.09f) + 0.04f * MathHelper.sin(a * 5 - age * 0.07f));
                 out.set(MathHelper.cos(a) * r, 0.016f, MathHelper.sin(a) * r);
             }, (s, t) -> deep * MathHelper.clamp((1 - s) * 2.6f, 0, 1));
         }
         int from = Quality.light() ? 2 : 1;
-        Metal.draw(m, ctx.consumers(), Liquid.BRIGHT, 1, o -> {
+        Metal.draw(m, ink, Liquid.BRIGHT, 1, o -> {
             for (int i = 0; i < k.segs.size(); i++) {
                 Seg s = k.segs.get(i);
                 float seen = loop ? q > s.born ? 0 : 1 : MathHelper.clamp((q - s.born) / 0.1f, 0, 1);
@@ -215,7 +239,7 @@ public final class Frost {
     private static void chips(Mark k, float age, MatrixStack m, WorldRenderContext ctx) {
         int light = net.minecraft.client.render.WorldRenderer.getLightmapCoordinates(ctx.world(), BlockPos.ofFloored(k.m.x(), k.m.y() + 1, k.m.z()));
         float fade = MathHelper.clamp((k.life() - age) / 8, 0, 1);
-        Metal.draw(m, ctx.consumers(), light, 1, o -> {
+        Metal.draw(m, ink, light, 1, o -> {
             for (Chip c : k.chips) {
                 float fall = 0.036f, y = 0.05f + c.vy * age - fall * age * age / 2, x = c.x + c.vx * age, z = c.z + c.vz * age;
                 float floor = y < 0.06f && c.vy - fall * age < 0 ? 1 : 0; // упала й тане
@@ -295,7 +319,7 @@ public final class Frost {
     /** Промінь крізь ополонку: хто під льодом, той бачить, куди випливати. */
     private static void shaft(Mark k, float age, MatrixStack m, WorldRenderContext ctx) {
         float live = Math.min(1, age / 10) * MathHelper.clamp((k.life() - age) / 20, 0, 1), beat = 0.85f + 0.15f * MathHelper.sin(age * 0.2f);
-        Metal.draw(m, ctx.consumers(), Liquid.BRIGHT, 1, o -> {
+        Metal.draw(m, ink, Liquid.BRIGHT, 1, o -> {
             o.beam(new float[]{0, -7, 0}, new float[]{0, 0.4f, 0}, 1.9f * beat, 0xBDEBFF, 0.5f * live);
             o.beam(new float[]{0, -6, 0}, new float[]{0, 0.4f, 0}, 0.6f, 0xFFFFFF, 0.55f * live);
             o.spot(new float[]{0, -0.1f, 0}, 2.6f * beat, 0xD8F6FF, 0.7f * live);

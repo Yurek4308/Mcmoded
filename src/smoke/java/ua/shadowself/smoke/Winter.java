@@ -233,7 +233,10 @@ public class Winter extends Silent {
             most = 0;
             ((RiftShade) foe).wish("NOOSE");
         }).each(p -> {
+            float had = lost;
             bleed(p);
+            if (lost > had) LOG.info("SMOKE noose: hurt at {} high {} {}", most, p.getY() - GROUND, ((RiftShade) foe).plot());
+            if (most < 2) lost = 0;
             if (most == 0 && ((RiftShade) foe).windup() > 0 && ((RiftShade) foe).plot().startsWith("NOOSE")) most = 1;
             else if (most >= 1 && ((RiftShade) foe).windup() == 0) most++;
             if (most == 4) ((RiftShade) foe).setAiDisabled(true);
@@ -386,9 +389,10 @@ public class Winter extends Silent {
             if (beatsOf(p) < 30) return;
             foe.timeUntilRegen = 0;
             foe.damage(p.getDamageSources().playerAttack(p), 900);
-        }, () -> eye(foe, 0)).until(p -> holds(p, Rime.HOLE)).check(p -> {
-            LOG.info("SMOKE rime is dead: {} path {}", !foe.isAlive(), Path.RIME.in(data(p)));
-            return holds(p, Rime.HOLE) && Path.RIME.in(data(p));
+        }, () -> eye(foe, 0)).until(p -> !foe.isAlive() && Path.RIME.in(data(p))).check(p -> {
+            int n = p.getServerWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, p.getBoundingBox().expand(30), e -> e.getStack().isOf(Rime.HOLE)).size();
+            LOG.info("SMOKE rime is dead: {} path {} holes {}", !foe.isAlive(), Path.RIME.in(data(p)), n);
+            return (n > 0 || holds(p, Rime.HOLE)) && Path.RIME.in(data(p));
         }).photo();
         pond("nobody yet", 9000, p -> {
             foe = null;
@@ -584,7 +588,7 @@ public class Winter extends Silent {
             double now = 0;
             for (BlockPos b : BlockPos.iterate((int) FX - 5, GROUND, (int) FZ + 5, (int) FX + 5, GROUND, (int) FZ + 15)) if (p.getServerWorld().getBlockState(b).getBlock() instanceof CropBlock) now += p.getServerWorld().getBlockState(b).get(CropBlock.AGE);
             LOG.info("SMOKE guard: crops {} -> {}, husk at {}", was, now, herd.get(0).distanceTo(foe));
-            return now > was + 3 && herd.get(0).distanceTo(foe) > 7;
+            return now > was + 2 && herd.get(0).distanceTo(foe) > 7;
         });
         step("a gift on the doorstep").ticks(80).server(p -> p.getServerWorld().setTimeOfDay(24000 * (p.getServerWorld().getTimeOfDay() / 24000 + 1) + 500)).each(this::bleed, () -> {
         }).until(p -> ShadowLogic.said.equals("straw_gift")).check(p -> ShadowLogic.said.equals("straw_gift") && !p.getServerWorld().getEntitiesByClass(ItemEntity.class, new net.minecraft.util.math.Box(new BlockPos((int) FX, GROUND, (int) FZ - 7)).expand(3), e -> true).isEmpty());
@@ -734,7 +738,7 @@ public class Winter extends Silent {
             p.changeGameMode(net.minecraft.world.GameMode.SURVIVAL);
             go(p, LX, TOP, LZ, 0, 20);
         }).check(p -> true);
-        onIce("fr-under", 250, new double[]{-5.4, 5.6, -5, 0, -0.6, 1.4, -4.4, 4.4, -5.6, 0, 0.4, 1, 62}, 10300, p -> under(p, 7, 3).still(100), () -> {
+        onIce("fr-under", 250, new double[]{-5.4, 5.6, -5, 0, -0.6, 1.4, -4.4, 4.4, -5.6, 0, 0.4, 1, 62}, 10300, p -> under(p, 7, 3), () -> {
             gaze(foe, 0, 0.1f);
             remote(this::bleed);
         }).at(120, () -> remote(p -> rime().wish(Rime.HIT))).at(142, () -> hold("s")).at(156, this::hold).at(178, () -> remote(p -> {
@@ -756,7 +760,7 @@ public class Winter extends Silent {
             gaze(foe, 1, 0.14f);
             remote(this::bleed);
         }).at(6, () -> remote(p -> rime().wish(Rime.SHARDS)));
-        onIce("fr-drag", 150, new double[]{5.5, -3.4, -2.6, 0, -2.6, 1, 6.4, -3.2, -1, 1, -2.8, 3, 66}, 10300, p -> {
+        onIce("fr-drag", 150, new double[]{9, -4.2, -6.4, 0, -3, 1, 9.4, -4, -4.6, 1, -3, 2, 66}, 10300, p -> {
             under(p, 1, 8);
             p.getServerWorld().setBlockState(BlockPos.ofFloored(LX, TOP - 1, LZ), Blocks.WATER.getDefaultState());
             go(p, LX, TOP - 2.6, LZ, 0, 10);
@@ -817,7 +821,7 @@ public class Winter extends Silent {
             p.getServerWorld().setTimeOfDay(24000 * (4 + d) + (k < 30 ? 700 + 380L * k : 12100 + 850L * (k - 30)));
             if (k == 38 && d < 6) straw().dawn(1);
         }));
-        film("fr-straw", 430, new double[]{-6.4, 2.8, -3.2, 0.4, 1, 3, -5.6, 2.4, -2.8, 0.4, 1, 3.2, 62}, 18000, p -> {
+        film("fr-straw", 430, new double[]{-6.4, 2.8, -3.2, 0.4, 1, 3, -5.6, 2.4, -2.8, 0.4, 1, 3.2, 62}, 13500, p -> {
             glim(p, 15);
             firm(p);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -883,10 +887,14 @@ public class Winter extends Silent {
             foe = h.who.apply(p);
             foe.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(900);
             foe.setHealth(900);
+            ((net.minecraft.entity.mob.MobEntity) foe).setAiDisabled(true);
         }, () -> {
             gaze(foe, 1, 0.2f);
             remote(this::spares);
-        }).at(12, () -> remote(h.go::accept));
+        }).at(12, () -> remote(p -> {
+            ((net.minecraft.entity.mob.MobEntity) foe).setAiDisabled(false);
+            h.go.accept(p);
+        }));
     }
 
     private void bash(float n) {

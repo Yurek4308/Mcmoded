@@ -198,7 +198,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = 0);
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
-        WorldRenderEvents.AFTER_ENTITIES.register(Frost::render);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(Frost::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Roll::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ring::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);

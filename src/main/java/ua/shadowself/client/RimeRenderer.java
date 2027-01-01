@@ -105,13 +105,13 @@ final class RimeRenderer extends PreyRenderer.Of<Rime> {
                     o.spot(b.mouth, 0.6f, 0xE8FAFF, 0.7f * hot);
                 }
             });
-            if (!e.isAiDisabled()) shade(e, now, spine, time, m, buffers, light);
+            if (!e.isAiDisabled()) shade(e, now, spine, time, light);
         }
         super.render(e, yaw, delta, m, buffers, light);
     }
 
     /** Тінь на кризі над тим, хто під нею: широка спереду, гостра до хвоста, і хвіст ходить. */
-    private static void shade(Rime e, Vec3d now, Pike.Spine spine, float time, MatrixStack m, VertexConsumerProvider buffers, int light) {
+    private static void shade(Rime e, Vec3d now, Pike.Spine spine, float time, int light) {
         World w = e.getWorld();
         BlockPos.Mutable at = new BlockPos.Mutable();
         int rows = 18;
@@ -133,7 +133,7 @@ final class RimeRenderer extends PreyRenderer.Of<Rime> {
             any |= under;
         }
         if (!any) return;
-        Frost.dark(m, buffers, light, rows * 2, 10, (s, t, out) -> {
+        Frost.later(now, (m, buffers) -> Frost.dark(m, buffers, light, rows * 2, 10, (s, t, out) -> {
             float f = s * rows;
             int i = Math.min(rows - 1, (int) f);
             float k = f - i, x = MathHelper.lerp(k, line[i][0], line[i + 1][0]), y = MathHelper.lerp(k, line[i][1], line[i + 1][1]), z = MathHelper.lerp(k, line[i][2], line[i + 1][2]);
@@ -146,6 +146,6 @@ final class RimeRenderer extends PreyRenderer.Of<Rime> {
             int i = Math.min(rows, Math.round(s * rows));
             float edge = 1 - Math.abs(t * 2 - 1);
             return show[i] * 0.74f * MathHelper.clamp(edge * 2.1f, 0, 1) * (s < 0.02f || s > 0.98f ? 0 : 1);
-        });
+        }));
     }
 }
