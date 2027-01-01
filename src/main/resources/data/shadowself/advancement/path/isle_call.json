@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/isle_fed",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 199
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.isle_call"
+    },
+    "description": {
+      "translate": "path.shadowself.isle_call.tip",
+      "with": [
+        {
+          "keybind": "key.drop",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

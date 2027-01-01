@@ -643,6 +643,62 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/vane_paid"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/diver"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/isle"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/isle_fed"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/isle_dive"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/isle_call"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/isle_spout"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/twain"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/twain_bicker"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/twain_sulk"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/smithy"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/smithy_crack"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/smithy_water"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/smithy_gear"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/mallet_friend"
     }
   ]
 }

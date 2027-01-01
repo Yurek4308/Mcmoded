@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/twain",
+  "display": {
+    "icon": {
+      "id": "shadowself:discord_apple"
+    },
+    "title": {
+      "translate": "path.shadowself.apple"
+    },
+    "description": {
+      "translate": "path.shadowself.apple.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,37 @@
+{
+  "parent": "shadowself:path/mallet",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 210
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.mallet_friend"
+    },
+    "description": {
+      "translate": "path.shadowself.mallet_friend.tip",
+      "with": [
+        {
+          "keybind": "key.sneak",
+          "color": "gold"
+        },
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

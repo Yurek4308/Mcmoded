@@ -1,0 +1,24 @@
+{
+  "parent": "shadowself:path/diver",
+  "display": {
+    "icon": {
+      "id": "shadowself:diver_helmet"
+    },
+    "title": {
+      "translate": "path.shadowself.diver_walk"
+    },
+    "description": {
+      "translate": "path.shadowself.diver_walk.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}
