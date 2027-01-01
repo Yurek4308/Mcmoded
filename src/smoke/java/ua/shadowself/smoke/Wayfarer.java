@@ -440,9 +440,9 @@ public class Wayfarer extends Skyward {
             glim(p, 9);
             if (name.equals("stilter")) for (int x = -2; x <= 2; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x * 2, GROUND + 11, (int) FZ + 1), Blocks.LIGHT.getDefaultState());
             foe = made.at(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 4));
-            foe.refreshPositionAndAngles(foe.getX(), foe.getY(), foe.getZ(), 180, 0);
-            foe.bodyYaw = foe.headYaw = 180;
             if (name.equals("straw")) ((ua.shadowself.Straw) foe).dawn(6);
+            foe.refreshPositionAndAngles(FX, foe.getY(), FZ + 4, 180, 0);
+            foe.bodyYaw = foe.headYaw = 180;
             ((MobEntity) foe).setAiDisabled(!name.equals("stilter"));
             if (foe instanceof Stilter t) t.still(4000);
             go(p, FX + 7, GROUND, FZ - 7, 0, 0);
