@@ -133,7 +133,7 @@ final class RimeRenderer extends PreyRenderer.Of<Rime> {
             any |= under;
         }
         if (!any) return;
-        Liquid.draw(m, buffers, light, time, 0.12f, Rime.HUE, 1, o -> o.sheet(rows, 8, 2, 3, 0.02f, (s, t, out) -> {
+        Frost.dark(m, buffers, light, rows * 2, 10, (s, t, out) -> {
             float f = s * rows;
             int i = Math.min(rows - 1, (int) f);
             float k = f - i, x = MathHelper.lerp(k, line[i][0], line[i + 1][0]), y = MathHelper.lerp(k, line[i][1], line[i + 1][1]), z = MathHelper.lerp(k, line[i][2], line[i + 1][2]);
@@ -145,7 +145,7 @@ final class RimeRenderer extends PreyRenderer.Of<Rime> {
         }, (s, t) -> {
             int i = Math.min(rows, Math.round(s * rows));
             float edge = 1 - Math.abs(t * 2 - 1);
-            return show[i] * 0.72f * MathHelper.clamp(edge * 3.2f, 0, 1) * (s < 0.02f || s > 0.98f ? 0 : 1);
-        }));
+            return show[i] * 0.74f * MathHelper.clamp(edge * 2.1f, 0, 1) * (s < 0.02f || s > 0.98f ? 0 : 1);
+        });
     }
 }

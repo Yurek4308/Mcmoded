@@ -114,8 +114,8 @@ public final class Roll {
         int hue = Dice.Rule.values()[c.m.a()].hue;
         m.push();
         m.translate(px - cam.x, y - cam.y - gone * 0.34f, pz - cam.z);
+        body(ctx.consumers().getBuffer(BONE), m, light, q, size);
         Metal.draw(m, ctx.consumers(), light, 1, o -> {
-            body(o, q, size);
             for (int f = 0; f < 6; f++) pips(o, q, size, f, done && main && f == face ? hue : 0x1A1220, done && main && f == face);
         });
         if (done && main && gone < 1) { // правило світиться з грані
@@ -134,10 +134,21 @@ public final class Roll {
         return new float[]{v.x, v.y, v.z};
     }
 
+    private static final net.minecraft.client.render.RenderLayer BONE = net.minecraft.client.render.RenderLayer.getEntityCutoutNoCull(ua.shadowself.ShadowSelf.id("textures/entity/bone.png"));
+
+    private static void side(net.minecraft.client.render.VertexConsumer out, MatrixStack m, int light, float[] a, float[] b, float[] c, float[] d, int tone) {
+        float ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        Vector3f n = new Vector3f(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+        if (n.x * a[0] + n.y * a[1] + n.z * a[2] < 0) n.negate();
+        n.normalize();
+        float[][] p = {a, b, c, d};
+        for (int i = 0; i < 4; i++) out.vertex(m.peek().getPositionMatrix(), p[i][0], p[i][1], p[i][2]).color(0xFF000000 | tone).texture(i == 1 || i == 2 ? 0.5f : 0, i > 1 ? 0.5f : 0).overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(m.peek(), n.x, n.y, n.z);
+    }
+
     /** Кістяний кубик зі стертими ребрами: шість граней, дванадцять фасок і вісім кутиків. */
-    private static void body(Forge.Out o, Quaternionf q, float s) {
-        float n = s * 0.76f;
-        int bone = 0xE6D9BC, edge = 0xFBF3DF, worn = 0xC9B892;
+    private static void body(net.minecraft.client.render.VertexConsumer o, MatrixStack m, int light, Quaternionf q, float s) {
+        float n = s * 0.78f;
+        int bone = 0xF6EBD2, edge = 0xFFFAEC;
         for (Vector3f f : FACES) {
             Vector3f u = new Vector3f(f.y, f.z, f.x), v = new Vector3f(f.z, f.x, f.y);
             float[][] p = new float[4][];
@@ -145,17 +156,16 @@ public final class Roll {
                 float a = (k == 0 || k == 3 ? -1 : 1) * n, b = (k < 2 ? -1 : 1) * n;
                 p[k] = at(q, f.x * s + u.x * a + v.x * b, f.y * s + u.y * a + v.y * b, f.z * s + u.z * a + v.z * b);
             }
-            o.face(p[0], p[1], p[2], p[3], bone, worn, bone, edge, 0.05f, 0, Forge.HIDE, null);
+            side(o, m, light, p[0], p[1], p[2], p[3], bone);
         }
         for (int axis = 0; axis < 3; axis++) for (int k = 0; k < 4; k++) {
             float a = k % 2 == 0 ? 1 : -1, b = k < 2 ? 1 : -1;
-            float[] e = edge(q, axis, n, a * s, b * n), f = edge(q, axis, -n, a * s, b * n), g = edge(q, axis, -n, a * n, b * s), h = edge(q, axis, n, a * n, b * s);
-            o.face(e, f, g, h, edge, edge, worn, worn, 0.08f, 0, Forge.HIDE, null);
+            side(o, m, light, edge(q, axis, n, a * s, b * n), edge(q, axis, -n, a * s, b * n), edge(q, axis, -n, a * n, b * s), edge(q, axis, n, a * n, b * s), edge);
         }
         for (int k = 0; k < 8; k++) {
             float a = (k & 1) == 0 ? 1 : -1, b = (k & 2) == 0 ? 1 : -1, c = (k & 4) == 0 ? 1 : -1;
             float[] x = at(q, a * s, b * n, c * n), y = at(q, a * n, b * s, c * n), z = at(q, a * n, b * n, c * s);
-            o.face(x, y, z, z, edge, edge, edge, edge, 0.1f, 0, Forge.HIDE, null);
+            side(o, m, light, x, y, z, z, edge);
         }
     }
 

@@ -188,7 +188,11 @@ public final class Frost {
         float q = p, blaze = flash;
         if (!knock && !loop && !fake && k.m.kind() == Rime.SPOT) { // під справжнім темніє: там уже хтось є
             float dark = smooth(MathHelper.clamp(p * 1.25f, 0, 1));
-            Liquid.draw(m, ctx.consumers(), 0xF000F0, age, 0.25f * dark, Rime.HUE, 1, o -> o.puddle(0, 0.016f, 0, k.m.r() * (0.25f + 0.68f * dark), 0.66f * dark * live));
+            float wide = k.m.r() * (0.25f + 0.7f * dark), deep = 0.8f * dark * live;
+            dark(m, ctx.consumers(), 0xF000F0, 6, 28, (s, t, out) -> {
+                float a = t * MathHelper.TAU, r = wide * s * (1 + 0.05f * MathHelper.sin(a * 3 + age * 0.09f) + 0.04f * MathHelper.sin(a * 5 - age * 0.07f));
+                out.set(MathHelper.cos(a) * r, 0.016f, MathHelper.sin(a) * r);
+            }, (s, t) -> deep * MathHelper.clamp((1 - s) * 2.6f, 0, 1));
         }
         int from = Quality.light() ? 2 : 1;
         Metal.draw(m, ctx.consumers(), Liquid.BRIGHT, 1, o -> {
@@ -232,7 +236,7 @@ public final class Frost {
     }
 
     /** Гостра крижина: п'ять граней до вістря в кожен бік, жодної коробки. */
-    private static void shard(Forge.Out o, float x, float y, float z, float r, float turn, float seed) {
+    static void shard(Forge.Out o, float x, float y, float z, float r, float turn, float seed) {
         float a = turn, b = seed * 1.7f + turn * 0.6f, dx = MathHelper.cos(a) * MathHelper.cos(b), dy = MathHelper.sin(b), dz = MathHelper.sin(a) * MathHelper.cos(b), ux = -MathHelper.sin(a), uz = MathHelper.cos(a);
         float vx = dy * uz, vy = dz * ux - dx * uz, vz = -dy * ux;
         float[] tip = {x + dx * r * 1.5f, y + dy * r * 1.5f, z + dz * r * 1.5f}, end = {x - dx * r * 0.9f, y - dy * r * 0.9f, z - dz * r * 0.9f};
@@ -247,6 +251,45 @@ public final class Frost {
             }
             last = p;
         }
+    }
+
+    interface Spread {
+        void at(float s, float t, org.joml.Vector3f out);
+    }
+
+    interface Depth {
+        float at(float s, float t);
+    }
+
+    private static final net.minecraft.client.render.RenderLayer DARK = net.minecraft.client.render.RenderLayer.getEntityTranslucent(ua.shadowself.ShadowSelf.id("textures/entity/plain.png"));
+    private static final int NAVY = 0x071A30;
+
+    /** Темна пляма на кризі: рівна, без блиску й прожилок, з м'яким краєм. Саме так видно велике крізь лід. */
+    static void dark(MatrixStack m, net.minecraft.client.render.VertexConsumerProvider buffers, int light, int rows, int cols, Spread shape, Depth deep) {
+        var out = buffers.getBuffer(DARK);
+        org.joml.Matrix4f at = m.peek().getPositionMatrix();
+        org.joml.Vector3f v = new org.joml.Vector3f();
+        float[][] p = new float[(rows + 1) * (cols + 1)][];
+        for (int i = 0; i <= rows; i++) for (int k = 0; k <= cols; k++) {
+            float s = i / (float) rows, t = k / (float) cols;
+            shape.at(s, t, v);
+            p[i * (cols + 1) + k] = new float[]{v.x, v.y, v.z, MathHelper.clamp(deep.at(s, t), 0, 1)};
+        }
+        for (int i = 0; i < rows; i++) for (int k = 0; k < cols; k++) {
+            int a = i * (cols + 1) + k, b = a + cols + 1;
+            float[][] q = {p[a], p[a + 1], p[b + 1], p[b]};
+            if (q[0][3] + q[1][3] + q[2][3] + q[3][3] < 0.02f) continue;
+            for (float[] c : q) out.vertex(at, c[0], c[1], c[2]).color((int) (c[3] * 255) << 24 | NAVY).texture(0.5f, 0.5f).overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(m.peek(), 0, 1, 0);
+        }
+    }
+
+    /** Брила криги в польоті: кілька кристалів, що обертаються гуртом. */
+    static void chunk(Forge.Out o, float time) {
+        for (int i = 0; i < 9; i++) {
+            float a = i * 2.4f + time * 0.34f, h = 0.3f * MathHelper.sin(i * 1.9f), r = i == 0 ? 0 : 0.24f + 0.08f * MathHelper.sin(i * 3.1f);
+            shard(o, MathHelper.cos(a) * r, h, MathHelper.sin(a) * r, i == 0 ? 0.42f : 0.26f + 0.06f * MathHelper.sin(i * 5), i * 1.3f + time * 0.34f, i);
+        }
+        o.spot(new float[]{0, 0, 0}, 1.5f, 0x9FDCFF, 0.5f);
     }
 
     /** Промінь крізь ополонку: хто під льодом, той бачить, куди випливати. */

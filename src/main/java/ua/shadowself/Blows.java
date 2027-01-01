@@ -211,7 +211,8 @@ final class Blows {
             if (t < fly) return true;
             b.discard();
             ShadowLogic.fx(by, Net.Fx.at(Net.FX_BURST, at.add(0, 0.3, 0), radius * 1.1f, tint, 13));
-            ShadowLogic.fx(by, Net.Fx.at(Net.FX_RING, at, radius + 0.6f, tint, 12));
+            if (tint == 5) Hush.send(w, new Net.Ripple(at.x, at.y, at.z, 0.4f, radius + 1.8f, 0, 180, 15, 0xC8EEFF)); // на кризі біле коло, а не темне
+            else ShadowLogic.fx(by, Net.Fx.at(Net.FX_RING, at, radius + 0.6f, tint, 12));
             w.playSound(null, at.x, at.y, at.z, ModSounds.SLAM, net.minecraft.sound.SoundCategory.HOSTILE, 1, 0.8f);
             for (ServerPlayerEntity p : prey(w, at, radius + 2)) if (p.getPos().subtract(at).horizontalLength() < radius + 0.3 && Math.abs(p.getY() - at.y) < 2.4) hit.accept(p);
             return false;

@@ -24,6 +24,7 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
     /** Колір рідини снаряда: чужі світяться кольором того, хто їх пустив. */
     static int color(ShadowBolt e) {
         if (e.getOwner() instanceof ua.shadowself.RiftLord) return WeaponRenderer.COLORS[4];
+        if (e.getOwner() instanceof ua.shadowself.Rime) return ua.shadowself.Rime.HUE;
         if (e.getOwner() instanceof ua.shadowself.Avenger) return AvengerRenderer.VIOLET;
         if (e.isHeavy() && !(e.getOwner() instanceof RiftShade) && !(e.getOwner() instanceof RebelShadow)) return 0xC9A6FF;
         return e.getOwner() instanceof RiftShade ? ShadeRenderer.TEAL : e.getOwner() instanceof RebelShadow ? RebelRenderer.RED : WeaponRenderer.COLORS[ShadowWeaponItem.stage(e.getStack())];
@@ -71,6 +72,11 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.scale(size, size, size);
             net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(e.getStack(), net.minecraft.client.render.model.json.ModelTransformationMode.FIXED, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, matrices, buffers, e.getWorld(), e.getId());
             matrices.pop();
+            matrices.pop();
+            return;
+        }
+        if (e.isLump() && e.getOwner() instanceof ua.shadowself.Rime) {
+            Metal.draw(matrices, buffers, light, 1, o -> Frost.chunk(o, time + e.getId()));
             matrices.pop();
             return;
         }

@@ -732,11 +732,11 @@ public class Winter extends Silent {
             gaze(foe, 0, 0.1f);
             remote(this::bleed);
         }).at(10, () -> remote(p -> rime().wish(Rime.FLOE)));
-        onIce("fr-fin", 150, new double[]{-6.4, 2.4, -3.6, 1, 0.2, 2.4, -5.4, 2, -3.2, 0.6, 0.3, 2, 62}, 10300, p -> under(p, 4, 9), () -> {
+        onIce("fr-fin", 150, new double[]{-7.6, 4.6, -4.6, 0, 0.1, 1.6, -6.8, 4, -4.4, 0, 0.2, 1.4, 64}, 10300, p -> under(p, 4, 9), () -> {
             gaze(foe, 0.6, 0.14f);
             remote(this::bleed);
         }).at(6, () -> remote(p -> rime().wish(Rime.FIN)));
-        onIce("fr-leap", 130, new double[]{9.4, 2.6, -2.6, 0, 1.6, 1.4, 8.6, 2.2, -3, 0, 1.4, 1, 64}, 10300, p -> under(p, 2, 7), () -> {
+        onIce("fr-leap", 130, new double[]{7.4, 2.9, -4.2, 0, 1.3, 1.6, 6.8, 2.5, -4.4, 0, 1.3, 1.2, 66}, 10300, p -> under(p, 2, 7), () -> {
             gaze(foe, 0.6, 0.14f);
             remote(this::bleed);
         }).at(6, () -> remote(p -> rime().wish(Rime.LEAP)));
@@ -761,20 +761,28 @@ public class Winter extends Silent {
                 }
             });
         });
-        onIce("fr-haul", 180, new double[]{7, 3, -3.4, 0, 0.8, 3, 6.2, 2.6, -4, 0, 0.9, 1, 62}, 10300, p -> {
+        onIce("fr-haul", 300, new double[]{7, 3, -3.4, 0, 0.8, 3, 6.2, 2.6, -4, 0, 0.9, 1, 62}, 10300, p -> {
             under(p, 1, 9);
             for (BlockPos b : BlockPos.iterate((int) LX - 1, TOP - 1, (int) LZ + 4, (int) LX + 1, TOP - 1, (int) LZ + 6)) p.getServerWorld().setBlockState(b, Blocks.WATER.getDefaultState());
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
             rime().still(900);
         }, () -> {
-            if (now() < 60) look(new Vec3d(LX, TOP + 0.4, LZ + 4.6));
+            if (!flag) look(new Vec3d(LX, TOP + 0.4, LZ + 4.6));
             else gaze(foe, 0.3, 0.14f);
             remote(p -> {
                 bleed(p);
-                if (beatsOf(p) == 74) {
-                    if (p.fishHook != null) p.fishHook.discard();
+                if (!flag && ShadowLogic.said.equals("rime_bite")) {
+                    flag = true;
+                    began = -1;
+                } else if (flag && beatsOf(p) == 20 && p.fishHook != null) {
+                    p.getMainHandStack().use(p.getServerWorld(), p, Hand.MAIN_HAND);
                     p.swingHand(Hand.MAIN_HAND, true);
-                    rime().hooks(p, new Vec3d(LX, TOP, LZ + 4.6));
+                } else if (flag && beatsOf(p) > 50 && beatsOf(p) % 11 == 0 && rime().state() == Rime.HAULED) {
+                    p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+                    if (p.squaredDistanceTo(foe) > 12) p.requestTeleport(foe.getX() + 1.7, TOP, foe.getZ() - 1.6);
+                    p.swingHand(Hand.MAIN_HAND, true);
+                    foe.timeUntilRegen = 0;
+                    foe.damage(p.getDamageSources().playerAttack(p), 7);
                 }
             });
         }).at(6, () -> click(1));
@@ -787,7 +795,7 @@ public class Winter extends Silent {
         }, () -> {
             if (now() < 20) look(new Vec3d(FX, GROUND + 0.3, FZ + 6));
         }).at(16, () -> click(1));
-        film("fr-rows", 330, new double[]{8.5, 4.4, -9.5, 0, 0.9, 6, 7, 3, -11.5, 0, 1.2, -3, 58}, 24000 * 3 + 700, p -> {
+        film("fr-rows", 330, new double[]{-13, 4.6, -3, 0, 0.8, 3, -10.5, 3.6, -4.4, 0, 1, -3.4, 60}, 24000 * 3 + 700, p -> {
             go(p, FX + 9, GROUND, FZ - 16, 0, 0);
             firm(p);
             Vec3d[] at = farm(p);
@@ -798,7 +806,7 @@ public class Winter extends Silent {
             if (k == 38 && d < 6) straw().dawn(1);
         }));
         film("fr-straw", 430, new double[]{-6.4, 2.8, -3.2, 0.4, 1, 3, -5.6, 2.4, -2.8, 0.4, 1, 3.2, 62}, 18000, p -> {
-            glim(p, 9);
+            glim(p, 15);
             firm(p);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
             foe = Straw.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), new Vec3d(FX, GROUND, FZ - 8), 30, p.getUuid());
