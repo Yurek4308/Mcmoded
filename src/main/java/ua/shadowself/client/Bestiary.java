@@ -183,7 +183,7 @@ public final class Bestiary {
         return SIZES.getOrDefault(ALL[i], new float[3]);
     }
 
-    private static void draw(DrawContext ctx, Beast b, float cx, float cy, float room, float wide, float turn, boolean open) {
+    static void draw(DrawContext ctx, Beast b, float cx, float cy, float room, float wide, float turn, boolean open) {
         Entity e = body(b);
         if (e == null) {
             Type.HEAD.centered(ctx, "?", cx, cy + 5, 16, 0xFF6A5088);
@@ -244,11 +244,37 @@ public final class Bestiary {
         String count = I18n.translate("beast.shadowself.count", open(), ALL.length);
         Type.SLANT.centered(ctx, count, x0 + COLS * CELL / 2f - 2, TOP + rows * CELL + 9, 9.5f, 0xFFCDBBE8);
         details(ctx, ALL[chosen], x0 + COLS * CELL + 14, side(width), height, time);
+        chips(ctx, width, height, mx, my);
+    }
+
+    private static int tall(int height) {
+        return Math.min(height - TOP - 22, 226);
+    }
+
+    /** Дві кнопки під сторінкою: бій із другом і бій із власною тінню. */
+    private static float[] chip(int i, int width, int height) {
+        float x = left(width) + COLS * CELL + 14, w = (side(width) - 4) / 2f;
+        return new float[]{x + i * (w + 4), TOP + tall(height), w, 14};
+    }
+
+    private static void chips(DrawContext ctx, int width, int height, int mx, int my) {
+        for (int i = 0; i < 2; i++) {
+            float[] c = chip(i, width, height);
+            boolean on = mx >= c[0] && mx < c[0] + c[2] && my >= c[1] && my < c[1] + c[3];
+            ctx.fill(Math.round(c[0]), Math.round(c[1]), Math.round(c[0] + c[2]), Math.round(c[1] + c[3]), on ? 0xE07A4CC8 : 0xC0341A5C);
+            ctx.fill(Math.round(c[0]), Math.round(c[1] + c[3] - 1), Math.round(c[0] + c[2]), Math.round(c[1] + c[3]), i == 0 ? 0xFFFFD98A : 0xFFB98CFF);
+            String s = I18n.translate("bout.shadowself.ask." + i);
+            Type.BODY.centered(ctx, s, c[0] + c[2] / 2, c[1] + 10, Type.BODY.fit(s, 9.5f, c[2] - 8), 0xFFF0E4FF);
+        }
+    }
+
+    static List<Integer> kills() {
+        return kills;
     }
 
     private static void details(DrawContext ctx, Beast b, int x, int w, int height, float time) {
         boolean open = known(b);
-        int tall = Math.min(height - TOP - 10, 226), pic = Math.min(86, tall / 3 + 8);
+        int tall = tall(height), pic = Math.min(86, tall / 3 + 8);
         Shapes.pane(ctx, x, TOP - 4, w, tall, time + 30);
         ctx.enableScissor(x + 3, TOP, x + w - 3, TOP + pic + 6);
         draw(ctx, b, x + w / 2f, TOP + pic / 2f + 2, pic - 4, w - 24, time * 1.6f, open);
@@ -310,7 +336,14 @@ public final class Bestiary {
         return x < 0 || x >= COLS || y < 0 || i >= ALL.length ? -1 : i;
     }
 
-    static boolean click(double mx, double my, int width) {
+    static boolean click(double mx, double my, int width, int height) {
+        for (int i = 0; i < 2; i++) {
+            float[] c = chip(i, width, height);
+            if (mx < c[0] || mx >= c[0] + c[2] || my < c[1] || my >= c[1] + c[3]) continue;
+            Ring.send(i);
+            MinecraftClient.getInstance().setScreen(null);
+            return true;
+        }
         int i = at(mx, my, width);
         if (i < 0) return false;
         chosen = i;

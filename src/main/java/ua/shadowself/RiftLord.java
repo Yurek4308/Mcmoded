@@ -161,6 +161,12 @@ public class RiftLord extends HostileEntity {
         return dataTracker.get(PHASE);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int left) {
+        dataTracker.set(PHASE, 2);
+        dataTracker.set(WINDUP, left);
+    }
+
     /** Скільки лишилось до удару; 0 - не замахується. */
     public int windup() {
         return dataTracker.get(WINDUP);
@@ -870,7 +876,7 @@ public class RiftLord extends HostileEntity {
     @Override
     public void onStartedTrackingBy(ServerPlayerEntity player) {
         super.onStartedTrackingBy(player);
-        bar.addPlayer(player);
+        if (!isAiDisabled()) bar.addPlayer(player);
     }
 
     @Override

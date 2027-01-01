@@ -145,6 +145,13 @@ public class Hush extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int trick, int left, float full) {
+        dataTracker.set(TRICK, trick);
+        dataTracker.set(WINDUP, left);
+        dataTracker.set(FULL, Math.round(100 * full));
+    }
+
     public int trick() {
         return dataTracker.get(TRICK);
     }
@@ -160,7 +167,7 @@ public class Hush extends HostileEntity {
 
     /** Чи видно її саму, а не лише кола. */
     public boolean shown() {
-        return choked() > 0 || deathTime > 0 || getId() < 0;
+        return choked() > 0 || deathTime > 0 || getId() < 0 || isAiDisabled();
     }
 
     public String plot() {

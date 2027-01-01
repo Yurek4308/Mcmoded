@@ -126,6 +126,7 @@ public class ShadowLogic {
             Sightless.clear();
             Hush.clear();
             Burden.clear();
+            Bout.clear();
             Stalker.clear();
             Sight.clear();
             Witness.clear();

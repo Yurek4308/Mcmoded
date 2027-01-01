@@ -208,6 +208,12 @@ public class Avenger extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int left, int mood) {
+        dataTracker.set(WINDUP, left);
+        dataTracker.set(MOOD, mood);
+    }
+
     public int mood() {
         return dataTracker.get(MOOD);
     }
@@ -790,7 +796,7 @@ public class Avenger extends HostileEntity {
     @Override
     public void onStartedTrackingBy(ServerPlayerEntity player) {
         super.onStartedTrackingBy(player);
-        bar.addPlayer(player);
+        if (!isAiDisabled()) bar.addPlayer(player);
     }
 
     @Override

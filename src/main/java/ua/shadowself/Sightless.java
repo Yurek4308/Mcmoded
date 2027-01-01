@@ -200,6 +200,15 @@ public class Sightless extends HostileEntity {
         return Trick.values()[MathHelper.clamp(dataTracker.get(TRICK), 0, Trick.values().length - 1)];
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int trick, int left, Vec3d at) {
+        dataTracker.set(STAGE, HUNTS);
+        dataTracker.set(TRICK, trick);
+        dataTracker.set(WINDUP, left);
+        alert(1);
+        side(at);
+    }
+
     public float alert() {
         return dataTracker.get(ALERT);
     }

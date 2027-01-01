@@ -93,6 +93,12 @@ public class AbyssHound extends HostileEntity {
         dataTracker.set(STATE, s);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int s, boolean alpha) {
+        state(s);
+        dataTracker.set(ALPHA, alpha);
+    }
+
     public boolean alpha() {
         return dataTracker.get(ALPHA);
     }

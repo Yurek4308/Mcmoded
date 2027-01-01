@@ -113,6 +113,12 @@ public class Changeling extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int left) {
+        dataTracker.set(STAGE, FIGHTS);
+        dataTracker.set(WINDUP, left);
+    }
+
     public EntityType<? extends AnimalEntity> shape() {
         return SHAPES.get(MathHelper.clamp(dataTracker.get(SHAPE), 0, SHAPES.size() - 1));
     }

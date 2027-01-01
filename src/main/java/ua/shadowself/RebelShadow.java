@@ -693,7 +693,7 @@ public class RebelShadow extends HostileEntity {
     @Override
     public void onStartedTrackingBy(ServerPlayerEntity player) {
         super.onStartedTrackingBy(player);
-        if (!isClone()) bar.addPlayer(player);
+        if (!isClone() && !isAiDisabled()) bar.addPlayer(player);
     }
 
     @Override

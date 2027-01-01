@@ -288,6 +288,18 @@ public class Stalker extends HostileEntity {
     }
 
     /** На кого дивиться. */
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int posture, int left, int air, Entity at) {
+        dataTracker.set(STATE, WATCHES);
+        dataTracker.set(AIR, air);
+        dataTracker.set(POSTURE, posture);
+        dataTracker.set(WINDUP, left);
+        dataTracker.set(TARGET, at == null ? 0 : at.getId());
+        dataTracker.set(SMILE, 1f);
+        dataTracker.set(GAPE, left > 0 ? 1f : 0.3f);
+        dataTracker.set(OUT, true);
+    }
+
     public LivingEntity prey() {
         return getWorld().getEntityById(dataTracker.get(TARGET)) instanceof LivingEntity p ? p : null;
     }

@@ -200,6 +200,14 @@ public class Hollow extends HostileEntity {
         return Trick.values()[MathHelper.clamp(dataTracker.get(TRICK), 0, Trick.values().length - 1)];
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int trick, int left) {
+        dataTracker.set(STAGE, FIGHTS);
+        dataTracker.set(LIT, true);
+        dataTracker.set(TRICK, trick);
+        dataTracker.set(WINDUP, left);
+    }
+
     public boolean lit() {
         return dataTracker.get(LIT);
     }

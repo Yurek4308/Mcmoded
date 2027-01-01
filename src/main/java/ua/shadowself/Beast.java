@@ -82,10 +82,23 @@ public enum Beast {
     }
 
     static void send(ServerPlayerEntity p) {
+        ServerPlayNetworking.send(p, new Net.Beasts(p.getAttachedOrElse(seen, 0), kills(p)));
+    }
+
+    /** Скільки разів кого здолано, у порядку переліку. */
+    public static List<Integer> kills(ServerPlayerEntity p) {
         Map<String, Integer> all = p.getAttachedOrElse(kills, Map.of());
         List<Integer> n = new ArrayList<>();
         for (Beast b : values()) n.add(all.getOrDefault(b.id(), 0));
-        ServerPlayNetworking.send(p, new Net.Beasts(p.getAttachedOrElse(seen, 0), n));
+        return n;
+    }
+
+    /** Для перевірки: наче здолав їх стільки разів. */
+    public static void beaten(ServerPlayerEntity p, int times) {
+        Map<String, Integer> all = new HashMap<>();
+        if (times > 0) for (Beast b : values()) if (b.foe) all.put(b.id(), times);
+        p.setAttached(kills, all);
+        send(p);
     }
 
     public static boolean knows(ServerPlayerEntity p, Beast b) {

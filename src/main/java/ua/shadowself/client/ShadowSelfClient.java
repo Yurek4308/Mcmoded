@@ -195,6 +195,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = 0);
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Ring::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
@@ -210,6 +211,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Vision.overlay(ctx, counter.getTickDelta(false));
             Beam.hud(ctx, counter.getTickDelta(false));
             Bearer.hud(ctx, counter.getTickDelta(false));
+            Ring.hud(ctx, counter.getTickDelta(false));
             Together.hud(ctx, counter.getTickDelta(false));
             Pleas.hud(ctx, counter.getTickDelta(false));
             Tells.hud(ctx, counter.getTickDelta(false));
@@ -328,6 +330,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Tread.ID, (m, ctx) -> Treads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Way.ID, (m, ctx) -> Treads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ripple.ID, (m, ctx) -> Ripples.add(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Bout.ID, (m, ctx) -> Ring.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
@@ -408,6 +411,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Beads.clear();
             Treads.clear();
             Bearer.clear();
+            Ring.clear();
             Ripples.clear();
             Muffle.clear();
             Near.clear();
@@ -530,6 +534,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Beads.tick(client);
         Treads.tick(client);
         Bearer.tick(client);
+        Ring.tick(client);
         Ripples.tick(client);
         Muffle.tick(client);
         Skies.tick(client);

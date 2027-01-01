@@ -528,7 +528,7 @@ public final class Grudge {
 
     /** Кого зараз не б'ють: хто здався і хто прийшов по дружбі. */
     static boolean peace(Entity e) {
-        return e instanceof MobEntity m && (kneels(m) || Pals.ours(m));
+        return e instanceof MobEntity m && (kneels(m) || Pals.ours(m) || Bout.puppet(m));
     }
 
     static boolean kneels(MobEntity m) {

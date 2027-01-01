@@ -128,6 +128,12 @@ public class FalseLight extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int stage, int left) {
+        if (stage() != stage) stage(stage);
+        dataTracker.set(WINDUP, left);
+    }
+
     private void stage(int s) {
         dataTracker.set(STAGE, s);
         t = 0;

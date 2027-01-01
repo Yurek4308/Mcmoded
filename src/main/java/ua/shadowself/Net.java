@@ -375,7 +375,76 @@ public class Net {
         }
     }
 
-    /** Де зараз друг: туди тягнеться тінь того, хто тримає половинку скла. */
+    /** Бій бестіаріїв: що триває, скільки лишилось, де коло й що в кожного боку. side - який бік мій, -1 - лише дивлюсь; won - хто переміг. */
+    public record Bout(int stage, int left, double x, double y, double z, float yaw, int side, int won, List<Side> sides) implements CustomPayload {
+        public record Side(net.minecraft.text.Text name, boolean ready, int energy, int rage, boolean guard, boolean stun, int on, int body, List<Integer> team, List<Integer> hp) {
+        }
+
+        public static final Id<Bout> ID = new Id<>(ShadowSelf.id("bout"));
+        public static final PacketCodec<RegistryByteBuf, Bout> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.stage);
+            b.writeVarInt(v.left);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.yaw);
+            b.writeVarInt(v.side + 1);
+            b.writeVarInt(v.won + 1);
+            for (Side s : v.sides) {
+                net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.encode(b, s.name);
+                b.writeByte((s.ready ? 1 : 0) | (s.guard ? 2 : 0) | (s.stun ? 4 : 0));
+                b.writeVarInt(s.energy);
+                b.writeVarInt(s.rage);
+                b.writeVarInt(s.on);
+                b.writeVarInt(s.body);
+                b.writeVarInt(s.team.size());
+                for (int i : s.team) b.writeVarInt(i);
+                for (int i : s.hp) b.writeVarInt(i);
+            }
+        }, b -> {
+            int stage = b.readVarInt(), left = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float yaw = b.readFloat();
+            int side = b.readVarInt() - 1, won = b.readVarInt() - 1;
+            List<Side> two = new java.util.ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                net.minecraft.text.Text name = net.minecraft.text.TextCodecs.REGISTRY_PACKET_CODEC.decode(b);
+                int bits = b.readByte(), energy = b.readVarInt(), rage = b.readVarInt(), on = b.readVarInt(), body = b.readVarInt(), n = b.readVarInt();
+                List<Integer> team = new java.util.ArrayList<>(), hp = new java.util.ArrayList<>();
+                for (int j = 0; j < n; j++) team.add(b.readVarInt());
+                for (int j = 0; j < n; j++) hp.add(b.readVarInt());
+                two.add(new Side(name, (bits & 1) != 0, energy, rage, (bits & 2) != 0, (bits & 4) != 0, on, body, team, hp));
+            }
+            return new Bout(stage, left, x, y, z, yaw, side, won, two);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Що гравець хоче від бою бестіаріїв; див. {@link ua.shadowself.Bout#hears}. */
+    public record Corner(int what, List<Integer> list) implements CustomPayload {
+        public static final Id<Corner> ID = new Id<>(ShadowSelf.id("corner"));
+        public static final PacketCodec<RegistryByteBuf, Corner> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.what);
+            b.writeVarInt(v.list.size());
+            for (int i : v.list) b.writeVarInt(i);
+        }, b -> {
+            int what = b.readVarInt();
+            List<Integer> l = new java.util.ArrayList<>();
+            for (int i = Math.min(8, b.readVarInt()); i > 0; i--) l.add(b.readVarInt());
+            return new Corner(what, l);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Коло на землі: звідки й доки розходиться, у який бік і наскільки широко, яким кольором. */
     public record Ripple(double x, double y, double z, float from, float to, float yaw, float arc, int life, int hue) implements CustomPayload {
         public static final Id<Ripple> ID = new Id<>(ShadowSelf.id("ripple"));
         public static final PacketCodec<RegistryByteBuf, Ripple> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -396,6 +465,7 @@ public class Net {
         }
     }
 
+    /** Де зараз друг: туди тягнеться тінь того, хто тримає половинку скла. */
     public record Way(double x, double y, double z, int ticks) implements CustomPayload {
         public static final Id<Way> ID = new Id<>(ShadowSelf.id("way"));
         public static final PacketCodec<RegistryByteBuf, Way> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -1277,6 +1347,9 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Tread.ID, Tread.CODEC);
         PayloadTypeRegistry.playS2C().register(Way.ID, Way.CODEC);
         PayloadTypeRegistry.playS2C().register(Ripple.ID, Ripple.CODEC);
+        PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);
+        PayloadTypeRegistry.playC2S().register(Corner.ID, Corner.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Corner.ID, (m, ctx) -> ua.shadowself.Bout.hears(ctx.player(), m.what(), m.list()));
         PayloadTypeRegistry.playS2C().register(Beasts.ID, Beasts.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);

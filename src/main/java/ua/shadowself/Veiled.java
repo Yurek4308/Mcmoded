@@ -123,6 +123,12 @@ public class Veiled extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int trick, int left) {
+        dataTracker.set(TRICK, trick);
+        dataTracker.set(WINDUP, left);
+    }
+
     public int trick() {
         return dataTracker.get(TRICK);
     }
@@ -138,7 +144,7 @@ public class Veiled extends HostileEntity {
 
     /** Чи показується він цьому гравцеві зараз. */
     public boolean shown(PlayerEntity p) {
-        return caught() > 0 || deathTime > 0 || p.isSpectator() || p.getUuid().equals(seer());
+        return caught() > 0 || deathTime > 0 || isAiDisabled() || p.isSpectator() || p.getUuid().equals(seer());
     }
 
     public int phase() {

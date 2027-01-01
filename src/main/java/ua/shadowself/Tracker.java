@@ -141,6 +141,13 @@ public class Tracker extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int trick, int left, boolean stunned) {
+        stage(stunned ? STUNNED : TRAILS);
+        dataTracker.set(TRICK, trick);
+        dataTracker.set(WINDUP, left);
+    }
+
     public int trick() {
         return dataTracker.get(TRICK);
     }

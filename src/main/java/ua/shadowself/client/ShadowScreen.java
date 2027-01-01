@@ -548,7 +548,7 @@ public class ShadowScreen extends Screen {
             return true;
         }
         if (tab == 7 && Chronicle.click(mx, my, width, height)) click();
-        if (tab == 8 && Bestiary.click(mx, my, width)) click();
+        if (tab == 8 && Bestiary.click(mx, my, width, height)) click();
         if (tab == 9 && Options.click(mx, my, width, height)) click();
         if (tab == 6 && Guide.click(textRenderer, mx, my, width, height)) click();
         if (tab >= 4) return true;

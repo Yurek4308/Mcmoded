@@ -96,7 +96,7 @@ public final class Ripples {
     }
 
     /** Коло чи його частина лежить на землі: кожна точка на своїй висоті. */
-    private static void circle(Forge.Out o, World w, BlockPos.Mutable b, Vec3d at, float r, float yaw, float arc, int hue, float a, float wide) {
+    static void circle(Forge.Out o, World w, BlockPos.Mutable b, Vec3d at, float r, float yaw, float arc, int hue, float a, float wide) {
         boolean whole = arc >= 179;
         int n = MathHelper.clamp(Math.round((whole ? 1 : arc / 180) * (14 + r * 5)), 6, 56);
         float a0 = (float) Math.toRadians(yaw - arc), step = (float) Math.toRadians(2 * arc / n);

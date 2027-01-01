@@ -154,7 +154,10 @@ public class SkillBar {
 
         Own.tick(client);
         boolean typing = client.currentScreen != null;
-        for (int i = 0; i < SLOTS; i++) if (pressed(client, KEYS[i], i) && !typing) press(client, i);
+        for (int i = 0; i < SLOTS; i++) if (pressed(client, KEYS[i], i) && !typing) {
+            if (Ring.coaching()) Ring.press(i);
+            else press(client, i);
+        }
         pressed(client, nextKey, SLOTS);
         if (SetWheel.tick((test || DOWN[SLOTS]) && !typing && !controlling) && !typing && !controlling) choose(list.get(Math.floorMod(list.indexOf(current) + (client.player.isSneaking() ? -1 : 1), list.size()))); // навприсядки гортає назад
     }
@@ -253,6 +256,7 @@ public class SkillBar {
     }
 
     static void render(DrawContext ctx, Net.Sync s, boolean controlling, float delta) {
+        if (Ring.orders(ctx, delta)) return;
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
         boolean armed = s.weapon() >= 0 && s.weapon() < ShadowWeapon.values().length && !controlling && MinecraftClient.getInstance().player.getMainHandStack().getItem() instanceof ShadowWeaponItem;
         SetWheel.render(ctx, s, delta);

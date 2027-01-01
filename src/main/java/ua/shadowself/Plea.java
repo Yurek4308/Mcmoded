@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /** Запитання одного гравця до іншого. Поки той сам не сказав «так», не стається нічого; мовчання теж означає «ні». */
 public final class Plea {
-    public enum Kind {JOIN, CALL, GAME}
+    public enum Kind {JOIN, CALL, GAME, BOUT}
 
     private record Open(Kind kind, UUID from, int until, Consumer<Boolean> then) {
     }

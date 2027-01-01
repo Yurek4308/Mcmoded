@@ -204,6 +204,11 @@ public class RiftShade extends HostileEntity {
         return dataTracker.get(WINDUP);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int left) {
+        dataTracker.set(WINDUP, left);
+    }
+
     /** Громило йде, затулившись руками: спереду його майже не дістати. */
     public boolean guarded() {
         return dataTracker.get(GUARDED);

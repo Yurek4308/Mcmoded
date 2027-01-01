@@ -115,6 +115,13 @@ public class FirstLight extends HostileEntity {
         return dataTracker.get(PHASE);
     }
 
+    /** Бій бестіаріїв: веде не власний розум, а {@link Bout}; лишаються тільки рухи. */
+    void puppet(int trick, int left) {
+        dataTracker.set(PHASE, 2);
+        dataTracker.set(TRICK, trick);
+        dataTracker.set(WINDUP, left);
+    }
+
     public int windup() {
         return dataTracker.get(WINDUP);
     }

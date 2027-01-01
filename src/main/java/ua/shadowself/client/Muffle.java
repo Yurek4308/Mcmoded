@@ -49,7 +49,7 @@ public final class Muffle {
         Hush found = null;
         double best = Hush.FAR * Hush.FAR;
         if (mc.world != null && mc.player != null) for (Entity e : mc.world.getEntities()) {
-            if (!(e instanceof Hush h) || h.isRemoved() || !h.isAlive()) continue;
+            if (!(e instanceof Hush h) || h.isRemoved() || !h.isAlive() || h.isAiDisabled()) continue;
             if (h.choked() > 0) {
                 if (loud != h && h.choked() > Hush.CHOKE - 20 && h.squaredDistanceTo(mc.player) < 40 * 40) erupts(h);
                 continue;
