@@ -203,6 +203,7 @@ public class Winter extends Silent {
     }
 
     void blows() {
+        field("blows", 30);
         for (Hit h : hits()) {
             scene("new blow: " + h.name, 30, 18000, p -> {
                 glim(p, 9);
