@@ -769,7 +769,10 @@ public class Winter extends Silent {
                 lost = 0;
                 was = p.getHealth();
             });
-            step("it happens: " + names[k]).ticks(k == 1 ? 14 : 60).server(p -> Dice.event(p, k)).check(p -> switch (k) {
+            step("it happens: " + names[k]).ticks(k == 1 ? 14 : 60).server(p -> {
+                was = p.getHealth();
+                Dice.event(p, k);
+            }).check(p -> switch (k) {
                 case 0 -> herd.stream().allMatch(h -> h.getHealth() < h.getMaxHealth());
                 case 1 -> herd.stream().allMatch(h -> h.getY() > GROUND + 2);
                 case 2 -> count(p, ShadowEntity.class, 24) >= 6;
