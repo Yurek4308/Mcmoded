@@ -1,150 +1,211 @@
 package ua.shadowself.client;
 
-/** Те, що тягне канат із того боку: провалля в землі, дві руки на краю, жовті очі в темряві й зуби, між якими застряг канат. Чиста математика. */
-final class Maw extends Brush {
-    static final float BIG = 2.5f;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Vector3f;
+import ua.shadowself.Net;
 
-    static final class Skin extends Hide {
-        private static final Sheet SHEET = new Sheet();
-        static final Box SNOUT = SHEET.box(-11, 0, -4, 22, 9, 18), JAW = SHEET.box(-10, -5, -4, 20, 5, 18), ARM = SHEET.box(-2.5f, -12, -2.5f, 5, 13, 5), PALM = SHEET.box(-3.5f, -2, -1, 7, 3, 7), PLAIN = SHEET.box(-4, -4, -4, 8, 8, 8);
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-        Skin() {
-            super(GULLET);
-            grain(PLAIN);
-            flow(0);
-        }
+/** Черево тіні: проковтнуті вогники летять до ніг, плавають у розпухлій калюжі, а тоді вилітають одним спалахом. */
+public final class Maw {
+    private static final int WARM = 0xFFB45E, SOUL = 0x6FE8FF;
 
-        private int hide(int f, int u, int v, float x, float y, float z, float up) {
-            float wet = sin(x * 0.5f + 1.6f * sin(z * 0.4f + y * 0.3f)) + sin(z * 0.6f - x * 0.3f);
-            return Math.max(0, Math.min(5, Math.round(1.5f + 0.9f * wet + up + 0.8f * (hash(u, v, f) - 0.5f))));
-        }
+    private static final class Bite {
+        final Net.Fx m;
+        int age;
 
-        @Override
-        void flow(float time) {
-            this.time = time;
-            paint(SNOUT, (f, u, v, x, y, z) -> f == BOTTOM ? hash(u / 2, v, 3) > 0.6f ? 4 : 3 : f != TOP && y < 1 ? 5 : f == FRONT && y > 4 && y < 7 && Math.abs(Math.abs(x) - 2.5f) < 1 ? 0 : hide(f, u, v, x, y, z, f == TOP ? 0.5f : 0));
-            paint(JAW, (f, u, v, x, y, z) -> f == TOP ? hash(u / 2, v, 4) > 0.6f ? 4 : 3 : f != BOTTOM && y > -1 ? 5 : hide(f, u, v, x, y, z, -0.4f));
-            paint(ARM, (f, u, v, x, y, z) -> hide(f, u, v, x, y, z, 0));
-            paint(PALM, (f, u, v, x, y, z) -> hide(f, u, v, x, y, z, 0.3f));
+        Bite(Net.Fx m) {
+            this.m = m;
         }
     }
 
-    /** Наскільки вилізло; ривок; кінець: витягли чи втекло. */
-    float out = 0.45f, jerk, won, lost;
-    int seed;
-    final float[] bite = new float[3];
-    final float[][] eyes = new float[6][3];
-
-    Maw(float time) {
-        super(Hide.FUR[Hide.GULLET], Hide.LIGHT[Hide.GULLET], Hide.STEEL[Hide.GULLET], Skin.PLAIN);
-        this.time = time;
+    private static final class Paunch {
+        int lights;
+        float size, last;
     }
 
-    void draw(Cast cast, Drops drip) {
-        c = cast;
-        drops = drip;
-        float end = Math.max(won, lost), close = clamp(end * 2.2f - 1.2f), r = 21 * (1 - close);
-        for (int i = 0; i < 12 && r > 0.5f; i++) { // провалля: чорне коло й тріснутий край
-            float a = i * TAU / 12;
-            plain(place(0, 0.02f + 0.0006f * i, 0, 0, 0, a), -r * 0.27f, 0, 0, r * 0.27f, 0.1f, r, 0);
-            float[] q = place(sin(a) * r * P, 0, cos(a) * r * P, -0.4f - 0.2f * hash(i, 1, 3), 0.2f * (hash(i, 2, 3) - 0.5f), a);
-            plain(q, -r * 0.27f, -1, -1, r * 0.25f, 1.3f + 1.6f * hash(i, 3, 3), 1.4f + 2 * hash(i, 4, 3), i % 3 == 0 ? 2 : 1);
-        }
-        if (close >= 1) return;
-        float rise = mix(-17, 1, smooth(out)) + 16 * (float) Math.sin(Math.min(1, won * 1.6f) * PI) * (won > 0 ? 1 : 0) - 26 * smooth(won * 1.8f - 0.8f) - 24 * lost, gape = 0.3f + 0.12f * sin(time * 0.08f) + 0.5f * (won > 0 ? sin(Math.min(1, won * 1.5f) * PI) : 0) - 0.12f * jerk, shake = 0.05f * sin(time * 1.9f) * (jerk + (won > 0 ? 1 - won : 0));
-        float[] h = place(0, rise * P, (1 - 3 * jerk) * P, -0.5f - 0.35f * won, shake, 0.06f * sin(time * 0.05f));
-        float[] up = mul(h, place(0, 0, 0, -gape * 0.5f, 0, 0)), low = mul(h, place(0, 0, 0, gape, 0, 0));
-        box(Skin.SNOUT, up, 0, 0);
-        box(Skin.JAW, low, 0, 0);
-        plain(up, -9, 8.6f, -3, 9, 11, 8, 2);
-        plain(up, -6, 10.8f, -3, 6, 12.6f, 5, 3);
-        for (int i = 0; i < 30; i++) {
-            boolean down = i % 2 == 0;
-            float t = (i / 2 + 0.5f) / 15 * 2 - 1, a = Math.abs(t), x = a > 0.62f ? Math.signum(t) * (down ? 10.6f : 9.6f) : t / 0.62f * (down ? 10 : 9), z = a > 0.62f ? 13.4f - (a - 0.62f) / 0.38f * 13 : 13.6f, l = 2.6f + 3.4f * hash(i, 5, 7);
-            if (i == 14 && won > 0.25f) continue; // той, на якому тримався канат
-            float[] q = mul(down ? up : low, place(x * P, (down ? 0.3f : -0.3f) * P, z * P, (down ? 1 : -1) * 0.12f, 0.24f * (hash(i, 6, 7) - 0.5f), 0));
-            float s = down ? -1 : 1, w = 0.85f;
-            plain(q, -w, s > 0 ? 0 : -l * 0.55f, -w * 0.8f, w, s > 0 ? l * 0.55f : 0, w * 0.8f, Hide.PLATE + 2);
-            plain(q, -w * 0.55f, s > 0 ? l * 0.5f : -l, -w * 0.5f, w * 0.55f, s > 0 ? l : -l * 0.5f, w * 0.5f, Hide.PLATE + 3);
-        }
-        System.arraycopy(at(up, 0, -0.6f * P, 13.6f * P), 0, bite, 0, 3);
-        for (int i = 0; i < 6; i++) { // очі, по три з кожного боку
-            float s = i % 2 == 0 ? 1 : -1, k = i / 2, open = clamp(1.1f - (float) Math.pow(Math.max(0, sin(time * 0.05f + i * 1.3f)), 30)) * (0.7f + 0.3f * jerk), size = 1.7f - 0.35f * k;
-            float[] e = mul(up, place(s * (5.4f + 2.3f * k) * P, (11.2f - 1.7f * k) * P, (7.4f - 3 * k) * P, -0.15f, s * -0.2f, s * (0.25f + 0.3f * k)));
-            plain(e, -size - 0.5f, -size - 0.5f, -1, size + 0.5f, size + 0.5f, 0.5f, 1);
-            plain(e, -size, -size * open, 0, size, size * open, 0.9f, Hide.GLOW + 1);
-            plain(e, -size * 0.25f, -size * open * 0.9f, 0.5f, size * 0.25f, size * open * 0.9f, 1.1f, 0);
-            System.arraycopy(at(e, 0, 0, P), 0, eyes[i], 0, 3);
-        }
-        for (int i = 0; i < 2; i++) { // руки вчепились у край
-            float s = i == 0 ? 1 : -1, pull = 0.6f * sin(time * 0.07f + i) + 2 * jerk, slip = won > 0 ? won * 14 : lost * 16;
-            float[] hand = {s * (17.5f + 0.4f * pull) * P, (1.4f - slip) * P, (8 + pull) * P}, root = {s * 12 * P, (rise - 8) * P, -2 * P}, el = elbow(root, hand, 12 * P, s, 0.9f, -0.2f);
-            box(Skin.ARM, rod(root, el, root, 12 * P, 0), 0.3f, 0);
-            box(Skin.ARM, rod(el, hand, el, 12 * P, 0), 0, 0);
-            float[] p = place(hand[0], hand[1], hand[2], 0.15f, 0, s * 0.35f);
-            box(Skin.PALM, p, 0, 0);
-            for (int k = 0; k < 4; k++) {
-                float[] q = mul(p, place((k - 1.5f) * 1.8f * P, 0.2f * P, 5.6f * P, 0.1f, 0, (k - 1.5f) * 0.14f));
-                plain(q, -0.75f, -0.8f, 0, 0.75f, 0.8f, 4, 2);
-                q = mul(q, place(0, 0, 3.8f * P, 0.5f + 0.1f * sin(time * 0.1f + k), 0, 0));
-                plain(q, -0.65f, -0.7f, 0, 0.65f, 0.7f, 3.6f, 3);
-                plain(q, -0.45f, -0.5f, 3.4f, 0.45f, 0.4f, 6, Hide.PLATE + 1);
+    private static final List<Bite> BITES = new ArrayList<>(), FLARES = new ArrayList<>();
+    private static final Map<Integer, Paunch> ALL = new HashMap<>();
+    private static float blind, lastBlind;
+
+    private Maw() {
+    }
+
+    static void clear() {
+        BITES.clear();
+        FLARES.clear();
+        ALL.clear();
+        blind = lastBlind = 0;
+    }
+
+    static void receive(Net.Belly m) {
+        ALL.computeIfAbsent(m.owner(), k -> new Paunch()).lights = m.lights();
+    }
+
+    /** Скільки вогнів у животі цієї тіні: для перевірки. */
+    public static int lights(int owner) {
+        Paunch p = ALL.get(owner);
+        return p == null ? 0 : p.lights;
+    }
+
+    static void bite(Net.Fx m) {
+        if (BITES.size() < 80) BITES.add(new Bite(m));
+    }
+
+    static void flare(Net.Fx m) {
+        FLARES.add(new Bite(m));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return;
+        float near = 1 - (float) mc.player.getPos().distanceTo(new Vec3d(m.x(), m.y(), m.z())) / (m.a() * 1.6f);
+        if (near > 0) blind = Math.max(blind, Math.min(0.85f, near * (0.3f + 0.025f * m.b()) * (mc.player.getId() == m.entity() ? 0.75f : 1)));
+    }
+
+    static void tick(MinecraftClient mc) {
+        if (mc.isPaused()) return;
+        lastBlind = blind;
+        blind = Math.max(0, blind - 0.045f - blind * 0.06f);
+        BITES.removeIf(b -> ++b.age > b.m.ticks());
+        FLARES.removeIf(b -> ++b.age > b.m.ticks());
+        ALL.entrySet().removeIf(e -> {
+            Paunch p = e.getValue();
+            p.last = p.size;
+            p.size += ((float) Math.sqrt(p.lights) - p.size) * (p.lights == 0 ? 0.34f : 0.16f);
+            return p.lights == 0 && p.size < 0.05f || mc.world == null || mc.world.getEntityById(e.getKey()) == null;
+        });
+    }
+
+    private static float ease(float t) {
+        t = MathHelper.clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    static void render(WorldRenderContext ctx) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || ctx.consumers() == null || ALL.isEmpty() && BITES.isEmpty() && FLARES.isEmpty()) return;
+        float delta = ctx.tickCounter().getTickDelta(false), time = mc.world.getTime() % 100000 + delta;
+        Vec3d cam = ctx.camera().getPos();
+        VertexConsumerProvider buffers = ctx.consumers();
+        for (Map.Entry<Integer, Paunch> en : ALL.entrySet()) if (mc.world.getEntityById(en.getKey()) instanceof LivingEntity e) belly(e, en.getValue(), delta, time, cam, buffers);
+        for (Bite b : BITES) bite(mc, b, delta, time, cam, buffers);
+        for (Bite b : FLARES) flare(b, delta, time, cam, buffers);
+    }
+
+    /** Калюжа під ногами росте з кожним вогником, а вони світяться крізь неї. */
+    private static void belly(LivingEntity e, Paunch p, float delta, float time, Vec3d cam, VertexConsumerProvider buffers) {
+        float size = MathHelper.lerp(delta, p.last, p.size), r = 0.55f + 0.42f * size;
+        if (size < 0.05f) return;
+        Vec3d at = e.getLerpedPos(delta).subtract(cam);
+        MatrixStack m = new MatrixStack();
+        m.translate(at.x, at.y, at.z);
+        float swell = r * (1 + 0.045f * MathHelper.sin(time * 0.16f));
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.1f, 1, q -> {
+            q.puddle(0, 0.035f, 0, swell, 0.97f);
+            // Ситі боки здіймаються й опадають
+            for (int i = 0; i < 9; i++) {
+                float w = i * MathHelper.TAU / 9 + time * 0.012f, tall = 0.10f + 0.12f * size * (0.6f + 0.4f * MathHelper.sin(time * 0.11f + i * 2.1f)), far = swell * 0.82f;
+                Vector3f[] c = new Vector3f[7];
+                float[] k = new float[7];
+                for (int j = 0; j < 7; j++) {
+                    float t = j / 6f, a = w + (t - 0.5f) * 0.75f;
+                    c[j] = new Vector3f(MathHelper.cos(a) * far, 0.02f + tall * MathHelper.sin(t * MathHelper.PI), MathHelper.sin(a) * far);
+                    k[j] = (0.05f + 0.022f * size) * (0.35f + 0.65f * MathHelper.sin(t * MathHelper.PI));
+                }
+                q.tube(c, k, 7, 0.97f, 0.97f, 0.03f);
             }
-        }
-        for (int i = 0; i < many(10); i++) {
-            float t = wrap(time * 0.04f + hash(i, 1, seed));
-            drop(bite[0] + (hash(i, 2, seed) - 0.5f) * 1.1f, Math.max(0.02f, bite[1] - t * t * Math.max(0, bite[1])), bite[2] - 0.2f * hash(i, 3, seed), 0, 0.12f * t, 0, 0.8f * big() * sin(t * PI), false);
-        }
-    }
-
-    /** Вузол навколо блока: кілька витків і кінець, що звисає. */
-    void knot(Cast cast, float yaw) {
-        c = cast;
-        float[] q = place(0, 0, 0, 0, 0, yaw);
-        for (int i = 0; i < 3; i++) plain(mul(q, place(0, (i - 1) * 1.7f * P, 0, 0.12f * (i - 1), 0.1f * i, 0)), -2.6f, -0.9f, -2.6f, 2.6f, 0.9f, 2.6f, Hide.PLATE + 1 + i % 2);
-        plain(mul(q, place(0, 0, 1.6f * P, 0, 0, 0)), -1.3f, -1.6f, 0, 1.3f, 1.6f, 2, Hide.PLATE + 2);
-        float[] t = mul(q, place(1.8f * P, -2 * P, 1.6f * P, 0.08f * sin(time * 0.05f), 0, 0.25f));
-        for (int i = 0; i < 4; i++) {
-            plain(t, -0.55f, -2.2f, -0.55f, 0.55f, 0, 0.55f, Hide.PLATE + 1 + i % 2);
-            t = mul(t, place(0, -2.1f * P, 0, 0.1f * sin(time * 0.06f - i), 0, -0.1f));
-        }
-    }
-
-    /** Гак на канаті й петля, за яку тримаються. */
-    void sling(Cast cast) {
-        c = cast;
-        float[] q = place(0, 0, 0, 0.05f * sin(time * 0.3f), 0.06f * sin(time * 0.23f), 0);
-        plain(q, -1.5f, 0.4f, -2, 1.5f, 1.6f, 2, 0);
-        for (int s = -1; s <= 1; s += 2) {
-            plain(q, s * 1.3f - 0.4f, -2.6f, -0.7f, s * 1.3f + 0.4f, 0.6f, 0.7f, 1);
-            plain(q, s * 3.4f - 0.5f, -3.6f, -0.5f, s * 3.4f + 0.5f, -2.4f, 0.5f, Hide.PLATE + 2);
-        }
-        plain(q, -3.6f, -2.9f, -0.55f, 3.6f, -1.9f, 0.55f, Hide.PLATE + 1);
-    }
-
-    /** Червона шматина, зав'язана на канаті. */
-    void rag(Cast cast) {
-        c = cast;
-        plain(place(0, 0, 0, 0, 0, 0), -2.1f, -2.1f, -1, 2.1f, 2.1f, 1, 5);
-        for (int s = -1; s <= 1; s += 2) {
-            float[] q = place(s * 0.8f * P, -1.8f * P, 0, 0.15f * sin(time * 0.13f + s), s * 0.25f, 0);
-            for (int i = 0; i < 3; i++) {
-                plain(q, -0.9f, -2.4f, -0.25f, 0.9f, 0, 0.25f, 5 - i % 2);
-                q = mul(q, place(0, -2.3f * P, 0, 0.25f * sin(time * 0.16f - i + s), 0, 0));
+        });
+        int n = Math.min(28, p.lights);
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+            for (int i = 0; i < n; i++) {
+                float a = i * 2.39996f + time * (0.015f + 0.004f * (i % 3)), d = swell * 0.8f * MathHelper.sqrt((i + 0.6f) / n), beat = 0.55f + 0.45f * MathHelper.sin(time * 0.21f + i * 1.7f);
+                float[] c = {MathHelper.cos(a) * d, 0.09f + 0.04f * beat, MathHelper.sin(a) * d};
+                o.spot(c, 0.42f, WARM, 0.55f * beat);
+                o.spot(c, 0.13f, 0xFFF0C8, 0.95f);
             }
-        }
+        });
     }
 
-    /** Кручений канат між двома точками гладкої лінії. */
-    void hawser(Cast cast, float[][] line, float fat, int row) {
-        c = cast;
-        float[][] f = frames(line);
-        for (int j = 0; j + 1 < line.length; j++) {
-            float len = (float) Math.sqrt(sq(line[j][0] - line[j + 1][0]) + sq(line[j][1] - line[j + 1][1]) + sq(line[j][2] - line[j + 1][2])) / P, r = fat * ((row + j) % 2 == 0 ? 1.1f : 0.9f);
-            float[] m = blend(f[j], f[j + 1], 0.5f);
-            for (int k = 0; k < 3; k++) m[k * 4 + 3] = (line[j][k] + line[j + 1][k]) / 2;
-            m = mul(m, place(0, 0, 0, 0, 0, (row + j) * 0.8f));
-            plain(m, -r, -len / 2 - 0.1f, -r, r, len / 2 + 0.1f, r, Hide.PLATE + ((row + j) % 2 == 0 ? 2 : 1));
-        }
+    /** Вогник, обплетений темрявою: летить до рота або назад додому. */
+    private static void bite(MinecraftClient mc, Bite b, float delta, float time, Vec3d cam, VertexConsumerProvider buffers) {
+        Entity e = mc.world.getEntityById(b.m.entity());
+        if (e == null) return;
+        float k = MathHelper.clamp((b.age + delta) / b.m.ticks(), 0, 1);
+        boolean home = b.m.b() > 0.5f;
+        Vec3d light = new Vec3d(b.m.x(), b.m.y(), b.m.z()), mouth = e.getLerpedPos(delta).add(0, 0.12, 0), from = home ? mouth : light, to = home ? light : mouth;
+        float u = home ? 1 - (1 - k) * (1 - k) : k * k;
+        double far = from.distanceTo(to), side = MathHelper.sin(k * MathHelper.PI) * Math.min(0.9, far * 0.1);
+        Vec3d at = from.lerp(to, u).add(0, side * (home ? 1.6 : 0.5), 0), zero = at.subtract(cam);
+        int color = b.m.a() > 0.5f ? SOUL : WARM;
+        MatrixStack m = new MatrixStack();
+        m.translate(zero.x, zero.y, zero.z);
+        float shown = home ? 1 - ease((k - 0.8f) / 0.2f) * 0.6f : Math.min(1, k * 6);
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+            o.spot(new float[]{0, 0, 0}, 0.75f * shown, color, 0.8f);
+            o.spot(new float[]{0, 0, 0}, 0.24f * shown, 0xFFF6DC, 1);
+        });
+        if (home) return;
+        Vector3f back = to.subtract(from).normalize().toVector3f();
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 1.2f, 1, q -> {
+            for (int s = 0; s < 3; s++) { // три пальці тримають здобич і тягнуть
+                Vector3f[] c = new Vector3f[9];
+                float[] r = new float[9];
+                for (int i = 0; i < 9; i++) {
+                    float t = i / 8f, a = s * 2.094f + t * 4 + time * 0.5f, wide = 0.15f * (1 - t * 0.6f);
+                    c[i] = new Vector3f(back).mul(t * 0.95f - 0.1f).add(MathHelper.cos(a) * wide, MathHelper.sin(a) * wide, MathHelper.sin(a + 1) * wide * 0.7f);
+                    r[i] = 0.034f * (0.3f + 0.7f * t);
+                }
+                q.tube(c, r, 5, 0.98f, 0.9f, 0.06f);
+            }
+        });
+    }
+
+    /** Спалах: промені, куля світла, кільце землею й обірвані клапті темряви. */
+    private static void flare(Bite b, float delta, float time, Vec3d cam, VertexConsumerProvider buffers) {
+        float k = MathHelper.clamp((b.age + delta) / b.m.ticks(), 0, 1), fade = (1 - k) * (1 - k), out = 1 - (1 - k) * (1 - k) * (1 - k), R = b.m.a();
+        MatrixStack m = new MatrixStack();
+        m.translate(b.m.x() - cam.x, b.m.y() - cam.y, b.m.z() - cam.z);
+        int rays = 16 + Math.min(20, Math.round(b.m.b()));
+        Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+            o.spot(new float[]{0, 1, 0}, R * 0.55f * (0.35f + out), 0xFFD08A, fade);
+            o.spot(new float[]{0, 1, 0}, R * 0.26f * (0.5f + out), 0xFFFBEA, fade);
+            for (int i = 0; i < rays; i++) {
+                float a = i * 2.39996f, up = MathHelper.sin(i * 1.7f) * 0.62f + 0.25f, flat = MathHelper.sqrt(Math.max(0.05f, 1 - up * up)), far = R * out * (0.6f + 0.4f * ((i * 37 % 10) / 10f)), in = far * (0.25f + 0.6f * k);
+                float[] c = {MathHelper.cos(a) * flat, up, MathHelper.sin(a) * flat};
+                o.beam(new float[]{c[0] * in, 1 + c[1] * in, c[2] * in}, new float[]{c[0] * far, 1 + c[1] * far, c[2] * far}, 0.5f * fade + 0.05f, i % 3 == 0 ? 0xFFF1CC : 0xFFB45E, fade);
+            }
+            for (int i = 0; i < 40; i++) {
+                float a = i * MathHelper.TAU / 40, z = a + MathHelper.TAU / 40, r = R * out;
+                o.beam(new float[]{MathHelper.cos(a) * r, 0.12f, MathHelper.sin(a) * r}, new float[]{MathHelper.cos(z) * r, 0.12f, MathHelper.sin(z) * r}, 0.55f * fade + 0.05f, 0xFFDFA0, fade);
+            }
+        });
+        Liquid.draw(m, buffers, Liquid.BRIGHT, time, 0.8f, 1, q -> {
+            for (int i = 0; i < 12; i++) {
+                float a = i * 2.4f, far = R * 0.62f * out, h = 1.2f * MathHelper.sin(k * MathHelper.PI) * (0.4f + (i % 4) * 0.22f), s = 0.13f * fade + 0.004f;
+                Vector3f[] c = new Vector3f[5];
+                float[] r = new float[5];
+                for (int j = 0; j < 5; j++) {
+                    float t = j / 4f, d = far * (1 - 0.24f * t);
+                    c[j] = new Vector3f(MathHelper.cos(a + t * 0.2f) * d, 0.1f + h * (1 - 0.3f * t), MathHelper.sin(a + t * 0.2f) * d);
+                    r[j] = s * (1 - t) + 0.003f;
+                }
+                q.tube(c, r, 5, 0.95f, 0.3f, 0.03f);
+            }
+        });
+    }
+
+    /** Хто стояв поруч, той на мить осліп. */
+    static void overlay(DrawContext ctx, float delta) {
+        float a = MathHelper.lerp(delta, lastBlind, blind);
+        if (a > 0.01f) ctx.fill(0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), (int) (255 * a) << 24 | 0xFFF4DA);
     }
 }

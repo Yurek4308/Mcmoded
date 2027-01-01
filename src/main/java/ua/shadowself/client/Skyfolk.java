@@ -215,7 +215,7 @@ public final class Skyfolk {
     // ---- Канат ----
 
     private static Coat hemp(World w) {
-        return Coat.of("maw", Hide.GULLET, Maw.Skin::new, w.getTime());
+        return Coat.of("gullet", Hide.GULLET, Gullet.Skin::new, w.getTime());
     }
 
     private static int lit(World w, Vec3d at) {
@@ -229,7 +229,7 @@ public final class Skyfolk {
     /** Канат крізь точки світу, шматками, щоб кожен мав своє світло. */
     private static void rope(World w, float[][] line, Vec3d here, float fat, float time, MatrixStack m, VertexConsumerProvider buffers) {
         Coat coat = hemp(w);
-        Maw brush = new Maw(time);
+        Gullet brush = new Gullet(time);
         for (int i = 0; i + 1 < line.length; i += 6) {
             int end = Math.min(line.length, i + 7);
             float[] mid = line[(i + end - 1) / 2];
@@ -255,7 +255,7 @@ public final class Skyfolk {
             Vec3d here = e.getLerpedPos(delta), a = e.getPos(), b = e.other();
             float time = e.age + delta;
             BOXES.clear();
-            new Maw(time).knot(BOXES, (float) Math.atan2(b.x - a.x, b.z - a.z));
+            new Gullet(time).knot(BOXES, (float) Math.atan2(b.x - a.x, b.z - a.z));
             hemp(e.getWorld()).boxes(BOXES, m, buffers, light, OverlayTexture.DEFAULT_UV, 0);
             if (!e.main()) return;
             Rope.Sling rider = null; // де хтось їде, там канат просідає
@@ -285,7 +285,7 @@ public final class Skyfolk {
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-e.getYaw()));
             m.translate(0, Rope.Sling.HANG, 0);
             BOXES.clear();
-            new Maw(e.age + delta).sling(BOXES);
+            new Gullet(e.age + delta).sling(BOXES);
             hemp(e.getWorld()).boxes(BOXES, m, buffers, light, OverlayTexture.DEFAULT_UV, 0);
             m.pop();
         }
@@ -306,7 +306,7 @@ public final class Skyfolk {
             if (buffers instanceof Umbra) return;
             Vec3d here = e.getLerpedPos(delta), pit = e.pit();
             float back = e.getYaw() + 180, a = back * MathHelper.RADIANS_PER_DEGREE, sin = MathHelper.sin(a), cos = MathHelper.cos(a), over = MathHelper.lerp(delta, e.lastOver, e.over);
-            Maw s = new Maw(e.age + delta);
+            Gullet s = new Gullet(e.age + delta);
             s.seed = Math.floorMod(e.getId(), 90);
             s.out = MathHelper.lerp(delta, e.lastOut, e.out);
             s.jerk = MathHelper.lerp(delta, e.lastJerk, e.jerk);
@@ -318,7 +318,7 @@ public final class Skyfolk {
             m.push();
             m.translate(pit.x - here.x, pit.y - here.y, pit.z - here.z);
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-back));
-            m.scale(Maw.BIG, Maw.BIG, Maw.BIG);
+            m.scale(Gullet.BIG, Gullet.BIG, Gullet.BIG);
             Coat coat = hemp(e.getWorld());
             int dim = lit(e.getWorld(), pit.add(0, 1, 0));
             coat.boxes(BOXES, m, buffers, dim, OverlayTexture.DEFAULT_UV, 0.95f);
@@ -329,7 +329,7 @@ public final class Skyfolk {
             m.pop();
             if (s.lost > 0.5f) return;
             List<Vec3d> way = new ArrayList<>();
-            Vec3d bite = pit.add((s.bite[0] * cos - s.bite[2] * sin) * Maw.BIG, Math.max(0.1, s.bite[1] * Maw.BIG), (s.bite[0] * sin + s.bite[2] * cos) * Maw.BIG), low = here.add(0, 0.12, 0);
+            Vec3d bite = pit.add((s.bite[0] * cos - s.bite[2] * sin) * Gullet.BIG, Math.max(0.1, s.bite[1] * Gullet.BIG), (s.bite[0] * sin + s.bite[2] * cos) * Gullet.BIG), low = here.add(0, 0.12, 0);
             way.add(bite);
             List<Entity> crew = new ArrayList<>();
             for (int i = 0; i < 4; i++) if (e.hand(i) >= 0 && e.getWorld().getEntityById(e.hand(i)) instanceof Entity q) crew.add(q);
@@ -356,7 +356,7 @@ public final class Skyfolk {
             m.translate(rag.x - here.x, rag.y - here.y - (crew.isEmpty() ? 0.1 : 0.08), rag.z - here.z);
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-back));
             BOXES.clear();
-            new Maw(s.time).rag(BOXES);
+            new Gullet(s.time).rag(BOXES);
             coat.boxes(BOXES, m, buffers, lit(e.getWorld(), rag), OverlayTexture.DEFAULT_UV, 0);
             m.pop();
         }
