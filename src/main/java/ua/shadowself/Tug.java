@@ -53,6 +53,7 @@ public class Tug extends Entity {
     private final List<UUID> crew = new ArrayList<>();
     private final Map<UUID, Long> heaved = new HashMap<>();
     private final Map<UUID, Boolean> swung = new HashMap<>();
+    private final Map<UUID, Integer> tries = new HashMap<>();
     private int next = 40, inState, good, beats;
 
     public Tug(EntityType<? extends Tug> type, World world) {
@@ -164,7 +165,7 @@ public class Tug extends Entity {
     public ActionResult interact(PlayerEntity player, Hand hand) {
         if (hand != Hand.MAIN_HAND || state() > PULLS) return ActionResult.PASS;
         if (player instanceof ServerPlayerEntity p) {
-            if (crew.contains(p.getUuid())) heaved.put(p.getUuid(), getWorld().getTime());
+            if (crew.contains(p.getUuid())) heave(p);
             else if (crew.size() < 4) {
                 crew.add(p.getUuid());
                 hands();
@@ -233,9 +234,26 @@ public class Tug extends Entity {
                 p.velocityModified = true;
             }
             boolean now = p.handSwinging;
-            if (now && !swung.getOrDefault(p.getUuid(), false)) heaved.put(p.getUuid(), w.getTime());
+            if (now && !swung.getOrDefault(p.getUuid(), false)) heave(p);
             swung.put(p.getUuid(), now);
         }
+    }
+
+    /** Один ривок. Хто смикає без ладу, той лише рве долоні: за одне коло зараховують не більше двох. */
+    private void heave(ServerPlayerEntity p) {
+        long now = getWorld().getTime(), was = heaved.getOrDefault(p.getUuid(), -99L);
+        if (now - was < 4) return;
+        heaved.put(p.getUuid(), now);
+        tries.merge(p.getUuid(), 1, Integer::sum);
+    }
+
+    private boolean pulled(ServerPlayerEntity p, long now) {
+        return now - heaved.getOrDefault(p.getUuid(), -99L) <= 12 && tries.getOrDefault(p.getUuid(), 0) <= 2 && !p.isSneaking();
+    }
+
+    /** Скільки тіків лишилося колу до рук: для перевірки. */
+    public int next() {
+        return next;
     }
 
     private int every() {
@@ -261,9 +279,10 @@ public class Tug extends Entity {
         if (next > -6) return;
         long now = w.getTime();
         int ok = 0;
-        for (ServerPlayerEntity p : all) if (kind() == 0 ? now - heaved.getOrDefault(p.getUuid(), -99L) <= 12 : p.isSneaking()) ok++;
+        for (ServerPlayerEntity p : all) if (kind() == 0 ? pulled(p, now) : p.isSneaking()) ok++;
         float f = ok / (float) all.size();
         beats++;
+        tries.clear();
         if (kind() == 0) {
             part(part() + MathHelper.lerp(f, -0.05f, 0.095f));
             if (f == 1) {
@@ -341,7 +360,7 @@ public class Tug extends Entity {
     /** Ударити по канату - теж потягти: рука сама шукає, за що взятись. */
     @Override
     public boolean damage(DamageSource source, float amount) {
-        if (source.getAttacker() instanceof ServerPlayerEntity p && crew.contains(p.getUuid())) heaved.put(p.getUuid(), getWorld().getTime());
+        if (source.getAttacker() instanceof ServerPlayerEntity p && crew.contains(p.getUuid())) heave(p);
         else if (!getWorld().isClient && source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)) discard();
         return false;
     }

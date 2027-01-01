@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/tug",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 221
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.tug_beat"
+    },
+    "description": {
+      "translate": "path.shadowself.tug_beat.tip",
+      "with": [
+        {
+          "keybind": "key.attack",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

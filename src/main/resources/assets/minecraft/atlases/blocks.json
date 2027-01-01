@@ -699,6 +699,46 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/mallet_friend"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/squall"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/squall_rod"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/squall_ride"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/squall_bolt"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/curator"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/curator_head"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/curator_mine"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/tug"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/tug_beat"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/rope_ride"
     }
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LLL",
+    "LEL",
+    "LLL"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lead"
+    },
+    "E": {
+      "item": "shadowself:shadow_essence"
+    }
+  },
+  "result": {
+    "id": "shadowself:chasm_rope",
+    "count": 2
+  }
+}

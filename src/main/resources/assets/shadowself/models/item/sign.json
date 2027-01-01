@@ -1035,6 +1035,66 @@
         "custom_model_data": 210
       },
       "model": "shadowself:item/path/mallet_friend"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 211
+      },
+      "model": "shadowself:item/path/squall"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 212
+      },
+      "model": "shadowself:item/path/squall_rod"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 213
+      },
+      "model": "shadowself:item/path/squall_ride"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 214
+      },
+      "model": "shadowself:item/path/squall_bolt"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 216
+      },
+      "model": "shadowself:item/path/curator"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 217
+      },
+      "model": "shadowself:item/path/curator_head"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 218
+      },
+      "model": "shadowself:item/path/curator_mine"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 220
+      },
+      "model": "shadowself:item/path/tug"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 221
+      },
+      "model": "shadowself:item/path/tug_beat"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 223
+      },
+      "model": "shadowself:item/path/rope_ride"
     }
   ]
 }

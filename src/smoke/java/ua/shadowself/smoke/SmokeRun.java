@@ -72,7 +72,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Запускає справжню гру, пробує кожну здібність, фотографує її й закриває гру. */
-public class SmokeRun extends Yoke implements ClientModInitializer {
+public class SmokeRun extends Heave implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     private boolean opened;
     private int failures;
@@ -968,6 +968,22 @@ public class SmokeRun extends Yoke implements ClientModInitializer {
                     meadow();
                     seafarerFilms();
                 }
+                return;
+            }
+            case "sky" -> {
+                site();
+                if (reel.isEmpty()) skyfarers();
+                else {
+                    meadow();
+                    skyfarerFilms();
+                }
+                return;
+            }
+            case "heave" -> {
+                site();
+                meadow();
+                if (reel.isEmpty()) heave();
+                else heaveFilms();
                 return;
             }
             case "road" -> {

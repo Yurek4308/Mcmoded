@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/tug",
+  "display": {
+    "icon": {
+      "id": "shadowself:chasm_rope"
+    },
+    "title": {
+      "translate": "path.shadowself.rope"
+    },
+    "description": {
+      "translate": "path.shadowself.rope.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}
