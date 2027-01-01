@@ -26,7 +26,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.FluidTags;
@@ -136,12 +135,12 @@ public class Smithy extends Brute {
         if (doused > 0) doused--;
         if (age % 3 == 0 && state() != DOUSED) { // дим із димаря
             Vec3d at = getPos().add(ahead().multiply(-0.5)).add(0, 3.1, 0);
-            w.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y, at.z, 0, 0, 1, 0, 0.05);
+            w.spawnParticles(ModParticles.WISP, at.x, at.y, at.z, 0, 0, 1, 0, 0.05);
         }
         if (!gear.isEmpty() && ++held > 420) spits(w);
         if (state() == DOUSED) {
             getNavigation().stop();
-            if (age % 5 == 0) w.spawnParticles(ParticleTypes.CLOUD, getX(), getY() + 1.6, getZ(), 4, 0.5, 0.4, 0.5, 0.03);
+            if (age % 5 == 0) w.spawnParticles(ModParticles.STEAM, getX(), getY() + 1.6, getZ(), 4, 0.5, 0.4, 0.5, 0.03);
             if (inState > 100) {
                 state(WALKS);
                 rest = 10;
@@ -181,7 +180,7 @@ public class Smithy extends Brute {
             mind.tires(70);
             rest = 70;
             w.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_ITEM_BREAK, SoundCategory.HOSTILE, 1.6f, 0.5f);
-            w.spawnParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 16, 0.3, 0.2, 0.3, 0);
+            w.spawnParticles(ModParticles.EMBER, at.x, at.y, at.z, 16, 0.3, 0.2, 0.3, 0);
             for (ServerPlayerEntity p : all) if (fought.contains(p.getUuid())) {
                 ShadowLogic.say(p, "smithy_cracked");
                 Path.done(p, Path.SMITHY_CRACK);
@@ -191,8 +190,8 @@ public class Smithy extends Brute {
         if (inState % 20 == 16) {
             dataTracker.set(STRIKES, strikes() + 1);
             w.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_ANVIL_USE, SoundCategory.HOSTILE, 1.4f, 0.7f + 0.1f * strikes());
-            w.spawnParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 8, 0.2, 0.1, 0.2, 0);
-            w.spawnParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 24, 0.1, 0.1, 0.1, 0.16);
+            w.spawnParticles(ModParticles.EMBER, at.x, at.y, at.z, 8, 0.2, 0.1, 0.2, 0);
+            w.spawnParticles(ModParticles.BLAZE, at.x, at.y, at.z, 24, 0.1, 0.1, 0.1, 0.16);
             Blows.quake(this, getPos(), 5.5f, 13, 2, e -> hurts(e, 0.45f, 0.5)); // іскри кільцем: підстрибни
         }
         if (inState < WORK) return;
@@ -240,7 +239,7 @@ public class Smithy extends Brute {
             playSound(SoundEvents.ENTITY_GENERIC_BURN, 1.6f, 0.6f);
             playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 1, 0.6f);
             Vec3d at = getPos().add(ahead()).add(0, 1.5, 0);
-            w.spawnParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 40, 0.3, 0.3, 0.3, 0.08);
+            w.spawnParticles(ModParticles.BLAZE, at.x, at.y, at.z, 40, 0.3, 0.3, 0.3, 0.08);
             if (w.getPlayerByUuid(whose) instanceof ServerPlayerEntity p) {
                 ShadowLogic.say(p, "smithy_gulp", gear.getName());
                 Path.done(p, Path.SMITHY_GEAR);
@@ -291,7 +290,7 @@ public class Smithy extends Brute {
         dataTracker.set(FED, ItemStack.EMPTY);
         w.playSound(null, from.x, from.y, from.z, SoundEvents.BLOCK_ANVIL_USE, SoundCategory.HOSTILE, 1.2f, 1.3f);
         w.playSound(null, from.x, from.y, from.z, SoundEvents.ITEM_TOTEM_USE, SoundCategory.HOSTILE, 0.5f, 1.5f);
-        w.spawnParticles(ParticleTypes.LAVA, from.x, from.y, from.z, 14, 0.2, 0.2, 0.2, 0);
+        w.spawnParticles(ModParticles.EMBER, from.x, from.y, from.z, 14, 0.2, 0.2, 0.2, 0);
         if (p != null) ShadowLogic.say(p, "smithy_back", s.getName());
     }
 
@@ -305,7 +304,7 @@ public class Smithy extends Brute {
         state(DOUSED);
         ServerWorld w = (ServerWorld) getWorld();
         w.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.HOSTILE, 2, 0.5f);
-        w.spawnParticles(ParticleTypes.CLOUD, getX(), getY() + 1.6, getZ(), 50, 0.7, 0.6, 0.7, 0.08);
+        w.spawnParticles(ModParticles.STEAM, getX(), getY() + 1.6, getZ(), 50, 0.7, 0.6, 0.7, 0.08);
         for (ServerPlayerEntity q : Wits.party(this, 24)) {
             ShadowLogic.say(q, "smithy_doused");
             if (q == p || p == null) Path.done(q, Path.SMITHY_WATER);
@@ -405,7 +404,7 @@ public class Smithy extends Brute {
             case MAUL -> {
                 Vec3d at = Skills.ground(w, getPos().add(dir.multiply(Math.min(4.6, Math.max(2.2, far)))).add(0, 1, 0));
                 w.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.HOSTILE, 1.3f, 0.5f);
-                w.spawnParticles(ParticleTypes.LAVA, at.x, at.y + 0.2, at.z, 14, 0.5, 0.1, 0.5, 0);
+                w.spawnParticles(ModParticles.EMBER, at.x, at.y + 0.2, at.z, 14, 0.5, 0.1, 0.5, 0);
                 Blows.quake(this, at, 6, 13, 2, e -> hurts(e, 0.7f * heavy(), 0.7));
                 for (ServerPlayerEntity p : Blows.prey(w, at, 4)) if (p.getPos().subtract(at).horizontalLength() < 2.1 && Math.abs(p.getY() - at.y) < 2.4) hurts(p, 1.35f * heavy(), 0.4);
             }
@@ -445,7 +444,7 @@ public class Smithy extends Brute {
         Vec3d dir = ahead(), from = getPos().add(0, 1.5, 0).add(dir.multiply(1.1));
         for (int i = 0; i < 7; i++) {
             Vec3d v = Vec3d.fromPolar((random.nextFloat() - 0.35f) * 16, yaw0 + (random.nextFloat() - 0.5f) * 36);
-            w.spawnParticles(i == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, from.x, from.y, from.z, 0, v.x, v.y, v.z, 0.42 + random.nextDouble() * 0.14);
+            w.spawnParticles(i == 0 ? ModParticles.WISP : ModParticles.BLAZE, from.x, from.y, from.z, 0, v.x, v.y, v.z, 0.42 + random.nextDouble() * 0.14);
         }
         if (blown % 4 == 0) {
             w.playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.HOSTILE, 0.8f, 0.6f);
@@ -570,8 +569,8 @@ public class Smithy extends Brute {
             if (t % 8 == 0) {
                 Vec3d at = p.getEyePos().add(p.getRotationVec(1).multiply(0.8)).add(0, -0.45, 0);
                 w.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_ANVIL_USE, SoundCategory.PLAYERS, 0.6f, 1.2f + t * 0.02f);
-                w.spawnParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 2, 0.1, 0.05, 0.1, 0);
-                w.spawnParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 8, 0.05, 0.05, 0.05, 0.05);
+                w.spawnParticles(ModParticles.EMBER, at.x, at.y, at.z, 2, 0.1, 0.05, 0.1, 0);
+                w.spawnParticles(ModParticles.BLAZE, at.x, at.y, at.z, 8, 0.05, 0.05, 0.05, 0.05);
                 p.swingHand(p.getOffHandStack() == hammer ? Hand.OFF_HAND : Hand.MAIN_HAND, true);
             }
             return t < 16;

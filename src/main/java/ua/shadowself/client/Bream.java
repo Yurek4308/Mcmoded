@@ -183,8 +183,8 @@ final class Bream extends Brush {
             }
         }
         for (int i = 0; i < 2; i++) { // очі збоку, трохи вперед: дивляться на тебе, де б ти не був
-            float s = i == 0 ? 1 : -1, out = 0.62f;
-            float[] e = mul(w, place(s * 17.4f * P, 2.6f * P, 10.5f * P, 0, 0, s * (PI / 2 - out)));
+            float s = i == 0 ? 1 : -1, out = 0.98f;
+            float[] e = mul(w, place(s * 16.9f * P, 3.4f * P, 14.6f * P, 0, 0, s * (PI / 2 - out)));
             float turn = Math.max(-0.75f, Math.min(0.75f, wrapped(look - s * (PI / 2 - out)))), wide2 = 0.85f + 0.25f * shake;
             float[] ball = mul(e, place(0, 0, 0, -peek, 0, turn));
             for (int j = 0; j < 12; j++) if (j % 4 < 3) ball[j] *= wide2;

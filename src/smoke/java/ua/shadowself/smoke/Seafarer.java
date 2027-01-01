@@ -146,8 +146,8 @@ public class Seafarer extends Wayfarer {
             return Isle.fish(p) != null && Isle.fish(p).state() == IsleFish.CALM && whole(p, HOME);
         }).clientCheck(() -> mc.world.getEntityById(Isle.fish(server()).getId()) instanceof IsleFish).photo();
         step("its face").ticks(20).server(p -> {
-            p.getServerWorld().setBlockState(HOME.add(6, 2, -20), Blocks.OAK_PLANKS.getDefaultState());
-            go(p, HOME.getX() + 6.5, SEA + 3, HOME.getZ() - 19.5, 50, 12);
+            p.getServerWorld().setBlockState(HOME.add(6, 2, -20).down(), Blocks.OAK_PLANKS.getDefaultState());
+            go(p, HOME.getX() + 6.5, SEA + 3, HOME.getZ() - 19.5, 20, 6);
         }).each(null, () -> eye(Isle.fish(server()), 1)).check(p -> true).photo();
         step("on its back").ticks(50).server(p -> {
             BlockPos at = top(p.getServerWorld(), HOME.getX() + 1, HOME.getZ() + 2);
@@ -183,6 +183,7 @@ public class Seafarer extends Wayfarer {
             return Isle.fish(p).state() == IsleFish.CALM;
         });
         step("it dives").ticks(44).server(p -> {
+            for (ItemEntity e : p.getServerWorld().getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(40), e -> true)) e.discard(); // дарунки за рибу
             go(p, HOME.getX() + 2.5, SEA + 2, HOME.getZ() + 21.5, 180, 8);
             Isle.dive(p);
         }).check(p -> {
@@ -312,7 +313,10 @@ public class Seafarer extends Wayfarer {
         });
         for (int i = 0; i < 2; i++) {
             int k = i;
-            step("cut again " + k).ticks(k == 0 ? 420 : 200).server(this::cuts).each(this::bleed, () -> eye(foe, 1.5)).until(p -> copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY)).check(p -> copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY));
+            step("cut again " + k).ticks(k == 0 ? 420 : 200).server(p -> {
+                began = -1;
+                cuts(p);
+            }).each(this::bleed, () -> eye(foe, 1.5)).until(p -> beatsOf(p) > 10 && copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY)).check(p -> copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY));
         }
         step("what was inside").ticks(30).each(this::bleed, () -> eye(foe, 1.7)).check(p -> {
             LOG.info("SMOKE empty: {} said {}", copper().plot(), ShadowLogic.said);

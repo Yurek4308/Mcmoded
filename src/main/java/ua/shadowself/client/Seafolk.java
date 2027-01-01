@@ -125,8 +125,7 @@ public final class Seafolk {
                 coat.drops(DROPS, m, buffers, light);
                 if (e.deathTime == 0) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
                     float k = (0.75f + 0.25f * MathHelper.sin(s.time * 0.11f)) * (1 - 0.55f * s.gasp);
-                    o.spot(s.port, 0.95f + 0.5f * s.wind, 0x4FD89A, 0.4f * k);
-                    o.spot(s.port, 0.42f, 0xD8FFE8, 0.3f * k);
+                    o.spot(s.port, 1.1f + 0.5f * s.wind, 0x2FB87A, 0.3f * k);
                 });
             }
             m.pop();

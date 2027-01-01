@@ -57,7 +57,7 @@ public class Twain extends Brute {
     /** Яблуко розбрату: кинь між ворогів, і їм стане не до тебе. */
     public static final Item APPLE = Curios.item("discord_apple", new Item.Settings().maxDamage(24).rarity(Rarity.EPIC), 20 * 40, Twain::discord);
 
-    private int sulks, full, alone, talk = 60, round, butt, hushed;
+    private int sulks, full, alone, talk = 130, round, butt, hushed;
     private Vec3d course = Vec3d.ZERO;
     private final List<LivingEntity> bumped = new ArrayList<>();
 

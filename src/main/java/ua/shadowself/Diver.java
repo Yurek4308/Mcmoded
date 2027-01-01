@@ -26,7 +26,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.tag.DamageTypeTags;
@@ -268,7 +267,7 @@ public class Diver extends HostileEntity {
         whole -= amount;
         l.shook();
         w.playSound(null, l.getX(), l.getY(), l.getZ(), SoundEvents.ENTITY_SHULKER_HURT_CLOSED, SoundCategory.HOSTILE, 1.2f, 0.6f);
-        w.spawnParticles(ParticleTypes.BUBBLE_POP, l.getX(), l.getY() + 0.3, l.getZ(), 12, 0.2, 0.2, 0.2, 0.1);
+        w.spawnParticles(ModParticles.BUBBLE, l.getX(), l.getY() + 0.3, l.getZ(), 12, 0.2, 0.2, 0.2, 0.1);
         if (source.getAttacker() instanceof ServerPlayerEntity p) {
             fought.add(p.getUuid());
             prey = p;
@@ -331,7 +330,7 @@ public class Diver extends HostileEntity {
                 setYaw(yaw);
                 bodyYaw = headYaw = yaw;
                 Vec3d v = valve(1);
-                w.spawnParticles(ParticleTypes.CLOUD, v.x, v.y, v.z, 4, 0.06, 0.06, 0.06, 0.16);
+                w.spawnParticles(ModParticles.STEAM, v.x, v.y, v.z, 4, 0.06, 0.06, 0.06, 0.16);
                 if (age % 5 == 0) w.playSound(null, getX(), getY(), getZ(), SoundEvents.ENTITY_BREEZE_SLIDE, SoundCategory.HOSTILE, 0.9f, 1.4f);
                 if (inState > 46) state(GASPS);
             }
@@ -340,7 +339,7 @@ public class Diver extends HostileEntity {
                 if (inState == 1) for (ServerPlayerEntity p : all) ShadowLogic.say(p, "diver_gasps");
                 if (age % 14 == 0) {
                     playSound(SoundEvents.ENTITY_PLAYER_HURT_DROWN, 1.2f, 0.5f);
-                    w.spawnParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.7, getZ(), 5, 0.25, 0.2, 0.25, 0.04);
+                    w.spawnParticles(ModParticles.BUBBLE, getX(), getY() + 1.7, getZ(), 5, 0.25, 0.2, 0.25, 0.04);
                 }
                 if (inState < (Wits.level(this) > 1 ? 84 : 104)) return;
                 if (cuts >= 3) {
@@ -555,9 +554,9 @@ public class Diver extends HostileEntity {
         ShadowTasks.run(t -> {
             if (t < 16) return true;
             w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.HOSTILE, 1.2f, 0.7f);
-            w.spawnParticles(ParticleTypes.SPLASH, at.x, at.y + 0.3, at.z, 60, 0.5, 0.2, 0.5, 0.4);
-            w.spawnParticles(ParticleTypes.FALLING_WATER, at.x, at.y + 1.6, at.z, 40, 0.35, 1.2, 0.35, 0);
-            w.spawnParticles(ParticleTypes.CLOUD, at.x, at.y + 0.5, at.z, 10, 0.3, 0.8, 0.3, 0.06);
+            w.spawnParticles(ModParticles.SPRAY, at.x, at.y + 0.3, at.z, 60, 0.5, 0.2, 0.5, 0.4);
+            w.spawnParticles(ModParticles.SPRAY, at.x, at.y + 1.6, at.z, 40, 0.35, 1.2, 0.35, 0);
+            w.spawnParticles(ModParticles.STEAM, at.x, at.y + 0.5, at.z, 10, 0.3, 0.8, 0.3, 0.06);
             if (isRemoved()) return false;
             for (ServerPlayerEntity p : Blows.prey(w, at, 3.4)) if (p.getPos().subtract(at).horizontalLength() < 1.7 && Math.abs(p.getY() - at.y) < 2) {
                 hurts(p, 0.8f, 0);
@@ -578,7 +577,7 @@ public class Diver extends HostileEntity {
         Vec3d dir = Vec3d.fromPolar(0, steamYaw), from = getPos().add(0, 1.35, 0).add(dir.multiply(0.6));
         for (int i = 0; i < 7; i++) {
             Vec3d v = Vec3d.fromPolar((random.nextFloat() - 0.45f) * 16, steamYaw + (random.nextFloat() - 0.5f) * 34);
-            w.spawnParticles(ParticleTypes.CLOUD, from.x, from.y, from.z, 0, v.x, v.y, v.z, 0.5 + random.nextDouble() * 0.12);
+            w.spawnParticles(ModParticles.STEAM, from.x, from.y, from.z, 0, v.x, v.y, v.z, 0.5 + random.nextDouble() * 0.12);
         }
         if (steam % 4 == 0) {
             w.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_LAVA_EXTINGUISH, SoundCategory.HOSTILE, 0.7f, 1.1f);
@@ -705,7 +704,7 @@ public class Diver extends HostileEntity {
         mood[4] += ((state() == EMPTY ? 1 : 0) - mood[4]) * 0.08f;
         if (state() == BLOWS || isTouchingWater() && age % 3 == 0) {
             Vec3d v = valve(1);
-            getWorld().addParticle(ParticleTypes.BUBBLE, v.x, v.y, v.z, (random.nextDouble() - 0.5) * 0.1, 0.2, (random.nextDouble() - 0.5) * 0.1);
+            getWorld().addParticle(ModParticles.BUBBLE, v.x, v.y, v.z, (random.nextDouble() - 0.5) * 0.1, 0.2, (random.nextDouble() - 0.5) * 0.1);
         }
     }
 

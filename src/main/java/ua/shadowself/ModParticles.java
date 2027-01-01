@@ -19,6 +19,8 @@ public class ModParticles {
     public static final SimpleParticleType FLAKE = register("flake"), PETAL = register("petal"), CINDER = register("cinder");
     /** Жарина: злітає від полумʼя й гасне. */
     public static final SimpleParticleType EMBER = register("ember");
+    /** Пара; язик полум'я; бризки; бульбашка: усе гладке, без квадратів. */
+    public static final SimpleParticleType STEAM = register("steam"), BLAZE = register("blaze"), SPRAY = register("spray"), BUBBLE = register("bubble");
 
     private static SimpleParticleType register(String name) {
         return Registry.register(Registries.PARTICLE_TYPE, ShadowSelf.id(name), FabricParticleTypes.simple());

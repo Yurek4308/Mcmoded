@@ -92,7 +92,7 @@ final class Giants {
             for (int i = 0; i < 2; i++) if (e.line(i) >= 0) { // слова над кожною головою; права трохи вище, щоб не злипались
                 var at = e.head(i, delta).subtract(e.getLerpedPos(delta));
                 m.push();
-                m.translate(at.x, at.y - e.getHeight() + (i == 0 ? 0.35 : 0.72), at.z);
+                m.translate(at.x, at.y - e.getHeight() + (i == 0 ? 0.8 : 1.2), at.z);
                 renderLabelIfPresent(e, Text.translatable("twain.shadowself." + (i == 0 ? "l" : "r") + e.line(i)).withColor(i == 0 ? 0xE8B46A : 0xF0E6CB), m, buffers, LightmapTextureManager.MAX_LIGHT_COORDINATE, delta);
                 m.pop();
             }

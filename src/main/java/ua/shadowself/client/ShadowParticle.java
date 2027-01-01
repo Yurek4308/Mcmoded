@@ -13,6 +13,8 @@ import net.minecraft.util.math.Vec3d;
 public class ShadowParticle extends SpriteBillboardParticle {
     public enum Kind {
         WISP, SPARK, DROP, RISE, EMBER,
+        /** Пара, язик полум'я, бризки й бульбашка. */
+        STEAM, BLAZE, SPRAY, BUBBLE,
         /** Сніжинка, пелюстка й попелинка: кружляють, поки не торкнуться землі. */
         FLAKE, PETAL, CINDER;
 
@@ -54,6 +56,37 @@ public class ShadowParticle extends SpriteBillboardParticle {
                 velocityMultiplier = 0.94f;
                 gravityStrength = -0.03f;
             }
+            case STEAM -> {
+                size = 0.2f + random.nextFloat() * 0.22f;
+                maxAge = 16 + random.nextInt(18);
+                setVelocity(vx, vy + 0.01, vz);
+                velocityMultiplier = 0.86f;
+                gravityStrength = -0.02f;
+            }
+            case BLAZE -> {
+                size = 0.13f + random.nextFloat() * 0.12f;
+                maxAge = 9 + random.nextInt(10);
+                setVelocity(vx, vy + 0.02, vz);
+                velocityMultiplier = 0.88f;
+                gravityStrength = -0.09f;
+                angle = prevAngle = (random.nextFloat() - 0.5f) * 0.5f;
+            }
+            case SPRAY -> {
+                size = 0.035f + random.nextFloat() * 0.05f;
+                maxAge = 26 + random.nextInt(18);
+                setVelocity(vx, vy + 0.06, vz);
+                velocityMultiplier = 0.98f;
+                gravityStrength = 0.9f;
+                angle = prevAngle = 0;
+            }
+            case BUBBLE -> {
+                size = 0.04f + random.nextFloat() * 0.07f;
+                maxAge = 20 + random.nextInt(26);
+                setVelocity(vx * 0.7, vy * 0.5 + 0.03, vz * 0.7);
+                velocityMultiplier = 0.9f;
+                gravityStrength = -0.12f;
+                angle = prevAngle = 0;
+            }
             case RISE -> {
                 size = 0.035f + random.nextFloat() * 0.05f;
                 maxAge = 70 + random.nextInt(60);
@@ -78,16 +111,17 @@ public class ShadowParticle extends SpriteBillboardParticle {
                 angle = prevAngle = 0;
             }
         }
-        collidesWithWorld = kind == Kind.DROP || kind.drifts();
+        collidesWithWorld = kind == Kind.DROP || kind == Kind.SPRAY || kind.drifts();
         scale = size;
-        setSpriteForAge(sprites);
+        if (kind == Kind.STEAM) setSprite(sprites);
+        else setSpriteForAge(sprites);
     }
 
     @Override
     public void tick() {
         super.tick();
         if (dead) return;
-        setSpriteForAge(sprites);
+        if (kind != Kind.STEAM) setSpriteForAge(sprites);
         float t = age / (float) maxAge;
         if (kind == Kind.WISP) {
             prevAngle = angle;
@@ -97,6 +131,22 @@ public class ShadowParticle extends SpriteBillboardParticle {
             velocityZ += MathHelper.cos(phase + age * 0.35f) * 0.003;
             scale = size * (0.6f + 1.1f * MathHelper.sin(Math.min(1, t * 1.15f) * MathHelper.HALF_PI));
             alpha = 0.85f * (1 - t * t);
+        } else if (kind == Kind.STEAM) {
+            prevAngle = angle;
+            angle += spin;
+            scale = size * (0.5f + 1.9f * MathHelper.sin(t * MathHelper.HALF_PI));
+            alpha = 0.55f * (1 - t) * Math.min(1, t * 7);
+        } else if (kind == Kind.BLAZE) { // жовте гасне в червоне, язик тоншає
+            velocityX += 0.004 * MathHelper.sin(phase + age * 0.7f);
+            velocityZ += 0.004 * MathHelper.cos(phase * 1.4f + age * 0.6f);
+            scale = size * (0.7f + 0.8f * MathHelper.sin(t * 2.4f)) * (1 - 0.5f * t);
+            setColor(1, 1 - 0.55f * t, 1 - 0.8f * t);
+            alpha = Math.min(1, (1 - t) * 2);
+        } else if (kind == Kind.BUBBLE) {
+            velocityX += 0.003 * MathHelper.sin(phase + age * 0.4f);
+            velocityZ += 0.003 * MathHelper.cos(phase + age * 0.37f);
+            scale = size * (0.6f + 0.6f * t);
+            alpha = 0.8f * Math.min(1, (1 - t) * 6);
         } else if (kind == Kind.RISE) { // набухає, відривається й тане вгорі
             alpha = Math.min(1, t * 8) * Math.min(1, (1 - t) * 4) * 0.95f;
             scale = size * Math.min(1, 0.3f + t * 6);
@@ -135,7 +185,7 @@ public class ShadowParticle extends SpriteBillboardParticle {
 
     @Override
     public int getBrightness(float tint) {
-        return kind == Kind.SPARK || kind == Kind.EMBER || kind == Kind.RISE || kind == Kind.FLAKE || kind == Kind.PETAL ? Liquid.BRIGHT : super.getBrightness(tint);
+        return kind == Kind.SPARK || kind == Kind.EMBER || kind == Kind.BLAZE || kind == Kind.RISE || kind == Kind.FLAKE || kind == Kind.PETAL ? Liquid.BRIGHT : super.getBrightness(tint);
     }
 
     @Override

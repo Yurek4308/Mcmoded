@@ -361,7 +361,7 @@ public final class Isle {
 
     private static void take(ServerWorld w, ItemEntity i) {
         w.playSound(null, i.getX(), i.getY(), i.getZ(), SoundEvents.ENTITY_DOLPHIN_EAT, SoundCategory.NEUTRAL, 1.4f, 0.5f);
-        w.spawnParticles(net.minecraft.particle.ParticleTypes.BUBBLE, i.getX(), i.getY(), i.getZ(), 20, 0.3, 0.3, 0.3, 0.1);
+        w.spawnParticles(ModParticles.BUBBLE, i.getX(), i.getY(), i.getZ(), 20, 0.3, 0.3, 0.3, 0.1);
         i.getStack().decrement(1);
         if (i.getStack().isEmpty()) i.discard();
     }

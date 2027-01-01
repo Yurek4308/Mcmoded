@@ -117,12 +117,12 @@ public class IsleFish extends Entity {
         ShadowTasks.run(t -> {
             if (isRemoved() || state() != CALM) return false;
             if (t < 24) {
-                if (t % 4 == 0) w.spawnParticles(ParticleTypes.BUBBLE_POP, hole.getX() + 0.5, hole.getY() + 1.2, hole.getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
+                if (t % 4 == 0) w.spawnParticles(ModParticles.BUBBLE, hole.getX() + 0.5, hole.getY() + 1.2, hole.getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
                 return true;
             }
             if (t == 24) w.playSound(null, hole, SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.NEUTRAL, 2.4f, 0.6f);
-            w.spawnParticles(ParticleTypes.SPLASH, hole.getX() + 0.5, hole.getY() + 2.5, hole.getZ() + 0.5, 40, 0.3, 1.5, 0.3, 0.5);
-            w.spawnParticles(ParticleTypes.CLOUD, hole.getX() + 0.5, hole.getY() + 1.5, hole.getZ() + 0.5, 0, 0, 1, 0, 0.9);
+            w.spawnParticles(ModParticles.SPRAY, hole.getX() + 0.5, hole.getY() + 2.5, hole.getZ() + 0.5, 40, 0.3, 1.5, 0.3, 0.5);
+            w.spawnParticles(ModParticles.STEAM, hole.getX() + 0.5, hole.getY() + 1.5, hole.getZ() + 0.5, 0, 0, 1, 0, 0.9);
             for (ServerPlayerEntity p : w.getPlayers()) if (p.getPos().subtract(Vec3d.ofBottomCenter(hole)).horizontalLength() < 1.5 && p.getY() > hole.getY() - 2 && p.getY() < hole.getY() + 6 && p.getVelocity().y < 0.9) {
                 p.setVelocity(p.getVelocity().x, 1.5, p.getVelocity().z);
                 p.velocityModified = true;
@@ -226,8 +226,8 @@ public class IsleFish extends Entity {
         int n = d < 12 ? 26 : 6;
         for (int i = 0; i < n; i++) { // піна по всьому обводу
             double a = random.nextDouble() * MathHelper.TAU, r = (Isle.R + 1) * Math.sqrt(Math.max(0.05, 1 - Math.pow(Math.min(1, d / 14), 2))) * (0.85 + 0.3 * random.nextDouble());
-            getWorld().addParticle(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, c.x + Math.cos(a) * r, c.y + 0.9, c.z + Math.sin(a) * r, Math.cos(a) * 0.08, 0.1 + random.nextDouble() * 0.2, Math.sin(a) * 0.08);
-            if (i % 4 == 0) getWorld().addParticle(ParticleTypes.BUBBLE_COLUMN_UP, c.x + Math.cos(a) * r * random.nextDouble(), c.y - 2 - random.nextInt(8), c.z + Math.sin(a) * r * random.nextDouble(), 0, 0.2, 0);
+            getWorld().addParticle(i % 3 == 0 ? ModParticles.STEAM : ModParticles.SPRAY, c.x + Math.cos(a) * r, c.y + 0.9, c.z + Math.sin(a) * r, Math.cos(a) * 0.08, 0.1 + random.nextDouble() * 0.2, Math.sin(a) * 0.08);
+            if (i % 4 == 0) getWorld().addParticle(ModParticles.BUBBLE, c.x + Math.cos(a) * r * random.nextDouble(), c.y - 2 - random.nextInt(8), c.z + Math.sin(a) * r * random.nextDouble(), 0, 0.2, 0);
         }
     }
 }
