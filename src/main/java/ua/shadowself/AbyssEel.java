@@ -182,7 +182,7 @@ public class AbyssEel extends HostileEntity {
         }
         ServerWorld w = (ServerWorld) getWorld();
         if (links.isEmpty() && age > 3) for (int i = 0; i < 5; i++) {
-            EelLink k = new EelLink(ModEntities.EEL_LINK, w).of(this, 1.9 + i * 1.75);
+            EelLink k = new EelLink(ModEntities.EEL_LINK, w).of(this, this::body, 1.9 + i * 1.75);
             k.refreshPositionAndAngles(getX(), getY(), getZ(), 0, 0);
             w.spawnEntity(k);
             links.add(k);

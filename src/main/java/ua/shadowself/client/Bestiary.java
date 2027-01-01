@@ -102,6 +102,15 @@ public final class Bestiary {
             e.setYaw(90);
             e.prevYaw = 90;
         }
+        if (e instanceof ua.shadowself.Rime r) { // виринув дугою й озирається
+            r.trail.clear();
+            for (int i = 1; i < 60; i++) {
+                float a = i * 0.075f;
+                r.trail.add(new net.minecraft.util.math.Vec3d(x - 0.5 * MathHelper.sin(a * 1.2f), y + 1.5 * MathHelper.sin(a * 1.05f), z - 2.0 * (1 - MathHelper.cos(a * 0.8f)) - 0.02 * i));
+            }
+            r.gape = r.lastGape = 0.3f;
+            r.fin = r.lastFin = 0.5f;
+        }
         if (e instanceof LivingEntity l) l.bodyYaw = l.prevBodyYaw = l.headYaw = l.prevHeadYaw = 0;
         return e;
     }

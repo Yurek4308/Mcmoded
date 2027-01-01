@@ -179,7 +179,13 @@ public enum Path {
     BURDEN("gui/burden", 5, DUET, "key.attack", "key.use"),
     BURDEN_PASS("gui/burden_pass", 5, BURDEN, "key.use"),
     BOUT("gui/bout", 3, GRUDGE, "key.shadowself.skill1"),
-    BOUT_WIN("gui/bout_win", 3, BOUT);
+    BOUT_WIN("gui/bout_win", 3, BOUT),
+    RIME("gui/rime", 6, HOLLOW, "key.attack"),
+    RIME_HAUL("gui/rime_haul", 6, RIME, "key.use"),
+    STRAW("gui/straw", 4, GRUDGE, "key.attack"),
+    STRAW_SPARE("gui/straw_spare", 4, STRAW, "key.use"),
+    DICE("gui/dice", 5, CURIOS, "key.use"),
+    DICE_ALL("gui/dice_all", 5, DICE);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;

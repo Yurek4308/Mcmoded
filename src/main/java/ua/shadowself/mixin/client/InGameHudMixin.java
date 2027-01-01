@@ -16,6 +16,6 @@ public class InGameHudMixin {
     private void shadowself$captor(CallbackInfoReturnable<LivingEntity> cir) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Entity v = mc.player == null ? null : mc.player.getVehicle();
-        if (v instanceof ua.shadowself.Hush || v instanceof ua.shadowself.Sightless) cir.setReturnValue(null);
+        if (v instanceof ua.shadowself.Hush || v instanceof ua.shadowself.Rime || v instanceof ua.shadowself.Sightless) cir.setReturnValue(null);
     }
 }

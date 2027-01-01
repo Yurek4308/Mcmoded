@@ -697,7 +697,7 @@ public class ShadowFx {
     }
 
     private static int tint(float b) {
-        return b == 1 ? RebelRenderer.RED : b == 2 ? ShadeRenderer.TEAL : b == 3 ? WeaponRenderer.COLORS[2] : b == 4 ? WeaponRenderer.COLORS[4] : Liquid.VIOLET;
+        return b == 1 ? RebelRenderer.RED : b == 2 ? ShadeRenderer.TEAL : b == 3 ? WeaponRenderer.COLORS[2] : b == 4 ? WeaponRenderer.COLORS[4] : b == 5 ? 0x86D2F5 : Liquid.VIOLET;
     }
 
     /** Покоління, до якого належить колір. */

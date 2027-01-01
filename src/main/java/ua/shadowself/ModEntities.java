@@ -223,6 +223,10 @@ public class ModEntities {
             EntityType.Builder.<Hush>create(Hush::new, SpawnGroup.MONSTER)
                     .dimensions(0.85f, 2.3f).eyeHeight(1.9f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("hush"));
 
+    public static final EntityType<Rime> RIME = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("rime"),
+            EntityType.Builder.<Rime>create(Rime::new, SpawnGroup.MONSTER)
+                    .dimensions(1.5f, 1.2f).eyeHeight(0.7f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("rime"));
+
     public static final EntityType<FallenHeart> FALLEN_HEART = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_heart"),
             EntityType.Builder.<FallenHeart>create(FallenHeart::new, SpawnGroup.MISC)
                     .dimensions(0.6f, 0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_heart"));
@@ -238,6 +242,7 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(CHICK, Chick.createAttributes());
         FabricDefaultAttributeRegistry.register(VEILED, Veiled.createAttributes());
         FabricDefaultAttributeRegistry.register(HUSH, Hush.createAttributes());
+        FabricDefaultAttributeRegistry.register(RIME, Rime.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());

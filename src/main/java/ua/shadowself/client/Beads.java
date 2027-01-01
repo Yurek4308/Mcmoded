@@ -113,7 +113,7 @@ public final class Beads {
         float delta = ctx.tickCounter().getTickDelta(false), time = mc.world.getTime() % 100000 + delta;
         Vec3d cam = ctx.camera().getPos();
         for (Map.Entry<Integer, Ring> en : RINGS.entrySet())
-            if (mc.world.getEntityById(en.getKey()) instanceof LivingEntity e && e.squaredDistanceTo(cam) < 48 * 48 && !e.isInvisible() && !(e instanceof ua.shadowself.Hush h && !h.shown())) ring(en.getValue(), e, delta, time, cam, ctx.consumers());
+            if (mc.world.getEntityById(en.getKey()) instanceof LivingEntity e && e.squaredDistanceTo(cam) < 48 * 48 && !e.isInvisible() && !(e instanceof ua.shadowself.Hush h && !h.shown()) && !(e instanceof ua.shadowself.Rime r && !r.exposed())) ring(en.getValue(), e, delta, time, cam, ctx.consumers());
         for (Tie t : TIES.values())
             if (mc.world.getEntityById(t.one) instanceof LivingEntity a && mc.world.getEntityById(t.two) instanceof LivingEntity b) tie(t, a, b, delta, time, cam, ctx.consumers());
     }

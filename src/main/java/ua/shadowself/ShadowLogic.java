@@ -408,6 +408,7 @@ public class ShadowLogic {
         Brood.tick(p, d);
         Veiled.tick(p, d);
         Hush.tick(p, d);
+        Rime.tick(p, d);
         Burden.tick(p, d);
         Siege.tick(p, d);
         Pals.tick(p, d);

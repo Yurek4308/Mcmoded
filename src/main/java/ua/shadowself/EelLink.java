@@ -8,9 +8,10 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-/** Шматок довгого тіла мурени: сам невидимий, але по ньому можна влучити. */
+/** Шматок довгого тіла мурени чи Підлідника: сам невидимий, але по ньому можна влучити. */
 public class EelLink extends Entity {
-    private AbyssEel eel;
+    private net.minecraft.entity.LivingEntity eel;
+    private java.util.function.DoubleFunction<Vec3d> body;
     private double far;
 
     public EelLink(EntityType<? extends EelLink> type, World world) {
@@ -19,7 +20,8 @@ public class EelLink extends Entity {
         setNoGravity(true);
     }
 
-    EelLink of(AbyssEel eel, double far) {
+    EelLink of(net.minecraft.entity.LivingEntity eel, java.util.function.DoubleFunction<Vec3d> body, double far) {
+        this.body = body;
         this.eel = eel;
         this.far = far;
         return this;
@@ -33,7 +35,7 @@ public class EelLink extends Entity {
             discard();
             return;
         }
-        Vec3d at = eel.body(far);
+        Vec3d at = body.apply(far);
         setPosition(at.x, at.y - 0.45, at.z);
     }
 

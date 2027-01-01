@@ -444,6 +444,26 @@ public class Net {
         }
     }
 
+    /** Тріщини на кризі: що це (див. {@link Rime}), де, який завбільшки, у який бік, за скільки тіків, і зерно, щоб у всіх однакові. */
+    public record Crack(int kind, double x, double y, double z, float r, float yaw, int ticks, int seed) implements CustomPayload {
+        public static final Id<Crack> ID = new Id<>(ShadowSelf.id("crack"));
+        public static final PacketCodec<RegistryByteBuf, Crack> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.kind);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.r);
+            b.writeFloat(v.yaw);
+            b.writeVarInt(v.ticks);
+            b.writeVarInt(v.seed);
+        }, b -> new Crack(b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Коло на землі: звідки й доки розходиться, у який бік і наскільки широко, яким кольором. */
     public record Ripple(double x, double y, double z, float from, float to, float yaw, float arc, int life, int hue) implements CustomPayload {
         public static final Id<Ripple> ID = new Id<>(ShadowSelf.id("ripple"));
@@ -1347,6 +1367,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Tread.ID, Tread.CODEC);
         PayloadTypeRegistry.playS2C().register(Way.ID, Way.CODEC);
         PayloadTypeRegistry.playS2C().register(Ripple.ID, Ripple.CODEC);
+        PayloadTypeRegistry.playS2C().register(Crack.ID, Crack.CODEC);
         PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);
         PayloadTypeRegistry.playC2S().register(Corner.ID, Corner.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Corner.ID, (m, ctx) -> ua.shadowself.Bout.hears(ctx.player(), m.what(), m.list()));
