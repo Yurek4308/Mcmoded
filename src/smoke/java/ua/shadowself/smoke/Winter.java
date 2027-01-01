@@ -757,7 +757,7 @@ public class Winter extends Silent {
         String[] names = {"arrows", "up", "six", "trade", "dance", "jackpot"};
         for (int i = 0; i < 6; i++) {
             int k = i;
-            scene("doubles: " + names[k], 30, 9000, p -> {
+            scene("doubles " + names[k], 30, 9000, p -> {
                 sturdy(p);
                 herd.clear();
                 for (int n = 0; n < 4; n++) herd.add(husk(p, FX + 5 * Math.cos(n * 1.5), FZ + 5 * Math.sin(n * 1.5)));
@@ -767,7 +767,7 @@ public class Winter extends Silent {
                 lost = 0;
                 was = p.getHealth();
             });
-            step("it happens: " + names[k]).ticks(k == 1 ? 14 : 60).server(p -> {
+            step("it happens " + names[k]).ticks(k == 1 ? 14 : 60).server(p -> {
                 was = p.getHealth();
                 Dice.event(p, k);
             }).check(p -> switch (k) {
