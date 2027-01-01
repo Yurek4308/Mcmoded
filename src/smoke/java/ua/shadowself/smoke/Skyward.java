@@ -464,11 +464,17 @@ public class Skyward extends Winter {
     void omenFilms() {
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fo-umbrella", 120, new double[]{3.4, 1.2, 4.2, 0, 1.5, 0, 2.2, 0.5, 2.6, 0, 1.9, 0, 58}, 6000, p -> firm(p), () -> mc.player.setPitch(0)).at(24, () -> remote(p -> p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Brolly.ITEM))));
-        film("fo-glide", 170, new double[]{9, 12, -6, 0, 10, 2, 10, 3.4, 22, 0, 3, 26, 64}, 6000, p -> {
+        film("fo-glide", 150, new double[]{9, 15, 4, 0, 13, 0, 10, 5, 46, 0, 3, 44, 62}, 6000, p -> {
             firm(p);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Brolly.ITEM));
             go(p, FX, GROUND + 14, FZ - 4, 0, 10);
-        }, () -> mc.player.setPitch(6)).at(4, () -> hold("w")).at(160, this::hold);
+        }, () -> {
+            mc.player.setPitch(6);
+            track = mc.player;
+        }).at(4, () -> hold("w")).at(146, () -> {
+            hold();
+            track = null;
+        });
         film("fo-whistle", 190, new double[]{5.6, 2.6, 7.6, 0, 0.6, 3.4, 4.4, 1.7, 3.6, 0, 0.5, 0.6, 60}, 6000, p -> {
             firm(p);
             Item[] all = {Items.DIAMOND_SWORD, Items.BREAD, Items.LEATHER_BOOTS, Items.APPLE, Items.GOLDEN_HELMET, Items.COOKIE, Items.BOOK, Items.BUCKET, Items.CLOCK};
@@ -476,7 +482,7 @@ public class Skyward extends Winter {
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Whistle.ITEM));
             p.getItemCooldownManager().remove(Whistle.ITEM);
         }, () -> mc.player.setPitch(12)).at(16, () -> click(1));
-        film("fo-clerk", 330, new double[]{5.4, 2.5, 0.6, 0, 1.5, 2, 4.8, 2.1, -0.6, 0, 1.6, 2, 60}, 18000, p -> {
+        film("fo-clerk", 330, new double[]{7.6, 3, -1.2, 0, 1.7, 2, 6.8, 2.6, -1.8, 0, 1.7, 2, 60}, 18000, p -> {
             firm(p);
             glim(p, 9);
             foe = Reckoner.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 3.2), 30, 7);
@@ -491,7 +497,7 @@ public class Skyward extends Winter {
                 else if (b >= 24 && b < 200 && clerk().zero() > 0 && clerk().zero() < Reckoner.HOLD - 14 && clerk().whole() == 7) blow(p, 1); // зайвий
             });
         });
-        film("fo-pen", 220, new double[]{6.4, 3, 1.6, 0, 1, 2, 5.8, 2.6, 0.4, 0, 1, 2, 62}, 18000, p -> {
+        film("fo-pen", 220, new double[]{8, 3.6, -1, 0, 1.3, 2, 7.2, 3.2, -1.6, 0, 1.3, 2, 62}, 18000, p -> {
             firm(p);
             glim(p, 9);
             foe = Reckoner.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 4), 30, 12);
@@ -500,22 +506,21 @@ public class Skyward extends Winter {
             gaze(foe, 1.4, 0.3f);
             remote(this::bleed);
         }).at(10, () -> remote(p -> clerk().wish(Reckoner.PEN))).at(60, () -> remote(p -> clerk().wish(Reckoner.RULER))).at(112, () -> remote(p -> clerk().wish(Reckoner.BEADS))).at(164, () -> remote(p -> clerk().wish(Reckoner.MINUS)));
-        film("fo-painter", 250, new double[]{4.6, 2.6, 2.4, 0, 1.2, 7, 5.2, 2.8, -2.4, 0, 1.1, -1, 64}, 18000, p -> {
+        film("fo-painter", 250, new double[]{6, 3, 1.4, 0, 1.2, 6, 5.4, 2.7, 0.6, 0, 1.2, 5, 64}, 18000, p -> {
             firm(p);
             paints(p, 6.4);
-            painter().paints(AHEAD, Direction.NORTH);
-            go(p, FX, GROUND, FZ, 180, 0);
+            go(p, FX, GROUND, FZ + 1, 0, 0);
         }, () -> {
             gaze(foe, 1.2, 0.12f);
             remote(this::bleed);
-        }).at(60, () -> remote(p -> {
+        }).at(10, () -> remote(p -> painter().paints(AHEAD, Direction.NORTH))).at(66, () -> remote(p -> {
             foe.requestTeleport(FX, GROUND, FZ - 5.5);
             painter().paints(BEHIND, Direction.SOUTH);
-        })).at(112, () -> remote(p -> {
+        })).at(400, () -> remote(p -> {
             foe.requestTeleport(FX + 0.6, GROUND, FZ + 5.6);
             p.requestTeleport(FX, GROUND, FZ - 3);
         }));
-        film("fo-paint", 230, new double[]{6.2, 3, 1, 0, 1, 2, 5.6, 2.6, 0, 0, 1, 2, 62}, 18000, p -> {
+        film("fo-paint", 230, new double[]{8.4, 3.8, -1, 0, 1, 2, 7.6, 3.4, -1.4, 0, 1, 2, 62}, 18000, p -> {
             firm(p);
             paints(p, 4);
         }, () -> {
@@ -547,7 +552,7 @@ public class Skyward extends Winter {
         }, () -> {
             if (mc.player.getZ() > FZ) look(Vec3d.ofCenter(AHEAD).add(0, 0.9, 0.4));
         }).at(44, () -> click(1)).at(62, () -> hold("w")).at(110, this::hold);
-        film("fo-uprain", 220, new double[]{6.4, 1.8, -3.4, 0, 1.6, 2, 5.4, 2.4, -4.4, 0, 2, 2, 68}, 6000, p -> {
+        film("fo-uprain", 220, new double[]{7.4, 1.8, -4.4, 0, 2, 2, 6.4, 2.4, -5.4, 0, 2.4, 2, 68}, 6000, p -> {
             firm(p);
             Omen.RAIN.begin(p.getServer());
             for (int i = 0; i < 5; i++) {
@@ -557,16 +562,20 @@ public class Skyward extends Winter {
                 else mob(p, EntityType.COW, x, z);
                 p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(20), MobEntity::isAiDisabled).forEach(m -> m.setAiDisabled(false));
             }
-        }, () -> mc.player.setPitch(-6)).at(150, () -> hold("j")).at(210, this::hold);
+        }, () -> mc.player.setPitch(-6)).at(150, () -> hold("j")).at(214, this::hold);
         step("dry").ticks(10).server(p -> Omen.RAIN.stop(p.getServer())).check(p -> true);
-        film("fo-moon", 260, new double[]{0.6, 1.2, -5, 0, 7.4, 6, 0.6, 1, -5.6, 0, 8, 6, 72}, 15400, p -> {
+        film("fo-moon", 260, new double[]{-5, 1.3, 0.7, 4, 5.2, 0, -5.6, 1.1, 0.7, 4, 5.6, 0, 70}, 15400, p -> {
             firm(p);
             Omen.MOON.begin(p.getServer());
         }, () -> {
+            mc.player.setYaw(-90);
             mc.player.setPitch(-30);
             remote(this::bleed);
         });
-        film("fo-beams", 200, new double[]{7.4, 5.6, -7, 0, 1.4, 1, 6.6, 5, -6.6, 0, 1.4, 1, 66}, 15400, p -> firm(p), () -> remote(p -> {
+        film("fo-beams", 200, new double[]{5.6, 3.6, -5, 0, 1.4, 1, 5, 3.2, -4.6, 0, 1.4, 1, 66}, 15400, p -> {
+            firm(p);
+            glim(p, 7);
+        }, () -> remote(p -> {
             bleed(p);
             if (Lune.marks(p) < 4 && p.age % 3 == 0) p.getServerWorld().setTimeOfDay(15400);
         }));

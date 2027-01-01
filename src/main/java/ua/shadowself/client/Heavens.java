@@ -32,7 +32,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import ua.shadowself.Brolly;
 import ua.shadowself.Lune;
-import ua.shadowself.ModParticles;
 import ua.shadowself.Net;
 import ua.shadowself.Omen;
 import ua.shadowself.ShadowData;
@@ -115,11 +114,6 @@ public final class Heavens {
             int y = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(x), MathHelper.floor(z));
             boolean roof = y > mc.player.getEyeY() + 1;
             mc.world.playSound(x, y, z, roof ? SoundEvents.WEATHER_RAIN_ABOVE : SoundEvents.WEATHER_RAIN, SoundCategory.WEATHER, (roof ? 0.07f : 0.16f) * rain, 1.55f + 0.2f * r.nextFloat(), false);
-        }
-        for (int i = 0; i < Quality.cut(Math.round(9 * rain), 2); i++) { // краплі відриваються від калюж
-            double x = mc.player.getX() + (r.nextDouble() - 0.5) * 18, z = mc.player.getZ() + (r.nextDouble() - 0.5) * 18;
-            int y = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(x), MathHelper.floor(z));
-            if (Math.abs(y - mc.player.getY()) < 12) mc.world.addParticle(ModParticles.RISE, x, y + 0.05, z, 0, 0.16 + 0.1 * r.nextDouble(), 0);
         }
     }
 
@@ -307,6 +301,25 @@ public final class Heavens {
             streaks++;
         }
         own.draw(RAIN);
+        float show = Math.min(1, k);
+        ctx.matrixStack().push();
+        Metal.draw(ctx.matrixStack(), own, Liquid.BRIGHT, 1, o -> { // краплі зблизька: відриваються від землі, світлі, хвостиком донизу
+            for (int i = 0; i < Quality.cut(110, 24); i++) {
+                float t = time * (0.011f + 0.007f * Hide.hash(i, 4, 21)) + Hide.hash(i, 5, 21), run = MathHelper.fractionalPart(t);
+                int turn = (int) Math.floor(t);
+                double x = Math.floor(cam.x / 16) * 16 + 16 * Hide.hash(i, turn, 22), z = Math.floor(cam.z / 16) * 16 + 16 * Hide.hash(i, turn, 23);
+                x += 16 * Math.round((cam.x - x) / 16); // найближча з однакових, тож дощ іде з тобою
+                z += 16 * Math.round((cam.z - z) / 16);
+                int top = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(x), MathHelper.floor(z));
+                double y = top + run * run * 15;
+                if (Math.abs(top - cam.y) > 24) continue;
+                float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z), a = show * MathHelper.clamp(run * 12, 0, 1) * (1 - run);
+                o.beam(new float[]{px, py - 0.1f - 0.5f * run, pz}, new float[]{px, py, pz}, 0.035f, 0x8FD8D4, 0.6f * a);
+                o.spot(new float[]{px, py, pz}, 0.1f, 0xE4FFFC, 0.9f * a);
+            }
+        });
+        ctx.matrixStack().pop();
+        own.draw();
     }
 
     private static void rain(VertexConsumer out, Matrix4f m, MatrixStack.Entry e, float x, float y, float z, int c, float u, float v, int light) {
@@ -349,15 +362,18 @@ public final class Heavens {
         float near = MathHelper.clamp(age / Math.max(1, warn), 0, 1), fade = t < 0 ? 1 : pool ? MathHelper.clamp((1 - t) * 8, 0, 1) : 1 - t;
         Ripples.circle(ctx.consumers().getBuffer(Ripples.GLOW), m, ctx.world(), new BlockPos.Mutable(), new Vec3d(b.m.x(), b.m.y(), b.m.z()), ctx.camera().getPos(), r, 0, 180, 0xEAF2FF, (t < 0 ? 0.35f + 0.65f * near : 1) * fade, 0.16f);
         if (!pool && t < 0) Ripples.circle(ctx.consumers().getBuffer(Ripples.GLOW), m, ctx.world(), new BlockPos.Mutable(), new Vec3d(b.m.x(), b.m.y(), b.m.z()), ctx.camera().getPos(), r * (0.15f + 0.85f * near), 0, 180, 0xBFD0FF, 0.8f, 0.1f);
+        if (pool) for (int i = 1; i <= 7; i++) Ripples.circle(ctx.consumers().getBuffer(Ripples.GLOW), m, ctx.world(), new BlockPos.Mutable(), new Vec3d(b.m.x(), b.m.y(), b.m.z()), ctx.camera().getPos(), r * (i - 0.5f) / 7 * near, 0, 180, 0x9DB4F0, fade * (0.3f + 0.08f * MathHelper.sin(age * 0.11f - i)), 1.9f * r / 7); // озерце суцільного світла лежить на землі
         Metal.draw(m, ctx.consumers(), Liquid.BRIGHT, 1, o -> {
             if (pool) {
                 float breath = 0.85f + 0.15f * MathHelper.sin(age * 0.09f);
-                o.spot(new float[]{0, 0.12f, 0}, r * 2.1f * near, 0xB8CCFF, 0.34f * fade * breath);
                 for (int i = 0; i < 26; i++) {
                     float q = MathHelper.fractionalPart(age * 0.011f + Hide.hash(i, 1, 9)), a = Hide.hash(i, 2, 9) * MathHelper.TAU, d = r * 0.95f * MathHelper.sqrt(Hide.hash(i, 3, 9));
                     o.spot(new float[]{MathHelper.cos(a) * d, 2.4f * q, MathHelper.sin(a) * d}, 0.07f + 0.08f * Hide.hash(i, 4, 9), i % 3 == 0 ? 0xFFF6DA : 0xCFE0FF, 0.8f * fade * MathHelper.sin(q * MathHelper.PI));
                 }
-                o.beam(new float[]{0, 0, 0}, new float[]{0, 9, 0}, r * 1.4f, 0xA8BEFF, 0.1f * fade * near);
+                for (int i = 0; i < 9; i++) { // тонкі струни світла по колу, а не суцільна стіна
+                    float a = i * MathHelper.TAU / 9 + age * 0.006f, d = r * (0.35f + 0.6f * Hide.hash(i, 5, 9));
+                    o.beam(new float[]{MathHelper.cos(a) * d, 0, MathHelper.sin(a) * d}, new float[]{MathHelper.cos(a) * d, 5 + 4 * Hide.hash(i, 6, 9), MathHelper.sin(a) * d}, 0.5f, 0xB8CCFF, 0.16f * fade * near * breath);
+                }
                 return;
             }
             float[] low = {0, 0, 0}, high = {0, 46, 0};

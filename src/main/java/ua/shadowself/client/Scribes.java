@@ -65,6 +65,7 @@ public final class Scribes {
             s.draw(BOXES, DROPS);
             m.push();
             turn(e, delta, m);
+            m.scale(0.86f, 0.86f, 0.86f);
             Coat coat = Coat.of("clerk", Hide.CLERK, Clerk.Skin::new, e.getWorld().getTime());
             coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.97f);
             if (!umbra) {
@@ -82,7 +83,7 @@ public final class Scribes {
                 float since = time - SINCE.getOrDefault(e.getId(), 0), pop = 1 + 0.5f * (float) Math.exp(-since * 0.25f);
                 float beat = zero > 0.3f ? 0.75f + 0.25f * MathHelper.sin(time * 0.45f) : 1;
                 m.push();
-                m.translate(0, e.getHeight() + 0.78 + 0.04 * MathHelper.sin(time * 0.06f), 0);
+                m.translate(0, e.getHeight() + 1 - 0.35 * Math.max(e.mood(0, delta), e.mood(1, delta)) + 0.04 * MathHelper.sin(time * 0.06f), 0);
                 Figures.write(m, buffers, t, 0.62f * pop, zero > 0.3f ? 0xFF6A4A : 0xE89A2A, 0xFFF8E0, beat, time, Math.min(1, since / 7));
                 m.pop();
                 Figures.drawn++;
