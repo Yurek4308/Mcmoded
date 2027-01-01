@@ -818,6 +818,11 @@ public final class Bout {
             }
             case LEAP -> {
                 float t = 1 - c.left / 11f;
+                if (foe && f.mode != SLIP && t < 0.7f) { // у польоті ще трохи довертає за тим, хто просто йде колом
+                    Vec3d off = f.at.subtract(c.to).multiply(1, 0, 1);
+                    double d = off.length() - 0.9;
+                    if (d > 0.05) c.to = c.to.add(off.normalize().multiply(Math.min(0.17, d)));
+                }
                 c.at = new Vec3d(MathHelper.lerp(t, c.from.x, c.to.x), c.at.y, MathHelper.lerp(t, c.from.z, c.to.z));
                 c.high = 4 * t * (1 - t) * (c.crowned && me == Fighter.REBEL ? 5 : 1.5);
                 me.show(c.body, b, 0, f.body, false);

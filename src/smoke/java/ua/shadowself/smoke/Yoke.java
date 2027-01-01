@@ -205,6 +205,7 @@ public class Yoke extends Company {
             remote(p -> {
                 ache(p);
                 int t = beatsOf(p);
+                load.weaken(Math.max(55, 100 - 0.13f * t));
                 if (t == 34 || t == 35) for (int i = 0; i < 3 && near(p) < 3; i++) shade(p, -1.8 + 1.8 * i, 3.4);
                 if (t > 210 && t % 15 == 0) for (RiftShade s : p.getServerWorld().getEntitiesByClass(RiftShade.class, p.getBoundingBox().expand(3.4), net.minecraft.entity.LivingEntity::isAlive)) {
                     p.swingHand(Hand.MAIN_HAND, true);
@@ -230,12 +231,13 @@ public class Yoke extends Company {
             eye(load.heart(), 0.3);
             remote(p -> {
                 ache(p);
-                if (beatsOf(p) > 20 && beatsOf(p) < 24 && load.heart().state() == FallenHeart.BEDDED) load.hurry(170);
+                load.weaken(Math.max(60, 100 - 0.12f * beatsOf(p)));
+                if (beatsOf(p) > 20 && beatsOf(p) < 24 && load.heart().state() == FallenHeart.BEDDED) load.hurry(150);
                 if (beatsOf(p) % 40 == 30 && beatsOf(p) < 130) shade(p, -6, 4.4);
             });
             if (now() % 11 == 0) tell("click 0");
         }).at(8, () -> remote(p -> p.requestTeleport(FX - 0.7, GROUND, FZ + 0.5)));
-        film("fm-duel", 330, new double[]{6.6, 3.8, 2.2, 0, 1, 5, 7.2, 3.2, 5.4, 0, 1.1, 5, 68}, 10300, p -> {
+        film("fm-duel", 330, new double[]{9, 4.8, 0.4, 0, 0.5, 5, 10, 4.4, 5, 0, 0.5, 5, 62}, 10300, p -> {
             ready(p, 0, -5.6, 0, 15.6);
             Bout.leave(p);
             Beast.beaten(p, 3);
