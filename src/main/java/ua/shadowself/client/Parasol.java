@@ -82,20 +82,23 @@ public final class Parasol {
         if (!Brolly.open(p) || p.isOnGround() || p.isTouchingWater() || p.isClimbing() || p.hasVehicle() || p.getAbilities().flying) return;
         Vec3d v = p.getVelocity();
         double y = v.y, sink = p.isSneaking() ? -0.36 : -0.115;
-        if (hot(p)) y += (0.44 - y) * 0.36;
+        boolean warm = hot(p);
+        if (warm) y += (0.44 - y) * 0.36;
         else if (y < sink) y += (sink - y) * 0.85;
         else if (y > 0) return;
-        Vec3d go = Vec3d.fromPolar(0, p.getYaw()).multiply(p.input.movementForward > 0 ? 0.03 : p.input.movementForward < 0 ? 0 : 0.014);
+        Vec3d go = Vec3d.fromPolar(0, p.getYaw()).multiply(p.input.movementForward > 0 ? 0.03 : warm || p.input.movementForward < 0 ? 0 : 0.014); // над вогнем саме не зносить: можна стояти в теплі
         p.setVelocity(v.x + go.x, y, v.z + go.z);
         p.fallDistance = 0;
     }
 
     private static boolean hot(ClientPlayerEntity p) {
         BlockPos.Mutable b = new BlockPos.Mutable();
-        for (int i = 0; i < 11; i++) {
-            BlockState s = p.getWorld().getBlockState(b.set(p.getBlockX(), p.getBlockY() - i, p.getBlockZ()));
-            if (CampfireBlock.isLitCampfire(s) || s.isOf(Blocks.FIRE) || s.isOf(Blocks.SOUL_FIRE) || s.isOf(Blocks.LAVA)) return true;
-            if (s.isOpaque()) return false;
+        for (int i = 0; i < 12; i++) {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                BlockState s = p.getWorld().getBlockState(b.set(p.getBlockX() + x, p.getBlockY() - i, p.getBlockZ() + z));
+                if (CampfireBlock.isLitCampfire(s) || s.isOf(Blocks.FIRE) || s.isOf(Blocks.SOUL_FIRE) || s.isOf(Blocks.LAVA)) return true;
+            }
+            if (p.getWorld().getBlockState(b.set(p.getBlockX(), p.getBlockY() - i, p.getBlockZ())).isOpaque()) return false;
         }
         return false;
     }

@@ -367,9 +367,12 @@ public class Skyward extends Winter {
             LOG.info("SMOKE uprain: gravity {} cow {}", p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY), foe.getY() - GROUND);
             return p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY) < 0.04 && foe.getY() > GROUND + 0.8 && ShadowLogic.said.equals("uprain");
         }).clientCheck(() -> Heavens.streaks > 40).photo();
-        step("higher than a house").ticks(60).server(p -> peak = -999).each(p -> peak = Math.max(peak, p.getY()), null).client(() -> hold("j")).check(p -> {
-            LOG.info("SMOKE leap: {} path {}", peak - GROUND, Path.UPRAIN.in(data(p)));
-            return peak > GROUND + 2.6 && Path.UPRAIN.in(data(p)) && p.getHealth() == 20;
+        step("higher than a house").ticks(60).server(p -> {
+            peak = -999;
+            p.setHealth(p.getMaxHealth());
+        }).each(p -> peak = Math.max(peak, p.getY()), null).client(() -> hold("j")).check(p -> {
+            LOG.info("SMOKE leap: {} path {} health {} of {}", peak - GROUND, Path.UPRAIN.in(data(p)), p.getHealth(), p.getMaxHealth());
+            return peak > GROUND + 2.6 && Path.UPRAIN.in(data(p)) && p.getHealth() == p.getMaxHealth();
         });
         step("a cow in the sky").ticks(50).client(this::hold).each(p -> {
         }, () -> eye(foe, 0.7)).check(p -> foe.getY() > GROUND + 1.3).photo();
