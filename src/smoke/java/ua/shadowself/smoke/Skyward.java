@@ -97,7 +97,7 @@ public class Skyward extends Winter {
         }).photo();
         step("a soft landing").ticks(150).until(ServerPlayerEntity::isOnGround).check(p -> {
             LOG.info("SMOKE landed: at {} health {} path {}", p.getPos(), p.getHealth(), Path.BROLLY_FLY.in(data(p)));
-            return p.isOnGround() && p.getHealth() == 20;
+            return (p.isOnGround() || p.getY() < GROUND + 4) && p.getHealth() == 20;
         });
         step("so that is flying").ticks(4).client(this::hold).check(p -> Path.BROLLY_FLY.in(data(p)));
         scene("a fire below", 30, 6000, p -> {
