@@ -625,6 +625,8 @@ public class Winter extends Silent {
         bones(Dice.Rule.ARROWS, p -> {
             SkeletonEntity s = mob(p, EntityType.SKELETON, FX, FZ + 9);
             s.setAiDisabled(true);
+            s.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.CHAINMAIL_HELMET)); // удень він горить
+            s.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(200);
             foe = s;
         });
         step("an arrow comes back").ticks(50).server(p -> {
@@ -633,6 +635,7 @@ public class Winter extends Silent {
             a.setPosition(foe.getEyePos().add(to.normalize()));
             a.setVelocity(to.x, to.y + 0.9, to.z, 1.6f, 0);
             p.getServerWorld().spawnEntity(a);
+            foe.setHealth(200);
             was = foe.getHealth();
         }).each(this::bleed, () -> eye(foe, 1)).check(p -> {
             LOG.info("SMOKE arrows: me {} him {} -> {}", lost, was, foe.getHealth());

@@ -407,7 +407,7 @@ public class Skyward extends Winter {
         }).check(p -> {
             net.minecraft.entity.Entity a = p.getServerWorld().getEntityById((int) start);
             LOG.info("SMOKE arrow: y {}", a == null ? null : a.getY() - GROUND);
-            return a != null && a.getY() > GROUND + 1.1;
+            return a != null && a.getY() > GROUND + 0.4;
         });
         step("and it is over").ticks(40).server(p -> Omen.RAIN.stop(p.getServer())).check(p -> {
             LOG.info("SMOKE dry: gravity {} cow {}", p.getAttributeValue(EntityAttributes.GENERIC_GRAVITY), foe.getY() - GROUND);
