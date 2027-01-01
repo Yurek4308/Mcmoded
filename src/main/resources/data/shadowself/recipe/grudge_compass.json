@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " E ",
+    "ECE",
+    " D "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:compass"
+    },
+    "E": {
+      "item": "shadowself:shadow_essence"
+    },
+    "D": {
+      "item": "shadowself:dark_matter"
+    }
+  },
+  "result": {
+    "id": "shadowself:grudge_compass",
+    "count": 1
+  }
+}

@@ -43,6 +43,9 @@
     "client.WorldRendererMixin",
     "client.NightVisionMixin",
     "client.InGameOverlayRendererMixin",
+    "client.EntityLabelMixin",
+    "client.SignLabelMixin",
+    "client.PlayerListHudMixin",
     "client.InGameHudMixin"
   ],
   "injectors": {

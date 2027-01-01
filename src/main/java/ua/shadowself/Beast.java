@@ -22,7 +22,7 @@ public enum Beast {
     SHADE(true, () -> ModEntities.SHADE), REBEL(true, () -> ModEntities.REBEL), HOLLOW(true, () -> ModEntities.HOLLOW), CHANGELING(true, () -> ModEntities.CHANGELING), SWARM(true, () -> ModEntities.SWARM),
     LURE(true, () -> ModEntities.FALSE_LIGHT), BLIND(true, () -> ModEntities.SIGHTLESS), STALKER(true, () -> ModEntities.STALKER), HOUND(true, () -> ModEntities.HOUND), EEL(true, () -> ModEntities.EEL), LORD(true, () -> ModEntities.LORD), FIRST(true, () -> ModEntities.FIRST),
     SNAIL(false, () -> ModEntities.SNAIL), PAL(false, () -> ModEntities.PAL), DEER(false, () -> ModEntities.DEER), FOX(false, () -> ModEntities.FOX), CRANE(false, () -> ModEntities.CRANE), JELLY(false, () -> ModEntities.JELLY), WHALE(false, () -> ModEntities.WHALE), CAT(false, () -> ModEntities.SHADE_CAT),
-    AVENGER(true, () -> ModEntities.AVENGER), TRACKER(true, () -> ModEntities.TRACKER), VEILED(true, () -> ModEntities.VEILED), BROOD(false, () -> ModEntities.BROOD), HUSH(true, () -> ModEntities.HUSH), RIME(true, () -> ModEntities.RIME), STRAW(true, () -> ModEntities.STRAW), RECKONER(true, () -> ModEntities.RECKONER), LIMNER(true, () -> ModEntities.LIMNER);
+    AVENGER(true, () -> ModEntities.AVENGER), TRACKER(true, () -> ModEntities.TRACKER), VEILED(true, () -> ModEntities.VEILED), BROOD(false, () -> ModEntities.BROOD), HUSH(true, () -> ModEntities.HUSH), RIME(true, () -> ModEntities.RIME), STRAW(true, () -> ModEntities.STRAW), RECKONER(true, () -> ModEntities.RECKONER), LIMNER(true, () -> ModEntities.LIMNER), NAMELESS(true, () -> ModEntities.NAMELESS), STILTER(true, () -> ModEntities.STILTER);
 
     public final boolean foe;
     private final Supplier<EntityType<?>> type;
@@ -45,11 +45,11 @@ public enum Beast {
         return null;
     }
 
-    private static AttachmentType<Integer> seen;
+    private static AttachmentType<Long> seen;
     private static AttachmentType<Map<String, Integer>> kills;
 
     static void init() {
-        seen = AttachmentRegistry.create(ShadowSelf.id("beasts"), b -> b.persistent(Codec.INT).copyOnDeath());
+        seen = AttachmentRegistry.create(ShadowSelf.id("beasts"), b -> b.persistent(Codec.LONG).copyOnDeath());
         kills = AttachmentRegistry.create(ShadowSelf.id("beast_kills"), b -> b.persistent(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath());
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((w, killer, killed) -> {
             if (killer instanceof ServerPlayerEntity p) fell(p, killed);
@@ -62,27 +62,27 @@ public enum Beast {
         Map<String, Integer> all = new HashMap<>(p.getAttachedOrElse(kills, Map.of()));
         all.merge(b.id(), 1, Integer::sum);
         p.setAttached(kills, all);
-        p.setAttached(seen, p.getAttachedOrElse(seen, 0) | 1 << b.ordinal());
+        p.setAttached(seen, p.getAttachedOrElse(seen, 0L) | 1L << b.ordinal());
         send(p);
     }
 
     /** Раз на секунду роззирається довкола. */
     static void tick(ServerPlayerEntity p) {
         if (p.age % 20 != 9 || p.isSpectator()) return;
-        int was = p.getAttachedOrElse(seen, 0), now = was;
+        long was = p.getAttachedOrElse(seen, 0L), now = was;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(26, 14, 26))) {
             Beast b = of(e);
-            if (b != null && (now >> b.ordinal() & 1) == 0 && !e.isInvisible() && !(e instanceof Hush h && !h.shown()) && p.canSee(e)) now |= 1 << b.ordinal();
+            if (b != null && (now >> b.ordinal() & 1) == 0 && !e.isInvisible() && !(e instanceof Hush h && !h.shown()) && p.canSee(e)) now |= 1L << b.ordinal();
         }
         if (now == was) return;
         p.setAttached(seen, now);
         send(p);
-        int fresh = now & ~was;
+        long fresh = now & ~was;
         for (Beast b : values()) if ((fresh >> b.ordinal() & 1) != 0) p.sendMessage(net.minecraft.text.Text.translatable("beast.shadowself.new", b.type().getName()).withColor(0xBFA8E0), false);
     }
 
     static void send(ServerPlayerEntity p) {
-        ServerPlayNetworking.send(p, new Net.Beasts(p.getAttachedOrElse(seen, 0), kills(p)));
+        ServerPlayNetworking.send(p, new Net.Beasts(p.getAttachedOrElse(seen, 0L), kills(p)));
     }
 
     /** Скільки разів кого здолано, у порядку переліку. */
@@ -102,12 +102,12 @@ public enum Beast {
     }
 
     public static boolean knows(ServerPlayerEntity p, Beast b) {
-        return (p.getAttachedOrElse(seen, 0) >> b.ordinal() & 1) != 0;
+        return (p.getAttachedOrElse(seen, 0L) >> b.ordinal() & 1) != 0;
     }
 
     /** Для перевірки: побачено все або нічого. */
     public static void all(ServerPlayerEntity p, boolean yes) {
-        p.setAttached(seen, yes ? (1 << values().length) - 1 : 0);
+        p.setAttached(seen, yes ? (1L << values().length) - 1 : 0L);
         send(p);
     }
 }

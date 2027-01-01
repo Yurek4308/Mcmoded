@@ -499,6 +499,23 @@ public class Net {
         }
     }
 
+    /** Кого шукає компас і де той зараз; порожнє ім'я - нікого. */
+    public record Grudge(String name, double x, double y, double z, boolean here) implements CustomPayload {
+        public static final Id<Grudge> ID = new Id<>(ShadowSelf.id("grudge_foe"));
+        public static final PacketCodec<RegistryByteBuf, Grudge> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeString(v.name);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeBoolean(v.here);
+        }, b -> new Grudge(b.readString(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Небесна подія й тік, з якого вона почалася; -1 - скінчилась. */
     public record Omened(int which, long start) implements CustomPayload {
         public static final Id<Omened> ID = new Id<>(ShadowSelf.id("omen"));
@@ -611,14 +628,14 @@ public class Net {
     }
 
     /** Бестіарій: кого вже бачив, по біту на кожного, і скількох здолав. */
-    public record Beasts(int seen, List<Integer> kills) implements CustomPayload {
+    public record Beasts(long seen, List<Integer> kills) implements CustomPayload {
         public static final Id<Beasts> ID = new Id<>(ShadowSelf.id("beasts"));
         public static final PacketCodec<RegistryByteBuf, Beasts> CODEC = CustomPayload.codecOf((v, b) -> {
-            b.writeInt(v.seen);
+            b.writeLong(v.seen);
             b.writeVarInt(v.kills.size());
             for (int i : v.kills) b.writeVarInt(i);
         }, b -> {
-            int seen = b.readInt();
+            long seen = b.readLong();
             List<Integer> l = new java.util.ArrayList<>();
             for (int i = b.readVarInt(); i > 0; i--) l.add(b.readVarInt());
             return new Beasts(seen, l);
@@ -955,13 +972,14 @@ public class Net {
 
     /** Знахідки розвідника, які клієнт підсвічує крізь стіни. */
     /** Пройдені кроки шляху, по біту на кожен. */
-    public record Steps(long done, long more, long far) implements CustomPayload {
+    public record Steps(long done, long more, long far, long last) implements CustomPayload {
         public static final Id<Steps> ID = new Id<>(ShadowSelf.id("steps"));
         public static final PacketCodec<RegistryByteBuf, Steps> CODEC = CustomPayload.codecOf((v, b) -> {
             b.writeLong(v.done);
             b.writeLong(v.more);
             b.writeLong(v.far);
-        }, b -> new Steps(b.readLong(), b.readLong(), b.readLong()));
+            b.writeLong(v.last);
+        }, b -> new Steps(b.readLong(), b.readLong(), b.readLong(), b.readLong()));
 
         @Override
         public Id<Steps> getId() {
@@ -1449,6 +1467,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Roll.ID, Roll.CODEC);
         PayloadTypeRegistry.playS2C().register(Rule.ID, Rule.CODEC);
         PayloadTypeRegistry.playS2C().register(Omened.ID, Omened.CODEC);
+        PayloadTypeRegistry.playS2C().register(Grudge.ID, Grudge.CODEC);
         PayloadTypeRegistry.playS2C().register(Moonbeam.ID, Moonbeam.CODEC);
         PayloadTypeRegistry.playS2C().register(Legs.ID, Legs.CODEC);
         PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);

@@ -56,7 +56,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Перевірки на двох: другий гравець - справжня окрема гра, {@link Second}. */
-public class Company extends Skyward {
+public class Company extends Wayfarer {
     private static final Logger LOG = LoggerFactory.getLogger("shadowself-smoke");
     static final int ENTER = GLFW.GLFW_KEY_ENTER, BACK = GLFW.GLFW_KEY_BACKSPACE;
     private final List<HuskEntity> crowd = new ArrayList<>();

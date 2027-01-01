@@ -1,0 +1,33 @@
+{
+  "parent": "shadowself:path/names",
+  "display": {
+    "icon": {
+      "id": "shadowself:sign",
+      "components": {
+        "minecraft:custom_model_data": 185
+      }
+    },
+    "title": {
+      "translate": "path.shadowself.names_lie"
+    },
+    "description": {
+      "translate": "path.shadowself.names_lie.tip",
+      "with": [
+        {
+          "keybind": "key.chat",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

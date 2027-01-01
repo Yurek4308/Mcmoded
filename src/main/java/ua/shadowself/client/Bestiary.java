@@ -28,7 +28,8 @@ import java.util.Set;
 public final class Bestiary {
     private static final int COLS = 5, CELL = 40, TOP = 27;
     private static final Beast[] ALL = Beast.values();
-    private static int seen, chosen;
+    private static long seen;
+    private static int chosen;
     private static List<Integer> kills = List.of();
     private static final Map<Beast, Entity> BODIES = new HashMap<>();
     private static final Set<Beast> BROKEN = new HashSet<>();
@@ -56,7 +57,7 @@ public final class Bestiary {
 
     /** Для перевірки: скільки сторінок відкрито, кого показано і чи всі постаті малюються. */
     public static int open() {
-        return Integer.bitCount(seen);
+        return Long.bitCount(seen);
     }
 
     public static int broken() {

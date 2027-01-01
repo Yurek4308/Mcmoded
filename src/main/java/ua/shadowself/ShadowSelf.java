@@ -71,6 +71,13 @@ public class ShadowSelf implements ModInitializer {
         Dice.init();
         Reckoner.init();
         Limner.init();
+        Nameless.init();
+        Stilter.init();
+        StiltRide.init();
+        Gloam.init();
+        Vane.init();
+        Islet.init();
+        Balloon.init();
         Uprain.init();
         Whistle.init();
         Lune.init();

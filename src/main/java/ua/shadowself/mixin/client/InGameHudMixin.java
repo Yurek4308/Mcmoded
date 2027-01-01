@@ -16,6 +16,12 @@ public class InGameHudMixin {
     private void shadowself$captor(CallbackInfoReturnable<LivingEntity> cir) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Entity v = mc.player == null ? null : mc.player.getVehicle();
-        if (v instanceof ua.shadowself.Hush || v instanceof ua.shadowself.Rime || v instanceof ua.shadowself.Sightless) cir.setReturnValue(null);
+        if (v instanceof ua.shadowself.Hush || v instanceof ua.shadowself.Rime || v instanceof ua.shadowself.Sightless || v instanceof ua.shadowself.StiltRide) cir.setReturnValue(null);
+    }
+
+    /** У ніч без імен річ у руці теж ніяк не зветься. */
+    @Inject(method = "renderHeldItemTooltip", at = @At("HEAD"), cancellable = true)
+    private void shadowself$nameless(net.minecraft.client.gui.DrawContext ctx, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (ua.shadowself.client.Erase.hides()) ci.cancel();
     }
 }

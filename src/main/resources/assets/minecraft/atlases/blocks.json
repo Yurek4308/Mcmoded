@@ -619,6 +619,30 @@
     {
       "type": "minecraft:single",
       "resource": "shadowself:gui/uprain_milk"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/names"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/names_lie"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/names_back"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/balloon"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/stilter"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "shadowself:gui/vane_paid"
     }
   ]
 }

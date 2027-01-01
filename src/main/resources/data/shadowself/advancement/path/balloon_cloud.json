@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/balloon",
+  "display": {
+    "icon": {
+      "id": "shadowself:cloud_jar"
+    },
+    "title": {
+      "translate": "path.shadowself.balloon_cloud"
+    },
+    "description": {
+      "translate": "path.shadowself.balloon_cloud.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

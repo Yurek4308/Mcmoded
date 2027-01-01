@@ -199,7 +199,17 @@ public enum Path {
     LUNE_TEARS("gui/lune_tears", 4, LUNE),
     UPRAIN("gui/uprain", 4, ECLIPSE, "key.jump"),
     UPRAIN_MILK("gui/uprain_milk", 4, UPRAIN, "key.use"),
-    UPRAIN_BOTTLE("item/rain_bottle", 4, UPRAIN, "key.use");
+    UPRAIN_BOTTLE("item/rain_bottle", 4, UPRAIN, "key.use"),
+    NAMES("gui/names", 6, HOLLOW),
+    NAMES_LIE("gui/names_lie", 6, NAMES, "key.chat"),
+    NAMES_BACK("gui/names_back", 6, NAMES, "key.attack"),
+    BALLOON("gui/balloon", 5, ECLIPSE, "key.use"),
+    BALLOON_CLOUD("item/cloud_jar", 5, BALLOON, "key.use"),
+    STILTER("gui/stilter", 8, HOLLOW, "key.attack"),
+    STILTS("item/stilts", 8, STILTER, "key.use"),
+    GLOAM("item/gloam_bucket", 6, CURIOS, "key.use"),
+    VANE("item/grudge_compass", 4, CURIOS),
+    VANE_PAID("gui/vane_paid", 4, VANE, "key.attack");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
@@ -264,17 +274,17 @@ public enum Path {
         return s;
     }
 
-    /** Лише для перших шістдесяти чотирьох; решта живе в двох інших числах. */
+    /** Лише для перших шістдесяти чотирьох; решта живе в трьох інших числах. */
     public boolean in(long done) {
         return ordinal() < 64 && (done >> ordinal() & 1) != 0;
     }
 
-    public boolean in(long done, long more, long far) {
-        return ordinal() < 64 ? in(done) : ((ordinal() < 128 ? more : far) >> (ordinal() & 63) & 1) != 0;
+    public boolean in(long done, long more, long far, long last) {
+        return ordinal() < 64 ? in(done) : ((ordinal() < 128 ? more : ordinal() < 192 ? far : last) >> (ordinal() & 63) & 1) != 0;
     }
 
     public boolean in(ShadowData d) {
-        return in(d.path, d.path2, d.path3);
+        return in(d.path, d.path2, d.path3, d.path4);
     }
 
     /** Поставити чи зняти позначку, не чіпаючи досягнень. */
@@ -282,7 +292,8 @@ public enum Path {
         long bit = 1L << (ordinal() & 63);
         if (ordinal() < 64) d.path = yes ? d.path | bit : d.path & ~bit;
         else if (ordinal() < 128) d.path2 = yes ? d.path2 | bit : d.path2 & ~bit;
-        else d.path3 = yes ? d.path3 | bit : d.path3 & ~bit;
+        else if (ordinal() < 192) d.path3 = yes ? d.path3 | bit : d.path3 & ~bit;
+        else d.path4 = yes ? d.path4 | bit : d.path4 & ~bit;
     }
 
     // ---- Сервер ----
@@ -311,6 +322,7 @@ public enum Path {
         d.path = read(p);
         d.path2 = read(p, 1);
         d.path3 = read(p, 2);
+        d.path4 = read(p, 3);
         if (!AWAKE.in(d.path)) {
             grant(p, d, AWAKE);
             // Прийшов зі старшої версії вже прокачаним: прості кроки давно позаду
@@ -330,11 +342,12 @@ public enum Path {
     static void tick(ServerPlayerEntity p, ShadowData d) {
         if (p.age % 5 != 0) return;
         if (p.age % 60 == 0) {
-            long now = read(p), more = read(p, 1), far = read(p, 2);
-            if (now != d.path || more != d.path2 || far != d.path3) {
+            long now = read(p), more = read(p, 1), far = read(p, 2), last = read(p, 3);
+            if (now != d.path || more != d.path2 || far != d.path3 || last != d.path4) {
                 d.path = now;
                 d.path2 = more;
                 d.path3 = far;
+                d.path4 = last;
                 send(p, d);
             }
         }
@@ -406,6 +419,6 @@ public enum Path {
     }
 
     private static void send(ServerPlayerEntity p, ShadowData d) {
-        ServerPlayNetworking.send(p, new Net.Steps(d.path, d.path2, d.path3));
+        ServerPlayNetworking.send(p, new Net.Steps(d.path, d.path2, d.path3, d.path4));
     }
 }

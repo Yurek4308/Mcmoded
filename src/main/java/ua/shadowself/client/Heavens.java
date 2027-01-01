@@ -124,7 +124,9 @@ public final class Heavens {
         float k = Omen.RAIN.depth(w, delta);
         if (k > 0) c = EclipseSky.dim(c, k * 0.62f, kind == 1 ? 0xA9CFCB : kind == 2 ? 0x7FA9A8 : 0x4F8C94);
         k = Omen.MOON.depth(w, delta) * (0.45f + 0.3f * Lune.lid(w, delta));
-        return k > 0 ? EclipseSky.dim(c, k, kind == 1 ? 0x4A3A78 : kind == 2 ? 0x2A1C48 : 0x1C1040) : c;
+        if (k > 0) c = EclipseSky.dim(c, k, kind == 1 ? 0x4A3A78 : kind == 2 ? 0x2A1C48 : 0x1C1040);
+        k = Omen.NAMES.depth(w, delta) * 0.6f; // ніч без імен вицвіла, мов стерта гумкою
+        return k > 0 ? EclipseSky.dim(c, k, kind == 1 ? 0x5A5E70 : kind == 2 ? 0x2C2F3C : 0x23263A) : c;
     }
 
     // ---- Око ----

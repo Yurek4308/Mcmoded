@@ -75,6 +75,16 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.pop();
             return;
         }
+        if (e.isJunk()) { // мотлох із мішка летить і перекидається
+            matrices.push();
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation(time * 0.31f + e.getId()));
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(time * 0.47f));
+            matrices.scale(1.5f, 1.5f, 1.5f);
+            net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(e.getStack(), net.minecraft.client.render.model.json.ModelTransformationMode.FIXED, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, matrices, buffers, e.getWorld(), e.getId());
+            matrices.pop();
+            matrices.pop();
+            return;
+        }
         if (e.isBead()) {
             Heavens.bead(matrices, buffers, dir, time + e.getId() * 3, light);
             matrices.pop();

@@ -23,7 +23,7 @@ public final class Guide {
     static final int OPEN = 260, WIDE = 158;
     private static final Path[] ALL = Path.values();
 
-    private static long done, more, far;
+    private static long done, more, far, last;
     private static boolean known, shown = Prefs.on("hints");
     private static Path now, want;
     /** Скільки тіків ця підказка на екрані; наскільки вона виїхала й розгорнулась. */
@@ -34,6 +34,7 @@ public final class Guide {
         done = m.done();
         more = m.more();
         far = m.far();
+        last = m.last();
         known = true;
     }
 
@@ -45,7 +46,7 @@ public final class Guide {
     }
 
     public static boolean isDone(Path s) {
-        return s.in(done, more, far);
+        return s.in(done, more, far, last);
     }
 
     /** Крок, який зараз підказує екран. */
@@ -59,7 +60,7 @@ public final class Guide {
 
     /** Щойно почав: меню відкривається одразу на шляху. */
     static boolean novice() {
-        return known && Long.bitCount(done) + Long.bitCount(more) + Long.bitCount(far) < 4;
+        return known && Long.bitCount(done) + Long.bitCount(more) + Long.bitCount(far) + Long.bitCount(last) < 4;
     }
 
     static void toggle() {
@@ -74,7 +75,7 @@ public final class Guide {
         // Замала для Безодні, але глянути вже можна: через день нагадує про криницю, щоб не заступити решту шляху
         if (level >= Path.GLIMPSE.level && level < Path.ABYSS.level && !Path.GLIMPSE.in(done) && Path.PUDDLE.in(done) && p.getWorld().getTimeOfDay() / 24000 % 2 == 0) return Path.GLIMPSE;
         for (Path s : ALL) {
-            if (s.in(done, more, far) || s.extra()) continue;
+            if (s.in(done, more, far, last) || s.extra()) continue;
             if (SNOOZED.containsKey(s)) { // набридати одним і тим самим не варто
                 if (night == null) night = s;
                 continue;
@@ -123,7 +124,7 @@ public final class Guide {
             case SKY, SKY_LOOSE -> !top || s == Path.SKY && !p.getWorld().isRaining();
             case CHESS -> p.getWorld().getTimeOfDay() / 24000 % 7 != 6;
             case FRUIT -> !top || night;
-            case VOICE_FOOL -> !Path.VOICE.in(done, more, far);
+            case VOICE_FOOL -> !Path.VOICE.in(done, more, far, last);
             default -> false;
         };
     }
@@ -146,7 +147,7 @@ public final class Guide {
         Net.Sync s = client.player == null ? null : Net.CLIENT.get(client.player.getId());
         if (s == null || !known) return;
         // Бажаний крок памʼятається, поки попередній заїжджає за край: інакше підказка застрягла б на тому, чого зараз не зробиш
-        if (want == null || client.player.age % 8 == 0 || now != null && now.in(done, more, far)) want = next(client.player, s.level());
+        if (want == null || client.player.age % 8 == 0 || now != null && now.in(done, more, far, last)) want = next(client.player, s.level());
         // У бою з бунтівною тінню чи хвилею, чужими очима й у темряві медитації підказка не заважає
         boolean quiet = !shown || Rise.wide() || ShadowHud.fighting() || ShadowSelfClient.controlling() || (s.flags() & ShadowData.MEDITATE) != 0 && now != Path.MEDITATE;
         if (want != now || quiet) {
@@ -254,7 +255,7 @@ public final class Guide {
         // Русло темне, а пройдений відрізок наповнений живою тінню
         for (int i = 1; i < ALL.length; i++) {
             float[] a = place(i - 1, width, height), b = place(i, width, height);
-            boolean flows = ALL[i].in(done, more, far) && ALL[i - 1].in(done, more, far);
+            boolean flows = ALL[i].in(done, more, far, last) && ALL[i - 1].in(done, more, far, last);
             float bow = i % COLS == 0 ? (i / COLS % 2 == 1 ? 1 : -1) * size * 1.1f : 0;
             Shapes.stream(ctx, a[0], a[1], b[0], b[1], bow, 4.2f, 0xFF1B1030, time + i * 3, 0);
             Shapes.stream(ctx, a[0], a[1], b[0], b[1], bow, flows ? 3 : 2, flows ? 0xFF7B45C9 : 0xFF0A0512, time + i * 3, flows ? 1 : 0);
@@ -263,7 +264,7 @@ public final class Guide {
         for (int i = 0; i < ALL.length; i++) {
             Path s = ALL[i];
             float[] c = place(i, width, height);
-            boolean got = s.in(done, more, far), can = level >= s.level, here = s == next;
+            boolean got = s.in(done, more, far, last), can = level >= s.level, here = s == next;
             float r = size * (i == over ? 1.12f : 1) + (here ? 0.8f * MathHelper.sin(time * 0.15f) : 0);
             int edge = got ? 0xFFC9A0FF : here ? 0xFFFFD98A : can ? 0xFF7A52B8 : 0xFF3A2C52;
             Shapes.ring(ctx, c[0], c[1], 0, r, got ? 0xFF54289A : 0xFF1A0E2C, got ? 0xFF2A1450 : 0xFF0C0716);
@@ -304,9 +305,9 @@ public final class Guide {
             ctx.drawCenteredTextWithShadow(font, Text.translatable("menu.shadowself.path.all"), width / 2, y + 12, 0xF0E4FF);
             return;
         }
-        Text state = s.in(done, more, far) ? Text.translatable("menu.shadowself.path.done") : level < s.level ? Text.translatable("menu.shadowself.from_level", s.level)
+        Text state = s.in(done, more, far, last) ? Text.translatable("menu.shadowself.path.done") : level < s.level ? Text.translatable("menu.shadowself.from_level", s.level)
                 : over < 0 ? Text.translatable("menu.shadowself.path.next") : Text.empty();
-        Text head = Text.empty().append(s.title()).append(state.getString().isEmpty() ? Text.empty() : Text.literal("   ").append(state.copy().withColor(s.in(done, more, far) ? 0xB98CFF : level < s.level ? 0xD08A9A : 0xFFD98A)));
+        Text head = Text.empty().append(s.title()).append(state.getString().isEmpty() ? Text.empty() : Text.literal("   ").append(state.copy().withColor(s.in(done, more, far, last) ? 0xB98CFF : level < s.level ? 0xD08A9A : 0xFFD98A)));
         ctx.drawCenteredTextWithShadow(font, head, width / 2, y + 6, 0xF0E4FF);
         Text tip = s.how();
         float fits = Math.min(1, (half * 2 - 10f) / Math.max(1, font.getWidth(tip)));
@@ -315,7 +316,7 @@ public final class Guide {
         ctx.getMatrices().scale(fits, fits, 1);
         ctx.drawCenteredTextWithShadow(font, tip, 0, 0, 0xB9A2DE);
         ctx.getMatrices().pop();
-        Text count = Text.literal(Long.bitCount(done) + Long.bitCount(more) + Long.bitCount(far) + " / " + ALL.length);
+        Text count = Text.literal(Long.bitCount(done) + Long.bitCount(more) + Long.bitCount(far) + Long.bitCount(last) + " / " + ALL.length);
         ctx.drawText(font, count, width / 2 + half - 5 - font.getWidth(count), b[1] + 3, 0xFF8E7AB0, true);
     }
 }

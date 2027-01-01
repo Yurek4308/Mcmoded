@@ -1,0 +1,30 @@
+{
+  "parent": "shadowself:path/stilter",
+  "display": {
+    "icon": {
+      "id": "shadowself:stilts"
+    },
+    "title": {
+      "translate": "path.shadowself.stilts"
+    },
+    "description": {
+      "translate": "path.shadowself.stilts.tip",
+      "with": [
+        {
+          "keybind": "key.use",
+          "color": "gold"
+        }
+      ]
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

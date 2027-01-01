@@ -243,6 +243,22 @@ public class ModEntities {
             EntityType.Builder.<PaintedDoor>create(PaintedDoor::new, SpawnGroup.MISC)
                     .dimensions(0.95f, 2).maxTrackingRange(8).trackingTickInterval(10).makeFireImmune().build("painted_door"));
 
+    public static final EntityType<Nameless> NAMELESS = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("nameless"),
+            EntityType.Builder.<Nameless>create(Nameless::new, SpawnGroup.MONSTER)
+                    .dimensions(0.6f, 1.8f).eyeHeight(1.62f).maxTrackingRange(8).trackingTickInterval(2).disableSaving().build("nameless"));
+    public static final EntityType<Stilter> STILTER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("stilter"),
+            EntityType.Builder.<Stilter>create(Stilter::new, SpawnGroup.MONSTER)
+                    .dimensions(0.9f, 2.1f).eyeHeight(1.75f).maxTrackingRange(10).trackingTickInterval(1).disableSaving().build("stilter"));
+    public static final EntityType<StiltLeg> STILT_LEG = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("stilt_leg"),
+            EntityType.Builder.<StiltLeg>create(StiltLeg::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 2.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("stilt_leg"));
+    public static final EntityType<StiltRide> STILT_RIDE = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("stilt_ride"),
+            EntityType.Builder.<StiltRide>create(StiltRide::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 2.6f).maxTrackingRange(10).trackingTickInterval(1).disableSaving().build("stilt_ride"));
+    public static final EntityType<Balloon> BALLOON = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("sky_balloon"),
+            EntityType.Builder.<Balloon>create(Balloon::new, SpawnGroup.MISC)
+                    .dimensions(1.7f, 1.3f).maxTrackingRange(14).trackingTickInterval(1).makeFireImmune().disableSaving().build("sky_balloon"));
+
     public static final EntityType<FallenHeart> FALLEN_HEART = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_heart"),
             EntityType.Builder.<FallenHeart>create(FallenHeart::new, SpawnGroup.MISC)
                     .dimensions(0.6f, 0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_heart"));
@@ -262,6 +278,9 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(STRAW, Straw.createAttributes());
         FabricDefaultAttributeRegistry.register(RECKONER, Reckoner.createAttributes());
         FabricDefaultAttributeRegistry.register(LIMNER, Limner.createAttributes());
+        FabricDefaultAttributeRegistry.register(NAMELESS, Nameless.createAttributes());
+        FabricDefaultAttributeRegistry.register(STILTER, Stilter.createAttributes());
+        FabricDefaultAttributeRegistry.register(STILT_RIDE, StiltRide.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());

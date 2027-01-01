@@ -915,6 +915,42 @@
         "custom_model_data": 182
       },
       "model": "shadowself:item/path/uprain_milk"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 184
+      },
+      "model": "shadowself:item/path/names"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 185
+      },
+      "model": "shadowself:item/path/names_lie"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 186
+      },
+      "model": "shadowself:item/path/names_back"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 187
+      },
+      "model": "shadowself:item/path/balloon"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 189
+      },
+      "model": "shadowself:item/path/stilter"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 193
+      },
+      "model": "shadowself:item/path/vane_paid"
     }
   ]
 }

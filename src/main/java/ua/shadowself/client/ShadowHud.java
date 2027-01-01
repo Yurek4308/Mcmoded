@@ -279,6 +279,10 @@ public class ShadowHud {
         }
     }
 
+    static void edges(DrawContext ctx, float power) {
+        vignette(ctx, power);
+    }
+
     /** Темні краї екрана, що дихають. */
     private static void vignette(DrawContext ctx, float power) {
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight(), color = (int) (power * 170) << 24 | 0x0C0518;

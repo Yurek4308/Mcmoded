@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "item": "shadowself:dark_matter"
+    },
+    {
+      "item": "shadowself:dark_matter"
+    },
+    {
+      "item": "minecraft:black_dye"
+    }
+  ],
+  "result": {
+    "id": "shadowself:gloam_bucket",
+    "count": 1
+  }
+}

@@ -84,7 +84,7 @@ public class ModItems {
                     entries.add(Stalker.EXTRA);
                     entries.add(FalseLight.ITEM);
                     entries.add(Commune.EMBER);
-                    for (Item i : new Item[]{Feud.OATH, Tracker.TAIL, Brood.FEATHER, Veiled.HALF, Siege.HORN, Hush.THROAT, Rime.HOLE, Straw.BRIM, Dice.BONES, Brolly.ITEM, Whistle.ITEM, Reckoner.ABACUS, Limner.TOOL, Lune.TEAR, Uprain.BOTTLE, Burden.CRADLE, Burden.HALF}) entries.add(i);
+                    for (Item i : new Item[]{Feud.OATH, Tracker.TAIL, Brood.FEATHER, Veiled.HALF, Siege.HORN, Hush.THROAT, Rime.HOLE, Straw.BRIM, Dice.BONES, Brolly.ITEM, Whistle.ITEM, Reckoner.ABACUS, Limner.TOOL, Lune.TEAR, Uprain.BOTTLE, Nameless.THREAD, Islet.JAR, Stilter.STILTS, Gloam.BUCKET, Vane.ITEM, Burden.CRADLE, Burden.HALF}) entries.add(i);
                     for (Orchard.Fruit f : Orchard.Fruit.values()) entries.add(f.item);
                     AbyssBlocks.ITEMS.forEach(entries::add);
                 }).build());

@@ -11,9 +11,9 @@ import net.minecraft.world.World;
 
 /** Небесна подія: коли почалася, скільки триває, і щоб перезапуск світу її не загубив. Час ігровий, тож сон чи команда його не розтягнуть. */
 public final class Omen {
-    /** Дощ навпаки; місяць, що дивиться. */
-    public static final Omen RAIN = new Omen("uprain", 2600, 140), MOON = new Omen("lune", 3700, 110);
-    private static final Omen[] ALL = {RAIN, MOON};
+    /** Дощ навпаки; місяць, що дивиться; ніч, коли зникли всі підписи. */
+    public static final Omen RAIN = new Omen("uprain", 2600, 140), MOON = new Omen("lune", 3700, 110), NAMES = new Omen("nameless", 5200, 120);
+    private static final Omen[] ALL = {RAIN, MOON, NAMES};
 
     private final String id;
     public final int length, ramp;

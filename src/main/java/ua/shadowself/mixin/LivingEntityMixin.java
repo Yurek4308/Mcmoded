@@ -28,7 +28,7 @@ public abstract class LivingEntityMixin {
     /** Кого вкрила тиша, того ніхто не бачить. */
     @Inject(method = "canTarget(Lnet/minecraft/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
     private void shadowself$hush(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
-        if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && ua.shadowself.Curios.quiet(p)) cir.setReturnValue(false);
+        if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && (ua.shadowself.Curios.quiet(p) || ua.shadowself.Gloam.hides(p))) cir.setReturnValue(false);
         else if (target instanceof net.minecraft.server.network.ServerPlayerEntity p && (Object) this instanceof MobEntity m && (ua.shadowself.Morph.fools(m, p) || ua.shadowself.Echoes.fools(m, p) || ua.shadowself.Dread.scared(m, p) || ua.shadowself.Sky.hides(m, p) || ua.shadowself.FalseLight.charms(m) || m.getTarget() != p && m.getMaxHealth() < 100 && ua.shadowself.Tracker.holds(p) && m.squaredDistanceTo(p) > 100)) cir.setReturnValue(false);
     }
 
@@ -63,6 +63,7 @@ public abstract class LivingEntityMixin {
     /** Один удар чужої тіні не забирає все здоров'я відразу. */
     @Inject(method = "modifyAppliedDamage", at = @At("RETURN"), cancellable = true)
     private void shadowself$fair(net.minecraft.entity.damage.DamageSource source, float amount, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        if (source.getAttacker() instanceof net.minecraft.server.network.ServerPlayerEntity by && by != (Object) this) cir.setReturnValue(ua.shadowself.Gloam.ambush(by, (LivingEntity) (Object) this) * cir.getReturnValueF());
         float most = ua.shadowself.Wits.most((LivingEntity) (Object) this, source);
         if (most > 0 && cir.getReturnValueF() > most) cir.setReturnValue(most);
     }

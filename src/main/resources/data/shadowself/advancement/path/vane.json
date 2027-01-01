@@ -1,0 +1,24 @@
+{
+  "parent": "shadowself:path/curios",
+  "display": {
+    "icon": {
+      "id": "shadowself:grudge_compass"
+    },
+    "title": {
+      "translate": "path.shadowself.vane"
+    },
+    "description": {
+      "translate": "path.shadowself.vane.tip"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "sends_telemetry_event": false
+}

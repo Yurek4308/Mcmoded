@@ -108,6 +108,14 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.RECKONER, Scribes.OfReckoner::new);
         EntityRendererRegistry.register(ModEntities.LIMNER, Scribes.OfLimner::new);
         EntityRendererRegistry.register(ModEntities.PAINTED_DOOR, Scribes.OfDoor::new);
+        EntityRendererRegistry.register(ModEntities.NAMELESS, Travelers.OfNameless::new);
+        EntityRendererRegistry.register(ModEntities.STILTER, Travelers.OfStilter::new);
+        EntityRendererRegistry.register(ModEntities.STILT_LEG, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.STILT_RIDE, Travelers.OfRide::new);
+        EntityRendererRegistry.register(ModEntities.BALLOON, Travelers.OfBalloon::new);
+        Erase.init();
+        Needle.init();
+        Murk.init();
         Parasol.register();
         net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer.register((m, buffers, stack, e, slot, light, body) -> Kindred.OfStraw.worn(m, buffers, e, light, body), ua.shadowself.Straw.BRIM);
         EntityRendererRegistry.register(ModEntities.FALLEN_HEART, Bearer.OfHeart::new);
@@ -199,7 +207,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beads::render);
-        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = Parasol.drawn = Scribes.doors = Figures.drawn = 0);
+        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = Bearer.drawn = Parasol.drawn = Scribes.doors = Figures.drawn = Travelers.copies = Travelers.balloons = 0);
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Frost::render);
@@ -207,6 +215,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Heavens::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Parasol::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Figures::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Erase::render);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(Heavens::rain);
         WorldRenderEvents.AFTER_ENTITIES.register(Ring::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
@@ -226,6 +235,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Bearer.hud(ctx, counter.getTickDelta(false));
             Roll.hud(ctx, counter.getTickDelta(false));
             Heavens.hud(ctx, counter.getTickDelta(false));
+            Murk.hud(ctx, counter.getTickDelta(false));
+            Needle.hud(ctx, counter.getTickDelta(false));
             Ring.hud(ctx, counter.getTickDelta(false));
             Together.hud(ctx, counter.getTickDelta(false));
             Pleas.hud(ctx, counter.getTickDelta(false));
@@ -349,6 +360,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Roll.ID, (m, ctx) -> Roll.add(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Rule.ID, (m, ctx) -> Roll.set(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Omened.ID, (m, ctx) -> Heavens.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Grudge.ID, (m, ctx) -> Needle.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Moonbeam.ID, (m, ctx) -> Heavens.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Legs.ID, (m, ctx) -> Heavens.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Bout.ID, (m, ctx) -> Ring.receive(ctx.client(), m));
@@ -437,6 +449,9 @@ public class ShadowSelfClient implements ClientModInitializer {
             Frost.clear();
             Roll.clear();
             Heavens.clear();
+            Erase.clear();
+            Needle.clear();
+            Murk.clear();
             Parasol.clear();
             Muffle.clear();
             Near.clear();
@@ -564,6 +579,9 @@ public class ShadowSelfClient implements ClientModInitializer {
         Frost.tick(client);
         Roll.tick(client);
         Heavens.tick(client);
+        Erase.tick(client);
+        Needle.tick(client);
+        Murk.tick(client);
         Parasol.tick(client);
         Muffle.tick(client);
         Skies.tick(client);

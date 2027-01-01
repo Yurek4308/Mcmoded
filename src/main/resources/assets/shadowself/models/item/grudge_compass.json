@@ -1,0 +1,206 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "shadowself:item/grudge_compass_00"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "shadowself:angle": 0
+      },
+      "model": "shadowself:item/grudge_compass"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.015625
+      },
+      "model": "shadowself:item/grudge_compass_01"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.046875
+      },
+      "model": "shadowself:item/grudge_compass_02"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.078125
+      },
+      "model": "shadowself:item/grudge_compass_03"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.109375
+      },
+      "model": "shadowself:item/grudge_compass_04"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.140625
+      },
+      "model": "shadowself:item/grudge_compass_05"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.171875
+      },
+      "model": "shadowself:item/grudge_compass_06"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.203125
+      },
+      "model": "shadowself:item/grudge_compass_07"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.234375
+      },
+      "model": "shadowself:item/grudge_compass_08"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.265625
+      },
+      "model": "shadowself:item/grudge_compass_09"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.296875
+      },
+      "model": "shadowself:item/grudge_compass_10"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.328125
+      },
+      "model": "shadowself:item/grudge_compass_11"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.359375
+      },
+      "model": "shadowself:item/grudge_compass_12"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.390625
+      },
+      "model": "shadowself:item/grudge_compass_13"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.421875
+      },
+      "model": "shadowself:item/grudge_compass_14"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.453125
+      },
+      "model": "shadowself:item/grudge_compass_15"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.484375
+      },
+      "model": "shadowself:item/grudge_compass_16"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.515625
+      },
+      "model": "shadowself:item/grudge_compass_17"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.546875
+      },
+      "model": "shadowself:item/grudge_compass_18"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.578125
+      },
+      "model": "shadowself:item/grudge_compass_19"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.609375
+      },
+      "model": "shadowself:item/grudge_compass_20"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.640625
+      },
+      "model": "shadowself:item/grudge_compass_21"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.671875
+      },
+      "model": "shadowself:item/grudge_compass_22"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.703125
+      },
+      "model": "shadowself:item/grudge_compass_23"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.734375
+      },
+      "model": "shadowself:item/grudge_compass_24"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.765625
+      },
+      "model": "shadowself:item/grudge_compass_25"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.796875
+      },
+      "model": "shadowself:item/grudge_compass_26"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.828125
+      },
+      "model": "shadowself:item/grudge_compass_27"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.859375
+      },
+      "model": "shadowself:item/grudge_compass_28"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.890625
+      },
+      "model": "shadowself:item/grudge_compass_29"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.921875
+      },
+      "model": "shadowself:item/grudge_compass_30"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.953125
+      },
+      "model": "shadowself:item/grudge_compass_31"
+    },
+    {
+      "predicate": {
+        "shadowself:angle": 0.984375
+      },
+      "model": "shadowself:item/grudge_compass"
+    }
+  ]
+}

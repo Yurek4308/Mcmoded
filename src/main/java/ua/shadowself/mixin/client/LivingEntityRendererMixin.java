@@ -63,7 +63,9 @@ public abstract class LivingEntityRendererMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V"))
     private void shadowself$crawl(EntityModel<?> model, Entity e, float limb, float speed, float age, float headYaw, float headPitch, Operation<Void> original) {
         float[] look = e instanceof PlayerEntity p ? SteedRide.head(p, MathHelper.clamp(age - e.age, 0, 1)) : null;
+        if (model.riding && ua.shadowself.client.Travelers.stands(e)) model.riding = false;
         original.call(model, e, limb, speed, age, look == null ? headYaw : look[0], look == null ? headPitch : look[1]);
+        ua.shadowself.client.Travelers.pose(model, e, MathHelper.clamp(age - e.age, 0, 1));
         if (e instanceof LivingEntity l) {
             Stumps.pose(model, l, limb, speed);
             ua.shadowself.client.Moods.pose(model, l, age);

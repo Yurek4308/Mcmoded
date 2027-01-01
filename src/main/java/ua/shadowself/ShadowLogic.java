@@ -62,6 +62,7 @@ public class ShadowLogic {
             Eclipse.tick(server);
             Uprain.tick(server);
             Lune.tick(server);
+            Nameless.tick(server);
             for (net.minecraft.server.world.ServerWorld w : server.getWorlds()) Whistle.tick(w);
             Fair.tick(server);
             Seam.tick(server);
@@ -76,6 +77,7 @@ public class ShadowLogic {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Eclipse.open(server);
             Omen.open(server);
+            Islet.open(server);
             Fair.open(server);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -133,6 +135,8 @@ public class ShadowLogic {
             Dice.clear();
             Omen.clear();
             Uprain.clear();
+            Nameless.clear();
+            Gloam.clear();
             Lune.clear();
             Brolly.clear();
             Whistle.clear();
@@ -160,6 +164,7 @@ public class ShadowLogic {
             Saga.join(p);
             Eclipse.join(p);
             Omen.join(p);
+            Islet.join(p);
             Fair.join(p);
             Echoes.send(p);
             Mastery.send(p);
@@ -427,6 +432,10 @@ public class ShadowLogic {
         Reckoner.tick(p, d);
         Limner.tick(p, d);
         Brolly.tick(p, d);
+        Gloam.tick(p, d);
+        Vane.tick(p);
+        Stilter.tick(p, d);
+        Balloon.tick(p, d);
         Burden.tick(p, d);
         Siege.tick(p, d);
         Pals.tick(p, d);
