@@ -1976,7 +1976,7 @@ public class SmokeRun extends Yoke implements ClientModInitializer {
             ok = false;
         }
         if (s.photo) {
-            String file = String.format("%03d-%s.png", index, s.name.replace(' ', '-'));
+            String file = String.format("%03d-%s.png", index, s.name.replace(' ', '-').replace(":", ""));
             ScreenshotRecorder.saveScreenshot(mc.runDirectory, file, mc.getFramebuffer(), t -> {
             });
         }
