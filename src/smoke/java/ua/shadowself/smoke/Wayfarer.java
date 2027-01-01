@@ -257,6 +257,16 @@ public class Wayfarer extends Skyward {
         tall().still(4000);
     }
 
+    /** Світло високо вгорі: інакше того, хто вищий за дерева, вночі не розгледіти. */
+    private void lofty(ServerPlayerEntity p) {
+        for (int y = 5; y <= 13; y += 4) for (int x = -12; x <= 12; x += 4) for (int z = -8; z <= 16; z += 4) {
+            BlockPos b = new BlockPos((int) FX + x, GROUND + y, (int) FZ + z);
+            if (p.getServerWorld().getBlockState(b).isAir()) p.getServerWorld().setBlockState(b, Blocks.LIGHT.getDefaultState().with(net.minecraft.block.LightBlock.LEVEL_15, 11), 2);
+        }
+    }
+
+    private int turn;
+
     private void chop(ServerPlayerEntity p) {
         StiltLeg l = tall().leg(0);
         if (l == null) return;
@@ -501,23 +511,26 @@ public class Wayfarer extends Skyward {
             h.setAiDisabled(false);
             foe = h;
         }, () -> mc.player.setPitch(40)).at(16, () -> click(1)).at(60, () -> remote(p -> ((MobEntity) foe).setTarget(p)));
-        film("fy-stilter", 200, new double[]{11, 2.2, -5, 0, 5.4, 6, 10, 1.8, -4, 0, 5.6, 6, 72}, 18000, p -> {
+        film("fy-stilter", 200, new double[]{5.4, 1.5, -4.6, 0, 6.2, 6, 4.2, 1.3, -3, 0, 7, 5, 74}, 18000, p -> {
             firm(p);
+            lofty(p);
             stands(p, 18);
             tall().still(30);
         }, () -> {
             gaze(foe, 0, 0.3f);
             remote(this::bleed);
         });
-        film("fy-stilts-fight", 260, new double[]{10.6, 3.4, -3, 0, 3.6, 3, 10, 3, -2.6, 0, 3.4, 3, 72}, 18000, p -> {
+        film("fy-stilts-fight", 260, new double[]{11, 4.4, -4.4, 0, 4.6, 2, 10.4, 4, -4, 0, 4.6, 2, 74}, 18000, p -> {
             firm(p);
+            lofty(p);
             stands(p, 7);
         }, () -> {
             gaze(foe, -2, 0.3f);
             remote(this::bleed);
         }).at(8, () -> remote(p -> tall().wish(Stilter.STOMP))).at(92, () -> remote(p -> tall().wish(Stilter.SWEEP))).at(146, () -> remote(p -> tall().wish(Stilter.JUNK))).at(216, () -> remote(p -> tall().wish(Stilter.TRAMPLE)));
-        film("fy-timber", 210, new double[]{9, 3, -2.4, 0, 3.4, 3, 7.6, 2.4, -2, 0, 1.4, 3, 70}, 18000, p -> {
+        film("fy-timber", 210, new double[]{14, 5, -7, 0, 3.8, 0, 11.4, 4.2, -6, 0, 2.2, 0, 72}, 18000, p -> {
             firm(p);
+            lofty(p);
             stands(p, 4.4);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
         }, () -> {
@@ -528,25 +541,27 @@ public class Wayfarer extends Skyward {
                 if (b >= 20 && b % 14 == 2 && b < 120 && tall().state() == Stilter.ALOFT) chop(p);
             });
         });
-        film("fy-stride", 150, new double[]{7, 3, 2, 0, 2.4, 4, 6, 3, 9, 0, 2.6, 11, 62}, 6000, p -> {
+        film("fy-stride", 190, new double[]{9.4, 3, 2, 0, 2.6, 6, 9.4, 2.6, 9, 0, 2.8, 7.4, 68}, 6000, p -> {
             firm(p);
+            turn = 0;
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Stilter.STILTS));
             for (int x = -3; x <= 3; x++) for (int y = 0; y < 2; y++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x, GROUND + y, (int) FZ + 8), (y == 1 ? Blocks.OAK_FENCE : Blocks.OAK_PLANKS).getDefaultState());
         }, () -> {
             mc.player.setPitch(4);
-            mc.player.setYaw(0);
-        }).at(10, () -> click(1)).at(34, () -> hold("w")).at(140, this::hold);
+            mc.player.setYaw(turn);
+        }).at(10, () -> click(1)).at(34, () -> hold("w")).at(70, this::hold).at(92, () -> turn = 60).at(95, () -> turn = 120).at(98, () -> turn = 180).at(106, () -> hold("w")).at(142, this::hold);
         film("fy-balloon", 210, new double[]{11, 3, -5, 0, 5, 6, 10, 2.4, -4, 0, 4.6, 6, 74}, 5000, p -> {
             firm(p);
             ball = Balloon.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 8);
         }, () -> gaze(ball, 3, 0.2f));
         film("fy-rise", 200, new double[]{9, 3, -3, 0, 4, 6, 12, 1.6, -6, 0, 13, 7, 74}, 5000, p -> {
             firm(p);
+            if (ball != null) ball.discard();
             ball = Balloon.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 7), 0.2);
             ball.setPosition(FX, GROUND + 0.1, FZ + 7);
         }, () -> mc.player.setPitch(10)).at(20, () -> remote(p -> p.startRiding(ball, true)));
         BlockPos c = new BlockPos((int) FX, GROUND + 286, (int) FZ + 20);
-        double[][] ways = {{9, 292, -2, 0, 287.6, 20, 14, 294, 8, 0, 287.6, 20, 72}, {-8, 292, 2, 0, 287.6, 21, -14, 294, 12, 0, 287.6, 21, 72}, {8, 291, 0, 0, 287.6, 20, 2, 297, 2, 0, 287, 20, 72}};
+        double[][] ways = {{9, 292, -2, 0, 287.6, 20, 14, 294, 8, 0, 287.6, 20, 72}, {-8, 292, 2, 0, 287.6, 21, -14, 294, 12, 0, 287.6, 21, 72}, {13, 292, 7, 0, 287.6, 19, 15, 296, 20, 0, 287, 20, 70}};
         for (int i = 0; i < 3; i++) {
             int k = i;
             film("fy-isle" + k, 130, ways[k], 5000, p -> {
