@@ -87,6 +87,7 @@ public class Tale extends Fury {
             data(p).tamed = false;
             Lore.join(p, data(p));
             Lore.get(p).said = ~(1L << Lore.Line.HELLO.ordinal());
+            for (Lore.Line s : Lore.Line.values()) if (s != Lore.Line.HELLO) Lore.get(p).hear(s);
         }).client(() -> view(Perspective.FIRST_PERSON)).check(p -> Lore.Page.DROP.in(Lore.get(p).open) && !Lore.Page.LIGHT.in(Lore.get(p).open)).clientCheck(() -> Voice.current() == Lore.Line.HELLO && Chronicle.isOpen(Lore.Page.DROP)).photo();
         step("a level brings a page").ticks(60).server(p -> data(p).level = 7).check(p -> Lore.Page.LIGHT.in(Lore.get(p).open) && Lore.Page.OWNER.in(Lore.get(p).open) && !Lore.Page.HUNGER.in(Lore.get(p).open))
                 .clientCheck(() -> Chronicle.isOpen(Lore.Page.OWNER) && !Chronicle.isRead(Lore.Page.OWNER)).photo();
