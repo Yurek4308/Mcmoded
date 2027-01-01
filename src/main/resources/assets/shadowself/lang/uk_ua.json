@@ -4087,7 +4087,7 @@
   "msg.shadowself.names": "Зникли всі підписи. Хтось ходить і питає, як тебе звати. Не кажи правди",
   "msg.shadowself.names_over": "Імена повернулися на свої місця",
   "msg.shadowself.nameless_hint": "Напиши в чат чиєсь ім'я, назви звіра або мовчи. Тільки не своє",
-  "msg.shadowself.nameless_took": "Воно взяло твоє ім'я. Тепер ти - це воно. Відбери",
+  "msg.shadowself.nameless_took": "Воно взяло твоє ім'я. Тепер воно і є ти. Відбери",
   "msg.shadowself.nameless_nobody": "Нема кого бити: він ніхто",
   "msg.shadowself.nameless_leave": "Він утретє не дочекався відповіді й пішов",
   "msg.shadowself.nameless_dead": "Твоє ім'я знову твоє",

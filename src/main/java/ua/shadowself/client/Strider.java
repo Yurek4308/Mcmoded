@@ -5,9 +5,9 @@ final class Strider extends Brush {
     static final class Skin extends Hide {
         private static final Sheet SHEET = new Sheet();
         static final Box CHEST = SHEET.box(-4, -1, -2.5f, 8, 12, 5), TAILS = SHEET.box(-5, -13, -3, 10, 14, 6), SCARF = SHEET.box(-4.5f, -1, -4, 9, 4, 8), END = SHEET.box(-1.5f, -12, -0.5f, 3, 12, 1);
-        static final Box HEAD = SHEET.box(-3.5f, 0, -3.5f, 7, 7, 7), NOSE = SHEET.box(-1, -1, 0, 2, 2, 4), BRIM = SHEET.box(-7, 0, -7, 14, 1, 14), CROWN = SHEET.box(-4, 0, -4, 8, 5, 8), TIP = SHEET.box(-2.5f, 0, -2.5f, 5, 5, 5);
+        static final Box HEAD = SHEET.box(-3.5f, 0, -3.5f, 7, 7, 7), BRIM = SHEET.box(-8, 0, -8, 16, 1, 16), CROWN = SHEET.box(-4, 0, -4, 8, 5, 8), TIP = SHEET.box(-2.5f, 0, -2.5f, 5, 5, 5);
         static final Box UP = SHEET.box(-2, -9, -2, 4, 10, 4), LOW = SHEET.box(-1.5f, -9, -1.5f, 3, 10, 3), CUFF = SHEET.box(-2.5f, -9, -2.5f, 5, 4, 5), PALM = SHEET.box(-1.5f, -3, -1.5f, 3, 4, 3);
-        static final Box THIGH = SHEET.box(-2, -7, -2, 4, 8, 4), SHIN = SHEET.box(-1.5f, -7, -1.5f, 3, 8, 3), SHOE = SHEET.box(-2, -1.5f, -2.5f, 4, 3, 8);
+        static final Box THIGH = SHEET.box(-2, -7, -2, 4, 8, 4), SHIN = SHEET.box(-1.5f, -7, -1.5f, 3, 8, 3), SHOE = SHEET.box(-1.5f, -1, -1.5f, 3, 2, 6), MASK = SHEET.box(-2, -2.5f, 0, 4, 5, 2);
         static final Box SACK = SHEET.box(-6.5f, -13, -11, 13, 14, 11), NECK = SHEET.box(-3, 0, -3, 6, 4, 6), LAMP = SHEET.box(-2, -6, -2, 4, 5, 4), PLAIN = SHEET.box(-4, -4, -4, 8, 8, 8);
 
         Skin() {
@@ -31,37 +31,42 @@ final class Strider extends Brush {
         @Override
         void flow(float time) {
             this.time = time;
-            paint(CHEST, (f, u, v, x, y, z) -> f == FRONT && Math.abs(x) < 1.1f ? v % 3 == 1 ? PLATE + 3 : PLATE : f == FRONT && Math.abs(x) < 2.2f ? 5 : cloth(u, v, f, 3, 0.6f));
+            paint(CHEST, (f, u, v, x, y, z) -> f == FRONT && Math.abs(x) < 3.1f ? Math.abs(x) < 0.6f ? PLATE + 1 : v % 3 == 1 ? PLATE + 2 : 0 : cloth(u, v, f, 3, 0.6f));
             paint(TAILS, (f, u, v, x, y, z) -> {
                 if (f == TOP || f == BOTTOM) return -1;
                 if (f == FRONT && Math.abs(x) < 1.6f - 0.16f * y) return -1;
                 float hem = -12.6f + 4 * hash(u / 2, f, 17);
                 return y < hem ? -1 : y < hem + 1 ? 0 : cloth(u, v, f, 11, 0.35f);
             });
-            paint(SCARF, (f, u, v, x, y, z) -> f == BOTTOM ? 1 : v == 0 && f != TOP ? GLOW : (v + u / 3) % 3 == 0 ? GLOW + 1 : GLOW);
-            paint(END, (f, u, v, x, y, z) -> y < -11 + hash(u, 2, 3) * 1.6f ? -1 : v % 4 == 0 ? GLOW + 1 : GLOW);
-            // Лице: темрява під капелюхом, два круглих ока й ніс
+            paint(SCARF, (f, u, v, x, y, z) -> f == BOTTOM ? 0 : (v + u / 3) % 3 == 0 ? PLATE : 2);
+            paint(END, (f, u, v, x, y, z) -> y < -11 + hash(u, 2, 3) * 4.6f ? -1 : v % 4 == 0 ? PLATE : 2);
+            // Лице: темрява під капелюхом, дві цятки й усмішка від вуха до вуха, крізь яку світить ліхтар
             paint(HEAD, (f, u, v, x, y, z) -> {
-                if (f != FRONT) return f == BOTTOM ? 1 : 2 - (u + v) % 2;
-                float ax = Math.abs(x);
-                if (ax > 0.9f && ax < 3.1f && y > 2.9f && y < 5.1f) return ax > 1.1f && ax < 2.9f && y > 3.1f && y < 4.9f ? GLOW + 2 : GLOW + 1;
-                return y > 5 ? 0 : 1;
+                if (f == TOP || f == BOTTOM) return 0;
+                float side = f < TOP ? 4.2f - z * 0.35f : Math.abs(x), grin = 2 + 0.07f * side * side;
+                if (f != BACK && side < 5 && Math.abs(y - grin) < 1.25f) return Math.abs(y - grin) > 0.75f ? 2 : f == FRONT ? -1 : 0;
+                return f == BACK ? 2 - (u + v) % 2 : hash(u, v, f) > 0.8f ? 1 : 0;
             });
-            paint(NOSE, (f, u, v, x, y, z) -> z > 3 ? PLATE : f == TOP ? PLATE + 3 : PLATE + 2);
+            paint(MASK, (f, u, v, x, y, z) -> { // хтось ізсередини втискає лице в мішковину
+                if (f == BACK) return -1;
+                if (f != FRONT) return PLATE;
+                float ax = Math.abs(x);
+                return y > 0.3f && y < 1.7f && ax > 0.4f && ax < 1.7f ? 1 : y < -0.6f && ax < 0.9f ? 0 : ax > 1.4f && Math.abs(y) > 1.6f ? -1 : PLATE + 2;
+            });
             paint(BRIM, (f, u, v, x, y, z) -> {
                 float r = x * x + z * z;
-                if (f > RIGHT && f < FRONT) return r > 46 - 8 * hash(u / 2, v / 2, 41) ? -1 : r > 36 ? 3 : (u * 2 + v) % 3 == 0 ? 1 : 2;
+                if (f > RIGHT && f < FRONT) return r > 63 - 22 * hash(u / 2, v / 2, 41) ? -1 : r > 52 ? 3 : (u * 2 + v) % 3 == 0 ? 1 : 2;
                 return -1;
             });
-            paint(CROWN, (f, u, v, x, y, z) -> f < TOP || f >= FRONT ? y < 1.2f ? GLOW : cloth(u, v, f, 33, 0.4f) : 2);
+            paint(CROWN, (f, u, v, x, y, z) -> f < TOP || f >= FRONT ? y < 1.2f ? PLATE : cloth(u, v, f, 33, 0.4f) : 2);
             paint(TIP, (f, u, v, x, y, z) -> cloth(u, v, f, 37, 0.5f));
             paint(UP, (f, u, v, x, y, z) -> cloth(u, v, f, 15, 0.7f));
-            paint(LOW, (f, u, v, x, y, z) -> v > 7 ? 4 : cloth(u, v, f, 19, 0.5f));
+            paint(LOW, (f, u, v, x, y, z) -> v > 3 + 3 * hash(u, f, 8) ? PLATE + (hash(u, v, f) > 0.6f ? 2 : 1) : cloth(u, v, f, 19, 0.5f));
             paint(CUFF, (f, u, v, x, y, z) -> f == TOP || f == BOTTOM ? 1 : v == 3 ? 5 : cloth(u, v, f, 23, 0.9f));
-            paint(PALM, (f, u, v, x, y, z) -> hash(u, v, f) > 0.75f ? 3 : 4);
+            paint(PALM, (f, u, v, x, y, z) -> hash(u, v, f) > 0.75f ? PLATE : PLATE + 1);
             paint(THIGH, (f, u, v, x, y, z) -> cloth(u, v, f, 27, 0.3f));
-            paint(SHIN, (f, u, v, x, y, z) -> v % 3 == 1 ? PLATE + 2 : v % 3 == 2 ? PLATE : 2);
-            paint(SHOE, (f, u, v, x, y, z) -> f == BOTTOM ? 0 : z > 4 && y > 0.4f ? -1 : f == TOP && z < 1 ? 0 : v == 0 ? 4 : 3);
+            paint(SHIN, (f, u, v, x, y, z) -> v == 2 || v == 6 ? 0 : hash(u, v, f) > 0.5f ? PLATE + 2 : PLATE + 1);
+            paint(SHOE, (f, u, v, x, y, z) -> f == BOTTOM ? PLATE : hash(u, v, f) > 0.7f ? PLATE : PLATE + 1);
             paint(SACK, (f, u, v, x, y, z) -> {
                 float ey = (y + 6) / 7, ex = x / 6.5f, ez = (z + 5.5f) / 5.5f; // кути підрізані, щоб не був ящиком
                 float round = f < TOP ? sq(ey) * sq(ey) + sq(ez) * sq(ez) : f < FRONT ? sq(ex) * sq(ex) + sq(ez) * sq(ez) : sq(ey) * sq(ey) + sq(ex) * sq(ex);
@@ -121,16 +126,32 @@ final class Strider extends Brush {
             });
         }
         float[] head = mul(neck, place(0, 1.6f * P, 0.3f * P, -lean * 0.5f + pitch - 0.9f * l + 0.35f * aloft, 0.08f * sin(time * 0.05f + seed) + 0.15f * l * sin(time * 0.4f), yaw));
+        for (int j = 0; j < 3; j++) head[j * 4 + 1] *= 1.12f;
         box(Skin.HEAD, head, 0, VEINS);
-        box(Skin.NOSE, mul(head, place(0, 2.6f * P, 3.2f * P, 0.16f, 0, 0)), 0, VEINS);
-        eyes = at(head, 0, 4 * P, 4 * P);
+        float gape = clamp(0.16f + 0.05f * breath + 0.9f * Math.max(w, cut));
+        for (int s = -1; s <= 1; s += 2) {
+            float[] cheek = mul(head, place(s * 3.45f * P, 0, 0, 0, 0, s * PI / 2)); // усмішка заходить аж на щоки
+            teeth(cheek, s > 0 ? -3.2f : 0.6f, s > 0 ? -0.6f : 3.2f, 3.5f + 0.5f * gape, 0, 3, 1, true, Hide.PLATE + 2, 31 + s);
+            teeth(cheek, s > 0 ? -3.2f : 0.6f, s > 0 ? -0.6f : 3.2f, 2.1f - 0.9f * gape, 0, 3, 1, false, Hide.PLATE + 1, 41 + s);
+            plain(mul(head, place(s * (1.75f + 0.1f * s) * P, (5.1f + 0.35f * s) * P, 3.3f * P, 0, 0, 0)), -0.3f, -0.3f, 0, 0.3f, 0.3f, 0.5f, Hide.GLOW + 2); // дві цятки на різній висоті
+        }
+        for (int i = -1; i <= 1; i += 2) {
+            teeth(head, i < 0 ? -3.3f : 0, i < 0 ? 0 : 3.3f, 2.9f + 0.5f * gape, 3.45f, 4, 1.15f, true, Hide.PLATE + 3, 20 + i);
+            teeth(head, i < 0 ? -3.3f : 0, i < 0 ? 0 : 3.3f, 1.1f - 1.1f * gape, 3.45f, 4, 1.05f, false, Hide.PLATE + 2, 25 + i);
+        }
+        plain(head, -3.3f, 0.1f, -3.2f, 3.3f, 6.8f, 2.7f, 0);
+        plain(head, -3.2f, 0.9f, 2.72f, 3.2f, 3.6f, 2.85f, Hide.GLOW); // у роті жевріє
+        eyes = at(head, 0, 5 * P, 4 * P);
         float[] hat = mul(head, place(0, 5.6f * P, -0.2f * P, -0.12f + 0.03f * breath, 0.06f, 0.15f));
         float[] brim = {hat[0], hat[1], hat[2], hat[3], hat[4], hat[5], hat[6], hat[7], hat[8], hat[9], hat[10], hat[11]};
         box(Skin.BRIM, brim, 0, THIN);
         box(Skin.CROWN, mul(hat, place(0, 0.8f * P, 0, 0, 0, 0)), 0, VEINS);
         float[] tip = mul(hat, place(0, 5.4f * P, -0.5f * P, -0.3f, 0.12f, 0.3f));
         box(Skin.TIP, tip, 0, 0);
-        plain(mul(tip, place(0, 4.6f * P, -0.3f * P, -0.7f, 0.2f, 0)), -1.3f, 0, -1.3f, 1.3f, 4, 1.3f, 3);
+        for (int i = 0; i < 9; i++) { // з крисів звисає лахміття
+            float a = i * TAU / 9, l2 = 2.5f + 4 * hash(i, 3, 71);
+            plain(mul(hat, place(sin(a) * 6.6f * P, 0.3f * P, cos(a) * 6.6f * P, -0.1f * cos(a) + 0.08f * sin(time * 0.08f + i), 0.1f * sin(a) + 0.06f * sin(time * 0.07f + i * 2), 0)), -0.45f, -l2, -0.1f, 0.45f, 0.2f, 0.1f, 2 + i % 2);
+        }
         arms(top, w, breath, fling, whirl, l, f);
     }
 
@@ -165,8 +186,12 @@ final class Strider extends Brush {
         float hinge = broken ? at : end;
         plank(m, from, hinge, i);
         plain(m, -s * 4.6f - 0.4f, -peg - 2, -1.4f, -s * 4.6f + s * 4.4f + 0.4f, -peg - 0.7f, 1.4f, Hide.PLATE + 1); // приступка
-        plain(m, -s * 2.4f - 1.9f, -peg + 3.4f, -2.1f, -s * 2.4f + 1.9f, -peg + 4.4f, 2.1f, Hide.PLATE + 3);
-        plain(m, -s * 2.4f - 1.9f, -peg + 7, -2.1f, -s * 2.4f + 1.9f, -peg + 8, 2.1f, Hide.PLATE + 3);
+        for (int j = 0; j < 3; j++) { // не примотані: прибиті цвяхами крізь кістку
+            float y = -peg + 2.6f + 2.4f * j;
+            plain(m, s > 0 ? -5.4f : -1.6f, y, -0.4f, s > 0 ? 1.6f : 5.4f, y + 0.7f, 0.3f, 5);
+            plain(m, s > 0 ? -6 : 5.4f, y - 0.35f, -0.75f, s > 0 ? -5.4f : 6, y + 1.05f, 0.65f, Hide.PLATE + 3);
+            plain(m, s > 0 ? -3.9f : 3.2f, y - 1.6f - j, 1.55f, s > 0 ? -3.2f : 3.9f, y, 1.75f, 1);
+        }
         if (broken) { // переламана: нижня половина лишилась стояти
             float[] g = mul(m, place(0, -at * P, 0, 0.5f, s * 0.35f, 0));
             plank(g, 0.5f, end - at, i + 5);
@@ -219,23 +244,32 @@ final class Strider extends Brush {
         box(Skin.NECK, mul(m, place(0, 0.8f * P, -5 * P, -0.2f, 0.1f, 0.3f)), 0, THIN);
         for (int s = -1; s <= 1; s += 2) plain(top, s * 2.9f - 0.7f, 1, 2.3f, s * 2.9f + 0.7f, 11, 2.8f, 5); // лямки
         // Чуже добро стирчить на всі боки: ніжка стільця, рама, віник, горщик, годинник, чобіт
-        float[] g = mul(m, place(-3.4f * P, 1 * P, -5 * P, -0.35f, 0.45f, 0.4f));
-        for (int i = 0; i < 2; i++) plain(g, -1.8f + i * 3, -1, -0.45f, -0.9f + i * 3, 7, 0.45f, Hide.PLATE + 1);
-        plain(g, -1.8f, 3, -0.4f, 2.1f, 3.9f, 0.4f, Hide.PLATE + 2);
-        plain(g, -2.2f, 6.2f, -0.6f, 2.5f, 7.6f, 0.6f, Hide.PLATE + 2);
-        g = mul(m, place(3 * P, 0.5f * P, -7 * P, -0.5f, -0.55f, 0.2f));
-        plain(g, -0.4f, 0, -0.4f, 0.4f, 8, 0.4f, Hide.PLATE);
-        for (int i = 0; i < 5; i++) plain(mul(g, place((i - 2) * 0.4f * P, 7.6f * P, 0, 0, (2 - i) * 0.14f, 0)), -0.4f, 0, -0.5f, 0.4f, 4.4f, 0.5f, Hide.PLATE + 2 + i % 2);
+        for (int i = 0; i < 4; i++) { // у мішку хтось є, і не один
+            float push = Math.max(0, sin(time * 0.045f + i * 1.9f + seed)), roll = 0.16f * sin(time * 0.06f + i * 2.4f);
+            float[] q = i < 2 ? mul(m, place((i == 0 ? -2.8f : 2.6f) * P, (i == 0 ? -3.8f : -8.2f) * P, (-11.1f + 0.9f - 1.5f * push) * P, 0, roll, PI)) : mul(m, place((i == 2 ? 6.1f : -6.1f) * P + (i == 2 ? 1 : -1) * 1.5f * push * P, (i == 2 ? -4.4f : -7.6f) * P, -5.4f * P, 0, roll, i == 2 ? PI / 2 : -PI / 2));
+            box(Skin.MASK, q, 0.2f, THIN);
+        }
+        for (int i = 0; i < 2; i++) { // руки тягнуться з горловини й хапають повітря
+            float q = i == 0 ? 1 : -1, grab = sin(time * 0.09f + i * 2.6f + seed);
+            float[] a = mul(m, place((q * 2.2f) * P, 1.5f * P, -5 * P, -0.5f - 0.18f * grab, -q * (0.5f + 0.12f * sin(time * 0.07f + i)), 0.3f * q));
+            plain(a, -0.8f, -1, -0.8f, 0.8f, 7, 0.8f, Hide.PLATE + 2);
+            a = mul(a, place(0, 6.8f * P, 0, 0.9f + 0.3f * grab, q * 0.3f, 0));
+            plain(a, -0.7f, -0.5f, -0.7f, 0.7f, 6, 0.7f, Hide.PLATE + 2);
+            a = mul(a, place(0, 6 * P, 0, 0.3f * grab, 0, 0));
+            plain(a, -1, -0.5f, -0.6f, 1, 1.8f, 0.6f, Hide.PLATE + 1);
+            fingers(mul(a, place(0, 1.6f * P, 0, PI, 0, PI / 2)), q, 4, 4.6f, 1, 0.55f + 0.4f * grab, 0.3f, Hide.PLATE + 2, 1);
+        }
+        float[] g;
         g = mul(m, place(0.5f * P, 2.6f * P, -3.4f * P, -0.2f, 0.12f, 0.1f)); // рама з краєвидом
         plain(g, -3, 0, -0.3f, 3, 5, 0.1f, 3);
         plain(g, -3.6f, -0.6f, -0.5f, -2.6f, 5.6f, 0.5f, Hide.GLOW + 1);
         plain(g, 2.6f, -0.6f, -0.5f, 3.6f, 5.6f, 0.5f, Hide.GLOW + 1);
         plain(g, -3.6f, 4.8f, -0.5f, 3.6f, 5.8f, 0.5f, Hide.GLOW + 1);
-        g = mul(m, place(6.9f * P, -5.5f * P, -5 * P, swing * 2, 0.16f, 0)); // збоку торохтить казанок
+        g = mul(m, place(6.9f * P, -9.5f * P, -8 * P, swing * 2, 0.16f, 0)); // збоку торохтить казанок
         plain(g, -0.15f, -0.5f, -0.15f, 0.15f, 2.5f, 0.15f, 1);
         plain(g, -1.7f, -3.8f, -1.7f, 1.7f, -0.5f, 1.7f, 1);
         plain(g, -2, -1.1f, -2, 2, -0.3f, 2, 5);
-        g = mul(m, place(-6.9f * P, -6 * P, -4.5f * P, swing * 2.4f, -0.16f, 0)); // а з другого боку чобіт
+        g = mul(m, place(-6.9f * P, -2 * P, -8 * P, swing * 2.4f, -0.16f, 0)); // а з другого боку чобіт
         plain(g, -0.15f, -0.5f, -0.15f, 0.15f, 2, 0.15f, 1);
         plain(g, -1.2f, -4.5f, -1.2f, 1.2f, -0.5f, 1.2f, 3);
         plain(g, -1.3f, -6, -1.3f, 1.3f, -4.2f, 2.6f, 2);
@@ -257,15 +291,17 @@ final class Strider extends Brush {
                 hand = mix(hand, at(top, -8 * P, (13 + 2 * sin(time * 0.3f)) * P, 4 * P), l);
             }
             float[] mid = mix(root, hand, 0.5f), way = {hand[0] - root[0], hand[1] - root[1], hand[2] - root[2]}, pole = {s * 0.8f, -0.5f, -0.5f};
-            float d = (float) Math.sqrt(sq(way[0]) + sq(way[1]) + sq(way[2])), off = (float) Math.sqrt(Math.max(0.0006f, sq(8.7f * P) - sq(d / 2))), dot = (pole[0] * way[0] + pole[1] * way[1] + pole[2] * way[2]) / (d * d + 1e-6f);
+            float d = (float) Math.sqrt(sq(way[0]) + sq(way[1]) + sq(way[2])), off = (float) Math.sqrt(Math.max(0.0006f, sq(10.4f * P) - sq(d / 2))), dot = (pole[0] * way[0] + pole[1] * way[1] + pole[2] * way[2]) / (d * d + 1e-6f);
             for (int j = 0; j < 3; j++) pole[j] -= way[j] * dot;
             norm(pole);
             float[] elbow = {mid[0] + pole[0] * off, mid[1] + pole[1] * off, mid[2] + pole[2] * off};
-            box(Skin.UP, rod(root, elbow, root, 8.7f * P, 0), 0.1f, 0);
-            float[] low = rod(elbow, hand, elbow, 8.7f * P, 0);
-            box(Skin.LOW, low, 0, 0);
+            box(Skin.UP, rod(root, elbow, root, 10.4f * P, 0), 0.1f, 0);
+            float[] low = rod(elbow, hand, elbow, 10.4f * P, 0);
+            box(Skin.LOW, mul(low, place(0, -1.6f * P, 0, 0, 0, 0)), -0.2f, 0);
+            plain(low, -1.3f, -2.5f, -1.3f, 1.3f, 1, 1.3f, 2);
             box(Skin.CUFF, low, 0.1f, 0);
-            box(Skin.PALM, mul(low, place(0, -8.6f * P, 0, 0, 0, 0)), 0.1f, 0);
+            box(Skin.PALM, mul(low, place(0, -10.3f * P, 0, 0, 0, 0)), 0.1f, 0);
+            fingers(mul(low, place(0, -13 * P, 0, 0, 0, i == 0 ? 0.4f : -0.4f)), s, 4, 7.5f, 1.4f, i == 0 ? 0.95f : 0.45f, 0.38f, Hide.PLATE + 1, 1);
             if (i == 1) continue;
             float[] aim = {0.25f, 0.55f, 0.8f};
             aim = mix(aim, new float[]{0.5f, 0.8f, -0.1f}, Math.max(w, cut));

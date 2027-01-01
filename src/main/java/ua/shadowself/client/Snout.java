@@ -96,11 +96,33 @@ final class Snout extends Brush {
         float down = mix(Math.max(0.1f, floor) * (1 - 0.95f * lost) - 0.35f * lost, 0.05f, up) + pitch * 0.4f * (1 - sniff) + 0.02f * breath;
         float[] neck = mul(mul(spine.at(15), place(0, 0.8f * P, 14.5f * P, level + down, 0.1f * lost * sin(time * 0.2f), 0)), place(0, 0, 0, 0, 0, yaw + swing));
         box(Skin.HEAD, neck, 0, VEINS);
+        // Під рилом друга паща: щелепа, якої в такого звіра не мало б бути
+        float bite = clamp(0.1f + 0.05f * breath + 0.85f * up + 0.5f * pant * Math.max(0, sin(time * 0.35f)) + 0.6f * Math.abs(air) + 0.5f * dig);
+        float[] jaw = mul(neck, place(0, -2.7f * P, 0.6f * P, 0.12f + 0.75f * bite, 0, 0));
+        plain(mul(neck, place(0, -2.8f * P, 0.8f * P, 0, 0, 0)), -2.1f, -0.15f, 0, 2.1f, 0.2f, 7, 0);
+        plain(jaw, -2.2f, -1.5f, 0, 2.2f, -0.2f, 7.2f, 1);
+        plain(jaw, -1.7f, -0.25f, 0.4f, 1.7f, -0.1f, 6.6f, Hide.GLOW);
+        for (int s = -1; s <= 1; s += 2) {
+            float[] gum = mul(jaw, place(s * 2 * P, 0, 3.6f * P, 0, 0, s * PI / 2)), lip = mul(neck, place(s * 2.2f * P, -2.5f * P, 4.4f * P, 0, 0, s * PI / 2));
+            teeth(gum, -3.1f, 3.1f, -0.4f, 0, 6, 1.9f, false, Hide.PLATE + 3, 60 + s);
+            teeth(lip, -3.1f, 3.1f, 0, 0.1f, 6, 1.9f, true, Hide.PLATE + 2, 64 + s);
+        }
+        teeth(jaw, -1.8f, 1.8f, -0.4f, 7, 4, 2.3f, false, Hide.PLATE + 3, 70);
         float curl = 0.012f + 0.01f * sin(time * 0.3f) * sniff - 0.03f * up;
         Frame trunk = z -> mul(neck, place(0, -0.9f * P, 5.6f * P, 0.06f + curl * z, 0, 0.35f * swing * z / 13));
         soft(Skin.NOSE, 2, 4, 0, VEINS, trunk);
         float[] end = mul(trunk.at(13), place(0, 0, 12.4f * P, 0.12f * sin(time * 0.9f) * Math.max(sniff, lost), 0, 0));
-        box(Skin.TIP, end, 0.12f * sin(time * 1.1f) * Math.max(sniff, lost), VEINS);
+        // Кінець рила розкривається чотирма пелюстками, а всередині зуби
+        float bloom = clamp(0.16f + 0.14f * sin(time * 0.13f + seed) + 0.2f * sniff * Math.max(0, sin(time * 0.5f)) + 0.9f * up + 0.6f * Math.abs(air) + 0.35f * Math.max(0, -arms));
+        plain(end, -1.5f, -1.5f, -0.3f, 1.5f, 1.5f, 0.5f, 0);
+        plain(end, -0.8f, -0.8f, 0.5f, 0.8f, 0.8f, 0.75f, Hide.GLOW + 1);
+        for (int i = 0; i < 4; i++) {
+            float[] petal = mul(mul(end, place(0, 0, 0, 0, i * PI / 2 + PI / 4, 0)), place(0, 1.5f * P, 0.3f * P, -0.12f - 1.25f * bloom, 0, 0));
+            plain(petal, -1.5f, -0.3f, 0, 1.5f, 0.35f, 2.6f, 3);
+            plain(petal, -1, -0.25f, 2.6f, 1, 0.3f, 4, 2);
+            plain(petal, -1.15f, -0.45f, 0.2f, 1.15f, -0.3f, 3.2f, 5);
+            for (int k = 0; k < 4; k++) plain(mul(petal, place((k % 2 == 0 ? -0.7f : 0.7f) * P, -0.4f * P, (0.9f + 0.85f * k) * P, 0.3f, 0, 0)), -0.22f, -1.2f, -0.22f, 0.22f, 0, 0.22f, Hide.PLATE + 3);
+        }
         nose = at(end, 0, 0, 2 * P);
         float lick = Math.max(0, sin(time * 0.21f + seed) - 0.55f) / 0.45f * (0.3f + 0.7f * sniff); // язик-стрічка куштує слід
         if (lick > 0.05f) plain(mul(end, place(0, -1.1f * P, 1.4f * P, 0.55f, 0, 0.3f * sin(time * 0.6f))), -0.35f, -0.2f, 0, 0.35f, 0.2f, 5.5f * lick, Hide.GLOW + 1);

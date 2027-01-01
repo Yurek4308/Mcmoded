@@ -16,6 +16,9 @@ final class Blank extends Brush {
             flow(0);
         }
 
+        /** Наскільки розтулився рот, якого нема. */
+        float open;
+
         private int cloth(int f, float x, float y, float z, int u, int v, float up) {
             float fold = sin((f < TOP ? z : x) * 1.5f + 0.6f * sin(y * 0.3f + time * 0.03f) + f);
             return Math.max(0, Math.min(4, Math.round(0.9f + 1.4f * up + 0.9f * fold + 0.6f * (hash(u, v / 2, f + 3) - 0.5f))));
@@ -40,12 +43,19 @@ final class Blank extends Brush {
                 float hem = -4.8f + 2.2f * hash(u / 2, f, 29);
                 return f == BOTTOM || y < hem ? -1 : y < hem + 1 ? 4 : cloth(f, x, y, z, u, v, 0.7f);
             });
-            // Лице: чистий аркуш, затерте посередині, де мало б бути хоч щось
+            // Лице: чистий аркуш, натягнутий на щось живе. Де очі, лише западини, а рота нема, поки він не заговорить
             paint(HEAD, (f, u, v, x, y, z) -> {
                 if (f != FRONT) return paper(u, v, f, f == TOP ? 1 : f == BOTTOM ? -1 : -0.05f);
-                float rub = Math.abs(y - 4.4f - 0.35f * x * 0.5f);
-                if (rub < 1.7f && hash(u + (int) (time * 0.07f), v, 5) > 0.35f + 0.25f * rub) return rub < 0.8f ? PLATE : PLATE + 1;
-                return paper(u, v, f, 0.5f - 0.1f * Math.abs(x));
+                float ax = Math.abs(x), ry = 0.35f + 2.1f * open, mouth = sq(x / (1.5f + 0.5f * open)) + sq((y - 1.9f) / ry);
+                if (open > 0.08f && mouth < 1) return 0;
+                if (open > 0.08f && mouth < 1.9f) return PLATE;
+                float pit = sq((ax - 1.8f) / 1.25f) + sq((y - 5.2f) / 1.15f);
+                if (pit < 0.5f) return 5;
+                if (pit < 1.25f) return PLATE;
+                if (y < 4.2f && y > 2.2f && u % 2 == (int) (time * 0.05f) % 2 && open > 0.2f) return PLATE + 1; // папір натягується
+                float rub = Math.abs(y - 3.9f - 0.3f * x);
+                if (rub < 0.6f && hash(u + (int) (time * 0.07f), v, 5) > 0.45f) return PLATE + 1;
+                return paper(u, v, f, 0.5f - 0.1f * ax);
             });
             paint(HOOD, (f, u, v, x, y, z) -> {
                 if (f == BOTTOM) return -1;
@@ -72,7 +82,7 @@ final class Blank extends Brush {
     }
 
     /** Хода; погляд; замах і удар; схилив голову й питає; вдоволений; напис на бирці. */
-    float step, stride, yaw, pitch, wind, cut, ask, glad;
+    float step, stride, yaw, pitch, wind, cut, ask, glad, mouth;
     int seed;
     float[] face = new float[3], tag = new float[3];
 
@@ -85,7 +95,7 @@ final class Blank extends Brush {
         c = cast;
         drops = drip;
         float a = smooth(ask), breath = sin(time * 0.06f + seed), jerk = (float) Math.pow(Math.max(0, sin(time * 0.031f + seed * 1.7f)), 24);
-        float hips = (12 - 0.9f * stride - 0.6f * a + 0.5f * Math.abs(cos(step)) * stride) * P, lean = 0.1f + 0.14f * stride + 0.24f * a - 0.12f * glad;
+        float hips = (12 - 0.9f * stride - 0.6f * a + 0.5f * Math.abs(cos(step)) * stride) * P, lean = 0.34f + 0.14f * stride + 0.2f * a - 0.2f * glad;
         float[] low = place(0, hips, 0, lean * 0.3f, 0, 0), top = mul(low, place(0, 1 * P, 0, lean * 0.7f, 0.03f * sin(time * 0.04f + seed), 0.06f * sin(step) * stride));
         box(Skin.CHEST, top, 0.1f * breath, 0);
         float[] cape = mul(top, place(0, 11.2f * P, 0, 0, 0, 0));
@@ -99,10 +109,18 @@ final class Blank extends Brush {
             return m;
         });
         for (int i = 0; i < 2; i++) leg(low, i);
-        float tilt = 0.5f * a * (1 + 0.1f * sin(time * 0.05f)) + 0.5f * jerk * (1 - a) + 0.06f * sin(time * 0.033f + seed) + 0.2f * glad * sin(time * 0.35f);
-        float[] head = mul(top, place(0, 11.6f * P, 0.2f * P, -lean * 0.7f + pitch + 0.1f * a, tilt, yaw + 0.3f * jerk));
-        plain(mul(top, place(0, 11 * P, 0, 0, 0, 0)), -1.1f, -1, -1.1f, 1.1f, 2, 1.1f, Hide.PLATE + 1);
+        float tilt = 0.85f * a * (1 + 0.08f * sin(time * 0.05f)) + 1.05f * jerk * (1 - a) + 0.06f * sin(time * 0.033f + seed) + 0.2f * glad * sin(time * 0.35f);
+        float[] neck = mul(top, place(0, 11 * P, 0, 0.35f, 0, 0));
+        for (int i = 0; i < 4; i++) plain(mul(neck, place(0, i * 1.1f * P, 0, 0, tilt * 0.12f * i, 0)), -0.9f, 0, -0.9f, 0.9f, 1, 0.9f, Hide.PLATE + i % 2);
+        float[] head = mul(neck, place(0, 3.4f * P, 0.4f * P, -lean * 0.7f - 0.3f + pitch + 0.1f * a, tilt, yaw + 0.5f * jerk));
+        for (int j = 0; j < 3; j++) head[j * 4 + 1] *= 1.16f; // голова видовжена
         box(Skin.HEAD, head, 0, 0);
+        if (mouth > 0.1f) { // усередині таки є зуби, і їх забагато
+            for (int j = 0; j < 2; j++) {
+                teeth(head, -1.35f, 1.35f, 1.9f + 1.7f * mouth, 3.3f - 0.5f * j, 5, 0.9f, true, Hide.PLATE + 2 - j, 3 + j);
+                teeth(head, -1.35f, 1.35f, 1.9f - 1.9f * mouth, 3.3f - 0.5f * j, 5, 0.9f, false, Hide.PLATE + 2 - j, 9 + j);
+            }
+        }
         face = at(head, 0, 4.4f * P, 4 * P);
         box(Skin.HOOD, head, 0.1f, THIN);
         box(Skin.PEAK, mul(head, place(0, 3.2f * P, -2 * P, -0.45f + 0.05f * breath, 0, 0)), 0, THIN);
@@ -139,27 +157,23 @@ final class Blank extends Brush {
     private void arms(float[] top, float a, float breath) {
         for (int i = 0; i < 2; i++) {
             float s = i == 0 ? 1 : -1, sway = sin(step + (i == 0 ? PI : 0)) * stride * 3;
-            float[] root = at(top, s * 5.2f * P, 9.8f * P, 0), hand = {root[0] + s * 0.8f * P, root[1] - (12.6f - 0.3f * breath) * P, root[2] + (1.6f + sway) * P};
+            float[] root = at(top, s * 5.2f * P, 9.8f * P, 0), hand = {root[0] + s * 1.4f * P, root[1] - (15.6f - 0.3f * breath) * P, root[2] + (3.4f + sway) * P};
             if (i == 1) hand = mix(hand, at(top, -1.6f * P, (8.4f + 0.5f * sin(time * 0.05f)) * P, 11.5f * P), a); // простягає тобі бирку
             else hand = mix(hand, at(top, 3 * P, 3.4f * P, 5 * P), 0.9f * a);
             hand = mix(hand, at(top, s * 3.4f * P, 7 * P, 5.5f * P), glad * 0.9f);
             float[] mid = mix(root, hand, 0.5f), way = {hand[0] - root[0], hand[1] - root[1], hand[2] - root[2]}, pole = {s * 0.7f, -0.5f, -0.6f};
-            float d = (float) Math.sqrt(sq(way[0]) + sq(way[1]) + sq(way[2])), off = (float) Math.sqrt(Math.max(0.0006f, sq(6.8f * P) - sq(d / 2))), dot = (pole[0] * way[0] + pole[1] * way[1] + pole[2] * way[2]) / (d * d + 1e-6f);
+            float d = (float) Math.sqrt(sq(way[0]) + sq(way[1]) + sq(way[2])), off = (float) Math.sqrt(Math.max(0.0006f, sq(8.6f * P) - sq(d / 2))), dot = (pole[0] * way[0] + pole[1] * way[1] + pole[2] * way[2]) / (d * d + 1e-6f);
             for (int j = 0; j < 3; j++) pole[j] -= way[j] * dot;
             norm(pole);
             float[] elbow = {mid[0] + pole[0] * off, mid[1] + pole[1] * off, mid[2] + pole[2] * off};
-            box(Skin.UP, rod(root, elbow, root, 6.8f * P, 0), 0.1f, 0);
-            float[] l = rod(elbow, hand, elbow, 6.8f * P, 0);
-            box(Skin.LOW, l, 0, 0);
-            box(Skin.CUFF, l, 0.1f, THIN);
-            float[] palm = mul(l, place(0, -6.9f * P, 0, 0, 0, 0));
+            box(Skin.UP, rod(root, elbow, root, 8.6f * P, 0), 0.1f, 0);
+            float[] l = rod(elbow, hand, elbow, 8.6f * P, 0);
+            box(Skin.LOW, mul(l, place(0, -1.6f * P, 0, 0, 0, 0)), 0, 0);
+            plain(l, -1.2f, -2.5f, -1.2f, 1.2f, 1, 1.2f, 1);
+            box(Skin.CUFF, mul(l, place(0, 1 * P, 0, 0, 0, 0)), 0.1f, THIN);
+            float[] palm = mul(l, place(0, -8.6f * P, 0, 0, 0, 0));
             box(Skin.PALM, palm, 0, 0);
-            for (int f = 0; f < 4; f++) { // довгі пальці
-                float curl = 0.14f + 0.1f * sin(time * 0.08f + f + i * 2) + (i == 1 ? 0.25f * a : 0.5f * a);
-                float[] q = mul(palm, place(0, -2.6f * P, (-1.15f + 0.77f * f) * P, 0.06f * (f - 1.5f), s * curl, 0));
-                plain(q, -0.3f, -2.2f, -0.3f, 0.3f, 0.3f, 0.3f, Hide.PLATE + 2);
-                plain(mul(q, place(0, -2.1f * P, 0, 0, s * curl * 1.3f, 0)), -0.25f, -1.9f, -0.25f, 0.25f, 0.1f, 0.25f, Hide.PLATE + 1);
-            }
+            fingers(mul(palm, place(0, -2.6f * P, 0, 0, 0, 0)), s, 5, i == 1 ? 7 : 8.5f, 1.3f, 0.3f + (i == 1 ? 0.2f * a : 0.5f * a), 0.3f, Hide.PLATE + 2, 1);
             if (i == 1 && a > 0.05f) {
                 float[] m = place(hand[0], hand[1] - 1.5f * P, hand[2] + 2.4f * P, 0.12f * sin(time * 0.06f), 0.1f * sin(time * 0.08f), 0);
                 for (int j = 0; j < 12; j++) if (j % 4 < 3) m[j] *= 1.35f * a;

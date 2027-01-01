@@ -25,7 +25,7 @@ final class Dauber extends Brush {
             for (int k = 0; k < 2; k++) {
                 int cu = Math.floorDiv(u + k * 2, 4), cv = Math.floorDiv(v, 6);
                 float h = hash(cu, cv, seed + f * 7 + k * 13);
-                if (h < 0.66f) continue;
+                if (h < 0.84f) continue;
                 int pu = cu * 4 - k * 2 + 1, pv = cv * 6 + 1, tone = PLATE + (int) (hash(cu, cv, seed + 3 + k) * 3.99f);
                 int drip = 1 + Math.round(3 * Math.min(1, 0.5f + 0.7f * sin(time * 0.02f + h * 40)));
                 if (Math.abs(u - pu) + Math.abs(v - pv) < 2 || u == pu && v > pv && v <= pv + drip) return tone;
@@ -34,7 +34,19 @@ final class Dauber extends Brush {
             return Math.max(1, Math.min(4, Math.round(1.5f + 1.3f * up + 0.5f * fold * 0.5f + 0.5f * hash(u, v / 3, seed))));
         }
 
-        /** Що намальовано на палітрі: спокій, злість, плач. */
+        /** Очі, намальовані на полотні: кліпають, кожне коли схоче. -1 - тут ока нема. */
+        private int eye(int f, int u, int v) {
+            for (int k = 0; k < 3; k++) {
+                int cu = 2 + (int) (hash(k, f, 91) * (f < TOP ? 3.9f : 6.9f)), cv = 2 + k * 5 + (int) (hash(k, f, 92) * 2.9f), du = u - cu, dv = v - cv;
+                if (Math.abs(du) > 2 || Math.abs(dv) > 1) continue;
+                boolean shut = sin(time * 0.055f + hash(k, f, 93) * 40) > 0.86f;
+                if (dv == 0) return Math.abs(du) == 2 ? 0 : shut ? 0 : du == Math.round(0.9f * sin(time * 0.02f + k)) ? 0 : PLATE + 3;
+                if (Math.abs(du) < 2) return shut ? smock(f, u, v, 0.3f, 11) : 0;
+            }
+            return -1;
+        }
+
+        /** Що намальовано на полотні: спокій, злість, плач. */
         float anger, tears;
 
         @Override
@@ -44,33 +56,30 @@ final class Dauber extends Brush {
             paint(YOKE, (f, u, v, x, y, z) -> f == TOP ? smock(f, u, v, 1.3f, 5) : smock(f, u, v, 0.9f, 5));
             paint(SMOCK, (f, u, v, x, y, z) -> {
                 if (f == TOP || f == BOTTOM) return -1;
-                float hem = -14.4f + 2.4f * hash(u / 2, f, 17);
-                return y < hem ? -1 : y < hem + 1 ? 0 : smock(f, u, v, 0.35f + 0.02f * y, 11);
+                float hem = -14.6f + 4.4f * hash(u / 2, f, 17);
+                if (y < hem) return -1;
+                int eye = eye(f, u, v);
+                return eye >= 0 ? eye : y < hem + 1 ? 0 : smock(f, u, v, 0.35f + 0.02f * y, 11);
             });
-            paint(BOW, (f, u, v, x, y, z) -> {
-                if (f < FRONT) return PLATE;
-                float ax = Math.abs(x);
-                return ax < 0.9f ? GLOW + 1 : Math.abs(y) > 0.5f + ax * 0.5f ? -1 : (u + v) % 3 == 0 ? GLOW : GLOW + 1;
+            paint(BOW, (f, u, v, x, y, z) -> { // шарф, намоклий фарбою: крапає вниз
+                float end = -1.6f + 1.6f * hash(u, f, 5);
+                return y < end ? -1 : y < end + 1 ? GLOW : (u + v) % 3 == 0 ? 2 : 1;
             });
             paint(HEAD, (f, u, v, x, y, z) -> f == FRONT ? 0 : y < 3 && z < 0 || f == BACK && y < 4 ? (u + v) % 2 == 0 ? 1 : 0 : 2);
-            // Палітра замість лиця: дерев'яний овал із дірою під палець, по краю мазки, посередині намальовані очі й рот
+            // Напнуте полотно замість лиця: дві діри, з яких тече чорне, і намальована усмішка, ширша за саме лице
             paint(FACE, (f, u, v, x, y, z) -> {
-                float q = sq(x / 5.2f) + sq((y - 3.5f) / 4.7f);
-                if (q > 1.02f) return -1;
+                float q = sq(x / 5.1f) + sq((y - 3.5f) / 4.8f);
+                if (q > 1.03f) return -1;
                 if (f == BACK) return PLATE + 3;
-                if (f != FRONT) return 5;
-                if (sq(x - 3.1f) + sq(y - 0.9f) < 1.1f) return 0;
-                float ax = Math.abs(x), ey = y - 4.6f;
-                boolean eye = ax > 0.9f && ax < 3.1f;
-                if (eye && Math.abs(ey - anger * (ax - 2) * 0.9f) < (ax > 1.2f && ax < 2.8f ? 1.1f : 0.6f)) return Math.abs(ax - 2) < 0.6f && Math.abs(ey) < 0.9f ? GLOW + 2 : 0;
-                if (tears > 0.3f && eye && Math.abs(ax - 2) < 0.6f && ey < 0 && ey > -4.2f * tears) return PLATE + 1;
-                float mouth = 1.5f + (anger > 0.4f ? -0.35f : tears > 0.3f ? -0.45f : 0.4f) * (Math.abs(x + 0.4f) - 1);
-                if (Math.abs(x + 0.4f) < 2.1f && Math.abs(y - mouth) < 0.55f) return PLATE;
-                if (q > 0.5f) { // мазки фарби по краю
-                    int k = (int) Math.floor((Math.atan2(y - 3.5f, x) / Math.PI * 0.5 + 0.5) * 11);
-                    if (k % 2 == 0) return k % 8 == 0 ? GLOW + 1 : PLATE + k / 2 % 3;
-                }
-                return PLATE + 3;
+                if (f != FRONT) return 1;
+                float ax = Math.abs(x), ey = y - 5 - 0.5f * Math.signum(x);
+                float hole = sq((ax - 2.1f) / (1.25f + 0.25f * anger)) + sq(ey / (1.35f + 0.5f * anger));
+                if (hole < 1) return 0;
+                if (ey < 0 && Math.abs(ax - 2.1f + 0.5f * hash(v, 3, 1)) < (u % 2 == 0 ? 0.7f : 0.3f) && y > 0.4f - 1.5f * tears) return hash(u, v, 6) > 0.12f ? 0 : 1; // патьоки
+                float smile = 0.9f + 0.17f * x * x * 0.55f, gap = 0.5f + 1.15f * anger;
+                if (ax < 4.5f && Math.abs(y - smile) < gap) return Math.abs(y - smile) < gap - 0.45f ? u % 2 == 0 ? 0 : PLATE + 3 : PLATE;
+                if (y < smile && hash(u, 4, 77) > 0.72f && y > smile - 2.2f) return PLATE; // фарба з усмішки стікає
+                return q > 0.86f ? 2 : hash(u / 2, v, 19) > 0.9f ? 5 : hash(u, v, 23) > 0.9f ? 4 : PLATE + 3;
             });
             paint(BERET, (f, u, v, x, y, z) -> f > RIGHT && f < FRONT ? x * x + z * z > 27 ? -1 : f == BOTTOM ? 0 : x * x + z * z > 17 ? 2 : 3 : Math.abs(f < TOP ? z : x) > 3.6f ? -1 : v == 0 ? 3 : 1);
             paint(PUFF, (f, u, v, x, y, z) -> f == TOP ? x * x + z * z > 17 ? -1 : hash(u, v, 9) > 0.86f ? PLATE + (u + v) % 3 : 4 : f == BOTTOM ? -1 : Math.abs(f < TOP ? z : x) > 2.9f ? -1 : 3);
@@ -118,7 +127,7 @@ final class Dauber extends Brush {
         drops = drip;
         float alive = 1 - card, w = smooth(wind) * (1 - cut), s = smooth(wet), p = smooth(paint), breath = sin(time * 0.08f + seed) * alive, sob = s * 0.07f * sin(time * 0.8f) * (0.5f + 0.5f * sin(time * 0.09f));
         float down = 1.3f * stride + 5 * s + 1.5f * w + 2.5f * (kind == 2 || kind == 1 ? cut : 0), hips = (16.4f - down + 0.6f * Math.abs(cos(step)) * stride) * P;
-        float lean = 0.08f + 0.2f * stride + 0.5f * s + sob + (kind == 0 ? -0.25f * w + 0.35f * cut : 0) + (kind == 1 ? 0.3f * w + 0.45f * cut : 0) + (kind == 2 ? -0.1f * w + 0.3f * cut : 0) + 0.06f * p;
+        float lean = 0.24f + 0.2f * stride + 0.5f * s + sob + (kind == 0 ? -0.25f * w + 0.35f * cut : 0) + (kind == 1 ? 0.3f * w + 0.45f * cut : 0) + (kind == 2 ? -0.1f * w + 0.3f * cut : 0) + 0.06f * p;
         float twist = 0.1f * sin(step) * stride + (kind == 0 ? -0.6f * w + 0.5f * cut : 0) + (kind == 2 ? 0.95f * w - 0.9f * cut : 0) + 0.15f * p * sin(time * 0.25f), hip = 0.05f * sin(time * 0.06f + seed) * alive * (1 - s);
         float[] low = place(0, hips, 0, lean * 0.35f, hip, twist * 0.3f);
         float[] top = mul(low, place(0, 1 * P, 0, lean * 0.65f, -2 * hip, twist * 0.7f));
@@ -135,12 +144,23 @@ final class Dauber extends Brush {
             return m;
         });
         for (int i = 0; i < 2; i++) leg(low, i);
-        float tilt = (0.16f * sin(time * 0.04f + seed) + 0.22f * p * sin(time * 0.13f)) * alive * (1 - s) + 0.12f * s;
-        float[] head = mul(top, place(0, 11.6f * P, 0.6f * P, -lean * 0.7f + 0.55f * s + pitch + 0.05f * breath, tilt, yaw));
+        float snap = (float) Math.pow(Math.max(0, sin(time * 0.041f + seed * 1.3f)), 22) * alive, tilt = (0.42f + 0.1f * sin(time * 0.04f + seed) + 0.22f * p * sin(time * 0.13f) - 0.95f * snap) * (1 - s) + 0.12f * s;
+        for (int i = 0; i < 3; i++) plain(mul(top, place(0, (11.2f + i * 1.1f) * P, (0.2f + 0.3f * i) * P, 0.15f * i, tilt * 0.3f * i, 0)), -0.95f, 0, -0.95f, 0.95f, 1, 0.95f, i % 2 == 0 ? Hide.PLATE + 3 : 5);
+        float[] head = mul(top, place(0, 13.4f * P, 1.3f * P, -lean * 0.7f + 0.55f * s + pitch + 0.05f * breath, tilt, yaw));
         plain(mul(top, place(0, 11 * P, 0, 0, 0, 0)), -1.2f, -1, -1.2f, 1.2f, 2, 1.2f, Hide.PLATE + 3);
         box(Skin.HEAD, head, 0, 0);
         box(Skin.FACE, mul(head, place(0, 0.4f * P, 3.6f * P, -0.04f, 0, 0)), 0, THIN | VEINS);
         face = at(head, 0, 5 * P, 5 * P);
+        for (int i = -1; i <= 1; i += 2) { // у дірах хтось є: дві цятки, різні заввишки
+            plain(mul(head, place(i * 2.1f * P, (5.4f + 0.5f * i) * P, 3.9f * P, 0, 0, 0)), -0.26f, -0.26f, 0, 0.26f, 0.26f, 0.95f, Hide.GLOW + 2);
+            for (int k = 0; k < 4; k++) plain(mul(head, place(i * (4.9f - 0.25f * k) * P, (1.5f + 2 * k) * P, 4.3f * P, 0, 0, i * 0.5f)), -0.25f, -0.25f, -0.9f, 0.25f, 0.25f, 0.7f, 5); // полотно прибите цвяхами
+        }
+        for (int i = 0; i < 11; i++) { // мокре волосся звисає на лице й плечі
+            float a = -2.5f + i * 0.5f, r = 3.9f, l = 8 + 5 * hash(i, 2, 61);
+            float[] h = mul(head, place(sin(a) * r * P, 7 * P, cos(a) * r * P + (Math.abs(a) < 0.8f ? 1.6f * P : 0), -cos(a) * 0.06f - 0.05f * sin(time * 0.06f + i), sin(a) * 0.1f - tilt * 0.5f * (1 - s), 0));
+            plain(h, -0.34f, -l * 0.55f, -0.3f, 0.34f, 0.5f, 0.3f, 1);
+            plain(mul(h, place(0, -l * 0.53f * P, 0, 0.05f * sin(time * 0.07f + i * 2), 0.06f * sin(time * 0.05f + i), 0)), -0.2f, -l * 0.47f, -0.2f, 0.2f, 0, 0.2f, 0);
+        }
         float[] hat = mul(head, place(-0.6f * P, 6.8f * P, -0.3f * P, -0.1f, 0.16f + 0.03f * sin(time * 0.06f) * alive, 0.2f));
         box(Skin.BERET, hat, 0, THIN);
         box(Skin.PUFF, mul(hat, place(-0.8f * P, 1.7f * P, -0.4f * P, 0, 0.08f, 0)), 0, THIN);
@@ -227,7 +247,9 @@ final class Dauber extends Brush {
             float[] l = rod(elbow, hand, elbow, 10 * P, 0);
             box(Skin.LOW, l, 0, 0);
             box(Skin.CUFF, mul(l, place(0, 2 * P, 0, 0, 0, 0)), 0, 0);
-            box(Skin.PALM, mul(l, place(0, -9.4f * P, 0, 0, 0, 0)), 0.1f, 0);
+            float[] palm = mul(l, place(0, -9.4f * P, 0, 0, 0, 0));
+            box(Skin.PALM, palm, 0.1f, 0);
+            fingers(mul(palm, place(0, -3 * P, 0, 0, 0, q * 1.2f)), q, 4, i == 1 ? 6 : 9, 1.3f, i == 1 ? 0.9f : 0.35f + 0.3f * Math.max(w, cut), 0.36f, Hide.PLATE + 3, Hide.PLATE + i);
         }
         // Пензель: довгий держак, обідок і волосінь, мокра від фарби
         float[] far = {grip[0] + aim[0], grip[1] + aim[1], grip[2] + aim[2]}, held = rod(grip, far, grip, 99, 0);

@@ -73,7 +73,7 @@ public final class Needle {
         float k = MathHelper.lerp(delta, lastShown, shown);
         if (k < 0.05f || mc.player == null || mc.options.hudHidden) return;
         TextRenderer font = mc.textRenderer;
-        int x = ctx.getScaledWindowWidth() / 2, y = ctx.getScaledWindowHeight() / 2 + 16, a = Math.max(8, (int) (255 * k));
+        int x = ctx.getScaledWindowWidth() / 2, y = ctx.getScaledWindowHeight() / 2 - 62, a = Math.max(8, (int) (255 * k));
         double far = new Vec3d(foe.x(), foe.y(), foe.z()).distanceTo(mc.player.getPos());
         Text who = Erase.on() ? Erase.blank() : Text.literal(foe.name()), where = foe.here() ? Text.translatable("hud.shadowself.vane", Math.round(far)) : Text.translatable("hud.shadowself.vane_far");
         ctx.drawText(font, who, x - font.getWidth(who) / 2, y, a << 24 | 0xFF9A8A, true);
@@ -82,7 +82,7 @@ public final class Needle {
         ctx.getMatrices().scale(0.75f, 0.75f, 1);
         ctx.drawText(font, where, -font.getWidth(where) / 2, 0, a << 24 | 0xC9BCD8, true);
         ctx.getMatrices().pop();
-        // Тонка дуга під прицілом: світліє там, куди йти
+        // Тонка дуга над прицілом: світліє там, куди йти
         for (int i = -12; i <= 12; i++) {
             float off = MathHelper.floorMod(angle + 0.5f, 1) - 0.5f, near = Math.max(0, 1 - Math.abs(MathHelper.clamp(off, -0.25f, 0.25f) * 48 - i) * 0.34f);
             int px = x + i * 3, py = y - 4 + Math.round(0.016f * i * i);

@@ -56,13 +56,14 @@ final class Scare extends Brush {
             paint(HEAD, (f, u, v, x, y, z) -> {
                 if (f == TOP || f == BOTTOM) return sack(u, v, f, 1);
                 if (f != FRONT) return u == 4 && v % 2 == 0 && f == BACK ? 1 : sack(u, v, f, y / 8);
-                // Очі - два прорізи навскоси, рот зашито хрестиками; усмішка росте з кожним ранком
+                // Праве око - діра, з якої хтось дивиться; ліве зашите навхрест. Рот розпоротий, і що ближче до хати, то ширше
                 float ax = Math.abs(x);
-                boolean eye = ax > 1 && ax < 3.2f && y > 4 && y < 6.2f && y - 4 > (3.2f - ax) * 0.45f - 0.2f;
-                if (eye) return lit > 0.5f ? ax < 2.3f ? GLOW + 2 : GLOW + 1 : lit > 0.1f ? GLOW : 0;
-                float mouth = 2 + (ax - 1.4f) * 0.62f * grin;
-                if (ax < 1.5f + 2.2f * (0.4f + 0.6f * grin) && Math.abs(y - mouth) < 0.62f) return u % 2 == 0 ? 0 : lit > 0.5f ? GLOW + 1 : 1;
-                if (u % 2 == 1 && ax < 3 && Math.abs(y - mouth) < 1.3f) return 1;
+                if (sq((x - 1.9f) / 1.5f) + sq((y - 5.1f) / 1.6f) < 1) return 0;
+                if (x < -0.6f && x > -3.3f && y > 3.9f && y < 6.3f) return Math.abs(Math.abs(x + 1.95f) - Math.abs(y - 5.1f)) < 0.6f ? 1 : PLATE;
+                if (x > 1 && x < 2.9f && y < 3.5f && hash(u, 3, 55) > 0.35f && y > 1.6f) return 1; // з діри натекло
+                float mouth = 1.7f + 0.09f * x * x * grin, half = 0.45f + 0.95f * grin * Math.max(0.35f, 1 - ax * 0.17f);
+                if (ax < 1.8f + 2.4f * grin && Math.abs(y - mouth) < half) return 0;
+                if (ax < 2.1f + 2.4f * grin && Math.abs(y - mouth) < half + 0.6f) return u % 2 == 0 ? 1 : PLATE;
                 return sack(u, v, f, y / 8);
             });
             paint(TIE, (f, u, v, x, y, z) -> f == TOP || f == BOTTOM ? -1 : v == 0 ? 4 : (u % 3 == 0 ? straw(u, v, 7) : -1));
@@ -84,7 +85,7 @@ final class Scare extends Brush {
     }
 
     /** Замах, удар, крутиться, у повітрі, купа, паморочиться, б'ється, пірнає; скільки рядів пройшло. */
-    float wind, cut, whirl, air, heap, dizzy, fight, dive, spin, yaw, fork = -1;
+    float grin, wind, cut, whirl, air, heap, dizzy, fight, dive, spin, yaw, fork = -1;
     float[] stance = {1, 0, 0, 0, 0, 0};
     int kind, seed, row;
     boolean scarf;
@@ -115,6 +116,16 @@ final class Scare extends Brush {
             top[i + 2] *= 1 + 0.6f * flat;
         }
         box(Skin.COAT, top, 0.2f, 0);
+        if (flat < 0.5f) { // жердина наскрізь, а крізь свиту лізуть гілки, мов ребра
+            plain(top, -1, -4, -2.6f, 1, 9.5f, -0.6f, 3);
+            for (int i = 0; i < 6; i++) {
+                float q = i % 2 == 0 ? 1 : -1, y = -2.5f - 2.1f * (i / 2) * 1.5f;
+                float[] b = mul(top, place(q * 2.2f * P, y * P, 2.6f * P, 0.15f * sin(i * 2.1f), 0, q * 0.25f));
+                plain(b, -0.4f, -0.4f, 0, 0.4f, 0.4f, 2.6f, 3);
+                b = mul(b, place(0, 0, 2.5f * P, 0.1f, 0, -q * 1.35f));
+                plain(b, -0.32f, -0.32f, 0, 0.32f, 0.32f, 2.9f - 0.5f * (i / 2), 4);
+            }
+        }
         float flap = 0.08f * sin(time * 0.1f + seed) + 0.5f * whirl + 0.3f * air;
         for (int i = 0; i < 1; i++) {
             float[] s = mul(top, place(0, -11.5f * P, 0, 0, 0, 0));
@@ -138,7 +149,25 @@ final class Scare extends Brush {
         float nod = 0.62f * stance[1] + 0.12f * stance[0] - 0.35f * stance[4] - 0.1f * stance[5] + 0.5f * flat - (kind == 2 ? 0.4f * w : 0), tilt = 0.2f * stance[0] + 0.42f * stance[2] + 0.3f * stance[5] * (0.6f + 0.4f * sin(time * 0.12f)) + 0.03f * sin(time * 0.06f + seed) + 0.16f * fight * sin(time * 0.13f);
         float[] head = mul(top, place(0, 1.4f * P, 0.3f * P, nod, tilt, yaw * (1 - whirl)));
         if (flat < 0.6f) box(Skin.TIE, head, 0, THIN);
-        if (flat < 0.6f) box(Skin.HEAD, head, 0, VEINS);
+        for (int j = 0; j < 3; j++) { // мішок витягнувся й обвис
+            head[j * 4] *= 1.06f;
+            head[j * 4 + 1] *= 1.14f;
+        }
+        if (flat < 0.6f) {
+            box(Skin.HEAD, head, 0, VEINS);
+            if (grin > 0.25f) for (int k = 0; k < 2; k++) for (int q = -1; q <= 1; q++) { // замість зубів іржаві цвяхи
+                float x = q * 2.3f, lift = 0.09f * x * x * grin + 1.7f, half = 0.5f + 0.8f * grin;
+                teeth(head, x - 1.15f, x + 1.15f, k == 0 ? lift + half : lift - half, 4.15f, 3, (0.8f + 0.7f * grin) * (1 + 0.3f * Math.max(w, cut)), k == 0, k == 0 ? 5 : Hide.PLATE + 3, 50 + q + k * 5);
+            }
+            if (grin > 0.1f) plain(mul(head, place((1.9f + 0.25f * sin(time * 0.05f + seed)) * P, (5.1f + 0.2f * sin(time * 0.037f)) * P, 3.6f * P, 0, 0, 0)), -0.32f, -0.32f, 0, 0.32f, 0.32f, 0.6f, Hide.GLOW + 2);
+            float[] noose = mul(top, place(0, 0.6f * P, 0.2f * P, 0.12f, 0.1f, 0)); // зашморг на шиї, кінець теліпається
+            for (int i = 0; i < 10; i++) plain(mul(noose, place(0, 0, 0, 0, 0, i * TAU / 10)), -1.5f, -0.55f, 4.1f, 1.5f, 0.55f, 5, i % 2 == 0 ? Hide.PLATE + 2 : Hide.PLATE + 1);
+            float[] rope = mul(noose, place(-2.4f * P, 0, 4.8f * P, 0, 0.06f * sin(time * 0.06f), 0));
+            for (int i = 0; i < 5; i++) {
+                plain(rope, -0.5f, -2, -0.5f, 0.5f, 0, 0.5f, i % 2 == 0 ? Hide.PLATE + 1 : Hide.PLATE + 2);
+                rope = mul(rope, place(0, -1.9f * P, 0, 0.05f * sin(time * 0.07f - i), 0.07f * sin(time * 0.05f - i * 0.6f), 0));
+            }
+        }
         eyes = at(head, 0, 5 * P, 4.4f * P);
         float[] hat = flat < 0.6f ? mul(head, place(0, 7 * P, 0.2f * P, -0.1f + 0.05f * sin(time * 0.07f), 0.09f, 0.2f)) : place(1.5f * P, 4.6f * P, -1 * P, 0.16f, -0.14f, 0.7f); // з купи стирчить лише капелюх
         hat(hat);
@@ -206,8 +235,14 @@ final class Scare extends Brush {
         boolean flung = i == 1 && fork >= 0;
         box(Skin.TUFT, mul(cuff, place(0, -1.5f * P, 0, flap, 0, 0.4f)), flung ? -0.6f : 0, THIN);
         for (int k = 0; k < 5; k++) { // солом'яні пальці
-            float a = (k - 2) * 0.3f, l = 5 + 2.5f * hash(k, i, 9);
-            plain(mul(cuff, place(a * 3 * P, -4 * P, 0, flap + 0.1f * sin(time * 0.1f + k), a, 0)), -0.3f, -l, -0.3f, 0.3f, 0.5f, 0.3f, Hide.PLATE + k % 3 + 1);
+            float a = (k - 2) * 0.27f, l = 8 + 4 * hash(k, i, 9), curl = 0.5f + 0.12f * sin(time * 0.06f + k * 1.9f) + 0.35f * Math.max(w, cut);
+            float[] q = mul(cuff, place(a * 3.4f * P, -2.5f * P, 0, flap * 0.5f + 0.1f, a, 0));
+            plain(q, -0.55f, -l * 0.5f, -0.55f, 0.55f, 0.5f, 0.55f, 3);
+            q = mul(q, place(0, -l * 0.48f * P, 0, -curl, -a * 0.6f, 0));
+            plain(q, -0.65f, -0.6f, -0.65f, 0.65f, 0.6f, 0.65f, 4);
+            plain(q, -0.42f, -l * 0.42f, -0.42f, 0.42f, 0, 0.42f, 2);
+            q = mul(q, place(0, -l * 0.4f * P, 0, -curl * 1.1f, 0, 0));
+            plain(q, -0.28f, -l * 0.34f, -0.28f, 0.28f, 0, 0.28f, Hide.PLATE + 3);
         }
         if (i == 1 && (fight > 0.3f || fork >= 0)) {
             float far = fork < 0 ? 0 : fork * 16;

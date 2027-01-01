@@ -422,7 +422,35 @@ public class Wayfarer extends Skyward {
 
     // ---- Плівки ----
 
+    private interface Made {
+        net.minecraft.entity.mob.MobEntity at(ServerWorld w, Vec3d at);
+    }
+
+    /** Нові лиця ворогів зблизька: стоять і дивляться просто в камеру. */
+    private void faces() {
+        java.util.LinkedHashMap<String, Made> all = new java.util.LinkedHashMap<>();
+        all.put("clerk", (w, at) -> ua.shadowself.Reckoner.create(w, at, 30, 9));
+        all.put("dauber", (w, at) -> ua.shadowself.Limner.create(w, at, 30));
+        all.put("straw", (w, at) -> ua.shadowself.Straw.create(w, at, at.add(0, 0, -14), 30, new java.util.UUID(1, 1)));
+        all.put("hush", (w, at) -> ua.shadowself.Hush.create(w, at, 30));
+        all.put("snout", (w, at) -> ua.shadowself.Tracker.create(w, at, 180, 30));
+        all.put("stilter", (w, at) -> Stilter.create(w, at, 30));
+        all.forEach((name, made) -> film("fy-face-" + name, 110, name.equals("stilter") ? new double[]{2.6, 10.2, -1.6, 0, 9.6, 4, 1.2, 9.8, 1.6, 0, 9.7, 4, 56} : new double[]{1.9, 1.9, -1.2, 0, 1.3, 4, 0.7, 1.7, 1.8, 0, 1.55, 4, 56}, 18000, p -> {
+            firm(p);
+            glim(p, 9);
+            if (name.equals("stilter")) for (int x = -2; x <= 2; x++) p.getServerWorld().setBlockState(new BlockPos((int) FX + x * 2, GROUND + 11, (int) FZ + 1), Blocks.LIGHT.getDefaultState());
+            foe = made.at(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 4));
+            foe.refreshPositionAndAngles(foe.getX(), foe.getY(), foe.getZ(), 180, 0);
+            foe.bodyYaw = foe.headYaw = 180;
+            if (name.equals("straw")) ((ua.shadowself.Straw) foe).dawn(6);
+            ((MobEntity) foe).setAiDisabled(!name.equals("stilter"));
+            if (foe instanceof Stilter t) t.still(4000);
+            go(p, FX + 7, GROUND, FZ - 7, 0, 0);
+        }, () -> remote(this::bleed)));
+    }
+
     void wayfarerFilms() {
+        faces();
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
         film("fy-names", 200, new double[]{4.6, 2, -2.6, 0, 1.2, 3, 4, 1.8, -2, 0, 1.4, 3, 62}, 18000, p -> {
             firm(p);

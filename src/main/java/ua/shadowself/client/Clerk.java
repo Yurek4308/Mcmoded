@@ -5,10 +5,10 @@ final class Clerk extends Brush {
     static final class Skin extends Hide {
         private static final Sheet SHEET = new Sheet();
         static final Box SPINE = SHEET.box(-5.5f, -1, -3.5f, 11, 15, 2), YOKE = SHEET.box(-6, 0, -4, 12, 3, 7), HIPS = SHEET.box(-3.5f, -3, -3, 7, 5, 5), TAILS = SHEET.box(-5.5f, -15, -1, 11, 15, 1), LAPEL = SHEET.box(-0.5f, -14, -3, 1, 14, 5);
-        static final Box HEAD = SHEET.box(-3, 0, -3.5f, 6, 9, 6), BROW = SHEET.box(-3.5f, 0, -4, 7, 2, 7), NOSE = SHEET.box(-0.5f, -4, 0, 1, 4, 3), COLLAR = SHEET.box(-3.5f, -2, -3.5f, 7, 3, 7), LENS = SHEET.box(-1.5f, -1.5f, 0, 3, 3, 1), VISOR = SHEET.box(-4.5f, 0, 0, 9, 1, 5);
+        static final Box HEAD = SHEET.box(-3, 0, -3.5f, 6, 9, 6), COLLAR = SHEET.box(-3.5f, -2, -3.5f, 7, 3, 7), LENS = SHEET.box(-1.5f, -1.5f, 0, 3, 3, 1);
         static final Box UP = SHEET.box(-1.5f, -11, -1.5f, 3, 12, 3), LOW = SHEET.box(-1.5f, -11, -1.5f, 3, 12, 3), GUARD = SHEET.box(-2, -10, -2, 4, 7, 4), PALM = SHEET.box(-1.5f, -3, -1, 3, 4, 2);
         static final Box THIGH = SHEET.box(-1.5f, -9, -1.5f, 3, 10, 3), SHIN = SHEET.box(-1.5f, -9, -1.5f, 3, 10, 3), SHOE = SHEET.box(-1.5f, -1.5f, -2, 3, 3, 9), TAPE = SHEET.box(-1.5f, -24, 0, 3, 24, 0.5f), RULE = SHEET.box(-1.5f, -26, -0.25f, 3, 28, 0.5f), VANE = SHEET.box(-2.5f, 0, -0.25f, 5, 16, 0.5f);
-        static final Box BOOK = SHEET.box(-3.5f, 0, -3.5f, 7, 2, 7), PLAIN = SHEET.box(-4, -4, -4, 8, 8, 8);
+        static final Box JAW = SHEET.box(-2.5f, -3, -2, 5, 3, 5), PLAIN = SHEET.box(-4, -4, -4, 8, 8, 8);
 
         Skin() {
             super(CLERK);
@@ -42,20 +42,22 @@ final class Clerk extends Brush {
                 float split = Math.abs(x) < (v - 2) * 0.2f ? 1 : 0;
                 return f >= FRONT && (split > 0 || v > 14 - Math.abs(x) * 0.5f) ? -1 : f < TOP ? 1 : cloth(u, v, f, 0.25f, 9);
             });
-            // Лице: вузький пергамент, складки довкола рота, під очима синці
+            // Череп, обтягнутий пергаментом: очниці порожні, носа нема, рот завжди відкритий
             paint(HEAD, (f, u, v, x, y, z) -> {
-                if (f == TOP) return PLATE + 2;
-                if (f == BOTTOM) return PLATE + 1;
-                if (f != FRONT) return z < -1 && y > 3 ? (u + v) % 2 == 0 ? 3 : 2 : PLATE + (v % 4 == 3 ? 1 : 2);
                 float ax = Math.abs(x);
-                if (y < 2.1f && ax < 1.6f) return v == 8 ? 0 : 1;
-                if (y > 4 && y < 6 && ax > 0.5f && ax < 2.8f) return 1;
-                return y > 3 && y < 4 && ax > 1 ? PLATE + 1 : ax > 2.4f ? PLATE + 1 : y < 1.2f ? PLATE + 1 : PLATE + 2 + (y > 7 ? 1 : 0);
+                if (f == TOP) return ax < 1 && Math.abs(z) < 1 ? 1 : hash(u, v, 21) > 0.8f ? PLATE : PLATE + 1;
+                if (f == BOTTOM) return 0;
+                boolean crack = f == BACK ? Math.abs(x - 0.6f * sin(y * 1.4f)) < 0.5f && y > 3 : f < TOP && Math.abs(z + 1.2f - 0.5f * sin(y * 1.9f)) < 0.5f && y > 4.5f;
+                if (crack) return 1;
+                if (f != FRONT) return y < 2.2f && z > -1 ? 0 : z > 0.5f && y < 4.6f ? PLATE : PLATE + (hash(u, v, f) > 0.7f ? 0 : 1); // запалі щоки
+                if (y < 2.4f) return ax < 2.1f ? 0 : PLATE;
+                if (sq((ax - 1.55f) / 1.35f) + sq((y - 5.3f) / 1.65f) < 1) return 0;
+                if (ax < 0.3f + (4.4f - y) * 0.5f && y > 2.9f && y < 4.4f) return 0;
+                if (ax > 0.9f && ax < 1.9f && y < 4 && y > 2.3f && hash(u, 3, 9) > 0.3f) return 1; // чорнило тече з очниць
+                return y > 7.4f ? PLATE + 1 : y < 3.4f ? PLATE : PLATE + 1 + (ax < 1 && y > 6.6f ? 1 : 0);
             });
-            paint(BROW, (f, u, v, x, y, z) -> f == BOTTOM ? 0 : f == FRONT ? v == 0 ? 2 : 1 : cloth(u, v, f, 0.9f, 11));
-            paint(VISOR, (f, u, v, x, y, z) -> f > RIGHT && f < FRONT ? z > 4 && Math.abs(x) > 3.4f ? -1 : z > 4 ? GLOW + 1 : f == TOP ? z > 3 ? 4 : 3 : 1 : f == FRONT ? GLOW + 1 : 4);
-            paint(NOSE, (f, u, v, x, y, z) -> f == FRONT ? v == 0 ? PLATE + 3 : PLATE + 2 : f == BOTTOM ? 1 : z < 3 - (v == 0 ? 2.1f : v == 1 ? 1.2f : 0) ? PLATE + 1 : -1);
-            paint(LENS, (f, u, v, x, y, z) -> f == BACK ? -1 : f != FRONT ? PLATE + 1 : Math.abs(x) + Math.abs(y) > 1.8f ? PLATE + 1 : u == 1 && v == 1 ? GLOW + 2 : GLOW + 1);
+            paint(JAW, (f, u, v, x, y, z) -> f == TOP ? 0 : f == BOTTOM ? PLATE : f == FRONT ? v == 0 ? PLATE : Math.abs(x) < 0.6f ? PLATE : PLATE + 1 : f == BACK ? 0 : z < 0 ? 0 : PLATE);
+            paint(LENS, (f, u, v, x, y, z) -> f == BACK ? -1 : f != FRONT ? 1 : Math.abs(x) + Math.abs(y) > 1.8f ? 1 : u + v == 1 ? 4 : 0);
             paint(COLLAR, (f, u, v, x, y, z) -> f == TOP || f == BOTTOM ? 1 : f == FRONT && Math.abs(x) < 1 ? 0 : v == 0 ? PLATE + 3 : v == 1 ? PLATE + 2 : PLATE + 1);
             paint(UP, (f, u, v, x, y, z) -> cloth(u + 1, v, f, 0.7f, 15));
             paint(LOW, (f, u, v, x, y, z) -> cloth(u + 1, v, f, 0.5f, 17));
@@ -72,7 +74,6 @@ final class Clerk extends Brush {
                 if (Math.abs(x) > half || v % 5 == 3 && Math.abs(x) > half - 1.1f) return -1;
                 return u == 2 ? PLATE + 3 : (u + v) % 3 == 0 ? 2 : 3;
             });
-            paint(BOOK, (f, u, v, x, y, z) -> f == TOP || f == BOTTOM ? u == 0 || u == 6 ? PLATE : 2 : f == BACK ? 2 : v == 0 ? PLATE + 3 : PLATE + 2);
         }
     }
 
@@ -107,28 +108,38 @@ final class Clerk extends Brush {
             float t = -y / 15;
             return mul(low, place(0, 1 * P, -2.9f * P, -lean * 0.4f - (0.5f * stride + 0.5f * pen + 0.9f * sweep) * t + 0.05f * sin(time * 0.08f - t * 3) * t - 0.1f, 0.05f * sin(time * 0.05f) * t, 0));
         });
-        // Голова на тонкій шиї: схилена над рахунком, а на нулі підводиться й чекає
-        float nod = (0.2f - lean * 0.6f) * still + 0.03f * sin(time * 0.1f + seed) + 0.22f * writes - 0.28f * z + pitch, tilt = (0.12f * sin(time * 0.027f + seed) + tick * 2) * still;
-        float[] neck = mul(top, place(0, 15.5f * P, -0.3f * P, 0, 0, 0));
-        plain(neck, -1.1f, -1, -1.1f, 1.1f, 3.5f, 1.1f, Hide.PLATE + 1);
-        box(Skin.COLLAR, mul(neck, place(0, 1.8f * P, 0, nod * 0.3f, tilt * 0.3f, yaw * 0.4f)), 0, 0);
-        float[] head = mul(neck, place(0, 3 * P, 0.4f * P, nod, tilt, yaw));
+        ribs(top, breath);
+        // Голова на довгій шиї з голих хребців: звисла над рахунком, а на нулі підводиться й чекає
+        float jerk = (float) Math.pow(Math.max(0, sin(time * 0.037f + seed)), 26), nod = (0.16f - lean * 0.6f) * still + 0.03f * sin(time * 0.1f + seed) + 0.22f * writes - 0.34f * z + pitch, tilt = (0.3f + 0.12f * sin(time * 0.027f + seed) + tick * 2 + 0.55f * jerk) * still;
+        float[] neck = mul(top, place(0, 15.2f * P, -0.3f * P, 0.55f * still, 0, 0));
+        box(Skin.COLLAR, mul(neck, place(0, 1.2f * P, 0, nod * 0.3f, tilt * 0.2f, yaw * 0.4f)), 0, 0);
+        for (int i = 0; i < 5; i++) { // хребці
+            plain(neck, -0.9f, 0.6f + i * 1.5f, -0.9f, 0.9f, 1.7f + i * 1.5f, 0.9f, Hide.PLATE + i % 2);
+            plain(mul(neck, place(0, (1.2f + i * 1.5f) * P, -0.8f * P, -0.5f, 0, 0)), -0.3f, -0.3f, -1.5f, 0.3f, 0.3f, 0, Hide.PLATE + 1);
+            neck = mul(neck, place(0, 0, 0.1f * P, -0.1f * still, tilt * 0.14f, yaw * 0.1f));
+        }
+        float[] head = mul(neck, place(0, 7.4f * P, 0.4f * P, nod - 0.1f * still, tilt * 0.5f, yaw * 0.6f));
+        float gape = clamp(0.26f + 0.07f * breath + 0.5f * Math.max(w, cut) + 0.3f * writes + 0.35f * z + 0.4f * jerk);
         box(Skin.HEAD, head, 0, 0);
-        box(Skin.NOSE, mul(head, place(0, 5.4f * P, 2.4f * P, 0.14f, 0, 0)), 0, THIN);
-        for (int s = -1; s <= 1; s += 2) {
-            box(Skin.LENS, mul(head, place(s * 1.75f * P, 5 * P, 2.5f * P, 0.05f, 0, s * 0.12f)), 0.12f, VEINS | THIN);
-            for (int i = 0; i < 3; i++) plain(mul(head, place(s * 3 * P, (6.4f - i * 1.3f) * P, -1.6f * P, 0.2f * sin(time * 0.09f + i), s * (0.75f + 0.25f * i), 0)), -0.25f, 0, -0.25f, 0.25f, 3.2f - 0.5f * i, 0.25f, Hide.PLATE + 3); // сиві пасма
+        teeth(head, -2, 2, 2.5f, 2.35f, 7, 1.15f, true, Hide.PLATE + 3, 3);
+        float[] jaw = mul(head, place(0, 1.5f * P, -1.6f * P, 0.25f + 0.75f * gape, 0.12f * jerk, 0));
+        box(Skin.JAW, mul(jaw, place(0, 0, 1.6f * P, 0, 0, 0)), -0.05f, 0);
+        teeth(jaw, -1.9f, 1.9f, -0.2f, 4.3f, 6, 1, false, Hide.PLATE + 2, 8);
+        for (int s = -1; s <= 1; s += 2) { // шкіра натягнута між щелепами
+            plain(mul(jaw, place(s * 2.35f * P, 0, 2.6f * P, -0.5f * gape, 0, 0)), -0.2f, -0.4f, -0.5f, 0.2f, 2.6f, 0.5f, Hide.PLATE);
+            for (int i = 0; i < 4; i++) plain(mul(head, place(s * (2.6f + 0.3f * (i % 2)) * P, (7.6f - i * 0.9f) * P, (-1.2f - 0.8f * i) * P, 0.25f + 0.15f * sin(time * 0.07f + i), s * (0.18f + 0.07f * i), 0)), -0.18f, -7 + i, -0.18f, 0.18f, 0.3f, 0.18f, i % 2 == 0 ? 3 : 4); // рідкі пасма
         }
-        eyes = at(head, 0, 5 * P, 3.6f * P);
-        box(Skin.BROW, mul(head, place(0, 7.6f * P, 0.4f * P, -0.06f, 0, 0)), 0, 0);
-        box(Skin.VISOR, mul(head, place(0, 7.7f * P, 3 * P, 0.3f, 0, 0)), 0, VEINS | THIN);
-        for (int i = 0; i < 3; i++) { // стос рахункових книг на голові: хитається, та не падає
-            float off = 0.5f * sin(time * 0.045f + i * 1.3f + seed) * still;
-            box(Skin.BOOK, mul(head, place((off + (i - 1) * 0.4f) * P, (9.6f + 2.05f * i) * P, (0.2f - 0.3f * i) * P, 0, 0.03f * off * (i + 1), 0.3f * (i - 1) + 0.12f * off)), i == 1 ? -0.35f : 0, 0);
-        }
-        // Чек із рота: довгий, волочиться по землі
+        box(Skin.LENS, mul(head, place(-1.6f * P, 5.3f * P, 2.55f * P, 0.05f, 0.12f, -0.1f)), 0.25f, VEINS | THIN); // одне скельце, тріснуте
+        plain(mul(head, place(-1.6f * P, 5.3f * P, 3.3f * P, 0.05f, 0.12f, 0)), -0.33f, -0.33f, 0, 0.33f, 0.33f, 0.5f, Hide.GLOW + 2); // в очницях лише по цятці
+        plain(mul(head, place(1.5f * P, 5.2f * P, 1.9f * P, 0, 0, 0)), -0.28f, -0.28f, 0, 0.28f, 0.28f, 0.75f, Hide.GLOW + 2);
+        eyes = at(head, 0, 5.3f * P, 3.4f * P);
+        float[] spike = mul(head, place(0.5f * P, 8.8f * P, -0.6f * P, -0.16f, 0.07f, 0)); // шпичак із нанизаними рахунками, забитий у тім'я
+        plain(spike, -0.3f, -0.5f, -0.3f, 0.3f, 8.5f, 0.3f, 5);
+        plain(spike, -0.15f, 8.5f, -0.15f, 0.15f, 10, 0.15f, Hide.PLATE + 3);
+        plain(spike, -0.9f, -0.2f, -0.9f, 0.9f, 0.35f, 0.9f, 1);
+        for (int i = 0; i < 6; i++) plain(mul(spike, place(0.3f * P * sin(i * 2.1f), (1.4f + 1.05f * i) * P, 0.3f * P * cos(i * 1.7f), 0.2f * sin(i * 3.1f + seed) + 0.05f * sin(time * 0.1f + i), 0.24f * sin(i * 1.9f), i * 1.1f)), -2.1f, 0, -1.4f, 2.1f, 0.18f, 1.9f, Hide.PLATE + 2 + i % 2);
         // Чек із рота: через ліве плече й за спину, мов шалик
-        float[] lips = at(head, 0, 1.2f * P, 2.6f * P), over = at(top, 5.2f * P, 17.3f * P, 1.5f * P);
+        float[] lips = at(jaw, 0, 0.6f * P, 3.6f * P), over = at(top, 5.2f * P, 17.3f * P, 1.5f * P);
         float blow = 2 * stride + 5 * sweep + 3 * pen;
         float[][] way = new float[7][];
         way[0] = lips;
@@ -152,7 +163,18 @@ final class Clerk extends Brush {
         }
     }
 
-    /** Рахівниця замість ребер: чотири дротини, на кожній до шести намистин. Ті, що вже відняті, темні й з'їхали ліворуч. */
+    /** Ребра розчепірені й тримають рахівницю, мов пальці. */
+    private void ribs(float[] top, float breath) {
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 4; i++) {
+            float y = 1.6f + i * 3, open = 0.06f * breath;
+            float[] a = mul(top, place(s * 5.6f * P, y * P, -0.6f * P, 0.12f, 0, s * (-0.22f - open)));
+            plain(a, -0.42f, -0.42f, 0, 0.42f, 0.42f, 4.6f, Hide.PLATE + 1);
+            float[] b = mul(a, place(0, 0, 4.5f * P, 0.1f, 0, s * (-1.25f - open)));
+            plain(b, -0.36f, -0.36f, 0, 0.36f, 0.36f, 2.5f - 0.3f * (i % 2), Hide.PLATE + 2);
+        }
+    }
+
+    /** Рахівниця замість нутра: чотири дротини, на кожній до шести намистин. Ті, що вже відняті, темні й з'їхали ліворуч. */
     private void abacus(float[] top) {
         for (int s = -1; s <= 1; s += 2) plain(top, s * 4.5f - 0.55f, 0, 0.9f, s * 4.5f + 0.55f, 13, 2.4f, Hide.PLATE);
         for (int i = 0; i < 2; i++) plain(top, -5, i * 12, 0.8f, 5, 1 + i * 12, 2.5f, Hide.PLATE);
@@ -222,7 +244,9 @@ final class Clerk extends Brush {
             aim = mix(aim, new float[]{s * 0.3f, -0.5f, 0.8f}, z);
             norm(aim);
             float[] far = {hand[0] + aim[0], hand[1] + aim[1], hand[2] + aim[2]}, held = rod(hand, far, hand, 99, 0);
-            box(Skin.PALM, mul(l, place(0, -10.6f * P, 0, 0, 0, 0)), 0.1f, 0);
+            float[] palm = mul(l, place(0, -10.6f * P, 0, 0, 0, 0));
+            box(Skin.PALM, palm, 0.1f, 0);
+            fingers(mul(palm, place(0, -2.4f * P, 0, 0, 0, s * 1.2f)), s, 4, right ? 6.5f : 8, 1.5f, right ? 0.85f : 0.6f, 0.36f, Hide.PLATE + 1, 1);
             if (right) {
                 float len = 15;
                 plain(held, -0.45f, -len, -0.45f, 0.45f, 8, 0.45f, Hide.PLATE + 3);

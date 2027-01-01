@@ -281,6 +281,7 @@ public final class Kindred {
             for (int i = 0; i < 6; i++) s.stance[i] = e.stance(i, delta) * (1 - 0.8f * e.mood(7, delta));
             s.yaw = yaw(e, delta, 85);
             s.scarf = e.scarf() >= 0;
+            s.grin = s.scarf ? 0.12f : e.getId() < 0 ? 1 : Math.min(1, e.row() / (float) Straw.ROWS); // зігрітий уже не шкіриться
             float t = (e.blow() + delta) / Straw.REACH;
             s.fork = e.trick() == Straw.FORK && e.mode() == Straw.FIGHTS && e.windup() == 0 && t < 1 ? (float) Straw.reach(t) : -1;
             BOXES.clear();
@@ -289,7 +290,7 @@ public final class Kindred {
             m.push();
             turn(e, delta, m);
             Coat coat = coat(e.getWorld().getTime());
-            skin.grin = e.scarf() >= 0 ? 1 : Math.min(1, e.row() / (float) Straw.ROWS);
+            skin.grin = s.grin;
             skin.lit = e.mode() == Straw.FIGHTS || e.getId() < 0 ? 1 : e.getWorld().isNight() && e.row() >= 4 ? 0.3f : 0;
             coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.97f);
             if (s.scarf) coat.tinted(s.wool, m, buffers, light, e.scarf());

@@ -54,6 +54,7 @@ public final class Travelers {
 
     static final class OfNameless extends PreyRenderer.Of<Nameless> {
         private static final Map<Integer, Integer> WALKED = new HashMap<>();
+        private static final Blank.Skin SKIN = new Blank.Skin();
 
         OfNameless(EntityRendererFactory.Context ctx) {
             super(ctx, 0.5f);
@@ -80,6 +81,7 @@ public final class Travelers {
             s.seed = Math.floorMod(e.getId(), 90);
             s.ask = e.mood(3, delta) * (e.state() == Nameless.GLAD ? 0 : 1);
             s.glad = e.state() == Nameless.GLAD ? 1 : 0;
+            s.mouth = s.glad > 0 ? 0.55f + 0.1f * MathHelper.sin(s.time * 0.3f) : s.ask * (0.35f + 0.3f * Math.max(0, MathHelper.sin(s.time * 0.27f)) * Math.max(0, MathHelper.sin(s.time * 0.09f))) + 0.5f * you;
             s.stride = Math.min(1, e.limbAnimator.getSpeed(delta) * 1.6f);
             s.step = e.limbAnimator.getPos(delta) * 0.8f;
             s.yaw = yaw(e, delta, 70);
@@ -91,7 +93,8 @@ public final class Travelers {
             turn(e, delta, m);
             float k = 0.94f * (1 + 0.1f * you);
             m.scale(k * (1 - 0.3f * you), k, k * (1 - 0.3f * you));
-            Coat coat = Coat.of("blank", Hide.BLANK, Blank.Skin::new, e.getWorld().getTime());
+            SKIN.open = s.mouth;
+            Coat coat = Coat.of("blank", Hide.BLANK, () -> SKIN, e.getWorld().getTime());
             coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.8f);
             if (!umbra) {
                 coat.drops(DROPS, m, buffers, light);
@@ -197,7 +200,7 @@ public final class Travelers {
                 float flick = 0.85f + 0.15f * MathHelper.sin(s.time * 0.37f) * MathHelper.sin(s.time * 0.23f);
                 o.spot(s.lamp, 1.6f * flick, 0xFFB23E, 0.5f);
                 o.spot(s.lamp, 0.5f, 0xFFF0BC, 0.6f);
-                o.spot(s.eyes, 0.45f + 0.3f * Math.max(s.wind, s.cut), 0xFFB23E, 0.4f);
+                o.spot(s.eyes, 0.3f + 0.35f * Math.max(s.wind, s.cut), 0xFFD48A, 0.22f + 0.25f * Math.max(s.wind, s.cut));
                 for (int i = 0; i < 2; i++) if (s.cracks[i] != null) o.spot(s.cracks[i], 0.35f + 0.5f * (1 - s.part[i]), 0xFF8A2E, 0.4f + 0.3f * s.shake[i]);
             });
             m.pop();

@@ -281,6 +281,33 @@ abstract class Brush {
         }
     }
 
+    /** Довгі пальці з суглобами: m - долоня, вісь пальців донизу; curl - наскільки зігнуті, tip - колір кігтя. */
+    void fingers(float[] m, float s, int n, float len, float wide, float curl, float thick, int tone, int tip) {
+        for (int i = 0; i < n; i++) {
+            float t = n < 2 ? 0 : i / (n - 1f) * 2 - 1, l = len * (1 - 0.16f * t * t) * (0.92f + 0.16f * hash(i, 3, 41)), twitch = 0.09f * sin(time * 0.11f + i * 2.3f) + 0.35f * (float) Math.pow(Math.max(0, sin(time * 0.047f + i * 1.7f + s)), 18), k = curl + twitch;
+            float[] q = mul(m, place(0, 0, t * wide * P, -t * 0.16f, s * k * 0.55f, 0));
+            plain(q, -thick, -l * 0.42f, -thick, thick, 0.3f, thick, tone);
+            q = mul(q, place(0, -l * 0.4f * P, 0, 0, -s * k * 1.1f, 0));
+            plain(q, -thick * 1.15f, -l * 0.05f, -thick * 1.15f, thick * 1.15f, l * 0.05f, thick * 1.15f, tone);
+            plain(q, -thick * 0.85f, -l * 0.34f, -thick * 0.85f, thick * 0.85f, 0, thick * 0.85f, tone);
+            q = mul(q, place(0, -l * 0.32f * P, 0, 0, -s * k * 1.2f, 0));
+            plain(q, -thick * 0.6f, -l * 0.34f, -thick * 0.6f, thick * 0.6f, 0, thick * 0.6f, tip);
+        }
+    }
+
+    /** Ряд зубів уздовж x: down - ростуть униз; кожен своєї довжини, подекуди щербина. */
+    void teeth(float[] m, float x0, float x1, float y, float z, int n, float len, boolean down, int tone, int seed) {
+        float step = (x1 - x0) / n;
+        for (int i = 0; i < n; i++) {
+            float h = hash(i, seed, 13);
+            if (h > 0.9f) continue;
+            float l = len * (0.55f + 0.75f * h), x = x0 + step * (i + 0.5f), w = step * 0.36f;
+            float[] q = mul(m, place(x * P, y * P, z * P, 0.2f * (hash(i, seed, 5) - 0.5f), 0.26f * (hash(i, seed, 7) - 0.5f), 0));
+            plain(q, -w, down ? -l * 0.6f : 0, -0.28f, w, down ? 0 : l * 0.6f, 0.28f, tone);
+            plain(q, -w * 0.55f, down ? -l : l * 0.55f, -0.2f, w * 0.55f, down ? -l * 0.55f : l, 0.2f, tone);
+        }
+    }
+
     /** Брила кістки чи криги: шматок спільного малюнка, для кожного зерна свій. */
     void slab(float[] m, float x0, float y0, float z0, float x1, float y1, float z1, int seed) {
         Hide.Box b = slabs;
