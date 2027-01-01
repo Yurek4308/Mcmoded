@@ -461,6 +461,14 @@ public class Diver extends HostileEntity {
         start(t);
     }
 
+    /** Для перевірки: повітря скінчилося просто зараз. */
+    public void burst() {
+        cuts = 3;
+        end = getPos();
+        dataTracker.set(CUT, 1);
+        state(EMPTY);
+    }
+
     public void still(int ticks) {
         rest = ticks;
         chain = 0;
