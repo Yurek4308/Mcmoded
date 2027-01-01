@@ -374,6 +374,26 @@ public class Net {
     }
 
     /** Де зараз друг: туди тягнеться тінь того, хто тримає половинку скла. */
+    public record Ripple(double x, double y, double z, float from, float to, float yaw, float arc, int life, int hue) implements CustomPayload {
+        public static final Id<Ripple> ID = new Id<>(ShadowSelf.id("ripple"));
+        public static final PacketCodec<RegistryByteBuf, Ripple> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.from);
+            b.writeFloat(v.to);
+            b.writeFloat(v.yaw);
+            b.writeFloat(v.arc);
+            b.writeVarInt(v.life);
+            b.writeInt(v.hue);
+        }, b -> new Ripple(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     public record Way(double x, double y, double z, int ticks) implements CustomPayload {
         public static final Id<Way> ID = new Id<>(ShadowSelf.id("way"));
         public static final PacketCodec<RegistryByteBuf, Way> CODEC = CustomPayload.codecOf((v, b) -> {
@@ -1254,6 +1274,7 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Bond.ID, Bond.CODEC);
         PayloadTypeRegistry.playS2C().register(Tread.ID, Tread.CODEC);
         PayloadTypeRegistry.playS2C().register(Way.ID, Way.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ripple.ID, Ripple.CODEC);
         PayloadTypeRegistry.playS2C().register(Beasts.ID, Beasts.CODEC);
         PayloadTypeRegistry.playS2C().register(Thread.ID, Thread.CODEC);
         PayloadTypeRegistry.playS2C().register(Chart.ID, Chart.CODEC);

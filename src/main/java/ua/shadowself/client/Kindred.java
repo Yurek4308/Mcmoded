@@ -11,16 +11,17 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import ua.shadowself.Brood;
 import ua.shadowself.Chick;
+import ua.shadowself.Hush;
 import ua.shadowself.Standard;
 import ua.shadowself.Tracker;
 import ua.shadowself.Veiled;
 
-/** Слідопит, Квочка з виводком, Незримий і стяги облоги. */
+/** Слідопит, Квочка з виводком, Незримий, Німота і стяги облоги. */
 public final class Kindred {
     private static final Brush.Cast BOXES = new Brush.Cast();
     private static final Brush.Drops DROPS = new Brush.Drops();
     /** Кого намальовано в останньому кадрі: для перевірки. */
-    public static int veiled, flags;
+    public static int veiled, flags, mute;
 
     private Kindred() {
     }
@@ -186,6 +187,52 @@ public final class Kindred {
                     for (float[] t : u.tips) o.spot(t, 0.35f + 0.4f * hot, 0xCFE8FF, (0.25f + 0.6f * hot) * k);
                 });
             }
+            m.pop();
+            super.render(e, yaw, delta, m, buffers, light);
+        }
+    }
+
+    /** Її саму видно, лише коли вдавилась; доти - самі кола та горло, якщо вже повне так, що світиться. */
+    static final class OfHush extends PreyRenderer.Of<Hush> {
+        OfHush(EntityRendererFactory.Context ctx) {
+            super(ctx, 0);
+        }
+
+        @Override
+        public void render(Hush e, float yaw, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
+            float choke = e.mood(2, delta), full = e.mood(4, delta), k = e.shown() ? 1 : e.isGlowing() ? 0.9f : choke;
+            boolean umbra = buffers instanceof Umbra;
+            if (umbra && k < 0.5f) return;
+            Mum u = new Mum(e.age + delta);
+            u.seed = Math.floorMod(e.getId(), 90);
+            u.kind = e.trick();
+            u.wind = e.mood(0, delta);
+            u.cut = e.mood(1, delta);
+            u.choke = e.choked() > 0 ? choke : choke * 0.4f;
+            u.stride = e.mood(3, delta);
+            u.step = e.limbAnimator.getPos(delta) * 0.85f;
+            u.full = e.getId() < 0 ? 0.45f + 0.25f * MathHelper.sin((e.age + delta) * 0.05f) : full;
+            u.hold = e.mood(5, delta);
+            u.yaw = yaw(e, delta, 50);
+            BOXES.clear();
+            DROPS.clear();
+            u.draw(BOXES, DROPS);
+            m.push();
+            turn(e, delta, m);
+            if (k > 0.03f) {
+                mute++;
+                m.push();
+                m.scale(0.35f + 0.65f * k, 0.9f + 0.1f * k, 0.35f + 0.65f * k); // згущується з порожнечі
+                Coat coat = Coat.of("mum", Hide.MUM, Mum.Skin::new, e.getWorld().getTime());
+                coat.boxes(BOXES, m, buffers, Math.max(light, 0x70), LivingEntityRenderer.getOverlay(e, 0), 0.97f);
+                if (!umbra) coat.drops(DROPS, m, buffers, light);
+                m.pop();
+            }
+            if (!umbra && e.deathTime == 0) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> {
+                float hot = e.shown() ? 0.3f + 0.5f * choke : MathHelper.clamp((full - 0.45f) * 1.6f, 0, 0.8f), beat = 0.75f + 0.25f * MathHelper.sin((e.age + delta) * (0.2f + 0.35f * full));
+                o.spot(u.throat, 0.5f + 0.5f * full + 0.5f * choke, Hush.HUE, hot * beat);
+                if (choke > 0.2f && e.choked() > 0) o.spot(u.mouth, 0.5f + 0.25f * beat, 0xF4FEFF, 0.8f * choke * beat);
+            });
             m.pop();
             super.render(e, yaw, delta, m, buffers, light);
         }

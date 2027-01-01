@@ -65,6 +65,7 @@ public class ShadowSelf implements ModInitializer {
         Tracker.init();
         Brood.init();
         Veiled.init();
+        Hush.init();
         Siege.init();
         Pals.init();
         Hollow.init();

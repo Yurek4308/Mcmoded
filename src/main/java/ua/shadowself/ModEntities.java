@@ -219,6 +219,10 @@ public class ModEntities {
             EntityType.Builder.<Veiled>create(Veiled::new, SpawnGroup.MONSTER)
                     .dimensions(0.8f, 2.7f).eyeHeight(2.4f).maxTrackingRange(8).trackingTickInterval(1).makeFireImmune().disableSaving().build("veiled"));
 
+    public static final EntityType<Hush> HUSH = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("hush"),
+            EntityType.Builder.<Hush>create(Hush::new, SpawnGroup.MONSTER)
+                    .dimensions(0.85f, 2.3f).eyeHeight(1.9f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("hush"));
+
     public static final EntityType<Standard> STANDARD = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("standard"),
             EntityType.Builder.<Standard>create(Standard::new, SpawnGroup.MISC)
                     .dimensions(0.5f, 3.6f).maxTrackingRange(12).trackingTickInterval(20).makeFireImmune().disableSaving().build("standard"));
@@ -229,6 +233,7 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(BROOD, Brood.createAttributes());
         FabricDefaultAttributeRegistry.register(CHICK, Chick.createAttributes());
         FabricDefaultAttributeRegistry.register(VEILED, Veiled.createAttributes());
+        FabricDefaultAttributeRegistry.register(HUSH, Hush.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());

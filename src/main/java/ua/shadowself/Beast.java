@@ -22,7 +22,7 @@ public enum Beast {
     SHADE(true, () -> ModEntities.SHADE), REBEL(true, () -> ModEntities.REBEL), HOLLOW(true, () -> ModEntities.HOLLOW), CHANGELING(true, () -> ModEntities.CHANGELING), SWARM(true, () -> ModEntities.SWARM),
     LURE(true, () -> ModEntities.FALSE_LIGHT), BLIND(true, () -> ModEntities.SIGHTLESS), STALKER(true, () -> ModEntities.STALKER), HOUND(true, () -> ModEntities.HOUND), EEL(true, () -> ModEntities.EEL), LORD(true, () -> ModEntities.LORD), FIRST(true, () -> ModEntities.FIRST),
     SNAIL(false, () -> ModEntities.SNAIL), PAL(false, () -> ModEntities.PAL), DEER(false, () -> ModEntities.DEER), FOX(false, () -> ModEntities.FOX), CRANE(false, () -> ModEntities.CRANE), JELLY(false, () -> ModEntities.JELLY), WHALE(false, () -> ModEntities.WHALE), CAT(false, () -> ModEntities.SHADE_CAT),
-    AVENGER(true, () -> ModEntities.AVENGER), TRACKER(true, () -> ModEntities.TRACKER), VEILED(true, () -> ModEntities.VEILED), BROOD(false, () -> ModEntities.BROOD);
+    AVENGER(true, () -> ModEntities.AVENGER), TRACKER(true, () -> ModEntities.TRACKER), VEILED(true, () -> ModEntities.VEILED), BROOD(false, () -> ModEntities.BROOD), HUSH(true, () -> ModEntities.HUSH);
 
     public final boolean foe;
     private final Supplier<EntityType<?>> type;
@@ -72,7 +72,7 @@ public enum Beast {
         int was = p.getAttachedOrElse(seen, 0), now = was;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(26, 14, 26))) {
             Beast b = of(e);
-            if (b != null && (now >> b.ordinal() & 1) == 0 && !e.isInvisible() && p.canSee(e)) now |= 1 << b.ordinal();
+            if (b != null && (now >> b.ordinal() & 1) == 0 && !e.isInvisible() && !(e instanceof Hush h && !h.shown()) && p.canSee(e)) now |= 1 << b.ordinal();
         }
         if (now == was) return;
         p.setAttached(seen, now);

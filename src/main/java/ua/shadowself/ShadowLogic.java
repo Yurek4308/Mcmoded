@@ -124,6 +124,7 @@ public class ShadowLogic {
             Pals.clear();
             Hollow.clear();
             Sightless.clear();
+            Hush.clear();
             Stalker.clear();
             Sight.clear();
             Witness.clear();
@@ -404,6 +405,7 @@ public class ShadowLogic {
         Tracker.tick(p, d);
         Brood.tick(p, d);
         Veiled.tick(p, d);
+        Hush.tick(p, d);
         Siege.tick(p, d);
         Pals.tick(p, d);
         Hollow.tick(p, d);

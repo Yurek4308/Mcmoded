@@ -14,6 +14,7 @@ import ua.shadowself.client.Options;
 public abstract class SoundSystemMixin {
     @ModifyExpressionValue(method = "play(Lnet/minecraft/client/sound/SoundInstance;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sound/SoundInstance;getVolume()F"), require = 0)
     private float shadowself$loud(float loud, @Local(argsOnly = true) SoundInstance sound) {
+        ua.shadowself.client.Muffle.hears(sound, loud);
         return sound.getId().getNamespace().equals(ShadowSelf.ID) ? loud * Options.sound() : loud;
     }
 }

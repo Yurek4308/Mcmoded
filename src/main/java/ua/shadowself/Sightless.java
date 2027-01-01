@@ -254,8 +254,8 @@ public class Sightless extends HostileEntity {
 
     /** Усе, що в грі чує відлуння, чує і він, лише інакше: одне голосніше, інше тихше. */
     public static void event(ServerWorld w, RegistryEntry<GameEvent> e, Vec3d at, GameEvent.Emitter from) {
-        if (ALL.isEmpty()) return;
         Entity by = from.sourceEntity();
+        if (ALL.isEmpty() && Hush.none() && !(by instanceof ServerPlayerEntity)) return;
         if (by != null && (by.isSpectator() || by.occludeVibrationSignals()) || by instanceof Sightless) return;
         BlockState on = from.affectedState();
         boolean soft = on != null && on.isIn(BlockTags.DAMPENS_VIBRATIONS);
@@ -289,7 +289,9 @@ public class Sightless extends HostileEntity {
 
     /** Пролунало. loud - за скільки блоків це ще чути. */
     public static void noise(World w, Vec3d at, float loud, Entity by) {
-        if (ALL.isEmpty() || w.isClient) return;
+        if (w.isClient) return;
+        Hush.noise(w, at, loud, by);
+        if (ALL.isEmpty()) return;
         for (Sightless s : new ArrayList<>(ALL)) if (s.getWorld() == w && s.isAlive() && s != by) s.hear(at, loud, by);
     }
 
@@ -373,6 +375,7 @@ public class Sightless extends HostileEntity {
 
     /** Чужий голос. Двічі той самий він ще поважає, а втретє вже знає, хто це. */
     static int voice(ServerPlayerEntity p, Echoes.Voice v, Vec3d at) {
+        Hush.noise(p.getWorld(), at, v == Echoes.Voice.WARDEN || v == Echoes.Voice.GHAST ? 62 : 34, p);
         int n = 0;
         for (Sightless s : new ArrayList<>(ALL)) {
             if (!s.isAlive() || s.getWorld() != p.getWorld() || s.squaredDistanceTo(at) > 44 * 44 || s.stage() == DEAF) continue;

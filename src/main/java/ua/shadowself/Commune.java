@@ -349,7 +349,7 @@ public final class Commune {
     /** Перемога: що більший ворог, то довше про неї говорять біля вогню. */
     static void victory(ServerPlayerEntity p, LivingEntity e) {
         int n = e instanceof WitherEntity || e instanceof EnderDragonEntity ? 25 : e instanceof RiftLord ? 40 : e instanceof WardenEntity || e instanceof Sightless ? 20 : e instanceof RebelShadow r && !r.isClone() ? 15
-                : e instanceof ElderGuardianEntity ? 12 : e instanceof Avenger || e instanceof Veiled ? 14 : e instanceof FalseLight || e instanceof Changeling || e instanceof Hollow || e instanceof Tracker ? 6 : e.getMaxHealth() >= 100 && !(e instanceof net.minecraft.entity.passive.PassiveEntity) ? 8 : 0;
+                : e instanceof ElderGuardianEntity ? 12 : e instanceof Avenger || e instanceof Veiled || e instanceof Hush ? 14 : e instanceof FalseLight || e instanceof Changeling || e instanceof Hollow || e instanceof Tracker ? 6 : e.getMaxHealth() >= 100 && !(e instanceof net.minecraft.entity.passive.PassiveEntity) ? 8 : 0;
         if (n > 0) warm(p, "won", n, e.getType().getName());
     }
 

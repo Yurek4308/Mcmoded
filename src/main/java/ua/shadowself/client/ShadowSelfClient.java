@@ -78,6 +78,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ACTIONS.put(key("steed", GLFW.GLFW_KEY_SEMICOLON), Net.STEED);
         momentKey = key("moment", GLFW.GLFW_KEY_K);
         Pleas.init();
+        Ripples.init();
         Masks.bind();
         Choir.bind();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(Apart::settle);
@@ -100,6 +101,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BROOD, Kindred.OfBrood::new);
         EntityRendererRegistry.register(ModEntities.CHICK, Kindred.OfChick::new);
         EntityRendererRegistry.register(ModEntities.VEILED, Kindred.OfVeiled::new);
+        EntityRendererRegistry.register(ModEntities.HUSH, Kindred.OfHush::new);
         EntityRendererRegistry.register(ModEntities.STANDARD, Kindred.OfStandard::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
         EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
@@ -188,8 +190,9 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Maw::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Cords::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beads::render);
-        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = 0);
+        WorldRenderEvents.START.register(c -> Kindred.veiled = Kindred.flags = Kindred.mute = 0);
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Beam::render);
@@ -316,6 +319,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Bond.ID, (m, ctx) -> Beads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Tread.ID, (m, ctx) -> Treads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Way.ID, (m, ctx) -> Treads.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Ripple.ID, (m, ctx) -> Ripples.add(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Quest.ID, (m, ctx) -> Beam.receive(m));
@@ -395,6 +399,8 @@ public class ShadowSelfClient implements ClientModInitializer {
             Tells.clear();
             Beads.clear();
             Treads.clear();
+            Ripples.clear();
+            Muffle.clear();
             Near.clear();
             Bestiary.clear();
             Skies.clear();
@@ -514,6 +520,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         Tells.tick(client);
         Beads.tick(client);
         Treads.tick(client);
+        Ripples.tick(client);
+        Muffle.tick(client);
         Skies.tick(client);
         Halt.tick(client);
         Rise.tick(client);

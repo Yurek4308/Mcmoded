@@ -13,8 +13,12 @@ import ua.shadowself.Sightless;
 /** Сліпий чує все, що чує відлуння. */
 @Mixin(ServerWorld.class)
 public class ServerWorldMixin {
-    @Inject(method = "emitGameEvent(Lnet/minecraft/registry/entry/RegistryEntry;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/world/event/GameEvent$Emitter;)V", at = @At("HEAD"))
+    @Inject(method = "emitGameEvent(Lnet/minecraft/registry/entry/RegistryEntry;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/world/event/GameEvent$Emitter;)V", at = @At("HEAD"), cancellable = true)
     private void shadowself$heard(RegistryEntry<GameEvent> event, Vec3d at, GameEvent.Emitter from, CallbackInfo ci) {
+        if (ua.shadowself.Hush.mutes(event, from)) {
+            ci.cancel();
+            return;
+        }
         Sightless.event((ServerWorld) (Object) this, event, at, from);
     }
 }

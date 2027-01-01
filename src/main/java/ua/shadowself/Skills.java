@@ -72,6 +72,7 @@ public class Skills {
             return false;
         }
         Mastery.stretch(cast, held);
+        Hush.cast(p);
         d.spend(cost);
         Mastery.done(cast, d);
         d.lastSkill = s;

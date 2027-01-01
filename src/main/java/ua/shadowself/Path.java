@@ -173,7 +173,9 @@ public enum Path {
     SIEGE("gui/siege", 5, RIFT, "key.use"),
     SIEGE_CLEAN("gui/siege_clean", 5, SIEGE),
     VEILED("gui/veiled", 5, DUET, "key.attack"),
-    VEILED_SHOW("gui/veiled_show", 5, VEILED);
+    VEILED_SHOW("gui/veiled_show", 5, VEILED),
+    HUSH("gui/hush", 7, HOLLOW, "key.attack"),
+    HUSH_BURST("gui/hush_burst", 7, HUSH);
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;
