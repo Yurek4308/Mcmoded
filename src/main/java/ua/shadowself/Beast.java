@@ -22,7 +22,7 @@ public enum Beast {
     SHADE(true, () -> ModEntities.SHADE), REBEL(true, () -> ModEntities.REBEL), HOLLOW(true, () -> ModEntities.HOLLOW), CHANGELING(true, () -> ModEntities.CHANGELING), SWARM(true, () -> ModEntities.SWARM),
     LURE(true, () -> ModEntities.FALSE_LIGHT), BLIND(true, () -> ModEntities.SIGHTLESS), STALKER(true, () -> ModEntities.STALKER), HOUND(true, () -> ModEntities.HOUND), EEL(true, () -> ModEntities.EEL), LORD(true, () -> ModEntities.LORD), FIRST(true, () -> ModEntities.FIRST),
     SNAIL(false, () -> ModEntities.SNAIL), PAL(false, () -> ModEntities.PAL), DEER(false, () -> ModEntities.DEER), FOX(false, () -> ModEntities.FOX), CRANE(false, () -> ModEntities.CRANE), JELLY(false, () -> ModEntities.JELLY), WHALE(false, () -> ModEntities.WHALE), CAT(false, () -> ModEntities.SHADE_CAT),
-    AVENGER(true, () -> ModEntities.AVENGER), TRACKER(true, () -> ModEntities.TRACKER), VEILED(true, () -> ModEntities.VEILED), BROOD(false, () -> ModEntities.BROOD), HUSH(true, () -> ModEntities.HUSH), RIME(true, () -> ModEntities.RIME), STRAW(true, () -> ModEntities.STRAW);
+    AVENGER(true, () -> ModEntities.AVENGER), TRACKER(true, () -> ModEntities.TRACKER), VEILED(true, () -> ModEntities.VEILED), BROOD(false, () -> ModEntities.BROOD), HUSH(true, () -> ModEntities.HUSH), RIME(true, () -> ModEntities.RIME), STRAW(true, () -> ModEntities.STRAW), RECKONER(true, () -> ModEntities.RECKONER), LIMNER(true, () -> ModEntities.LIMNER);
 
     public final boolean foe;
     private final Supplier<EntityType<?>> type;

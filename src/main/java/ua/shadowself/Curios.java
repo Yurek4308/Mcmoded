@@ -158,7 +158,7 @@ public final class Curios {
         });
     }
 
-    private static Item plain(String name, Item.Settings s) {
+    static Item plain(String name, Item.Settings s) {
         return Registry.register(Registries.ITEM, ShadowSelf.id(name), new Item(s) {
             @Override
             public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tooltip, TooltipType type) {

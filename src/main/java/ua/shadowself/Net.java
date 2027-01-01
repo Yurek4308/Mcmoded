@@ -499,6 +499,49 @@ public class Net {
         }
     }
 
+    /** Небесна подія й тік, з якого вона почалася; -1 - скінчилась. */
+    public record Omened(int which, long start) implements CustomPayload {
+        public static final Id<Omened> ID = new Id<>(ShadowSelf.id("omen"));
+        public static final PacketCodec<RegistryByteBuf, Omened> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeByte(v.which);
+            b.writeLong(v.start);
+        }, b -> new Omened(b.readByte(), b.readLong()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Стовп місячного світла: спершу warn тіків світлішає земля, тоді він б'є й тримається life. */
+    public record Moonbeam(double x, double y, double z, float r, int warn, int life) implements CustomPayload {
+        public static final Id<Moonbeam> ID = new Id<>(ShadowSelf.id("moonbeam"));
+        public static final PacketCodec<RegistryByteBuf, Moonbeam> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.r);
+            b.writeVarInt(v.warn);
+            b.writeVarInt(v.life);
+        }, b -> new Moonbeam(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** У котрих речей зараз є ніжки. */
+    public record Legs(int[] ids) implements CustomPayload {
+        public static final Id<Legs> ID = new Id<>(ShadowSelf.id("legs"));
+        public static final PacketCodec<RegistryByteBuf, Legs> CODEC = CustomPayload.codecOf((v, b) -> b.writeIntArray(v.ids), b -> new Legs(b.readIntArray()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Коло на землі: звідки й доки розходиться, у який бік і наскільки широко, яким кольором. */
     public record Ripple(double x, double y, double z, float from, float to, float yaw, float arc, int life, int hue) implements CustomPayload {
         public static final Id<Ripple> ID = new Id<>(ShadowSelf.id("ripple"));
@@ -1405,6 +1448,9 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Crack.ID, Crack.CODEC);
         PayloadTypeRegistry.playS2C().register(Roll.ID, Roll.CODEC);
         PayloadTypeRegistry.playS2C().register(Rule.ID, Rule.CODEC);
+        PayloadTypeRegistry.playS2C().register(Omened.ID, Omened.CODEC);
+        PayloadTypeRegistry.playS2C().register(Moonbeam.ID, Moonbeam.CODEC);
+        PayloadTypeRegistry.playS2C().register(Legs.ID, Legs.CODEC);
         PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);
         PayloadTypeRegistry.playC2S().register(Corner.ID, Corner.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Corner.ID, (m, ctx) -> ua.shadowself.Bout.hears(ctx.player(), m.what(), m.list()));

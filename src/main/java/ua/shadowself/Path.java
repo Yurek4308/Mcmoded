@@ -186,7 +186,20 @@ public enum Path {
     STRAW_SPARE("gui/straw_spare", 4, STRAW, "key.use"),
     DICE("gui/dice", 5, CURIOS, "key.use"),
     DICE_ALL("gui/dice_all", 5, DICE),
-    DICE_TWIN("gui/dice_twin", 5, DICE);
+    DICE_TWIN("gui/dice_twin", 5, DICE),
+    BROLLY("gui/brolly", 4, CURIOS),
+    BROLLY_FLY("gui/brolly_fly", 4, BROLLY),
+    WHISTLE("item/thing_whistle", 4, CURIOS, "key.use"),
+    WHISTLE_ALL("gui/whistle_all", 4, WHISTLE),
+    RECKONER("gui/reckoner", 8, HOLLOW, "key.attack"),
+    RECKONER_EXACT("gui/reckoner_exact", 8, RECKONER),
+    LIMNER("gui/limner", 7, HOLLOW, "key.attack"),
+    LIMNER_DOOR("gui/limner_door", 7, LIMNER),
+    LUNE("gui/lune", 4, ECLIPSE),
+    LUNE_TEARS("gui/lune_tears", 4, LUNE),
+    UPRAIN("gui/uprain", 4, ECLIPSE, "key.jump"),
+    UPRAIN_MILK("gui/uprain_milk", 4, UPRAIN, "key.use"),
+    UPRAIN_BOTTLE("item/rain_bottle", 4, UPRAIN, "key.use");
 
     /** Картинка кроку, рівень, з якого він можливий, попередній крок і клавіші для підказки. */
     public final String icon;

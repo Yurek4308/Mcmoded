@@ -27,7 +27,7 @@ public abstract class ServerPlayNetworkHandlerMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void shadowself$mayFloat(CallbackInfo ci) {
-        if (player.getVehicle() instanceof ShadowSteed) floatingTicks = 0;
+        if (player.getVehicle() instanceof ShadowSteed || ua.shadowself.Brolly.glides(player) || ua.shadowself.Uprain.light(player)) floatingTicks = 0;
         if ((ShadowData.flagsOf(player) & (ShadowData.WINGS | ShadowData.FORM | ShadowData.PUDDLE)) != 0) floatingTicks = 0;
     }
 }

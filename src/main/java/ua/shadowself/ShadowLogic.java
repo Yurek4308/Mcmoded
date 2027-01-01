@@ -60,6 +60,9 @@ public class ShadowLogic {
             server.getWorlds().forEach(Wrath::tick);
             server.getWorlds().forEach(Witness::watch);
             Eclipse.tick(server);
+            Uprain.tick(server);
+            Lune.tick(server);
+            for (net.minecraft.server.world.ServerWorld w : server.getWorlds()) Whistle.tick(w);
             Fair.tick(server);
             Seam.tick(server);
             Sky.tick(server);
@@ -72,6 +75,7 @@ public class ShadowLogic {
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             Eclipse.open(server);
+            Omen.open(server);
             Fair.open(server);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -127,6 +131,12 @@ public class ShadowLogic {
             Hush.clear();
             Straw.clear();
             Dice.clear();
+            Omen.clear();
+            Uprain.clear();
+            Lune.clear();
+            Brolly.clear();
+            Whistle.clear();
+            PaintedDoor.clear();
             Burden.clear();
             Bout.clear();
             Stalker.clear();
@@ -149,6 +159,7 @@ public class ShadowLogic {
             Lore.join(p, d);
             Saga.join(p);
             Eclipse.join(p);
+            Omen.join(p);
             Fair.join(p);
             Echoes.send(p);
             Mastery.send(p);
@@ -413,6 +424,9 @@ public class ShadowLogic {
         Rime.tick(p, d);
         Straw.tick(p, d);
         Dice.tick(p, d);
+        Reckoner.tick(p, d);
+        Limner.tick(p, d);
+        Brolly.tick(p, d);
         Burden.tick(p, d);
         Siege.tick(p, d);
         Pals.tick(p, d);
@@ -1073,7 +1087,7 @@ public class ShadowLogic {
     // ---- Допоміжне ----
 
     public static boolean isDark(ServerPlayerEntity p) {
-        if (Curios.lantern(p) || Eclipse.dark(p.getWorld()) && p.getWorld().isSkyVisible(p.getBlockPos())) return true; // ліхтар навпаки світить темрявою, а затемнення й саме темне
+        if (Curios.lantern(p) || Brolly.over(p) || Eclipse.dark(p.getWorld()) && p.getWorld().isSkyVisible(p.getBlockPos())) return true; // ліхтар навпаки світить темрявою, а затемнення й саме темне
         return Abyss.get(p).bottom > 0 || p.getWorld().getLightLevel(p.getBlockPos()) <= 7; // хто домовився з першим світлом, тому воно не заважає
     }
 

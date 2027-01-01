@@ -69,6 +69,10 @@ public class ShadowSelf implements ModInitializer {
         Rime.init();
         Straw.init();
         Dice.init();
+        Reckoner.init();
+        Limner.init();
+        Uprain.init();
+        Whistle.init();
         Burden.init();
         Bout.init();
         Siege.init();

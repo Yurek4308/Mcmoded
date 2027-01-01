@@ -232,6 +232,17 @@ public class ModEntities {
             EntityType.Builder.<Straw>create(Straw::new, SpawnGroup.MONSTER)
                     .dimensions(0.75f, 2.15f).eyeHeight(1.75f).maxTrackingRange(8).trackingTickInterval(1).build("straw"));
 
+    public static final EntityType<Reckoner> RECKONER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("reckoner"),
+            EntityType.Builder.<Reckoner>create(Reckoner::new, SpawnGroup.MONSTER)
+                    .dimensions(0.75f, 2.35f).eyeHeight(2.05f).maxTrackingRange(8).trackingTickInterval(2).disableSaving().build("reckoner"));
+    public static final EntityType<Limner> LIMNER = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("limner"),
+            EntityType.Builder.<Limner>create(Limner::new, SpawnGroup.MONSTER)
+                    .dimensions(0.65f, 2).eyeHeight(1.75f).maxTrackingRange(8).trackingTickInterval(2).disableSaving().build("limner"));
+    /** Намальовані двері лишаються у світі, поки їх не змиють. */
+    public static final EntityType<PaintedDoor> PAINTED_DOOR = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("painted_door"),
+            EntityType.Builder.<PaintedDoor>create(PaintedDoor::new, SpawnGroup.MISC)
+                    .dimensions(0.95f, 2).maxTrackingRange(8).trackingTickInterval(10).makeFireImmune().build("painted_door"));
+
     public static final EntityType<FallenHeart> FALLEN_HEART = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_heart"),
             EntityType.Builder.<FallenHeart>create(FallenHeart::new, SpawnGroup.MISC)
                     .dimensions(0.6f, 0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_heart"));
@@ -249,6 +260,8 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(HUSH, Hush.createAttributes());
         FabricDefaultAttributeRegistry.register(RIME, Rime.createAttributes());
         FabricDefaultAttributeRegistry.register(STRAW, Straw.createAttributes());
+        FabricDefaultAttributeRegistry.register(RECKONER, Reckoner.createAttributes());
+        FabricDefaultAttributeRegistry.register(LIMNER, Limner.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());
