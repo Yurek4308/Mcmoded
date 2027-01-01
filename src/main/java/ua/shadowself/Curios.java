@@ -237,7 +237,7 @@ public final class Curios {
         if (until == null) return;
         if (p.getServer().getTicks() > until) {
             QUIET.remove(p.getUuid());
-            ShadowLogic.say(p, "hush_over");
+            ShadowLogic.say(p, p.getEquippedStack(EquipmentSlot.HEAD).isOf(Straw.BRIM) ? "hat_moves" : "hush_over");
             return;
         }
         if (p.age % 4 == 0) for (MobEntity m : p.getServerWorld().getEntitiesByClass(MobEntity.class, p.getBoundingBox().expand(28), m -> m.getTarget() == p && m.getMaxHealth() < 100)) {

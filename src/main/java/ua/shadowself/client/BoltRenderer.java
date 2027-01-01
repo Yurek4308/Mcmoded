@@ -52,6 +52,11 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
             matrices.pop();
             return;
         }
+        if (e.isCrow()) {
+            crow(matrices, buffers, dir, a, time + e.getId() * 3, light);
+            matrices.pop();
+            return;
+        }
         if (e.isLump()) {
             lump(matrices, buffers, dir, a, b, color, time, light);
             matrices.pop();
@@ -147,6 +152,33 @@ public class BoltRenderer extends EntityRenderer<ShadowBolt> {
                 q.tube(p, r, 5, 0.97f, 0.97f, 0.04f);
             }
             q.orb(0, 0.31f, 0, 0.05f, 0.98f);
+        });
+    }
+
+    /** Ворона: темне тіло краплею, дзьоб, хвіст віялом і крила, що справді махають. */
+    private static void crow(MatrixStack matrices, VertexConsumerProvider buffers, Vector3f dir, Vector3f side, float time, int light) {
+        Vector3f up = new Vector3f(side).cross(dir).normalize();
+        float flap = MathHelper.sin(time * 1.15f);
+        Liquid.draw(matrices, buffers, light, time, 0.5f, 0x8A6AE0, 1, q -> {
+            int n = 9;
+            Vector3f[] p = new Vector3f[n];
+            float[] r = {0.012f, 0.03f, 0.075f, 0.085f, 0.13f, 0.14f, 0.11f, 0.06f, 0.02f};
+            for (int i = 0; i < n; i++) p[i] = new Vector3f(dir).mul(0.36f - 0.72f * i / (n - 1)).add(new Vector3f(up).mul(0.03f * flap));
+            q.tube(p, r, 8, 0.99f, 0.99f, 0.04f);
+            for (int s = -1; s <= 1; s += 2) {
+                int w = s;
+                q.sheet(6, 4, 1, 1, 0.03f, (t, k, out) -> { // крило: плече, лікоть і рване перо
+                    float lift = flap * (0.55f * t + 0.5f * t * t) - 0.1f * t, back = -0.05f - 0.3f * k - 0.16f * t * t + 0.1f * k * MathHelper.sin(t * 19), far = 0.07f + 0.62f * t * (1 - 0.16f * Math.abs(flap));
+                    out.set(side).mul(w * far).add(dir.x * (0.16f + back), dir.y * (0.16f + back), dir.z * (0.16f + back)).add(up.x * lift * 0.5f, up.y * lift * 0.5f, up.z * lift * 0.5f);
+                }, (t, k) -> 0.98f);
+            }
+            q.sheet(3, 4, 1, 1, 0.03f, (t, k, out) -> {
+                float wide = (k * 2 - 1) * (0.05f + 0.15f * t);
+                out.set(side).mul(wide).add(new Vector3f(dir).mul(-0.3f - 0.26f * t)).add(new Vector3f(up).mul(0.02f * flap));
+            }, (t, k) -> 0.97f);
+        });
+        Metal.draw(matrices, buffers, Liquid.BRIGHT, 1, o -> {
+            for (int s = -1; s <= 1; s += 2) o.spot(new float[]{dir.x * 0.2f + side.x * 0.07f * s + up.x * 0.05f, dir.y * 0.2f + side.y * 0.07f * s + up.y * 0.05f, dir.z * 0.2f + side.z * 0.07f * s + up.z * 0.05f}, 0.11f, 0xFFB43E, 0.9f);
         });
     }
 

@@ -227,6 +227,11 @@ public class ModEntities {
             EntityType.Builder.<Rime>create(Rime::new, SpawnGroup.MONSTER)
                     .dimensions(1.5f, 1.2f).eyeHeight(0.7f).maxTrackingRange(8).trackingTickInterval(1).disableSaving().build("rime"));
 
+    /** Єдиний, хто лишається у світі між заходами: він іде до хати днями. */
+    public static final EntityType<Straw> STRAW = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("straw"),
+            EntityType.Builder.<Straw>create(Straw::new, SpawnGroup.MONSTER)
+                    .dimensions(0.75f, 2.15f).eyeHeight(1.75f).maxTrackingRange(8).trackingTickInterval(1).build("straw"));
+
     public static final EntityType<FallenHeart> FALLEN_HEART = Registry.register(Registries.ENTITY_TYPE, ShadowSelf.id("fallen_heart"),
             EntityType.Builder.<FallenHeart>create(FallenHeart::new, SpawnGroup.MISC)
                     .dimensions(0.6f, 0.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune().disableSaving().build("fallen_heart"));
@@ -243,6 +248,7 @@ public class ModEntities {
         FabricDefaultAttributeRegistry.register(VEILED, Veiled.createAttributes());
         FabricDefaultAttributeRegistry.register(HUSH, Hush.createAttributes());
         FabricDefaultAttributeRegistry.register(RIME, Rime.createAttributes());
+        FabricDefaultAttributeRegistry.register(STRAW, Straw.createAttributes());
         FabricDefaultAttributeRegistry.register(FALSE_LIGHT, FalseLight.createAttributes());
         FabricDefaultAttributeRegistry.register(HOME_SHADE, HomeShade.createAttributes());
         FabricDefaultAttributeRegistry.register(CHANGELING, Changeling.createAttributes());

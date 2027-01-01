@@ -185,7 +185,7 @@ public final class Frost {
             p = Math.min(p, 0.62f); // несправжнє так і не замикається
             flash *= 0.25f;
         }
-        float q = p;
+        float q = p, blaze = flash;
         if (!knock && !loop && !fake && k.m.kind() == Rime.SPOT) { // під справжнім темніє: там уже хтось є
             float dark = smooth(MathHelper.clamp(p * 1.25f, 0, 1));
             Liquid.draw(m, ctx.consumers(), 0xF000F0, age, 0.25f * dark, Rime.HUE, 1, o -> o.puddle(0, 0.016f, 0, k.m.r() * (0.25f + 0.68f * dark), 0.66f * dark * live));
@@ -199,7 +199,7 @@ public final class Frost {
                 float[] a = {s.x0, s.y0, s.z0}, b = {s.x0 + (s.x1 - s.x0) * seen, s.y0 + (s.y1 - s.y0) * seen, s.z0 + (s.z1 - s.z0) * seen};
                 float near = loop ? MathHelper.clamp(1 - (s.born - Math.max(0, q)) * 7, 0, 1) : 0;
                 o.smoke(a, b, s.wide * 2.6f, s.wide * 2.6f, 0x061426, 0.85f * live, 0.85f * live);
-                o.beam(a, b, s.wide * (1.25f + 0.9f * flash + near), flash > 0.5f || near > 0.3f ? 0xE6FAFF : 0x8AD4FA, live * (0.42f + 0.58f * Math.max(flash, near)));
+                o.beam(a, b, s.wide * (1.25f + 0.9f * blaze + near), blaze > 0.5f || near > 0.3f ? 0xE6FAFF : 0x8AD4FA, live * (0.42f + 0.58f * Math.max(blaze, near)));
             }
         });
     }

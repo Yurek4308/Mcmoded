@@ -464,6 +464,40 @@ public class Net {
         }
     }
 
+    /** Кинув кості: хто, куди вони котяться і що випало на кожній. */
+    public record Roll(int who, double x, double y, double z, float yaw, int a, int b, int seed) implements CustomPayload {
+        public static final Id<Roll> ID = new Id<>(ShadowSelf.id("roll"));
+        public static final PacketCodec<RegistryByteBuf, Roll> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeVarInt(v.who);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.yaw);
+            b.writeByte(v.a);
+            b.writeByte(v.b);
+            b.writeVarInt(v.seed);
+        }, b -> new Roll(b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readByte(), b.readByte(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Яке правило діє й на скільки; -1 - знову все як завжди. */
+    public record Rule(int rule, int ticks) implements CustomPayload {
+        public static final Id<Rule> ID = new Id<>(ShadowSelf.id("rule"));
+        public static final PacketCodec<RegistryByteBuf, Rule> CODEC = CustomPayload.codecOf((v, b) -> {
+            b.writeByte(v.rule);
+            b.writeVarInt(v.ticks);
+        }, b -> new Rule(b.readByte(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Коло на землі: звідки й доки розходиться, у який бік і наскільки широко, яким кольором. */
     public record Ripple(double x, double y, double z, float from, float to, float yaw, float arc, int life, int hue) implements CustomPayload {
         public static final Id<Ripple> ID = new Id<>(ShadowSelf.id("ripple"));
@@ -1368,6 +1402,8 @@ public class Net {
         PayloadTypeRegistry.playS2C().register(Way.ID, Way.CODEC);
         PayloadTypeRegistry.playS2C().register(Ripple.ID, Ripple.CODEC);
         PayloadTypeRegistry.playS2C().register(Crack.ID, Crack.CODEC);
+        PayloadTypeRegistry.playS2C().register(Roll.ID, Roll.CODEC);
+        PayloadTypeRegistry.playS2C().register(Rule.ID, Rule.CODEC);
         PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);
         PayloadTypeRegistry.playC2S().register(Corner.ID, Corner.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Corner.ID, (m, ctx) -> ua.shadowself.Bout.hears(ctx.player(), m.what(), m.list()));

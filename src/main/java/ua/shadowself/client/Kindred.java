@@ -13,6 +13,7 @@ import ua.shadowself.Brood;
 import ua.shadowself.Chick;
 import ua.shadowself.Hush;
 import ua.shadowself.Standard;
+import ua.shadowself.Straw;
 import ua.shadowself.Tracker;
 import ua.shadowself.Veiled;
 
@@ -233,6 +234,58 @@ public final class Kindred {
                 o.spot(u.throat, 0.5f + 0.5f * full + 0.5f * choke, Hush.HUE, hot * beat);
                 if (choke > 0.2f && e.choked() > 0) o.spot(u.mouth, 0.5f + 0.25f * beat, 0xF4FEFF, 0.8f * choke * beat);
             });
+            m.pop();
+            super.render(e, yaw, delta, m, buffers, light);
+        }
+    }
+
+    static final class OfStraw extends PreyRenderer.Of<Straw> {
+        private static Scare.Skin skin;
+
+        OfStraw(EntityRendererFactory.Context ctx) {
+            super(ctx, 0.45f);
+        }
+
+        @Override
+        public void render(Straw e, float yaw, float delta, MatrixStack m, VertexConsumerProvider buffers, int light) {
+            Scare s = new Scare(e.age + delta);
+            s.seed = Math.floorMod(e.getId(), 90);
+            s.row = e.row();
+            s.kind = e.trick();
+            s.wind = e.mood(0, delta);
+            s.cut = e.mood(1, delta);
+            s.whirl = e.mood(2, delta);
+            s.air = e.mood(4, delta);
+            s.heap = e.mood(5, delta);
+            s.dizzy = e.mood(6, delta);
+            s.fight = e.getId() < 0 ? 0.3f : e.mood(7, delta);
+            s.dive = e.mood(8, delta);
+            s.spin = MathHelper.lerp(delta, e.lastSpin, e.spin) * MathHelper.RADIANS_PER_DEGREE;
+            for (int i = 0; i < 6; i++) s.stance[i] = e.stance(i, delta) * (1 - 0.8f * e.mood(7, delta));
+            s.yaw = yaw(e, delta, 85);
+            s.scarf = e.scarf() >= 0;
+            float t = (e.blow() + delta) / Straw.REACH;
+            s.fork = e.trick() == Straw.FORK && e.mode() == Straw.FIGHTS && e.windup() == 0 && t < 1 ? (float) Straw.reach(t) : -1;
+            BOXES.clear();
+            DROPS.clear();
+            s.draw(BOXES, DROPS);
+            m.push();
+            turn(e, delta, m);
+            Coat coat = Coat.of("straw", Hide.STRAW, () -> skin = new Scare.Skin(), e.getWorld().getTime());
+            skin.grin = e.scarf() >= 0 ? 1 : Math.min(1, e.row() / (float) Straw.ROWS);
+            skin.lit = e.mode() == Straw.FIGHTS || e.getId() < 0 ? 1 : e.getWorld().isNight() && e.row() >= 4 ? 0.3f : 0;
+            coat.boxes(BOXES, m, buffers, light, LivingEntityRenderer.getOverlay(e, 0), 0.97f);
+            if (s.scarf) coat.tinted(s.wool, m, buffers, light, e.scarf());
+            if (!(buffers instanceof Umbra)) {
+                coat.drops(DROPS, m, buffers, light);
+                if (e.deathTime == 0 && skin.lit > 0) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> o.spot(s.eyes, 0.75f, 0xFFA838, 0.5f * skin.lit * (0.8f + 0.2f * MathHelper.sin((e.age + delta) * 0.3f))));
+                if (e.dizzy() > 0) Metal.draw(m, buffers, Liquid.BRIGHT, 1, o -> { // зірки довкола голови
+                    for (int i = 0; i < 5; i++) {
+                        float a = (e.age + delta) * 0.22f + i * MathHelper.TAU / 5;
+                        o.spot(new float[]{MathHelper.cos(a) * 0.55f, 2.25f + 0.06f * MathHelper.sin(a * 2), MathHelper.sin(a) * 0.55f}, 0.2f, 0xFFE9A0, 0.9f);
+                    }
+                });
+            }
             m.pop();
             super.render(e, yaw, delta, m, buffers, light);
         }

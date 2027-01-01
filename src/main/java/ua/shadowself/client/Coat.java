@@ -85,6 +85,15 @@ final class Coat {
 
     /** Коробки: грані, відвернуті від ока, пропускаються, а жилки лягають другим шаром і світяться в темряві. */
     void boxes(Brush.Cast c, MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay, float power) {
+        boxes(c, matrices, buffers, light, overlay, power, -1);
+    }
+
+    /** Те, що має власний колір: шарф із чиєїсь вовни. */
+    void tinted(Brush.Cast c, MatrixStack matrices, VertexConsumerProvider buffers, int light, int rgb) {
+        boxes(c, matrices, buffers, light, OverlayTexture.DEFAULT_UV, 0, 0xFF000000 | rgb);
+    }
+
+    private void boxes(Brush.Cast c, MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay, float power, int tint) {
         Matrix4f at = matrices.peek().getPositionMatrix();
         VertexConsumer out = buffers.getBuffer(body);
         int sky = LightmapTextureManager.getSkyLightCoordinates(light), bright = LightmapTextureManager.pack(15, sky);
@@ -112,7 +121,7 @@ final class Coat {
                 l = -l;
             }
             boolean self = (kind & Brush.BRIGHT) != 0;
-            for (int k = 0; k < 4; k++) out.vertex(p[o + k * 3], p[o + k * 3 + 1], p[o + k * 3 + 2], -1, c.v[i + 12 + k * 2], c.v[i + 13 + k * 2], overlay, self ? bright : light, self ? 0 : nx / l, self ? 1 : ny / l, self ? 0 : nz / l);
+            for (int k = 0; k < 4; k++) out.vertex(p[o + k * 3], p[o + k * 3 + 1], p[o + k * 3 + 2], tint, c.v[i + 12 + k * 2], c.v[i + 13 + k * 2], overlay, self ? bright : light, self ? 0 : nx / l, self ? 1 : ny / l, self ? 0 : nz / l);
         }
         int w = Math.max(0, Math.min(255, Math.round(255 * power))), color = 0xFF000000 | w << 16 | w << 8 | w;
         if (w == 0) return;

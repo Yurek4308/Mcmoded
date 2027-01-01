@@ -104,6 +104,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.VEILED, Kindred.OfVeiled::new);
         EntityRendererRegistry.register(ModEntities.HUSH, Kindred.OfHush::new);
         EntityRendererRegistry.register(ModEntities.RIME, RimeRenderer::new);
+        EntityRendererRegistry.register(ModEntities.STRAW, Kindred.OfStraw::new);
         EntityRendererRegistry.register(ModEntities.FALLEN_HEART, Bearer.OfHeart::new);
         EntityRendererRegistry.register(ModEntities.STANDARD, Kindred.OfStandard::new);
         EntityRendererRegistry.register(ModEntities.LORD, LordRenderer::new);
@@ -197,6 +198,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(Treads::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ripples::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Frost::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(Roll::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Ring::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Together::render);
         WorldRenderEvents.AFTER_ENTITIES.register(Halt::render);
@@ -213,6 +215,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Vision.overlay(ctx, counter.getTickDelta(false));
             Beam.hud(ctx, counter.getTickDelta(false));
             Bearer.hud(ctx, counter.getTickDelta(false));
+            Roll.hud(ctx, counter.getTickDelta(false));
             Ring.hud(ctx, counter.getTickDelta(false));
             Together.hud(ctx, counter.getTickDelta(false));
             Pleas.hud(ctx, counter.getTickDelta(false));
@@ -333,6 +336,8 @@ public class ShadowSelfClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Net.Way.ID, (m, ctx) -> Treads.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ripple.ID, (m, ctx) -> Ripples.add(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Crack.ID, (m, ctx) -> Frost.add(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Roll.ID, (m, ctx) -> Roll.add(m));
+        ClientPlayNetworking.registerGlobalReceiver(Net.Rule.ID, (m, ctx) -> Roll.set(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Bout.ID, (m, ctx) -> Ring.receive(ctx.client(), m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Beasts.ID, (m, ctx) -> Bestiary.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Net.Ask.ID, (m, ctx) -> Pleas.receive(m));
@@ -417,6 +422,7 @@ public class ShadowSelfClient implements ClientModInitializer {
             Ring.clear();
             Ripples.clear();
             Frost.clear();
+            Roll.clear();
             Muffle.clear();
             Near.clear();
             Bestiary.clear();
@@ -541,6 +547,7 @@ public class ShadowSelfClient implements ClientModInitializer {
         Ring.tick(client);
         Ripples.tick(client);
         Frost.tick(client);
+        Roll.tick(client);
         Muffle.tick(client);
         Skies.tick(client);
         Halt.tick(client);
