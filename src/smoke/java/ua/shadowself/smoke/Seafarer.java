@@ -247,6 +247,8 @@ public class Seafarer extends Wayfarer {
         copper().still(4000);
     }
 
+    private boolean chop;
+
     private void cuts(ServerPlayerEntity p) {
         var l = copper().link(4);
         if (l != null) l.damage(p.getDamageSources().playerAttack(p), 500);
@@ -315,8 +317,14 @@ public class Seafarer extends Wayfarer {
             int k = i;
             step("cut again " + k).ticks(k == 0 ? 420 : 200).server(p -> {
                 began = -1;
-                cuts(p);
-            }).each(this::bleed, () -> eye(foe, 1.5)).until(p -> beatsOf(p) > 10 && copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY)).check(p -> copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY));
+                chop = true;
+            }).each(p -> {
+                bleed(p);
+                if (chop && copper().state() == Diver.FED && copper().link(4) != null) { // шланг знову на місці
+                    cuts(p);
+                    chop = false;
+                }
+            }, () -> eye(foe, 1.5)).until(p -> !chop && beatsOf(p) > 10 && copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY)).check(p -> copper().state() == (k == 0 ? Diver.FED : Diver.EMPTY));
         }
         step("what was inside").ticks(30).each(this::bleed, () -> eye(foe, 1.7)).check(p -> {
             LOG.info("SMOKE empty: {} said {}", copper().plot(), ShadowLogic.said);
