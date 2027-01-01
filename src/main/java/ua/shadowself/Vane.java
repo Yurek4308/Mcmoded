@@ -61,7 +61,7 @@ public final class Vane {
                 if (f == null || !f.who.equals(e.getUuid())) continue;
                 p.removeAttached(foe);
                 if (!carries(p)) continue;
-                boolean own = source.getAttacker() == p || source.getAttacker() instanceof ShadowEntity s && s.getOwner() == p;
+                boolean own = source.getAttacker() == p || source.getAttacker() instanceof ShadowEntity s && p.getUuid().equals(s.ownerId());
                 ShadowLogic.say(p, own ? "vane_paid" : "vane_gone", f.name);
                 if (own) {
                     Path.done(p, Path.VANE_PAID);

@@ -97,7 +97,7 @@ public final class Gloam {
     }
 
     /** Удар із темряви, поки тебе не чекають, болить удвічі; після нього видно, де ти, ще дві секунди. */
-    static float ambush(ServerPlayerEntity p, LivingEntity e) {
+    public static float ambush(ServerPlayerEntity p, LivingEntity e) {
         if (!hides(p) || e instanceof MobEntity m && m.getTarget() == p) return 1;
         STRUCK.put(p.getUuid(), p.getServer().getTicks() + 40);
         return 2;

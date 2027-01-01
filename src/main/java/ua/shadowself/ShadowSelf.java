@@ -73,7 +73,6 @@ public class ShadowSelf implements ModInitializer {
         Limner.init();
         Nameless.init();
         Stilter.init();
-        StiltRide.init();
         Gloam.init();
         Vane.init();
         Islet.init();
