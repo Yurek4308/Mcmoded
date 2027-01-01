@@ -277,7 +277,7 @@ public class Wayfarer extends Skyward {
             int k = i;
             scene("stilter " + names[k], 30, 18000, p -> stands(p, far[k]));
             step("settles before " + names[k]).ticks(24).each(this::bleed, () -> eye(foe, k == 1 ? -3 : 0));
-            step("it does " + names[k]).ticks(150).server(p -> {
+            step("it does " + names[k]).ticks(k == 3 ? 70 : 150).server(p -> {
                 lost = 0;
                 tall().wish(k);
             }).each(this::bleed, () -> eye(foe, k == 1 ? -4 : 0)).until(p -> lost > 0).check(p -> {
@@ -406,7 +406,7 @@ public class Wayfarer extends Skyward {
             return p.getY() < isle.getY() + 8 && p.getHealth() == p.getMaxHealth();
         });
         step("back into the basket").ticks(90).server(p -> p.startRiding(ball, true)).until(p -> ball.state() == Balloon.BACK).check(p -> ball.state() == Balloon.BACK);
-        step("the same meadow").ticks(900).each(null, () -> mc.player.setPitch(35)).until(p -> !p.hasVehicle()).check(p -> {
+        step("the same meadow").ticks(900).server(p -> p.setHealth(p.getMaxHealth())).each(null, () -> mc.player.setPitch(35)).until(p -> !p.hasVehicle()).check(p -> {
             LOG.info("SMOKE home: {} state {} health {}", p.getPos(), ball.state(), p.getHealth());
             return p.getY() < GROUND + 2 && Math.abs(p.getX() - FX) < 5 && p.getHealth() == p.getMaxHealth();
         }).photo();

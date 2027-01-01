@@ -237,11 +237,13 @@ public class Stilter extends HostileEntity {
         ServerWorld w = (ServerWorld) getWorld();
         Vec3d at = leg.getPos();
         w.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_WOOD_PLACE, SoundCategory.HOSTILE, hard ? 1.6f : 1, hard ? 0.5f : 0.62f);
+        boolean runs = rush > 0 || trick() == TRAMPLE && rest > 30;
+        if (runs) ShadowLogic.fx(leg, Net.Fx.at(Net.FX_RING, at, 1.7f, 0, 8));
         if (hard) {
             ShadowLogic.fx(leg, Net.Fx.at(Net.FX_RING, at, 2.2f, 0, 9));
             w.playSound(null, at.x, at.y, at.z, ModSounds.SLAM, SoundCategory.HOSTILE, 0.8f, 1.2f);
         }
-        double r = hard ? 1.55 : 0.85;
+        double r = hard ? 1.55 : runs ? 1.5 : 0.85;
         for (ServerPlayerEntity p : Blows.prey(w, at, 3)) if (p.getPos().subtract(at).horizontalLength() < r && Math.abs(p.getY() - at.y) < 1.6) hurts(p, hard ? 1.1f : 0.7f, 0.5);
     }
 
@@ -336,11 +338,19 @@ public class Stilter extends HostileEntity {
         w.spawnEntity(e);
     }
 
+    /** Що нагледів на землі: до нього й іде, забувши про бійку. Тож річ - ще й принада. */
+    private ItemEntity bait;
+
     /** Підбирає все, що лежить, і кладе в мішок. Поверне той, хто його здолає. */
     private void steals(ServerWorld w) {
+        bait = null;
         if (state() != ALOFT || sack.size() > 22) return;
         Vec3d at = new Vec3d(getX(), getY() - tall(), getZ());
-        for (ItemEntity i : w.getEntitiesByClass(ItemEntity.class, net.minecraft.util.math.Box.of(at, 8, 6, 8), i -> i.isAlive() && i.age > 30 && !i.getCommandTags().contains("shadowself_spilt"))) {
+        for (ItemEntity i : w.getEntitiesByClass(ItemEntity.class, net.minecraft.util.math.Box.of(at, 28, 8, 28), i -> i.isAlive() && i.age > 30 && !i.getCommandTags().contains("shadowself_spilt"))) {
+            if (i.getPos().subtract(at).horizontalLength() > 2.6) {
+                if (bait == null || i.squaredDistanceTo(at) < bait.squaredDistanceTo(at)) bait = i;
+                continue;
+            }
             sack.add(i.getStack().copy());
             ShadowLogic.fx(i, Net.Fx.at(Net.FX_TRAIL, i.getPos(), 0.6f, 0, 8));
             i.discard();
@@ -407,6 +417,11 @@ public class Stilter extends HostileEntity {
                 mind.opens(2);
             }
             start(t);
+            return;
+        }
+        if (bait != null && bait.isAlive()) { // бачить, що лежить, і йде по нього
+            face(bait.getPos(), 7);
+            strides(bait.getPos().subtract(getPos()).multiply(1, 0, 1).normalize().multiply(0.17), y);
             return;
         }
         boolean near = fought.contains(prey.getUuid());

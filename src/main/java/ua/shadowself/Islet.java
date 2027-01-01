@@ -99,6 +99,7 @@ public final class Islet {
         @Override
         protected void scheduledTick(BlockState state, ServerWorld w, BlockPos pos, Random random) {
             if (!brief) return;
+            for (ServerPlayerEntity p : w.getPlayers()) if (p.isOnGround() && p.getBlockPos().down().isWithinDistance(pos, 1.6)) p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 60, 0, false, false)); // тане й сама ж опускає
             w.removeBlock(pos, false);
             w.spawnParticles(net.minecraft.particle.ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5, 0.3, 0.3, 0.3, 0.01);
         }
