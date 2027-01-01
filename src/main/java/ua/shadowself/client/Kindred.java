@@ -224,7 +224,7 @@ public final class Kindred {
                 m.push();
                 m.scale(0.35f + 0.65f * k, 0.9f + 0.1f * k, 0.35f + 0.65f * k); // згущується з порожнечі
                 Coat coat = Coat.of("mum", Hide.MUM, Mum.Skin::new, e.getWorld().getTime());
-                coat.boxes(BOXES, m, buffers, Math.max(light, 0x70), LivingEntityRenderer.getOverlay(e, 0), 0.97f);
+                coat.boxes(BOXES, m, buffers, Math.max(light, 0xA0), LivingEntityRenderer.getOverlay(e, 0), 0.97f);
                 if (!umbra) coat.drops(DROPS, m, buffers, light);
                 m.pop();
             }

@@ -358,7 +358,7 @@ public final class Bout {
 
     public void wound(int side, float part) {
         Corner c = sides[side];
-        c.hp[c.on] = c.most[c.on] * part;
+        if (c.hp[c.on] > 0) c.hp[c.on] = c.most[c.on] * part;
     }
 
     /** Стоять і чекають: щоб роздивитися один удар. */

@@ -248,16 +248,20 @@ public class Silent extends Kith {
                 p.setHealth(20);
                 Bout.leave(p);
             });
-            step(f.id() + " strikes " + b).ticks(150).server(p -> {
+            step(f.id() + " strikes " + b).ticks(260).server(p -> {
                 Bout.begin(p, null);
                 Bout.of(p).team(1, Fighter.SHADE);
                 Bout.of(p).team(0, f);
                 flag = false;
+                number = 26;
             }).each(p -> {
                 Bout x = Bout.of(p);
                 if (x == null) return;
-                if (x.stage() == Bout.FIGHT && x.clock() == 26) x.calm(600);
-                if (x.stage() == Bout.FIGHT && x.clock() == 30) x.wish(0, b);
+                if (x.stage() == Bout.FIGHT && x.clock() >= number) { // відскочив чи відбив: ще раз
+                    number = x.clock() + 46;
+                    x.calm(600);
+                    x.wish(0, b);
+                }
                 flag |= x.count(0, "landed") > 0 || x.count(1, "dodged") > 0;
             }, () -> {
                 ServerPlayerEntity q = mc.getServer().getPlayerManager().getPlayerList().get(0);
@@ -295,6 +299,31 @@ public class Silent extends Kith {
             }
             for (int i = 0; i < all.length; i++) sum.put(all[i].cost + " " + all[i].id(), won[i] + "/" + played[i]);
             LOG.info("SMOKE balance: {} left {}", sum, tally);
+            return tally == 0;
+        });
+        Fighter[][] teams = {{Fighter.LORD, Fighter.HOLLOW}, {Fighter.FIRST, Fighter.SWARM}, {Fighter.BLIND, Fighter.HUSH}, {Fighter.STALKER, Fighter.VEILED}, {Fighter.REBEL, Fighter.TRACKER}, {Fighter.HUSH, Fighter.VEILED, Fighter.SHADE}, {Fighter.TRACKER, Fighter.AVENGER, Fighter.HOUND}, {Fighter.AVENGER, Fighter.HOLLOW, Fighter.SWARM}, {Fighter.HUSH, Fighter.LURE, Fighter.CHANGELING}, {Fighter.LORD, Fighter.SHADE, Fighter.HOUND}};
+        step("team against team").ticks(3300).server(p -> {
+            p.getServer().getTickManager().setTickRate(400);
+            trials.clear();
+            pairs.clear();
+            for (int k = 0; k < 3; k++) for (int i = 0; i < teams.length; i++) for (int j = i + 1; j < teams.length; j++) {
+                trials.add(Bout.trial(p.getServerWorld(), new Vec3d(FX, GROUND, FZ), List.of(teams[i]), List.of(teams[j])));
+                pairs.add(new int[]{i, j});
+            }
+        }).each(p -> tally = (int) trials.stream().filter(t -> t.stage() != Bout.OVER).count(), () -> {
+        }).until(p -> trials.stream().allMatch(t -> t.stage() == Bout.OVER)).check(p -> {
+            p.getServer().getTickManager().setTickRate(20);
+            int[] won = new int[teams.length], played = new int[teams.length];
+            for (int i = 0; i < trials.size(); i++) {
+                int w = trials.get(i).won(), a = pairs.get(i)[0], c = pairs.get(i)[1];
+                played[a]++;
+                played[c]++;
+                if (w == 0) won[a]++;
+                if (w == 1) won[c]++;
+            }
+            StringBuilder s = new StringBuilder();
+            for (int i = 0; i < teams.length; i++) s.append(java.util.Arrays.toString(teams[i])).append(' ').append(won[i]).append('/').append(played[i]).append("; ");
+            LOG.info("SMOKE teams: {} left {}", s, tally);
             return tally == 0;
         });
     }

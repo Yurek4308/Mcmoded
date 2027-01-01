@@ -353,6 +353,7 @@ public class Hush extends HostileEntity {
         if (choked() > 0) {
             getNavigation().stop();
             dataTracker.set(CHOKED, choked() - 1);
+            if (!all.isEmpty()) face(all.get(0).getPos(), 9);
             if (choked() % 22 == 0) w.playSound(null, getX(), getY() + 1.5, getZ(), SoundEvents.ENTITY_WARDEN_TENDRIL_CLICKS, SoundCategory.HOSTILE, 1.4f, 0.6f);
             if (choked() == 0) { // відкашлялась: і знову лише кола
                 rest = Wits.rest(this, 46);
@@ -628,7 +629,7 @@ public class Hush extends HostileEntity {
             return;
         }
         hold++;
-        if (hold == 24 && rattle < 3) ShadowLogic.say(p, "hush_held"); // гра щойно підказувала, як злізти
+        if (hold == 4 || hold == 40 && rattle < 3) ShadowLogic.say(p, "hush_held"); // гра щойно підказувала, як злізти
         if (hold % 6 == 0) ripple(getPos(), 1.9f, 0.5f, 0, 180, 10, 0xFF9AA8);
         if (hold % 16 == 0) {
             p.timeUntilRegen = 0;

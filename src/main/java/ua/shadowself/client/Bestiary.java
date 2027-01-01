@@ -274,7 +274,7 @@ public final class Bestiary {
 
     private static void details(DrawContext ctx, Beast b, int x, int w, int height, float time) {
         boolean open = known(b);
-        int tall = tall(height), pic = Math.min(86, tall / 3 + 8);
+        int tall = tall(height), pic = Math.min(86, tall < 205 ? tall / 4 + 4 : tall / 3 + 8);
         Shapes.pane(ctx, x, TOP - 4, w, tall, time + 30);
         ctx.enableScissor(x + 3, TOP, x + w - 3, TOP + pic + 6);
         draw(ctx, b, x + w / 2f, TOP + pic / 2f + 2, pic - 4, w - 24, time * 1.6f, open);

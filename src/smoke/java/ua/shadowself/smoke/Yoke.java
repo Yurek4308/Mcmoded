@@ -73,9 +73,9 @@ public class Yoke extends Company {
             LOG.info("SMOKE thrown: {}", load.plot());
             return other(p).getUuid().equals(load.bearer()) && load.passes() == 1;
         }).photo();
-        step("and back again").ticks(80).server(p -> tell("click 1")).each(p -> {
+        step("and back again").ticks(80).server(p -> tell("act " + ua.shadowself.Net.BURDEN_THROW)).each(p -> {
             ache(p);
-            if (beatsOf(p) == 40 && !p.getUuid().equals(load.bearer())) tell("click 1");
+            if (beatsOf(p) % 30 == 29 && !p.getUuid().equals(load.bearer())) tell("act " + ua.shadowself.Net.BURDEN_THROW);
         }, () -> {
         }).until(p -> p.getUuid().equals(load.bearer())).check(p -> p.getUuid().equals(load.bearer()) && load.passes() == 2).photo();
         for (int leg = 1; leg <= 4; leg++) {
@@ -136,7 +136,7 @@ public class Yoke extends Company {
             load.still();
         }).each(p -> {
             ache(p);
-            if (beatsOf(p) == 20) load.weaken(0);
+            if (beatsOf(p) >= 20) load.weaken(0);
         }, () -> {
         }).until(p -> ShadowLogic.said.equals("burden_burst")).check(p -> Burden.of(p) == null && !Burden.carries(p));
     }
@@ -172,7 +172,7 @@ public class Yoke extends Company {
         }).photo();
         step("mine wins").ticks(900).each(p -> {
             Bout b = Bout.of(p);
-            if (b != null && beatsOf(p) % 10 == 0) {
+            if (b != null && beatsOf(p) > 20) {
                 b.wound(1, 0.02f);
                 b.wound(0, 1);
             }

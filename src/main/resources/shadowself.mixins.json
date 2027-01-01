@@ -41,7 +41,8 @@
     "client.ParticleManagerMixin",
     "client.WorldRendererMixin",
     "client.NightVisionMixin",
-    "client.InGameOverlayRendererMixin"
+    "client.InGameOverlayRendererMixin",
+    "client.InGameHudMixin"
   ],
   "injectors": {
     "defaultRequire": 0
