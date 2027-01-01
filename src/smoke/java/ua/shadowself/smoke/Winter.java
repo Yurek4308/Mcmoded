@@ -577,7 +577,7 @@ public class Winter extends Silent {
             LOG.info("SMOKE scarf: {} {}", straw().plot(), straw().scarf());
             return straw().mode() == Straw.PAL && straw().scarf() >= 0 && Path.STRAW_SPARE.in(data(p));
         }).photo();
-        step("it guards the field").ticks(160).server(p -> {
+        step("it guards the field").ticks(280).server(p -> {
             go(p, FX + 12, GROUND, FZ + 1, -90, 0);
             herd.clear();
             herd.add(husk(p, foe.getX() + 3, foe.getZ() + 1));

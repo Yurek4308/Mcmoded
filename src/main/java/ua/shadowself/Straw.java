@@ -965,7 +965,7 @@ public class Straw extends HostileEntity {
         }
         if (age % 30 == 0) {
             BlockPos.Mutable b = new BlockPos.Mutable();
-            for (int i = 0; i < 54; i++) {
+            for (int i = 0; i < 70; i++) {
                 b.set(getBlockX() + random.nextInt(19) - 9, getBlockY() + random.nextInt(3) - 1, getBlockZ() + random.nextInt(19) - 9);
                 BlockState s = w.getBlockState(b);
                 if (s.getBlock() instanceof CropBlock c && !c.isMature(s)) s.randomTick(w, b.toImmutable(), random);

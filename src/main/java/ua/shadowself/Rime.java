@@ -357,7 +357,7 @@ public class Rime extends HostileEntity {
         boolean still = ShadowData.get(prey).drift.horizontalLength() < 0.05 || prey.isSneaking();
         quiet = still && !prey.isTouchingWater() ? quiet + 1 : 0;
         if (quiet < 16 || heard == null) heard = prey.getPos();
-        if (quiet == 70) tell(prey, "rime_quiet");
+        if (quiet >= 70 && state() == PROWL) tell(prey, "rime_quiet");
     }
 
     /** Куди бити. Того, хто завмер, він не чує й тицяє навмання довкола. */
