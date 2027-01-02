@@ -354,7 +354,7 @@ public class Tug extends Entity {
 
     @Override
     public boolean canHit() {
-        return true;
+        return state() <= PULLS;
     }
 
     /** Ударити по канату - теж потягти: рука сама шукає, за що взятись. */

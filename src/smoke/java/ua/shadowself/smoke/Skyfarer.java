@@ -333,7 +333,7 @@ public class Skyfarer extends Seafarer {
             return !p.hasVehicle() && Path.ROPE_RIDE.in(data(p)) && p.getPos().distanceTo(Vec3d.ofCenter(TO.up())) < 3.5;
         });
         step("on my feet").ticks(20).check(p -> p.getY() > TO.getY() + 0.5 && p.getHealth() == p.getMaxHealth()).photo();
-        step("up the hill").ticks(300).each(p -> {
+        step("up the hill").ticks(300).server(p -> began = -1).each(p -> {
         }, () -> {
             if (!mc.player.hasVehicle()) look(Vec3d.ofCenter(TO.up(2)).add(0, 0.9, 0));
         }).at(8, () -> click(1)).until(p -> beatsOf(p) > 40 && !p.hasVehicle()).check(p -> {
@@ -374,7 +374,10 @@ public class Skyfarer extends Seafarer {
             Tug.alone = true;
             pull = Tug.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2), 0);
         });
-        step("something pulls back").ticks(50).each(this::bleed, () -> look(new Vec3d(FX, GROUND + 1, FZ + 12))).at(4, () -> eye(pull, 0.5)).at(6, () -> click(1)).check(p -> pull.state() == Tug.PULLS).photo();
+        step("something pulls back").ticks(50).each(this::bleed, () -> {
+            if (pull.state() == Tug.WAITS) eye(pull, 0.5);
+            else look(new Vec3d(FX, GROUND + 1, FZ + 12));
+        }).at(6, () -> click(1)).check(p -> pull.state() == Tug.PULLS).photo();
         step("in time").ticks(900).server(p -> began = -1).each(this::bleed, () -> {
             look(new Vec3d(FX, GROUND + 1, FZ + 12));
             heaves();
@@ -393,7 +396,10 @@ public class Skyfarer extends Seafarer {
             glim(p, 9);
             pull = Tug.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2), 0);
         });
-        step("it is hungry").ticks(300).each(this::bleed, () -> look(new Vec3d(FX, GROUND + 1, FZ + 12))).at(4, () -> eye(pull, 0.5)).at(6, () -> click(1)).at(20, () -> remote(p -> pull.part(0.12f))).until(p -> pull.state() == Tug.LOST).check(p -> {
+        step("it is hungry").ticks(300).each(this::bleed, () -> {
+            if (pull.state() == Tug.WAITS) eye(pull, 0.5);
+            else look(new Vec3d(FX, GROUND + 1, FZ + 12));
+        }).at(6, () -> click(1)).at(20, () -> remote(p -> pull.part(0.12f))).until(p -> pull.state() == Tug.LOST).check(p -> {
             LOG.info("SMOKE lost: {} hurt {} said {}", pull.plot(), lost, ShadowLogic.said);
             return pull.state() == Tug.LOST && ShadowLogic.said.equals("tug_lost");
         }).photo();
