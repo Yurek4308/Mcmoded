@@ -524,7 +524,7 @@ public class Seafarer extends Wayfarer {
             BlockPos at = top(p.getServerWorld(), HOME.getX() + 1, HOME.getZ() + 2);
             go(p, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
         }, () -> mc.player.setYaw(180)).at(40, () -> remote(p -> Isle.fish(p).spouts(p.getServerWorld())));
-        film("fz-supper", 150, new double[]{dx + 9, 14.6, dz - 24, dx, 13, dz - 15, dx + 6, 14, dz - 23, dx, 13, dz - 15, 60}, 5000, p -> {
+        film("fz-supper", 150, new double[]{dx + 6.4, 16, dz - 25.5, dx, 12.4, dz - 13, dx + 3.4, 15, dz - 24, dx, 12.4, dz - 13, 62}, 5000, p -> {
             firm(p);
             BlockPos at = top(p.getServerWorld(), HOME.getX() + 2, HOME.getZ() - 8);
             go(p, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
@@ -545,8 +545,9 @@ public class Seafarer extends Wayfarer {
             firm(p);
             go(p, HOME.getX() + 2.5, SEA + 2, HOME.getZ() + 21.5, 180, 8);
         }, () -> mc.player.setYaw(180)).at(24, () -> remote(Isle::rise));
-        film("fz-bottom", 150, new double[]{SX - FX + 15, 5, SZ - FZ - 4, SX - FX + 8, 2, SZ - FZ - 4, SX - FX + 14, 4, SZ - FZ + 6, SX - FX + 8, 2, SZ - FZ + 8, 62}, 6000, p -> {
+        film("fz-bottom", 150, new double[]{SX - FX + 14, 4.6, SZ - FZ - 8, SX - FX + 8, 1.8, SZ - FZ - 9, SX - FX + 13, 3.4, SZ - FZ + 12, SX - FX + 8, 2, SZ - FZ + 13, 62}, 6000, p -> {
             firm(p);
+            reef(p.getServerWorld());
             Isle.forget(p);
             p.equipStack(EquipmentSlot.HEAD, new ItemStack(Diver.HELMET));
             go(p, SX + 8.5, GROUND + 1, SZ - 10.5, 0, 0);
@@ -558,7 +559,7 @@ public class Seafarer extends Wayfarer {
             gaze(foe, 1.6, 0.3f);
             remote(this::bleed);
         });
-        film("fz-copper", 340, new double[]{9, 3.4, -3, 0, 1.6, 4, 8.4, 2.8, -2, 0, 1.4, 5, 64}, 18000, p -> {
+        film("fz-copper", 340, new double[]{7.6, 2.8, -1.6, 0, 1.7, 3.6, 6.8, 2.5, -0.8, 0, 1.6, 4, 62}, 18000, p -> {
             firm(p);
             dives(p, 7);
         }, () -> {
@@ -576,7 +577,7 @@ public class Seafarer extends Wayfarer {
             if (copper().state() != Diver.FED) return;
             cuts(p);
         }));
-        film("fz-empty", 200, new double[]{4.4, 2, -0.6, 0, 1.6, 4, 2.6, 2, 0.8, 0, 1.9, 4, 58}, 18000, p -> {
+        film("fz-empty", 200, new double[]{4.8, 2, -0.9, 0, 1.6, 3, 3.9, 2, 0, 0, 1.8, 3, 60}, 18000, p -> {
             firm(p);
             dives(p, 4);
             copper().burst();
@@ -598,7 +599,7 @@ public class Seafarer extends Wayfarer {
             gaze(foe, 3, 0.3f);
             remote(this::bleed);
         }).at(14, () -> remote(p -> gives(p, 0, new ItemStack(Items.PUMPKIN_PIE)))).at(44, () -> remote(p -> gives(p, 1, new ItemStack(Items.BREAD))));
-        film("fz-heads", 400, new double[]{11, 4.6, -3.6, 0, 2.4, 4, 10, 4, -2.6, 0, 2.4, 4, 66}, 18000, p -> {
+        film("fz-heads", 400, new double[]{9, 3.8, -2.6, 0, 2.4, 3.6, 8, 3.4, -1.8, 0, 2.4, 3.6, 66}, 18000, p -> {
             firm(p);
             twins(p, 6);
         }, () -> {
@@ -612,7 +613,7 @@ public class Seafarer extends Wayfarer {
             go(p, FX, GROUND, FZ, 0, 0);
             heads().wish(Twain.BUTT);
         }));
-        film("fz-apple", 170, new double[]{8, 3, 1, 0, 1, 7, 6.6, 2.6, 2, 0, 1, 8, 60}, 18000, p -> {
+        film("fz-apple", 170, new double[]{9, 3.4, -1, 0, 1, 4, 8, 3, 0, 0, 1, 4.4, 62}, 18000, p -> {
             firm(p);
             glim(p, 9);
             one = mob(p, EntityType.ZOMBIE, FX - 1.5, FZ + 8);
@@ -624,14 +625,14 @@ public class Seafarer extends Wayfarer {
             gaze(one, 0.8, 0.4f);
             remote(this::bleed);
         }).at(10, () -> click(1));
-        film("fz-forge", 230, new double[]{5.2, 2, -0.6, 0, 1.2, 5, 3.4, 1.7, 1, 0, 1.3, 5, 58}, 18000, p -> {
+        film("fz-forge", 230, new double[]{5.8, 2.4, -1.2, 0, 1.4, 4, 5, 2.1, -0.4, 0, 1.5, 4, 62}, 18000, p -> {
             firm(p);
             rings(p, 5, Smithy.NONE);
         }, () -> {
             gaze(foe, 1.4, 0.3f);
             remote(this::bleed);
         });
-        film("fz-smithy", 400, new double[]{10, 3.6, -3.4, 0, 1.8, 3.4, 9, 3.2, -2.4, 0, 1.8, 3.4, 64}, 18000, p -> {
+        film("fz-smithy", 400, new double[]{7.8, 3, -2.4, 0, 1.7, 3.2, 7, 2.7, -1.6, 0, 1.7, 3.2, 64}, 18000, p -> {
             firm(p);
             rings(p, 5.4, Smithy.SWORD);
         }, () -> {
@@ -661,6 +662,22 @@ public class Seafarer extends Wayfarer {
             gaze(foe, 1.3, 0.4f);
             remote(this::bleed);
         }).at(24, () -> click(1));
+    }
+
+    /** Дно, на яке приємно дивитись: корали, трава й морські огірки, що світяться. */
+    private static void reef(ServerWorld w) {
+        net.minecraft.util.math.random.Random r = net.minecraft.util.math.random.Random.create(7);
+        Block[] coral = {Blocks.TUBE_CORAL_BLOCK, Blocks.BRAIN_CORAL_BLOCK, Blocks.BUBBLE_CORAL_BLOCK, Blocks.FIRE_CORAL_BLOCK, Blocks.HORN_CORAL_BLOCK}, fan = {Blocks.TUBE_CORAL, Blocks.BRAIN_CORAL, Blocks.BUBBLE_CORAL, Blocks.FIRE_CORAL, Blocks.HORN_CORAL};
+        for (int i = 0; i < 260; i++) {
+            BlockPos b = new BlockPos(SX + 8 - 16 + r.nextInt(23), GROUND + 1, SZ - 14 + r.nextInt(46));
+            if (Math.abs(b.getX() - SX - 8) < 2) continue;
+            int k = r.nextInt(5);
+            if (i % 5 == 0) {
+                w.setBlockState(b, coral[k].getDefaultState(), 2);
+                w.setBlockState(b.up(), fan[k].getDefaultState(), 2);
+            } else if (i % 5 == 1) w.setBlockState(b, Blocks.SEA_PICKLE.getDefaultState().with(net.minecraft.block.SeaPickleBlock.PICKLES, 1 + k % 4), 2);
+            else w.setBlockState(b, Blocks.SEAGRASS.getDefaultState(), 2);
+        }
     }
 
     private void arms(ServerPlayerEntity p, int weapon, int trick, double z) {
