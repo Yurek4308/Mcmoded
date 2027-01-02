@@ -6,7 +6,7 @@ for f in sorted(glob.glob('build/smoke/screenshots/reel-*.png')):
     name, per, n = os.path.basename(f)[5:-4].rsplit('-', 2)
     clips.setdefault((name, int(per)), []).append((int(n), f))
 for (name, per), files in clips.items():
-    fair = name.startswith(('fs', 'fc', 'fd', 'fe', 'fg', 'fh', 'fw', 'fk', 'fm', 'fr', 'fo', 'fb', 'fn', 'ft', 'fy'))
+    fair = name.startswith('f')
     if fair:  # для відео: звичайний mp4 у повній плавності; у README лишається тільки webp
         first = Image.open(files[0][1]).size
         out = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '854x480', '-r', str(20 * per), '-i', '-', '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', f'docs/film-{name}.mp4'], stdin=subprocess.PIPE)
