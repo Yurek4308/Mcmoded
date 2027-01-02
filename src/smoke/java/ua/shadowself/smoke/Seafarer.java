@@ -134,6 +134,19 @@ public class Seafarer extends Wayfarer {
         return chest && sign && sheep == 1 && art == 1 && loose == 0;
     }
 
+    /** Скільки смужок зараз на екрані. */
+    static int bars() {
+        try {
+            for (var f : net.minecraft.client.gui.hud.BossBarHud.class.getDeclaredFields()) if (java.util.Map.class.isAssignableFrom(f.getType())) {
+                f.setAccessible(true);
+                return ((java.util.Map<?, ?>) f.get(mc.inGameHud.getBossBarHud())).size();
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return -1;
+    }
+
     private void isle() {
         scene("an islet nobody saw", 30, 1000, p -> {
             sturdy(p);
@@ -411,6 +424,14 @@ public class Seafarer extends Wayfarer {
                 return lost > 0;
             }).photo();
         }
+        step("too far to care").ticks(50).server(p -> {
+            number = heads().watched();
+            go(p, FX + 400, GROUND, FZ, 0, 0);
+        }).check(p -> {
+            LOG.info("SMOKE bar: {} then {} removed {}", number, heads().watched(), foe.isRemoved());
+            return number == 1 && heads().watched() == 0;
+        }).clientCheck(() -> bars() == 0);
+        scene("back to them", 30, 18000, p -> twins(p, 5));
         step("silence").ticks(30).server(p -> foe.damage(p.getDamageSources().playerAttack(p), 9000)).each(this::bleed, null).check(p -> Path.TWAIN.in(data(p)) && holds(p, Twain.APPLE));
         scene("an apple for two", 30, 18000, p -> {
             sturdy(p);

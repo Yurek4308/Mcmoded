@@ -616,6 +616,13 @@ public class Stilter extends HostileEntity {
         bar.clearPlayers();
     }
 
+    /** Відійшов, помер або телепортувався далеко: смужка не має залипати на екрані. */
+    @Override
+    public void onStoppedTrackingBy(net.minecraft.server.network.ServerPlayerEntity p) {
+        super.onStoppedTrackingBy(p);
+        bar.removePlayer(p);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
