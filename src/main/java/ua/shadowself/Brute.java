@@ -197,6 +197,11 @@ public abstract class Brute extends HostileEntity {
         return dataTracker.get(TRICK);
     }
 
+    /** Скільки гравців бачать смужку: для перевірки. */
+    public int watched() {
+        return bar.getPlayers().size();
+    }
+
     public String plot() {
         return "state " + state() + " t" + inState + " trick " + trick() + " warn " + windup() + " rest " + rest + " hp " + Math.round(getHealth());
     }
@@ -363,6 +368,13 @@ public abstract class Brute extends HostileEntity {
     public void onDeath(DamageSource source) {
         super.onDeath(source);
         bar.clearPlayers();
+    }
+
+    /** Відійшов, помер або телепортувався далеко: смужка не має залипати на екрані. */
+    @Override
+    public void onStoppedTrackingBy(net.minecraft.server.network.ServerPlayerEntity p) {
+        super.onStoppedTrackingBy(p);
+        bar.removePlayer(p);
     }
 
     @Override

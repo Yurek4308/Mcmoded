@@ -761,6 +761,13 @@ public class FirstLight extends HostileEntity {
         return effect.getEffectType() != StatusEffects.SLOWNESS && effect.getEffectType() != StatusEffects.LEVITATION && super.canHaveStatusEffect(effect);
     }
 
+    /** Відійшов, помер або телепортувався далеко: смужка не має залипати на екрані. */
+    @Override
+    public void onStoppedTrackingBy(net.minecraft.server.network.ServerPlayerEntity p) {
+        super.onStoppedTrackingBy(p);
+        bar.removePlayer(p);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
