@@ -89,9 +89,9 @@ public class Heave extends Yoke {
     void heaveFilms() {
         doors();
         step("eyes get used to it").ticks(2).client(() -> mc.options.getGamma().setValue(1.0)).check(p -> true);
-        film("fa-tug", 420, new double[]{13, 4.4, -2, 0, 1.2, 6, 11, 3.6, 2, 0, 1.4, 8, 66}, 18000, p -> starts(p, 0.45f), this::reels);
+        film("fa-tug", 420, new double[]{9.6, 3.4, -0.6, 0, 1, 6, 8.4, 3, 2.4, 0, 1.4, 8, 68}, 18000, p -> starts(p, 0.45f), this::reels);
         film("fa-maw", 300, new double[]{5.4, 2.6, 5, 0, 1.4, 12, 3, 2.4, 4, 0, 2, 13, 62}, 18000, p -> starts(p, 0.62f), this::reels);
-        film("fa-gulp", 200, new double[]{11, 4, -1, 0, 1, 8, 10, 3.6, 1, 0, 1, 9, 64}, 18000, p -> starts(p, 0.16f), () -> {
+        film("fa-gulp", 200, new double[]{9, 3.4, 0, 0, 1, 7, 8.2, 3, 2, 0, 1, 8, 66}, 18000, p -> starts(p, 0.16f), () -> {
             look(new Vec3d(FX, GROUND + 1.2, FZ + 12));
             remote(this::ache);
         });

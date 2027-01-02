@@ -24,7 +24,8 @@ final class Cabinet extends Brush {
         }
 
         private int wood(int u, int v, int f, float up) {
-            return hash(u / 4, v, f) > 0.9f ? 0 : PLATE + (sin(u * 0.9f + 1.4f * sin(v * 0.35f + f)) + up > 0.6f ? 1 : 0);
+            if (u % 5 == 4) return 0; // щілина між дошками
+            return hash(u, v / 5, f) > 0.86f - 0.2f * up ? PLATE + 1 : hash(u / 5, f, 7) > 0.5f ? PLATE : hash(u, v / 7, f + 3) > 0.55f ? PLATE : 1;
         }
 
         @Override
@@ -126,9 +127,9 @@ final class Cabinet extends Brush {
     private void cupboard(float[] top) {
         float[] r = mul(top, place(0, -5 * P, -3.2f * P, 0.06f, 0, PI));
         System.arraycopy(r, 0, rack, 0, 12);
-        box(Skin.BACK, r, 0, 0);
+        box(Skin.BACK, mul(r, place(0, -0.06f * P, -0.06f * P, 0, 0, 0)), 0, 0);
         for (int s = -1; s <= 1; s += 2) {
-            float[] q = mul(r, place((s > 0 ? 10 : -11) * P, 0, 0, 0, 0, 0));
+            float[] q = mul(r, place((s > 0 ? 10.07f : -11.07f) * P, 0, 0, 0, 0, 0));
             box(Skin.SIDE, q, 0, 0);
             plain(mul(top, place(s * 3.4f * P, 2 * P, 2.6f * P, 0, 0, 0)), -0.6f, 0, -6, 0.6f, 10, -5, 1);
             plain(mul(top, place(s * 3.2f * P, 2 * P, 0, 0, 0, 0)), -0.6f, 0, -2.8f, 0.6f, 10.4f, 2.8f, 1); // ремені

@@ -61,6 +61,10 @@ public class Rope extends Entity {
         ignoreCameraFrustum = true;
     }
 
+    /** Предмет має з'явитися разом із модом, а не коли хтось уперше візьметься за канат. */
+    static void init() {
+    }
+
     static void clear() {
         FIRST.clear();
     }

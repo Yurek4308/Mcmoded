@@ -102,7 +102,10 @@ public class Skyfarer extends Seafarer {
         step("not into me").ticks(100).server(p -> {
             lost = 0;
             cloud().wish(Squall.BOLTS);
-        }).each(this::bleed, () -> eye(foe, -5)).check(p -> {
+        }).each(p -> {
+            bleed(p);
+            if (cloud().windup() == 0) cloud().still(4000); // лише блискавки, нічого після них
+        }, () -> eye(foe, -5)).check(p -> {
             LOG.info("SMOKE rod: hurt {} path {}", lost, Path.SQUALL_ROD.in(data(p)));
             return lost == 0 && Path.SQUALL_ROD.in(data(p));
         }).photo();
@@ -133,11 +136,14 @@ public class Skyfarer extends Seafarer {
             return foe.getY() - high > 8 && foe.getPos().subtract(began2).horizontalLength() > 15 && p.getVehicle() == foe;
         }).photo();
         step("me from the front").ticks(20).client(() -> view(Perspective.THIRD_PERSON_FRONT)).check(p -> true).photo();
-        step("down again").ticks(70).client(() -> {
+        step("down again").ticks(260).client(() -> {
             view(Perspective.FIRST_PERSON);
             hold("w");
             look(mc.player.getEyePos().add(0, -5, 8));
-        }).check(p -> low(cloud()) < 12);
+        }).until(p -> low(cloud()) < 9).check(p -> {
+            LOG.info("SMOKE down: {} {}", low(cloud()), cloud().plot());
+            return low(cloud()) < 12 && p.getVehicle() == foe;
+        });
         step("where I wave").ticks(40).server(p -> {
             Vec3d at = foe.getPos().add(0, 0, 12);
             one = mob(p, EntityType.HUSK, at.x, at.z);
@@ -231,7 +237,11 @@ public class Skyfarer extends Seafarer {
         });
         step("only shears").ticks(30).each(this::bleed, () -> eye(foe, 2.2)).check(p -> true).photo();
         scene("the empty place", 30, 18000, p -> stands(p, 3, 0b000011, Curator.BONE));
-        step("he takes mine").ticks(60).server(p -> p.damage(foe.getDamageSources().mobAttack(foe), 99999)).at(30, () -> {
+        step("he takes mine").ticks(60).server(p -> {
+            ua.shadowself.Carry.off = true; // інакше тінь винесе мене з бою живим, і забирати буде нічого
+            p.timeUntilRegen = 0;
+            p.damage(foe.getDamageSources().mobAttack(foe), 99999);
+        }).at(30, () -> {
             if (mc.player.isDead()) mc.player.requestRespawn();
         }).check(p -> {
             LOG.info("SMOKE taken: {} {}", Curator.has(p), sir().plot());
@@ -421,9 +431,10 @@ public class Skyfarer extends Seafarer {
             gaze(foe, -2, 0.3f);
             remote(this::bleed);
         }).at(6, () -> remote(p -> cloud().wish(Squall.BOLTS))).at(95, () -> remote(p -> cloud().wish(Squall.DRAG))).at(190, () -> remote(p -> cloud().wish(Squall.PULSE))).at(285, () -> remote(p -> cloud().wish(Squall.CAGE)));
-        film("fa-eyes", 200, new double[]{5, 13, -5, 0, 12.6, 5, 2.6, 9.4, 0, 0, 12, 5, 64}, 6000, p -> {
+        film("fa-eyes", 200, new double[]{6.5, 13.4, -4, 0, 12.4, 5, 3.4, 9.6, -3, 0, 12, 5, 62}, 6000, p -> {
             firm(p);
             looms(p, 5);
+            cloud().setAiDisabled(true);
         }, () -> remote(this::bleed));
         film("fa-meek", 260, new double[]{11, 3, -4, 0, 4.4, 4, 9, 2.6, -3, 0, 3, 4, 70}, 6000, p -> {
             firm(p);
@@ -455,7 +466,7 @@ public class Skyfarer extends Seafarer {
             one.setAiDisabled(false);
             p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Squall.WHIP));
         }, () -> gaze(one, 0.9, 0.4f)).at(20, () -> click(1)).at(80, () -> remote(p -> p.getItemCooldownManager().remove(Squall.WHIP))).at(84, () -> click(1));
-        film("fa-curator", 220, new double[]{3.6, 2, -0.4, 0, 2, 4, 1.6, 2.3, 1, 0, 2.3, 4, 58}, 18000, p -> {
+        film("fa-curator", 220, new double[]{4, 2, -0.8, 0, 2, 3.4, 2.4, 2.2, -0.4, 0, 2.2, 3.4, 58}, 18000, p -> {
             firm(p);
             Curator.has(p, false);
             stands(p, 4.6, 0b111111, Curator.BONE);
@@ -463,14 +474,14 @@ public class Skyfarer extends Seafarer {
             gaze(foe, 2.2, 0.3f);
             remote(this::bleed);
         });
-        film("fa-shelf", 240, new double[]{2.6, 2.6, 9, 0, 2, 4.6, -1.2, 2.2, 8, 0, 1.8, 4.6, 58}, 18000, p -> {
+        film("fa-shelf", 240, new double[]{2, 2.5, 8.4, 0, 1.9, 4, -0.8, 2.1, 7.2, 0, 1.7, 4, 58}, 18000, p -> {
             firm(p);
             stands(p, 4.6, 0b111111, Curator.ASH);
         }, () -> {
             gaze(foe, 2.2, 0.3f);
             remote(this::bleed);
         }).at(90, () -> remote(p -> sir().swap()));
-        film("fa-heads", 560, new double[]{11, 3.6, -3, 0, 1.6, 4, 10, 3.2, -2, 0, 1.6, 4, 64}, 18000, p -> {
+        film("fa-heads", 560, new double[]{8.2, 3, -2, 0, 1.6, 3.6, 7.4, 2.7, -1, 0, 1.6, 3.6, 66}, 18000, p -> {
             firm(p);
             stands(p, 7, 0b111111, Curator.BONE);
         }, () -> {

@@ -9,7 +9,8 @@ final class Bell extends Brush {
 
     static final class Skin extends Hide {
         private static final Sheet SHEET = new Sheet();
-        static final Box CROWN = SHEET.box(-6.5f, 0, -6.5f, 13, 4, 13), DOME = SHEET.box(-9.5f, 0, -9.5f, 19, 5, 19), RIM = SHEET.box(-11.5f, 0, -11.5f, 23, 3, 23), FRILL = SHEET.box(-11.5f, -4, 0, 23, 4, 1), ARM = SHEET.box(-3, -30, 0, 6, 30, 1), PLAIN = SHEET.box(-4, -4, -4, 8, 8, 8);
+        // порядок важить: інакше аркуша не стане
+        static final Box PLAIN = SHEET.box(-4, -4, -4, 8, 8, 8), DOME = SHEET.box(-9.5f, 0, -9.5f, 19, 5, 19, 1.5f), FRILL = SHEET.box(-11.5f, -4, 0, 23, 4, 1), RIM = SHEET.box(-11.5f, 0, -11.5f, 23, 3, 23, 1.5f), CROWN = SHEET.box(-6.5f, 0, -6.5f, 13, 4, 13, 1.5f), ARM = SHEET.box(-3, -30, 0, 6, 30, 1);
 
         Skin() {
             super(STORM);
@@ -23,7 +24,7 @@ final class Bell extends Brush {
         private int cloud(int f, int u, int v, float x, float y, float z, float up) {
             float t = time * 0.03f, q = sin(x * 0.42f + 1.7f * sin(z * 0.31f + t) + t) + sin(z * 0.37f - y * 0.6f + 1.4f * sin(x * 0.27f - t * 1.3f)) + 0.7f * sin((x + z) * 0.9f + y + t * 2);
             float bolt = Math.abs(sin(x * 0.5f + 2.1f * sin(z * 0.45f + y * 0.7f + (float) Math.floor(time * 0.12f) * 1.9f)) + 0.45f * sin(z * 1.1f + y));
-            if (bolt < 0.05f + 0.14f * charge && hash(u, v, f + (int) (time * 0.2f)) > 0.35f) return GLOW + (charge > 0.6f && hash(v, u, 3) > 0.5f ? 2 : 1);
+            if (bolt < 0.1f + 0.16f * charge && sin(x * 0.33f - z * 0.27f + time * 0.11f) > 0.25f - charge) return GLOW + (charge > 0.6f && hash(v, u, 3) > 0.5f ? 2 : 1);
             return Math.max(0, Math.min(5, Math.round(2 + 1.05f * q + up + 0.6f * (hash(u, v, f) - 0.5f))));
         }
 
