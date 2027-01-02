@@ -135,7 +135,7 @@ public class Seafarer extends Wayfarer {
     }
 
     /** Скільки смужок зараз на екрані. */
-    static int bars() {
+    int bars() {
         try {
             for (var f : net.minecraft.client.gui.hud.BossBarHud.class.getDeclaredFields()) if (java.util.Map.class.isAssignableFrom(f.getType())) {
                 f.setAccessible(true);
