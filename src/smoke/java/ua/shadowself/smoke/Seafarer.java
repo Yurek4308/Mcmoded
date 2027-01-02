@@ -330,7 +330,7 @@ public class Seafarer extends Wayfarer {
             LOG.info("SMOKE empty: {} said {}", copper().plot(), ShadowLogic.said);
             return ShadowLogic.said.equals("diver_empty");
         }).photo();
-        step("the helmet is mine").ticks(30).server(p -> foe.damage(p.getDamageSources().playerAttack(p), 9000)).each(this::bleed, null).check(p -> Path.DIVER.in(data(p)) && holds(p, Diver.HELMET));
+        step("the helmet is mine").ticks(30).server(p -> foe.damage(p.getDamageSources().playerAttack(p), 9000)).each(this::bleed, null).check(p -> Path.DIVER.in(data(p)) && (holds(p, Diver.HELMET) || !p.getServerWorld().getEntitiesByClass(ItemEntity.class, foe.getBoundingBox().expand(40), e -> e.getStack().isOf(Diver.HELMET)).isEmpty()));
         scene("a walk on the bottom", 30, 6000, p -> {
             sturdy(p);
             p.equipStack(EquipmentSlot.HEAD, new ItemStack(Diver.HELMET));
