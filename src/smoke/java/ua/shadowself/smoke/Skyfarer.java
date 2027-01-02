@@ -362,6 +362,7 @@ public class Skyfarer extends Seafarer {
         scene("a rope out of the dark", 30, 18000, p -> {
             sturdy(p);
             glim(p, 9);
+            if (pull != null) pull.discard();
             pull = Tug.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2), 0);
         });
         step("one is not enough").ticks(30).each(this::bleed, () -> eye(pull, 0.5)).at(6, () -> click(1)).check(p -> {
@@ -372,6 +373,7 @@ public class Skyfarer extends Seafarer {
             sturdy(p);
             glim(p, 9);
             Tug.alone = true;
+            if (pull != null) pull.discard();
             pull = Tug.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2), 0);
         });
         step("something pulls back").ticks(50).each(this::bleed, () -> {
@@ -394,6 +396,7 @@ public class Skyfarer extends Seafarer {
         scene("out of time", 30, 18000, p -> {
             sturdy(p);
             glim(p, 9);
+            if (pull != null) pull.discard();
             pull = Tug.create(p.getServerWorld(), new Vec3d(FX, GROUND, FZ + 2), 0);
         });
         step("it is hungry").ticks(300).each(this::bleed, () -> {
