@@ -238,7 +238,7 @@ public class Skyfarer extends Seafarer {
         step("only shears").ticks(30).each(this::bleed, () -> eye(foe, 2.2)).check(p -> true).photo();
         scene("the empty place", 30, 18000, p -> stands(p, 3, 0b000011, Curator.BONE));
         step("he takes mine").ticks(60).server(p -> {
-            ua.shadowself.Carry.off = true; // інакше тінь винесе мене з бою живим, і забирати буде нічого
+            p.setHealth(1); // один удар чужої тіні всього здоров'я не забирає
             p.timeUntilRegen = 0;
             p.damage(foe.getDamageSources().mobAttack(foe), 99999);
         }).at(30, () -> {
